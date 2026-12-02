@@ -5,6 +5,7 @@ import { compileProgram } from './compiler.js'
 import type { CompileResult } from './compiler.js'
 import { projectPaths } from './frontend/config.js'
 import { fromTypeScript } from './frontend/diagnostic.js'
+import { withJsonModules } from './frontend/json-modules.js'
 import { compilerOptions } from './frontend/program.js'
 
 export type { Diagnostic, SourceMapping } from './diagnostic.js'
@@ -25,7 +26,9 @@ export function compile({ entry, output, sourceMap = false, project }: CompileOp
   }
   const config = projectPaths(path, ts.sys, project)
   if (config.errors.length) return { ok: false, diagnostics: config.errors.map(fromTypeScript) }
-  const program = ts.createProgram([path], compilerOptions(nativeDeclarations, config.paths))
+  const options = compilerOptions(nativeDeclarations, config.paths)
+  const host = withJsonModules(ts.createCompilerHost(options, true))
+  const program = ts.createProgram([path], options, host)
   const outputPath = output === undefined ? path.replace(/\.ts$/, '.ahk') : resolve(output)
-  return compileProgram(path, outputPath, { program, files: ts.sys, nativeDeclarations }, sourceMap)
+  return compileProgram(path, outputPath, { program, host, files: ts.sys, nativeDeclarations, moduleFiles: config.moduleFiles }, sourceMap)
 }

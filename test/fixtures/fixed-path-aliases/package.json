@@ -1,0 +1,13 @@
+{
+  "type": "module",
+  "imports": {
+    "#preset/*": "./fallback.ts",
+    "#preset/specific/*": "./specific.ts",
+    "#preset/mixed/custom": "./mixed-custom.ts",
+    "#preset/mixed/unbundled": null,
+    "#preset/mixed/*": "./fallback.ts",
+    "#preset/blocked/*": null,
+    "#preset/exact": "./exact.ts",
+    "#preset/unavailable": null
+  }
+}
