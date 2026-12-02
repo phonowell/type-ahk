@@ -6,6 +6,8 @@ import type { Values } from './values.js'
 const numeric = new Map<ts.SyntaxKind, BinaryOperator>([
   [ts.SyntaxKind.MinusToken, '-'],
   [ts.SyntaxKind.AsteriskToken, '*'],
+  [ts.SyntaxKind.SlashToken, '/'],
+  [ts.SyntaxKind.AsteriskAsteriskToken, '**'],
   [ts.SyntaxKind.LessThanToken, '<'],
   [ts.SyntaxKind.LessThanEqualsToken, '<='],
   [ts.SyntaxKind.GreaterThanToken, '>'],
@@ -28,23 +30,69 @@ export function unaryOperator(node: ts.PrefixUnaryExpression, values: Values): '
   }
 }
 
-export function binaryOperator(node: ts.BinaryExpression, values: Values): BinaryOperator {
+export type BitwiseOperator = '&' | '|' | '^' | '~' | '<<' | '>>' | '>>>'
+export type Operator = BinaryOperator | '%' | BitwiseOperator | '&&=' | '||=' | '??='
+
+export const bigintOperators = new Map<ts.SyntaxKind, string>([
+  [ts.SyntaxKind.PlusToken, '+'], [ts.SyntaxKind.MinusToken, '-'],
+  [ts.SyntaxKind.AsteriskToken, '*'], [ts.SyntaxKind.SlashToken, '/'],
+  [ts.SyntaxKind.PercentToken, '%'], [ts.SyntaxKind.AsteriskAsteriskToken, '**'],
+  [ts.SyntaxKind.LessThanToken, '<'], [ts.SyntaxKind.LessThanEqualsToken, '<='],
+  [ts.SyntaxKind.GreaterThanToken, '>'], [ts.SyntaxKind.GreaterThanEqualsToken, '>='],
+])
+
+export const bitwiseOperators = new Map<ts.SyntaxKind, BitwiseOperator>([
+  [ts.SyntaxKind.AmpersandToken, '&'],
+  [ts.SyntaxKind.BarToken, '|'],
+  [ts.SyntaxKind.CaretToken, '^'],
+  [ts.SyntaxKind.LessThanLessThanToken, '<<'],
+  [ts.SyntaxKind.GreaterThanGreaterThanToken, '>>'],
+  [ts.SyntaxKind.GreaterThanGreaterThanGreaterThanToken, '>>>'],
+])
+
+export const logicalAssignment = new Map<ts.SyntaxKind, '&&=' | '||=' | '??='>([
+  [ts.SyntaxKind.AmpersandAmpersandEqualsToken, '&&='],
+  [ts.SyntaxKind.BarBarEqualsToken, '||='],
+  [ts.SyntaxKind.QuestionQuestionEqualsToken, '??='],
+])
+
+export const compoundOperators = new Map<ts.SyntaxKind, ts.SyntaxKind>([
+  [ts.SyntaxKind.PlusEqualsToken, ts.SyntaxKind.PlusToken],
+  [ts.SyntaxKind.MinusEqualsToken, ts.SyntaxKind.MinusToken],
+  [ts.SyntaxKind.AsteriskEqualsToken, ts.SyntaxKind.AsteriskToken],
+  [ts.SyntaxKind.SlashEqualsToken, ts.SyntaxKind.SlashToken],
+  [ts.SyntaxKind.PercentEqualsToken, ts.SyntaxKind.PercentToken],
+  [ts.SyntaxKind.AsteriskAsteriskEqualsToken, ts.SyntaxKind.AsteriskAsteriskToken],
+  [ts.SyntaxKind.AmpersandEqualsToken, ts.SyntaxKind.AmpersandToken],
+  [ts.SyntaxKind.BarEqualsToken, ts.SyntaxKind.BarToken],
+  [ts.SyntaxKind.CaretEqualsToken, ts.SyntaxKind.CaretToken],
+  [ts.SyntaxKind.LessThanLessThanEqualsToken, ts.SyntaxKind.LessThanLessThanToken],
+  [ts.SyntaxKind.GreaterThanGreaterThanEqualsToken, ts.SyntaxKind.GreaterThanGreaterThanToken],
+  [ts.SyntaxKind.GreaterThanGreaterThanGreaterThanEqualsToken, ts.SyntaxKind.GreaterThanGreaterThanGreaterThanToken],
+])
+
+export function binaryOperator(
+  node: ts.BinaryExpression, values: Values, token: ts.SyntaxKind = node.operatorToken.kind,
+): Operator {
   const { left, right, operatorToken } = node
-  const operator = numeric.get(operatorToken.kind)
+  const logical = logicalAssignment.get(token)
+  if (logical) return logical
+  const operator = token === ts.SyntaxKind.PercentToken ? '%' : numeric.get(token) ?? bitwiseOperators.get(token)
   if (operator) {
     values.require(left, 'number')
     values.require(right, 'number')
     return operator
   }
 
-  switch (operatorToken.kind) {
+  switch (token) {
     case ts.SyntaxKind.PlusToken: {
       const kind = values.kind(left)
-      if (kind !== 'number' && kind !== 'string') {
+      const other = values.kind(right)
+      if (kind === 'string' || other === 'string') return '.'
+      if (kind !== 'number' || other !== 'number') {
         return fail(left, 'Addition requires two numbers or two strings.', 'AHK1003')
       }
-      values.require(right, kind)
-      return kind === 'number' ? '+' : '.'
+      return '+'
     }
     case ts.SyntaxKind.EqualsEqualsEqualsToken:
     case ts.SyntaxKind.ExclamationEqualsEqualsToken: {
@@ -53,18 +101,14 @@ export function binaryOperator(node: ts.BinaryExpression, values: Values): Binar
         return fail(left, 'Strict equality requires primitive values.', 'AHK1003')
       }
       values.require(right, kind)
-      return operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken ? '==' : '!=='
+      return token === ts.SyntaxKind.EqualsEqualsEqualsToken ? '==' : '!=='
     }
     case ts.SyntaxKind.AmpersandAmpersandToken:
     case ts.SyntaxKind.BarBarToken:
       values.require(left, 'boolean')
       values.require(right, 'boolean')
-      return operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken ? '&&' : '||'
+      return token === ts.SyntaxKind.AmpersandAmpersandToken ? '&&' : '||'
     default:
       return unsupported(operatorToken)
   }
-}
-
-export function isAssignment(node: ts.Expression): node is ts.BinaryExpression {
-  return ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken
 }
