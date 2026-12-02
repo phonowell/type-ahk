@@ -1,11 +1,36 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 import { compile } from '../dist/index.js'
 import { exercise, exerciseLoops, exerciseRecords } from './fixtures/collections/scenario.ts'
+import { controlFlow } from './fixtures/control-flow/scenario.ts'
+import { branches } from './fixtures/branches/scenario.ts'
+import { nullish } from './fixtures/nullish/scenario.ts'
+import { parameters } from './fixtures/parameters/scenario.ts'
+import { patterns } from './fixtures/patterns/scenario.ts'
+import { valueOperators } from './fixtures/value-operators/scenario.ts'
+import { recordOperations } from './fixtures/record-operations/scenario.ts'
+import { asyncFlow } from './fixtures/async-flow/scenario.ts'
+import { generators } from './fixtures/generators/scenario.ts'
+import { bindingsAndTags } from './fixtures/bindings-and-tags/scenario.ts'
+import { objectMethods } from './fixtures/object-methods/scenario.ts'
+import { sparseArrays } from './fixtures/sparse-arrays/scenario.ts'
+
+async function loadOracle(path) {
+  const source = readFileSync(new URL(path, import.meta.url), 'utf8')
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+  })
+  return import('data:text/javascript;charset=utf-8,' + encodeURIComponent(outputText))
+}
+
+const { classes } = await loadOracle('./fixtures/classes/scenario.ts')
+const { default: declarations } = await loadOracle('./fixtures/declarations/scenario.ts')
+const { disposal } = await loadOracle('./fixtures/disposal/scenario.ts')
 
 const interpreter = process.env.AHK_EXE
 assert.ok(interpreter, 'Set AHK_EXE to the AutoHotkey v2 executable.')
@@ -23,12 +48,30 @@ const cases = [
   ['automation/main', 'native API ok\n'],
   ['composition/main', 'initialized once\nbefore after after\n'],
   ['function-values/main', 'arrow values ok\n'],
+  ['control-flow/main', controlFlow()],
+  ['branches/main', branches()],
+  ['nullish/main', nullish(true) + '\n' + nullish(false)],
+  ['parameters/main', parameters()],
+  ['patterns/main', patterns()],
+  ['classes/main', classes()],
+  ['declarations/main', declarations() + '/ready'],
+  ['value-operators/main', valueOperators(true) + '\n' + valueOperators(false)],
+  ['record-operations/main', recordOperations()],
+  ['async-flow/main', await asyncFlow()],
+  ['generators/main', generators()],
+  ['bindings-and-tags/main', bindingsAndTags()],
+  ['disposal/main', disposal()],
+  ['object-methods/main', objectMethods()],
+  ['sparse-arrays/main', sparseArrays()],
 ]
 assert.equal(exercise(), 'first second third')
 assert.equal(exerciseRecords(), 'notes/Workspace/terminal/right')
 assert.equal(exerciseLoops(), 'begin [first] [last] [new]\t"quoted"\n')
+assert.equal(controlFlow(), 'abcddefghi')
 
 const reportErrors = `
+#Warn All, StdOut
+#Warn LocalSameAsGlobal, Off
 OnError(type_ahk_test_report)
 type_ahk_test_report(error, *) {
     FileAppend(error.Message . " at line " . error.Line . Chr(10), "**", "UTF-8-RAW")

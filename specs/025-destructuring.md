@@ -1,0 +1,10 @@
+# 025 · Destructuring
+
+- Array and record patterns support renaming, nesting, defaults, skipped array positions, and rest. Missing elements and absent fields supply undefined. A default runs only for undefined.
+- Binding patterns work in declarations, parameters, catch clauses and dense array loops. Assignment patterns supply their right-hand side as the expression result.
+- The source expression runs once. Keys, reads, defaults and writes run in pattern order. Rest creates a fresh array or record.
+
+| ID | Expected behavior |
+| --- | --- |
+| D3 | A Node and Windows fixture compares nested declarations, skipped elements, rename, defaults and rest, including null and missing values. |
+| D4 | The same fixture compares destructuring assignment, parameters, and loop bindings. |
