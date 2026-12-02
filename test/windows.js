@@ -15,7 +15,13 @@ import { patterns } from './fixtures/patterns/scenario.ts'
 import { valueOperators } from './fixtures/value-operators/scenario.ts'
 import { recordOperations } from './fixtures/record-operations/scenario.ts'
 import { asyncFlow } from './fixtures/async-flow/scenario.ts'
+import { asyncLoops } from './fixtures/async-loop/scenario.ts'
+import { asyncExceptions } from './fixtures/async-exception/scenario.ts'
 import { generators } from './fixtures/generators/scenario.ts'
+import { generatorLoops } from './fixtures/generator-loop/scenario.ts'
+import { generatorExceptions } from './fixtures/generator-exception/scenario.ts'
+import { enumerateAsync, enumerateGenerator } from './fixtures/suspended-enumeration/scenario.ts'
+import { suspendedIterator } from './fixtures/suspended-iterator/scenario.ts'
 import { bindingsAndTags } from './fixtures/bindings-and-tags/scenario.ts'
 import { objectMethods } from './fixtures/object-methods/scenario.ts'
 import { sparseArrays } from './fixtures/sparse-arrays/scenario.ts'
@@ -61,7 +67,13 @@ const cases = [
   ['value-operators/main', valueOperators(true) + '\n' + valueOperators(false)],
   ['record-operations/main', recordOperations()],
   ['async-flow/main', await asyncFlow()],
+  ['async-loop/main', await asyncLoops()],
+  ['async-exception/main', await asyncExceptions()],
   ['generators/main', generators()],
+  ['generator-loop/main', generatorLoops()],
+  ['generator-exception/main', generatorExceptions()],
+  ['suspended-enumeration/main', enumerateGenerator() + '/' + await enumerateAsync()],
+  ['suspended-iterator/main', await suspendedIterator()],
   ['bindings-and-tags/main', bindingsAndTags()],
   ['disposal/main', disposal()],
   ['object-methods/main', objectMethods()],

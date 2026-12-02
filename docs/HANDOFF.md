@@ -23,6 +23,8 @@
 | [021 至 025 控制流与函数](../specs/README.md) | 普通循环、异常、空值、可选链、默认与剩余参数、展开和解构。 |
 | [026 至 029 类、类型声明和值运算](../specs/README.md) | 类、继承、枚举、命名空间、默认导出、短路运算、位运算、计算属性和对象遍历。 |
 | [030 至 038 挂起与运行时语法](../specs/README.md) | 支持规范中列出的 `await` 和 `yield` 位置，以及标签模板、`var`、`using`、对象访问器、稀疏数组、正则、BigInt 和字符串迭代。 |
+| [039 至 041 循环中的挂起](../specs/README.md) | `await` 和 `yield` 支持分支、普通循环、数组与字符串遍历和键枚举，并保留循环局部变量及带标签跳转的语义。 |
+| [042 至 044 异常处理与迭代器关闭](../specs/README.md) | 支持跨 `await` 和 `yield` 的 `try/catch/finally`，以及挂起的 `for…of` 退出时关闭生成器。 |
 
 里程碑验收提交 `67d2511` 的 Ubuntu 与 Windows CI 独立通过两次，两次构建出的 HTML 与 EXE 各自逐字节一致。Windows runner 实际打开并排列了 Notepad、Paint 和 File Explorer，也运行了预览导出的 AHK 及移到新目录的 EXE。 [验收与下载](https://github.com/phonowell/type-ahk/actions/runs/46832841234) · [独立复验](https://github.com/phonowell/type-ahk/actions/runs/46833234746)
 
