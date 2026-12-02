@@ -32,6 +32,8 @@ export function resolvedSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts
 export class Bindings {
   private readonly allocated = new Set<string>()
   private readonly names = new Map<ts.Symbol, string>()
+  private readonly publicMembers = new Map<string, string>()
+  private readonly privateMembers = new Map<ts.Symbol, string>()
 
   constructor(
     private readonly checker: ts.TypeChecker,
@@ -53,6 +55,32 @@ export class Bindings {
 
   libraryFunction(node: ts.Identifier): string | undefined {
     return this.libraryFunctions.get(this.symbol(node))
+  }
+
+  classMember(node: ts.Identifier | ts.PrivateIdentifier | ts.StringLiteral | ts.NumericLiteral): string {
+    if (ts.isPrivateIdentifier(node)) {
+      const symbol = this.checker.getSymbolAtLocation(node)
+      if (!symbol) return fail(node, 'Private member could not be resolved.')
+      const current = this.privateMembers.get(symbol) ?? this.allocate('private_' + node.text.slice(1))
+      this.privateMembers.set(symbol, current)
+      return current
+    }
+    const current = this.publicMembers.get(node.text) ?? this.allocate('member_' + node.text)
+    this.publicMembers.set(node.text, current)
+    return current
+  }
+
+  isMethod(node: ts.Identifier | ts.PrivateIdentifier | ts.StringLiteral | ts.NumericLiteral): boolean {
+    return !!this.checker.getSymbolAtLocation(node)?.declarations?.some(ts.isMethodDeclaration)
+  }
+
+  isCatchBinding(node: ts.Identifier): boolean {
+    const declaration = this.symbol(node).valueDeclaration
+    return !!declaration && ts.isVariableDeclaration(declaration) && ts.isCatchClause(declaration.parent)
+  }
+
+  isUndefined(node: ts.Identifier): boolean {
+    return node.text === 'undefined' && this.symbol(node).valueDeclaration === undefined
   }
 
   native(node: ts.Identifier): NativeBinding | undefined {
@@ -81,7 +109,8 @@ export class Bindings {
   }
 
   isModuleVariable(node: ts.Identifier): boolean {
-    const declaration = this.symbol(node).valueDeclaration
+    let declaration: ts.Node | undefined = this.symbol(node).valueDeclaration
+    while (declaration && ts.isBindingElement(declaration)) declaration = declaration.parent.parent
     if (!declaration || !ts.isVariableDeclaration(declaration)) return false
     let scope: ts.Node = declaration.parent
     while (!ts.isSourceFile(scope) && !ts.isFunctionLike(scope)) scope = scope.parent

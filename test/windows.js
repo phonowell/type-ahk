@@ -1,11 +1,27 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 import { compile } from '../dist/index.js'
 import { exercise, exerciseLoops, exerciseRecords } from './fixtures/collections/scenario.ts'
+import { controlFlow } from './fixtures/control-flow/scenario.ts'
+import { branches } from './fixtures/branches/scenario.ts'
+import { nullish } from './fixtures/nullish/scenario.ts'
+import { parameters } from './fixtures/parameters/scenario.ts'
+import { patterns } from './fixtures/patterns/scenario.ts'
+
+async function loadOracle(path) {
+  const source = readFileSync(new URL(path, import.meta.url), 'utf8')
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+  })
+  return import('data:text/javascript;charset=utf-8,' + encodeURIComponent(outputText))
+}
+
+const { classes } = await loadOracle('./fixtures/classes/scenario.ts')
 
 const interpreter = process.env.AHK_EXE
 assert.ok(interpreter, 'Set AHK_EXE to the AutoHotkey v2 executable.')
@@ -23,10 +39,17 @@ const cases = [
   ['automation/main', 'native API ok\n'],
   ['composition/main', 'initialized once\nbefore after after\n'],
   ['function-values/main', 'arrow values ok\n'],
+  ['control-flow/main', controlFlow()],
+  ['branches/main', branches()],
+  ['nullish/main', nullish(true) + '\n' + nullish(false)],
+  ['parameters/main', parameters()],
+  ['patterns/main', patterns()],
+  ['classes/main', classes()],
 ]
 assert.equal(exercise(), 'first second third')
 assert.equal(exerciseRecords(), 'notes/Workspace/terminal/right')
 assert.equal(exerciseLoops(), 'begin [first] [last] [new]\t"quoted"\n')
+assert.equal(controlFlow(), 'abcddefghi')
 
 const reportErrors = `
 OnError(type_ahk_test_report)

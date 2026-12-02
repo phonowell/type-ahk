@@ -2,15 +2,25 @@ import ts from 'typescript'
 import { fail } from './diagnostic.js'
 
 type Primitive = 'string' | 'number' | 'boolean'
-type ValueKind = Primitive | 'void' | 'callable' | 'array' | 'record'
+type ValueKind = Primitive | 'void' | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
+  | 'instance' | 'constructor'
 
 function classify(type: ts.Type, checker: ts.TypeChecker, active = new Set<ts.Type>()): ValueKind | undefined {
+  const symbolFlags = type.getSymbol()?.flags ?? 0
   if (type.flags & ts.TypeFlags.StringLike) return 'string'
   if (type.flags & ts.TypeFlags.NumberLike) return 'number'
   if (type.flags & ts.TypeFlags.BooleanLike) return 'boolean'
+  if (type.flags & ts.TypeFlags.Null) return 'null'
+  if (type.flags & ts.TypeFlags.Undefined) return 'undefined'
+  if (type.flags & ts.TypeFlags.Never) return 'undefined'
   if (type.flags & ts.TypeFlags.Void) return 'void'
   if (type.getCallSignatures().length > 0) return 'callable'
-  if (checker.isArrayType(type)) {
+  if (type.getConstructSignatures().length > 0 && (symbolFlags & ts.SymbolFlags.Class)) return 'constructor'
+  if (type.flags & ts.TypeFlags.TypeParameter) {
+    const constraint = checker.getBaseConstraintOfType(type)
+    if (constraint && constraint !== type) return classify(constraint, checker, active)
+  }
+  if (checker.isArrayType(type) || checker.isTupleType(type)) {
     if (active.has(type)) return undefined
     const element = checker.getIndexTypeOfType(type, ts.IndexKind.Number)
     if (!element) return undefined
@@ -23,15 +33,15 @@ function classify(type: ts.Type, checker: ts.TypeChecker, active = new Set<ts.Ty
   if (type.isUnion()) {
     const kinds = new Set(type.types.map((part) => classify(part, checker, active)))
     if (kinds.size === 1) return kinds.values().next().value
+    if (!kinds.has(undefined) && !kinds.has('void')) return 'union'
   }
   if (type.flags & ts.TypeFlags.Object) {
-    const symbolFlags = type.getSymbol()?.flags ?? 0
-    if (!checker.isTupleType(type) && !type.getConstructSignatures().length && !checker.getIndexInfosOfType(type).length &&
-        !(symbolFlags & ts.SymbolFlags.Class)) {
+    if (symbolFlags & ts.SymbolFlags.Class) return 'instance'
+    if (!checker.isTupleType(type) && !type.getConstructSignatures().length && !checker.getIndexInfosOfType(type).length) {
       if (active.has(type)) return undefined
       active.add(type)
       const fields = type.getProperties().every((field) => {
-        if (field.flags & (ts.SymbolFlags.Optional | ts.SymbolFlags.Method | ts.SymbolFlags.Accessor)) return false
+        if (field.flags & (ts.SymbolFlags.Method | ts.SymbolFlags.Accessor)) return false
         if (field.name === '__proto__') return false
         const kind = classify(checker.getTypeOfSymbol(field), checker, active)
         return kind && kind !== 'void' && kind !== 'callable'
@@ -46,8 +56,13 @@ function classify(type: ts.Type, checker: ts.TypeChecker, active = new Set<ts.Ty
 export class Values {
   constructor(private readonly checker: ts.TypeChecker) {}
 
-  kind(node: ts.Node): ValueKind {
-    const type = this.checker.getTypeAtLocation(node)
+  canConstruct(node: ts.Expression): boolean {
+    return classify(this.checker.getTypeAtLocation(node), this.checker) === 'constructor'
+  }
+
+  kind(node: ts.Node, omitNullish = false): ValueKind {
+    const declared = this.checker.getTypeAtLocation(node)
+    const type = omitNullish ? this.checker.getNonNullableType(declared) : declared
     const kind = classify(type, this.checker)
     if (kind) return kind
     return fail(node, `Unsupported runtime type ${this.checker.typeToString(type)}.`, 'AHK1003')
@@ -61,6 +76,11 @@ export class Values {
     if (this.kind(node) === 'void') fail(node, 'A void expression cannot supply a value.', 'AHK1003')
   }
 
+  admitsUndefined(node: ts.Node): boolean {
+    const type = this.checker.getTypeAtLocation(node)
+    return (type.isUnion() ? type.types : [type]).some((part) => part.flags & ts.TypeFlags.Undefined)
+  }
+
   requireBooleanCallback(node: ts.Expression): void {
     const signatures = this.checker.getTypeAtLocation(node).getCallSignatures()
     if (!signatures.length || signatures.some((signature) =>
@@ -69,11 +89,10 @@ export class Values {
     }
   }
 
-  requireRecordField(receiver: ts.Expression, key: string, node: ts.Node): void {
-    this.require(receiver, 'record')
-    const type = this.checker.getTypeAtLocation(receiver)
-    if (!type.getProperties().some((property) => property.name === key)) {
-      fail(node, 'Record access requires a declared data field.', 'AHK1003')
-    }
+  optionalRecordField(receiver: ts.Expression, key: string, node: ts.Node): boolean {
+    const type = this.checker.getNonNullableType(this.checker.getTypeAtLocation(receiver))
+    const field = type.getProperties().find((property) => property.name === key)
+    if (!field) return fail(node, 'Record access requires a declared data field.', 'AHK1003')
+    return !!(field.flags & ts.SymbolFlags.Optional)
   }
 }
