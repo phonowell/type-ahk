@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -190,14 +190,25 @@ test('E2, E3 the offline worker resolves native declarations and aliased project
   assert.ok(!updated.options.some(({ label }) => label === 'title'))
 })
 
-test('Q1, W1, M4 and RE1 the offline compiler matches the CLI for newer syntax', (t) => {
+test('the offline compiler matches the CLI for newer syntax, including suspended loops', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-syntax-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const fixtures = new URL('./fixtures/', import.meta.url)
   const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
-  for (const folder of ['async-flow', 'disposal', 'object-methods', 'regex']) {
-    const files = Object.fromEntries(['main.ts', 'scenario.ts'].map((name) =>
-      [name, readFileSync(new URL(folder + '/' + name, fixtures), 'utf8')]))
+  for (const folder of [
+    'async-flow', 'disposal', 'object-methods', 'regex', 'unicode-regex', 'generator-loop', 'suspended-enumeration',
+    'async-exception', 'generator-exception', 'suspended-iterator', 'suspended-expression', 'suspended-branches',
+    'async-generator', 'async-disposal', 'top-level-await', 'module-namespace', 'dynamic-import', 'cyclic-modules',
+    'loop-closures', 'loop-resources', 'optional-member-calls', 'iterator-protocols', 'iterable-patterns',
+    'iterator-results', 'thenables', 'computed-import', 'runtime-classes', 'private-members', 'super-writes',
+    'computed-class-keys', 'suspended-classes', 'abstract-equality', 'relational-comparison', 'number-special',
+    'arithmetic-coercion',
+    'suspended-destructuring', 'json-import-attributes', 'project-dynamic-imports', 'standard-decorators', 'object-prototypes',
+    'property-descriptors', 'class-prototypes', 'built-in-prototypes', 'fixed-path-aliases', 'json-namespace-imports',
+  ]) {
+    const directory = new URL(folder + '/', fixtures)
+    const files = Object.fromEntries(readdirSync(directory).filter((name) => /\.(ts|json)$/.test(name)).map((name) =>
+      [name, readFileSync(new URL(name, directory), 'utf8')]))
     const entry = 'main.ts'
     const source = fileURLToPath(new URL(folder + '/' + entry, fixtures))
     const output = join(root, folder + '.ahk')
@@ -207,4 +218,80 @@ test('Q1, W1, M4 and RE1 the offline compiler matches the CLI for newer syntax',
     assert.equal(reference.status, 0, reference.stderr)
     assert.equal(offline.code, readFileSync(output, 'utf8').slice(1), folder)
   }
+})
+
+test('PI2 CLI and offline preview honor inherited module selection and aliases', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-imports-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const files = {
+    'tsconfig.json': '{"extends":"./config/base.json"}',
+    'config/base.json': '{"include":["../src/*.ts","../data/*.json"],"exclude":["../src/ignored.ts"],"compilerOptions":{"paths":{"@modules/*":["../src/*"]}}}',
+    'main.ts': 'export function load(path: string): Promise<{ default: unknown }> { return import(path) }',
+    'src/valid.ts': 'export default "included"',
+    'src/ignored.ts': 'export const value: number = "excluded"',
+    'data/settings.json': '{"enabled":true}',
+  }
+  for (const [file, content] of Object.entries(files)) {
+    const path = join(root, file)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, content)
+  }
+  const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
+  const run = spawnSync(process.execPath, [cli, join(root, 'main.ts')], { encoding: 'utf8' })
+  assert.equal(run.status, 0, run.stderr)
+  const offline = compilePreview({ entry: 'main.ts', files })
+  assert.equal(offline.ok, true, JSON.stringify(offline))
+  assert.equal(offline.code, readFileSync(join(root, 'main.ahk'), 'utf8').slice(1))
+  assert.match(offline.code, /"@modules\/valid\.js"/)
+  assert.match(offline.code, /"\.\/data\/settings\.json"/)
+  assert.doesNotMatch(offline.code, /ignored\.ts/)
+})
+
+test('JA3 resolves a JSON alias and locates invalid data and import attributes', () => {
+  const files = {
+    'tsconfig.json': '{"compilerOptions":{"paths":{"@presets":["./data/presets.json"]}}}',
+    'main.ts': 'import presets from "@presets" with { type: "json" }; export const title = presets.title',
+    'data/presets.json': '{"title":"Default workspace"}',
+  }
+  const project = { entry: 'main.ts', files }
+  const compiled = compilePreview(project)
+  assert.equal(compiled.ok, true, JSON.stringify(compiled))
+  assert.match(compiled.code, /"Default workspace"/)
+
+  files['main.ts'] = files['main.ts'].replace('"json"', '"other"')
+  const badAttributes = compilePreview(project)
+  assert.equal(badAttributes.ok, false)
+  assert.equal(badAttributes.diagnostics[0].file, 'main.ts')
+  assert.match(badAttributes.diagnostics[0].message, /JSON module/)
+
+  files['main.ts'] = files['main.ts'].replace('"other"', '"json"')
+  files['data/presets.json'] = '{"title":"invalid",}'
+  const badData = compilePreview(project)
+  assert.equal(badData.ok, false)
+  assert.equal(badData.diagnostics[0].file, 'data/presets.json')
+})
+
+test('JN2 checks namespace fields and maps editor definitions to the JSON source', () => {
+  const source = 'import * as presets from "./presets.json" with { type: "json" }; export const title: string = presets.default.title'
+  const data = '{\n  "title": 99,\n  "title": "Default workspace"\n}'
+  const project = { entry: 'main.ts', files: { 'main.ts': source, 'presets.json': data } }
+  const result = compilePreview(project)
+  assert.equal(result.ok, true, JSON.stringify(result))
+  assert.match(result.code, /"Default workspace"/)
+  const property = source.lastIndexOf('title')
+  assert.match(queryEditor(project, 'hover', project.entry, property + 1).signature, /"title": string/)
+  assert.deepEqual(queryEditor(project, 'definition', project.entry, property + 1), {
+    file: 'presets.json', from: data.lastIndexOf('"title"'),
+  })
+
+  project.files['main.ts'] = source.replace('presets.default.title', 'presets.title')
+  const missing = compilePreview(project)
+  assert.equal(missing.ok, false)
+  assert.equal(missing.diagnostics[0].file, 'main.ts')
+  assert.equal(missing.diagnostics[0].code, 'TS2339')
+
+  project.files['presets.json'] = '{"title":"invalid",}'
+  const invalid = compilePreview(project)
+  assert.equal(invalid.ok, false)
+  assert.equal(invalid.diagnostics[0].file, 'presets.json')
 })

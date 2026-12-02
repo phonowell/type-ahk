@@ -35,6 +35,7 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
+    "regexpu-core": "6.5.5",
     "typescript": "6.0.3"
   },
   "devDependencies": {
