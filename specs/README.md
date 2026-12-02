@@ -21,6 +21,7 @@
 | 017 | [Readable collection output](017-readable-output.md) |
 | 018 | [Arrow function values](018-function-expressions.md) |
 | 019 | [Project aliases in the playground](019-preview-project-configuration.md) |
+| 020 | [TypeScript editing in the playground](020-typescript-editor.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, handwritten AHK libraries, native window operations, and EXE packaging together. [Example](../examples/workspace/main.ts)
 
