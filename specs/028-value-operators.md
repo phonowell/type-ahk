@@ -1,0 +1,10 @@
+# 028 · Value operators
+
+- Conditions and logical operators use JavaScript truthiness. Logical expressions preserve the selected operand and skip the other operand when possible. Logical assignments take that same path before writing. Nullish assignment tests both nullish values.
+- Bitwise operators use JavaScript's 32-bit integer conversion and mask the shift count. Unsigned right shift produces a nonnegative number.
+- The compiler supports `typeof` over represented values. String addition and template substitutions convert supported primitives to text. A string's `length` counts UTF-16 code units. Non-string primitive interpolation includes numbers, booleans, null and undefined.
+
+| ID | Expected behavior |
+| --- | --- |
+| Y1 | A Node and Windows fixture compares truthiness, short circuit, and selecting or assigning the original operand. |
+| Y2 | The same fixture compares signed and unsigned bitwise results, primitive string conversion, type names and string length. |
