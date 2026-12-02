@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
@@ -112,4 +112,37 @@ test('D1, D2 folder loading and AHK export preserve the relative layout and BOM'
   const file = exportScript({ entry: 'preview.ts', files: {} }, 'sample')
   assert.equal(file.filename, 'preview.ahk')
   assert.equal(Buffer.from(file.bytes).toString('utf8'), '\ufeffsample')
+})
+
+test('J1, J2 the preview loads and recompiles project alias configuration', (t) => {
+  const project = {
+    entry: 'src/main.ts',
+    files: {
+      'tsconfig.json': '{ "extends": "./config/base.json" }',
+      'config/base.json': '{ "compilerOptions": { "paths": { "@shared": ["../src/shared.ts"] } } }',
+      'src/main.ts': 'import { message } from "@shared"\nimport { MsgBox } from "type-ahk/ahk"\nMsgBox(message)',
+      'src/shared.ts': 'export const message = "aliased"',
+    },
+  }
+  const root = mkdtempSync(join(tmpdir(), 'type-ahk-alias-preview-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  for (const [name, source] of Object.entries(project.files)) {
+    const destination = join(root, name)
+    mkdirSync(dirname(destination), { recursive: true })
+    writeFileSync(destination, source)
+  }
+  const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
+  const run = spawnSync(process.execPath, [cli, join(root, project.entry)], { encoding: 'utf8' })
+  assert.equal(run.status, 0, run.stderr)
+  const expected = readFileSync(join(root, 'src/main.ahk'), 'utf8').slice(1)
+  assert.deepEqual(compilePreview(project), { ok: true, code: expected })
+
+  const config = project.files['config/base.json']
+  project.files['config/base.json'] = '{}'
+  const failed = compilePreview(project)
+  assert.equal(failed.ok, false)
+  assert.equal(failed.diagnostics[0].code, 'TS2307')
+  assert.equal(failed.diagnostics[0].file, 'src/main.ts')
+  project.files['config/base.json'] = config
+  assert.deepEqual(compilePreview(project), { ok: true, code: expected })
 })

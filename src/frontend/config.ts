@@ -1,20 +1,21 @@
 import { dirname, resolve, sep } from 'node:path'
 import ts from 'typescript'
+import type { SourceFiles } from './files.js'
 
 interface ProjectPaths {
   paths?: Record<string, string[]>
   errors: readonly ts.Diagnostic[]
 }
 
-export function projectPaths(entry: string, project?: string): ProjectPaths {
+export function projectPaths(entry: string, files: SourceFiles, project?: string): ProjectPaths {
   const path = project
-    ? resolve(project)
-    : ts.findConfigFile(dirname(entry), ts.sys.fileExists)
+    ? resolve(files.getCurrentDirectory(), project)
+    : ts.findConfigFile(dirname(entry), files.fileExists)
   if (!path) return { errors: [] }
 
   const errors: ts.Diagnostic[] = []
   const config = ts.getParsedCommandLineOfConfigFile(path.split(sep).join('/'), undefined, {
-    ...ts.sys,
+    ...files,
     readDirectory: () => [],
     onUnRecoverableConfigFileDiagnostic: (error) => errors.push(error),
   })

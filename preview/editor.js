@@ -60,7 +60,11 @@ function queueCompile(delay) {
 function showFile(name) {
   files.value = name
   source.value = project.files[name]
-  language.textContent = name.endsWith('.ahk') ? 'Handwritten AutoHotkey' : 'TypeScript'
+  if (name.endsWith('.ahk')) {
+    language.textContent = 'Handwritten AutoHotkey'
+  } else {
+    language.textContent = name.endsWith('.json') ? 'Project configuration' : 'TypeScript'
+  }
 }
 
 function showProject(next) {

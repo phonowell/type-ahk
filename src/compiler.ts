@@ -16,11 +16,14 @@ export interface CompilerSession {
   program: ts.Program
   files: SourceFiles
   nativeDeclarations: string
+  configErrors?: readonly ts.Diagnostic[]
 }
 
 export function compileProgram(
-  path: string, outputPath: string, { program, files, nativeDeclarations }: CompilerSession, includeMap = false,
+  path: string, outputPath: string, session: CompilerSession, includeMap = false,
 ): CompileResult {
+  const { program, files, nativeDeclarations, configErrors } = session
+  if (configErrors?.length) return { ok: false, diagnostics: configErrors.map(fromTypeScript) }
   const errors = ts.getPreEmitDiagnostics(program).filter(({ category }) => category === ts.DiagnosticCategory.Error)
   if (errors.length) return { ok: false, diagnostics: errors.map(fromTypeScript) }
 

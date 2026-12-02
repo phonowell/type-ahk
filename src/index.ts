@@ -23,7 +23,7 @@ export function compile({ entry, output, sourceMap = false, project }: CompileOp
   if (!path.endsWith('.ts') || path.endsWith('.d.ts')) {
     return { ok: false, diagnostics: [{ code: 'AHK1004', file: path, message: 'Expected a .ts source file.' }] }
   }
-  const config = projectPaths(path, project)
+  const config = projectPaths(path, ts.sys, project)
   if (config.errors.length) return { ok: false, diagnostics: config.errors.map(fromTypeScript) }
   const program = ts.createProgram([path], compilerOptions(nativeDeclarations, config.paths))
   const outputPath = output === undefined ? path.replace(/\.ts$/, '.ahk') : resolve(output)

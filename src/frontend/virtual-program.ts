@@ -1,6 +1,7 @@
 import { join, normalize } from 'node:path'
 import ts from 'typescript'
 import type { CompilerSession } from '../compiler.js'
+import { projectPaths } from './config.js'
 import { projectFiles } from './files.js'
 import { compilerOptions } from './program.js'
 
@@ -9,7 +10,8 @@ export function virtualProgram(
   libraryDirectory: string, nativeDeclarations: string,
 ): CompilerSession {
   const files = projectFiles(input, root)
-  const options = compilerOptions(nativeDeclarations)
+  const config = projectPaths(entry, files)
+  const options = compilerOptions(nativeDeclarations, config.paths)
   const host: ts.CompilerHost = {
     fileExists: files.fileExists,
     readFile: files.readFile,
@@ -28,5 +30,5 @@ export function virtualProgram(
       throw new Error('The virtual compiler cannot write files.')
     },
   }
-  return { program: ts.createProgram([entry], options, host), files, nativeDeclarations }
+  return { program: ts.createProgram([entry], options, host), files, nativeDeclarations, configErrors: config.errors }
 }
