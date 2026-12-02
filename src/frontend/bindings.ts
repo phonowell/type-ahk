@@ -32,12 +32,15 @@ export function resolvedSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts
 export class Bindings {
   private readonly allocated = new Set<string>()
   private readonly names = new Map<ts.Symbol, string>()
+  private readonly publicMembers = new Map<string, string>()
+  private readonly privateMembers = new Map<ts.Symbol, string>()
 
   constructor(
     private readonly checker: ts.TypeChecker,
     private readonly libraryFunctions: ReadonlyMap<ts.Symbol, string>,
     private readonly nativeDeclarations: string,
     private readonly caseSensitive: boolean,
+    private readonly isStandardFile: (file: ts.SourceFile) => boolean,
   ) {}
 
   symbol(node: ts.Identifier): ts.Symbol {
@@ -46,13 +49,65 @@ export class Bindings {
 
   namespaceMember(node: ts.PropertyAccessExpression): ts.Identifier | undefined {
     const receiver = node.expression
-    if (!ts.isIdentifier(receiver) || !ts.isIdentifier(node.name)) return
-    const namespace = this.checker.getSymbolAtLocation(receiver)
-    return namespace?.declarations?.some(ts.isNamespaceImport) ? node.name : undefined
+    if (!ts.isIdentifier(node.name)) return
+    const symbol = this.checker.getSymbolAtLocation(ts.isPropertyAccessExpression(receiver) ? receiver.name : receiver)
+    if (!symbol) return
+    if (symbol.declarations?.some(ts.isNamespaceImport)) return node.name
+    const namespace = symbol.flags & ts.SymbolFlags.Alias ? this.checker.getAliasedSymbol(symbol) : symbol
+    const member = this.checker.getSymbolAtLocation(node.name)
+    return namespace.declarations?.some(ts.isModuleDeclaration) && !(member?.flags && member.flags & ts.SymbolFlags.EnumMember)
+      ? node.name : undefined
+  }
+
+  defaultExport(node: ts.Declaration): string {
+    const source = this.checker.getSymbolAtLocation(node.getSourceFile())
+    const symbol = source && this.checker.getExportsOfModule(source).find((value) => value.name === 'default')
+    if (!symbol) return fail(node, 'Default export could not be resolved.')
+    return this.bindingName(symbol)
+  }
+
+  enumConstant(node: ts.EnumMember | ts.PropertyAccessExpression | ts.ElementAccessExpression): string | number | undefined {
+    return this.checker.getConstantValue(node)
   }
 
   libraryFunction(node: ts.Identifier): string | undefined {
     return this.libraryFunctions.get(this.symbol(node))
+  }
+
+  classMember(node: ts.Identifier | ts.PrivateIdentifier | ts.StringLiteral | ts.NumericLiteral): string {
+    if (ts.isPrivateIdentifier(node)) {
+      const symbol = this.checker.getSymbolAtLocation(node)
+      if (!symbol) return fail(node, 'Private member could not be resolved.')
+      const current = this.privateMembers.get(symbol) ?? this.allocate('private_' + node.text.slice(1))
+      this.privateMembers.set(symbol, current)
+      return current
+    }
+    const current = this.publicMembers.get(node.text) ?? this.allocate('member_' + node.text)
+    this.publicMembers.set(node.text, current)
+    return current
+  }
+
+  isMethod(node: ts.Identifier | ts.PrivateIdentifier | ts.StringLiteral | ts.NumericLiteral): boolean {
+    return !!this.checker.getSymbolAtLocation(node)?.declarations?.some(ts.isMethodDeclaration)
+  }
+
+  isCatchBinding(node: ts.Identifier): boolean {
+    const declaration = this.symbol(node).valueDeclaration
+    return !!declaration && ts.isVariableDeclaration(declaration) && ts.isCatchClause(declaration.parent)
+  }
+
+  isUndefined(node: ts.Identifier): boolean {
+    return node.text === 'undefined' && this.symbol(node).valueDeclaration === undefined
+  }
+
+  isParameter(node: ts.Identifier): boolean {
+    const declaration = this.symbol(node).valueDeclaration
+    return !!declaration && ts.isParameter(declaration)
+  }
+
+  isStandard(node: ts.Identifier, name: string): boolean {
+    if (node.text !== name) return false
+    return this.symbol(node).declarations?.some((declaration) => this.isStandardFile(declaration.getSourceFile())) ?? false
   }
 
   native(node: ts.Identifier): NativeBinding | undefined {
@@ -67,21 +122,33 @@ export class Bindings {
   identifier(node: ts.Identifier): string {
     const symbol = this.symbol(node)
     const declaration = symbol.valueDeclaration
-    if (!declaration || ts.isSourceFile(declaration) || declaration.getSourceFile().isDeclarationFile) {
+    if (!declaration || ts.isSourceFile(declaration) || declaration.getSourceFile().isDeclarationFile ||
+        ts.canHaveModifiers(declaration) && ts.getModifiers(declaration)?.some((modifier) =>
+          modifier.kind === ts.SyntaxKind.DeclareKeyword)) {
       return fail(node, `Value ${node.text} has no implementation in this script.`)
     }
     if (capturesLoopBinding(node, declaration)) {
       return fail(node, 'A callback cannot capture a per-iteration binding.')
     }
+    if (ts.isParameter(declaration) && ts.isParameterPropertyDeclaration(declaration, declaration.parent)) {
+      const variable = this.checker.getSymbolsOfParameterPropertyDeclaration(declaration, symbol.name)
+        .find((candidate) => candidate.flags & ts.SymbolFlags.FunctionScopedVariable)
+      if (variable) return this.bindingName(variable)
+    }
+    return this.bindingName(symbol)
+  }
+
+  private bindingName(symbol: ts.Symbol): string {
     const existing = this.names.get(symbol)
     if (existing) return existing
-    const identifier = this.allocate(symbol.name)
+    const identifier = this.allocate(symbol.name === 'default' ? 'default_export' : symbol.name)
     this.names.set(symbol, identifier)
     return identifier
   }
 
   isModuleVariable(node: ts.Identifier): boolean {
-    const declaration = this.symbol(node).valueDeclaration
+    let declaration: ts.Node | undefined = this.symbol(node).valueDeclaration
+    while (declaration && ts.isBindingElement(declaration)) declaration = declaration.parent.parent
     if (!declaration || !ts.isVariableDeclaration(declaration)) return false
     let scope: ts.Node = declaration.parent
     while (!ts.isSourceFile(scope) && !ts.isFunctionLike(scope)) scope = scope.parent
@@ -103,6 +170,9 @@ export class Bindings {
 
 function capturesLoopBinding(node: ts.Identifier, declaration: ts.Declaration): boolean {
   let owner: ts.Node = declaration
+  while (ts.isBindingElement(owner)) owner = owner.parent.parent
+  if (ts.isVariableDeclaration(owner) && ts.isVariableDeclarationList(owner.parent) &&
+      !(owner.parent.flags & ts.NodeFlags.BlockScoped)) return false
   while (!ts.isFunctionLike(owner) && !ts.isSourceFile(owner)) {
     if (ts.isIterationStatement(owner, false)) {
       for (let reference: ts.Node = node; reference !== owner && !ts.isSourceFile(reference); reference = reference.parent) {

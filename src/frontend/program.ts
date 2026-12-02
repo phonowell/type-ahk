@@ -7,7 +7,7 @@ export function compilerOptions(nativeDeclarations: string, paths?: ts.CompilerO
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
-    lib: ['lib.es2022.d.ts'],
+    lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts'],
     types: [],
     moduleDetection: ts.ModuleDetectionKind.Force,
     strict: true,
