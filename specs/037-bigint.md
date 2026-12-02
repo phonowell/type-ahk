@@ -1,7 +1,7 @@
 # 037 · BigInt literals and arithmetic
 
 - Decimal, binary, octal and hexadecimal BigInt literals preserve their exact integer value. BigInt addition, subtraction, multiplication, division, remainder, exponentiation and ordered comparisons operate on arbitrary-length signed integers. Division truncates toward zero.
-- Strict equality compares BigInt values. `typeof`, truthiness and string interpolation recognize BigInt as a distinct primitive. Division by zero and negative exponents throw. BigInt bitwise operators and mixed number comparisons require additional lowering.
+- Strict equality compares BigInt values. `typeof`, truthiness and string interpolation recognize BigInt as a distinct primitive. Division by zero and negative exponents throw. [Spec 056](056-bigint-bitwise.md) covers bitwise operators. Mixed number comparisons require additional lowering.
 
 | ID | Expected behavior |
 | --- | --- |
