@@ -75,7 +75,7 @@ function statements(nodes: readonly Statement[], depth: number, write: WriteLine
     const mapped = (text: string) => write(indent + text, node.source)
     switch (node.kind) {
       case 'declaration':
-        mapped(`${node.scope} ${node.name} := ${render(node.value)}`)
+        mapped(`${node.scope} ${node.name}${node.value ? ' := ' + render(node.value) : ''}`)
         break
       case 'assignment':
         mapped(`${node.name} := ${render(node.value)}`)

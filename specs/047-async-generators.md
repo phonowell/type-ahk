@@ -1,0 +1,13 @@
+# 047 · Async generators and async iteration
+
+- An async generator combines await and yield in its body. Its next, return and throw operations return promises and run in request order.
+- Yield and explicit return unwrap their operands. A rejection at either point can be caught in the generator. Abrupt requests resume the suspended generator through its active catch and finally regions.
+- Async yield delegation consumes compiled async generators, synchronous generators and arrays or strings. Delegated operations preserve the inner iterator result, pending return and error.
+- For-await loops consume those same sources. An early exit waits for iterator closure. A loop body exception takes precedence over a closure exception.
+
+| ID | Expected behavior |
+| --- | --- |
+| AG1 | A Windows fixture compares mixed await and yield, queued requests, rejection recovery, and delegated abrupt completion with Node.js. |
+| AG2 | The same fixture compares async consumer ordering, sync source adaptation, and early exit and error precedence during closure. |
+
+[ECMAScript generator semantics](https://tc39.es/ecma262/2026/multipage/control-abstraction-objects.html#sec-asyncgenerator-abstract-operations)
