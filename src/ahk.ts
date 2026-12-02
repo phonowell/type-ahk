@@ -19,6 +19,11 @@ export interface FunctionDeclaration {
   body: readonly Statement[]
 }
 
+export interface Script {
+  includes: readonly string[]
+  statements: readonly Statement[]
+}
+
 export type Statement =
   | FunctionDeclaration
   | { kind: 'declaration'; scope: 'local' | 'global'; name: string; value: Expression }

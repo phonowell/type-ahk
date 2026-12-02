@@ -18,9 +18,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
-      - run: npm ci
-      - run: npm test
+      - uses: pnpm/setup@v3.2.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
 
   runtime:
     name: AutoHotkey v2 acceptance
@@ -32,8 +32,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
-      - run: npm ci
+      - uses: pnpm/setup@v3.2.0
+      - run: pnpm install --frozen-lockfile
       - name: Install AutoHotkey v2
         shell: pwsh
         run: |
@@ -46,5 +46,5 @@ jobs:
           $interpreter = Join-Path $directory 'AutoHotkey64.exe'
           if (-not (Test-Path -LiteralPath $interpreter)) { throw 'AutoHotkey v2 x64 executable missing' }
           Add-Content -Path $env:GITHUB_ENV -Value "AHK_EXE=$interpreter"
-      - run: npm test
-      - run: npm run test:windows
+      - run: pnpm test
+      - run: pnpm run test:windows

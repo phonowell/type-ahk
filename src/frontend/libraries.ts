@@ -1,0 +1,68 @@
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
+import ts from 'typescript'
+import { resolvedSymbol } from './bindings.js'
+import { fail } from './diagnostic.js'
+import { canonicalPath } from './program.js'
+
+function fileIdentity(path: string): string {
+  return canonicalPath(ts.sys.realpath?.(path) ?? path)
+}
+
+export class NativeLibraries {
+  readonly includes = new Map<string, string>()
+  readonly functions = new Map<ts.Symbol, string>()
+  private readonly owners = new Map<string, string>()
+
+  constructor(private readonly checker: ts.TypeChecker, private readonly output: string) {}
+
+  add(specifier: ts.StringLiteral, clause: ts.ImportClause | undefined): void {
+    const bindings = clause?.namedBindings
+    if (clause?.name || !bindings || !ts.isNamedImports(bindings) || bindings.elements.length === 0) {
+      return fail(specifier, 'Use named imports for AutoHotkey library functions.')
+    }
+    const members = bindings.elements.filter((member) => !member.isTypeOnly)
+    if (members.length === 0) return
+
+    const path = resolve(dirname(specifier.getSourceFile().fileName), specifier.text)
+    if (!ts.sys.fileExists(path)) {
+      return fail(specifier, `AutoHotkey library not found: ${specifier.text}`, 'AHK1005')
+    }
+    const identity = fileIdentity(path)
+    if (identity === fileIdentity(this.output)) {
+      return fail(specifier, 'The output script would overwrite this AutoHotkey library.', 'AHK1005')
+    }
+    if (!this.includes.has(identity)) {
+      const include = relative(dirname(this.output), path)
+      if (isAbsolute(include)) {
+        return fail(specifier, 'The output script and AutoHotkey library must be on the same volume.', 'AHK1005')
+      }
+      const parts = include.split(sep)
+      if (parts.some((part) => /[\x00-\x1f<>:"/\\|?*%`]|\p{Surrogate}/u.test(part))) {
+        return fail(specifier, 'The library path cannot be represented in an AutoHotkey include.', 'AHK1005')
+      }
+      this.includes.set(identity, parts.join('\\'))
+    }
+
+    const declarations = fileIdentity(path.replace(/\.ahk$/, '.d.ahk.ts'))
+    for (const member of members) {
+      const symbol = resolvedSymbol(this.checker, member.name)
+      const name = (member.propertyName ?? member.name).text
+      if (symbol.name !== name || !symbol.declarations?.length || symbol.declarations.some(
+        (declaration) => !ts.isFunctionDeclaration(declaration) ||
+          fileIdentity(declaration.getSourceFile().fileName) !== declarations,
+      )) {
+        return fail(member, 'Declare the imported function in the adjacent .d.ahk.ts file using its AutoHotkey name.')
+      }
+      if (!/^[a-z_][a-z0-9_]*$/i.test(name) || /^ts_/i.test(name)) {
+        return fail(member, 'Use an AutoHotkey function name with ASCII letters, digits and underscores, outside the ts_ prefix.')
+      }
+      const key = name.toLowerCase()
+      const owner = this.owners.get(key)
+      if (owner !== undefined && owner !== identity) {
+        return fail(member, `AutoHotkey function ${name} is already imported from another library.`)
+      }
+      this.owners.set(key, identity)
+      this.functions.set(symbol, name)
+    }
+  }
+}

@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "repository": "github:phonowell/type-ahk",
+  "packageManager": "pnpm@12.25.1",
   "engines": { "node": ">=22" },
   "bin": { "type-ahk": "./dist/cli.js" },
   "exports": {
@@ -14,9 +15,10 @@
   "files": ["dist", "types"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test test/*.test.js",
-    "test:windows": "npm run build && node test/windows.js",
-    "prepack": "npm run build"
+    "preview": "pnpm run build && node preview/server.js",
+    "test": "pnpm run build && node --test test/*.test.js",
+    "test:windows": "pnpm run build && node test/windows.js",
+    "prepack": "pnpm run build"
   },
   "dependencies": { "typescript": "6.0.3" },
   "devDependencies": { "@types/node": "^22.0.0" }

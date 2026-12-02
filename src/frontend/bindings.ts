@@ -12,16 +12,27 @@ const nativeFunctions = {
 
 type NativeFunction = keyof typeof nativeFunctions
 
+export function resolvedSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts.Symbol {
+  const symbol = checker.getSymbolAtLocation(node)
+  if (!symbol) return fail(node, `Unresolved value ${node.text}.`)
+  return symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
+}
+
 export class Bindings {
   private readonly allocated = new Set<string>()
   private readonly names = new Map<ts.Symbol, string>()
 
-  constructor(private readonly checker: ts.TypeChecker) {}
+  constructor(
+    private readonly checker: ts.TypeChecker,
+    private readonly libraryFunctions: ReadonlyMap<ts.Symbol, string>,
+  ) {}
 
   symbol(node: ts.Identifier): ts.Symbol {
-    const symbol = this.checker.getSymbolAtLocation(node)
-    if (!symbol) return fail(node, `Unresolved value ${node.text}.`)
-    return symbol.flags & ts.SymbolFlags.Alias ? this.checker.getAliasedSymbol(symbol) : symbol
+    return resolvedSymbol(this.checker, node)
+  }
+
+  libraryFunction(node: ts.Identifier): string | undefined {
+    return this.libraryFunctions.get(this.symbol(node))
   }
 
   native(node: ts.Identifier): NativeFunction | undefined {

@@ -1,20 +1,28 @@
 import { extname, relative, dirname } from 'node:path'
 import ts from 'typescript'
 import { fail, unsupported } from './diagnostic.js'
+import { NativeLibraries } from './libraries.js'
 import { canonicalPath, nativeModule } from './program.js'
 
-function importTarget(statement: ts.ImportDeclaration, program: ts.Program, resolveModule: ts.ModuleResolutionCache) {
+function importTarget(
+  statement: ts.ImportDeclaration, program: ts.Program, resolveModule: ts.ModuleResolutionCache,
+  libraries: NativeLibraries,
+) {
   const { moduleSpecifier, importClause } = statement
   if (!ts.isStringLiteral(moduleSpecifier)) return unsupported(moduleSpecifier)
   if (statement.attributes) return unsupported(statement.attributes)
   const specifier = moduleSpecifier.text
   if (specifier !== nativeModule && !/^\.\.?\//.test(specifier)) {
-    return fail(moduleSpecifier, 'Import a relative TypeScript module or type-ahk/ahk.')
+    return fail(moduleSpecifier, 'Import a relative TypeScript or AutoHotkey module, or type-ahk/ahk.')
   }
   if (importClause?.namedBindings && ts.isNamespaceImport(importClause.namedBindings)) {
     return unsupported(importClause.namedBindings)
   }
   if (specifier === nativeModule || importClause?.isTypeOnly) return
+  if (specifier.endsWith('.ahk')) {
+    libraries.add(moduleSpecifier, importClause)
+    return
+  }
   const resolved = ts.resolveModuleName(specifier, statement.getSourceFile().fileName,
     program.getCompilerOptions(), ts.sys, resolveModule).resolvedModule
   const declaration = resolved && program.getSourceFile(resolved.resolvedFileName)
@@ -24,9 +32,10 @@ function importTarget(statement: ts.ImportDeclaration, program: ts.Program, reso
   return declaration
 }
 
-export function orderModules(entry: ts.SourceFile, program: ts.Program): ts.SourceFile[] {
+export function loadModules(entry: ts.SourceFile, program: ts.Program, output: string) {
   const resolutionCache = ts.createModuleResolutionCache(ts.sys.getCurrentDirectory(),
     canonicalPath, program.getCompilerOptions())
+  const libraries = new NativeLibraries(program.getTypeChecker(), output)
   const order: ts.SourceFile[] = []
   const active: ts.SourceFile[] = []
   const completed = new Set<ts.SourceFile>()
@@ -35,7 +44,7 @@ export function orderModules(entry: ts.SourceFile, program: ts.Program): ts.Sour
     active.push(file)
     for (const statement of file.statements) {
       if (!ts.isImportDeclaration(statement)) continue
-      const target = importTarget(statement, program, resolutionCache)
+      const target = importTarget(statement, program, resolutionCache, libraries)
       if (!target || completed.has(target)) continue
       const cycleStart = active.indexOf(target)
       if (cycleStart >= 0) {
@@ -51,5 +60,5 @@ export function orderModules(entry: ts.SourceFile, program: ts.Program): ts.Sour
   }
 
   visit(entry)
-  return order
+  return { modules: order, includes: [...libraries.includes.values()], libraryFunctions: libraries.functions }
 }

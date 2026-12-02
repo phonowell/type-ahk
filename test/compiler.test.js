@@ -87,3 +87,54 @@ test('N6 output is deterministic across directories', (t) => {
   cpSync(join(fixtures, 'modules'), root, { recursive: true })
   assert.equal(assertCode(join(fixtures, 'modules/main.ts')), assertCode(join(root, 'main.ts')))
 })
+
+test('L1, L2, L4 resolve native imports from their source and emit one output-relative include', (t) => {
+  const source = join(fixtures, 'native')
+  const path = workspace(t)
+  cpSync(source, path, { recursive: true })
+  const code = assertCode(join(source, 'main.ts'))
+  assert.equal(code, assertCode(join(path, 'main.ts')))
+  assert.deepEqual(code.match(/^#Include .*$/gm), ['#Include "%A_ScriptDir%\\窗口 library\\windows.ahk"'])
+  assert.match(code, /DescribeWindow\("terminal"\)/)
+  assert.match(code, /DescribeWindow\(ts_title\)/)
+
+  const result = compile({ entry: join(path, 'main.ts'), output: join(path, 'out/script.ahk') })
+  assert.equal(result.ok, true, JSON.stringify(result))
+  assert.deepEqual(result.code.match(/^#Include .*$/gm), ['#Include "%A_ScriptDir%\\..\\窗口 library\\windows.ahk"'])
+})
+
+test('L3 reports native library errors at the TypeScript source', (t) => {
+  const root = workspace(t)
+  const entry = join(root, 'entry.ts')
+  const declaration = join(root, 'native.d.ahk.ts')
+  const library = join(root, 'native.ahk')
+  const imported = 'import { NativeEcho } from "./native.ahk"\n'
+  writeFileSync(entry, imported + 'NativeEcho("ok")\n')
+
+  function expectDiagnostic(options, code, line, column) {
+    const result = compile({ entry, ...options })
+    assert.equal(result.ok, false)
+    assert.deepEqual(result.diagnostics.map(({ code, file, line, column }) => ({ code, file, line, column })), [
+      { code, file: entry, line, column },
+    ])
+  }
+
+  expectDiagnostic({}, 'TS2307', 1, 28)
+  writeFileSync(declaration, 'export declare function NativeEcho(value: string): string\n')
+  expectDiagnostic({}, 'AHK1005', 1, 28)
+  const existing = join(root, 'entry.ahk')
+  writeFileSync(existing, 'existing script')
+  const failed = spawnSync(process.execPath, [cli, entry], { encoding: 'utf8' })
+  assert.equal(failed.status, 1)
+  assert.match(failed.stderr, /entry\.ts:1:28.*AHK1005/)
+  assert.equal(readFileSync(existing, 'utf8'), 'existing script')
+
+  writeFileSync(library, 'NativeEcho(value) => value\n')
+  expectDiagnostic({ output: library }, 'AHK1005', 1, 28)
+  writeFileSync(entry, imported + 'NativeEcho(1)\n')
+  expectDiagnostic({}, 'TS2345', 2, 12)
+  writeFileSync(entry, 'import "./native.ahk"\n')
+  expectDiagnostic({}, 'AHK1001', 1, 8)
+  writeFileSync(entry, imported + 'const echo = NativeEcho\n')
+  expectDiagnostic({}, 'AHK1001', 2, 14)
+})

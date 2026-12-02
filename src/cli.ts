@@ -40,7 +40,7 @@ function main(args: string[]): number {
       console.error(usage)
       return 2
     }
-    const result = compile({ entry })
+    const result = compile({ entry, output })
     if (result.ok) {
       writeOutput(output, result.code)
       return 0

@@ -17,8 +17,8 @@ export class Lowering {
   private readonly bindings: Bindings
   private readonly values: Values
 
-  constructor(checker: ts.TypeChecker) {
-    this.bindings = new Bindings(checker)
+  constructor(checker: ts.TypeChecker, libraryFunctions: ReadonlyMap<ts.Symbol, string>) {
+    this.bindings = new Bindings(checker, libraryFunctions)
     this.values = new Values(checker)
   }
 
@@ -145,7 +145,9 @@ export class Lowering {
       return { kind: 'boolean', value: node.kind === ts.SyntaxKind.TrueKeyword }
     }
     if (ts.isIdentifier(node)) {
-      if (this.bindings.native(node)) return fail(node, 'Use native functions in direct calls.')
+      if (this.bindings.native(node) || this.bindings.libraryFunction(node)) {
+        return fail(node, 'Use native functions in direct calls.')
+      }
       this.values.requireValue(node)
       return name(this.bindings.identifier(node))
     }
@@ -166,8 +168,10 @@ export class Lowering {
 
   private call(node: ts.CallExpression, scope: Scope): Expression {
     if (node.questionDotToken) return unsupported(node)
-    const native = ts.isIdentifier(node.expression) ? this.bindings.native(node.expression) : undefined
-    const callee = native ? name(native) : this.expression(node.expression, scope)
+    const identifier = ts.isIdentifier(node.expression) ? node.expression : undefined
+    const native = identifier && this.bindings.native(identifier)
+    const target = native ?? (identifier && this.bindings.libraryFunction(identifier))
+    const callee = target ? name(target) : this.expression(node.expression, scope)
     if (!native) this.values.require(node.expression, 'callable')
     const args = node.arguments.map((argument, index) => {
       if (ts.isArrowFunction(argument) &&

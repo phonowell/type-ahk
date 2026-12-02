@@ -1,4 +1,4 @@
-import type { Expression, Statement } from '../ahk.js'
+import type { Expression, Script, Statement } from '../ahk.js'
 
 const escapes = new Map([
   ['`', '``'], ['"', '`"'], ['\n', '`n'], ['\r', '`r'], ['\t', '`t'],
@@ -59,6 +59,7 @@ function statements(nodes: readonly Statement[], depth: number): string[] {
   return lines
 }
 
-export function emit(program: readonly Statement[]): string {
-  return ['#Requires AutoHotkey v2.0', '', ...statements(program, 0)].join('\n').trimEnd() + '\n'
+export function emit(script: Script): string {
+  const includes = script.includes.map((path) => `#Include "%A_ScriptDir%\\${path.replaceAll(';', '`;')}"`)
+  return ['#Requires AutoHotkey v2.0', ...includes, '', ...statements(script.statements, 0)].join('\n').trimEnd() + '\n'
 }

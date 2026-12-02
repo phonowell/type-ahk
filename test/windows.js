@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,6 +15,7 @@ const cases = [
   ['expressions', '中文 "hi" ` 😀\tÅ\r\nexpressions ok\n'],
   ['callbacks', 'callbacks ok\n'],
   ['callback-lifetime', 'callback identity ok\n'],
+  ['native/main', '[editor][terminal]\n'],
 ]
 
 const reportErrors = `
@@ -29,14 +30,26 @@ const failures = []
 try {
   for (const [name, expected] of cases) {
     const entry = fileURLToPath(new URL('./fixtures/' + name + '.ts', import.meta.url))
-    const result = compile({ entry })
-    assert.equal(result.ok, true, JSON.stringify(result))
-    const script = join(temp, name.replace('/', '-') + '.ahk')
-    const source = result.code.replace('#Requires AutoHotkey v2.0\n', '#Requires AutoHotkey v2.0\n' + reportErrors)
-    writeFileSync(script, '\ufeff' + source, 'utf8')
+    let script
+    if (name === 'native/main') {
+      const project = join(temp, 'native')
+      cpSync(fileURLToPath(new URL('./fixtures/native/', import.meta.url)), project, { recursive: true })
+      mkdirSync(join(project, 'out'))
+      script = join(project, 'out', 'script.ahk')
+      const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
+      const build = spawnSync(process.execPath, [cli, join(project, 'main.ts'), '-o', script], { encoding: 'utf8' })
+      assert.equal(build.status, 0, build.stderr)
+    } else {
+      const result = compile({ entry })
+      assert.equal(result.ok, true, JSON.stringify(result))
+      script = join(temp, name.replace('/', '-') + '.ahk')
+      const source = result.code.replace('#Requires AutoHotkey v2.0\n', '#Requires AutoHotkey v2.0\n' + reportErrors)
+      writeFileSync(script, '\ufeff' + source, 'utf8')
+    }
 
     const run = spawnSync(interpreter, ['/ErrorStdOut=UTF-8', script], {
       encoding: 'utf8',
+      cwd: temp,
       timeout: 10_000,
       windowsHide: true,
     })
