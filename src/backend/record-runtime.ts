@@ -72,6 +72,8 @@ export const recordRuntime = {
     }
 }`,
   recordKeys: `ts_runtime_recordKeys(record) {
+    if HasProp(record, "LexicalKeys")
+        return record.Order.Clone()
     indices := ""
     rest := []
     for key in record.Order {
@@ -118,10 +120,14 @@ export const recordRuntime = {
     }
 }
 
-ts_runtime_recordCall(receiver, key, args*) {
+ts_runtime_bindRecordCall(receiver, key) {
     callback := receiver[key]
     if callback is ts_runtime_RecordMethod
-        return callback.Method.Call(receiver, args*)
-    return callback.Call(args*)
+        return callback.Method.Bind(receiver)
+    return callback
+}
+
+ts_runtime_recordCall(receiver, key, args*) {
+    return ts_runtime_bindRecordCall(receiver, key).Call(args*)
 }`,
 }
