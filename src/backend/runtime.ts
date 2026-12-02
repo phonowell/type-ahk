@@ -1,7 +1,10 @@
 import type { RuntimeFunction } from '../ahk.js'
 import { asyncRuntime } from './async-runtime.js'
+import { asyncGeneratorRuntime } from './async-generator-runtime.js'
+import { iteratorRuntime, patternIteratorRuntime } from './iterator-runtime.js'
+import { moduleNamespaceRuntime, moduleRuntime } from './module-runtime.js'
 import { generatorRuntime } from './generator-runtime.js'
-import { disposalRuntime } from './disposal-runtime.js'
+import { asyncDisposalRuntime, disposalRuntime } from './disposal-runtime.js'
 import { regexpRuntime } from './regexp-runtime.js'
 import { bigintRuntime } from './bigint-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
@@ -19,7 +22,24 @@ const definitions: Record<RuntimeFunction, string> = {
   ...recordRuntime,
   ...generatorRuntime,
   async: asyncRuntime,
+  asyncGenerator: asyncGeneratorRuntime,
+  iterator: iteratorRuntime,
+  patternIterator: patternIteratorRuntime,
+  moduleEvaluation: moduleRuntime,
+  moduleNamespace: moduleNamespaceRuntime,
+  continuation: `class ts_runtime_Continuation {
+    __New(target) {
+        this.Target := target
+    }
+}
+
+ts_runtime_runContinuation(result) {
+    while result is ts_runtime_Continuation
+        result := result.Target.Call()
+    return result
+}`,
   dispose: disposalRuntime,
+  asyncDispose: asyncDisposalRuntime,
   regexp: regexpRuntime,
   bigint: bigintRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
@@ -151,12 +171,6 @@ const definitions: Record<RuntimeFunction, string> = {
   arrayAt: `ts_runtime_arrayAt(items, index) {
     return items.Has(Integer(index) + 1) ? items[Integer(index) + 1] : ts_runtime_undefined()
 }`,
-  arrayRest: `ts_runtime_arrayRest(items, start) {
-    result := []
-    Loop Max(items.Length - Integer(start), 0)
-        result.Push(ts_runtime_arrayAt(items, start + A_Index - 1))
-    return result
-}`,
   objectRest: `ts_runtime_objectRest(record, excluded*) {
     result := record.Clone()
     for key in excluded {
@@ -198,7 +212,6 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayHas: ['arrayKey'],
   arrayDelete: ['arrayKey', 'arrayAt'],
   arrayAt: ['undefined'],
-  arrayRest: ['arrayAt'],
   isNullish: ['null', 'undefined'],
   optionalField: ['undefined'],
   truthy: ['isNullish'],
@@ -208,11 +221,17 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   recordSpread: ['recordMap'],
   recordMap: ['undefined'],
   recordCall: ['undefined'],
-  async: ['undefined', 'isNullish'],
-  generator: ['undefined'],
-  yieldFrom: ['generator', 'arrayAt'],
+  async: ['undefined', 'isNullish', 'continuation'],
+  moduleEvaluation: ['async', 'toString'],
+  moduleNamespace: ['recordMap'],
+  generator: ['undefined', 'continuation'],
+  asyncGenerator: ['async', 'iterator'],
+  iterator: ['recordCall', 'truthy', 'arrayAt', 'stringItems'],
+  patternIterator: ['iterator'],
+  yieldFrom: ['generator', 'iterator'],
   stringRaw: ['toString'],
   dispose: ['isNullish'],
+  asyncDispose: ['dispose', 'async'],
   regexp: ['null', 'undefined'],
 }
 
