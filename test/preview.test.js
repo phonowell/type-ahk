@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -190,14 +190,22 @@ test('E2, E3 the offline worker resolves native declarations and aliased project
   assert.ok(!updated.options.some(({ label }) => label === 'title'))
 })
 
-test('Q1, W1, M4 and RE1 the offline compiler matches the CLI for newer syntax', (t) => {
+test('the offline compiler matches the CLI for newer syntax, including suspended loops', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-syntax-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const fixtures = new URL('./fixtures/', import.meta.url)
   const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
-  for (const folder of ['async-flow', 'disposal', 'object-methods', 'regex']) {
-    const files = Object.fromEntries(['main.ts', 'scenario.ts'].map((name) =>
-      [name, readFileSync(new URL(folder + '/' + name, fixtures), 'utf8')]))
+  for (const folder of [
+    'async-flow', 'disposal', 'object-methods', 'regex', 'unicode-regex', 'generator-loop', 'suspended-enumeration',
+    'async-exception', 'generator-exception', 'suspended-iterator', 'suspended-expression', 'suspended-branches',
+    'async-generator', 'async-disposal', 'top-level-await', 'module-namespace', 'dynamic-import', 'cyclic-modules',
+    'loop-closures', 'loop-resources', 'optional-member-calls', 'iterator-protocols', 'iterable-patterns',
+    'iterator-results', 'thenables', 'computed-import', 'runtime-classes', 'private-members', 'super-writes',
+    'computed-class-keys', 'suspended-classes', 'abstract-equality',
+  ]) {
+    const directory = new URL(folder + '/', fixtures)
+    const files = Object.fromEntries(readdirSync(directory).filter((name) => name.endsWith('.ts')).map((name) =>
+      [name, readFileSync(new URL(name, directory), 'utf8')]))
     const entry = 'main.ts'
     const source = fileURLToPath(new URL(folder + '/' + entry, fixtures))
     const output = join(root, folder + '.ahk')

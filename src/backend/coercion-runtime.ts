@@ -1,0 +1,128 @@
+export const coercionRuntime = String.raw`ts_runtime_looseEqual(left, right) {
+    leftType := Type(left)
+    rightType := Type(right)
+    if leftType == rightType
+        return ts_runtime_strictEqual(left, right) || ts_runtime_isNullish(left) && ts_runtime_isNullish(right)
+    if ts_runtime_isNullish(left) || ts_runtime_isNullish(right)
+        return false
+    leftObject := ts_runtime_isObjectValue(left)
+    rightObject := ts_runtime_isObjectValue(right)
+    if leftObject && rightObject
+        return left == right
+    if leftType == "Integer"
+        return ts_runtime_looseEqual(Float(left), right)
+    if rightType == "Integer"
+        return ts_runtime_looseEqual(left, Float(right))
+    if leftObject
+        return ts_runtime_looseEqual(ts_runtime_toPrimitive(left), right)
+    if rightObject
+        return ts_runtime_looseEqual(left, ts_runtime_toPrimitive(right))
+    if rightType == "ts_runtime_BigInt" || leftType == "String" && rightType == "Float"
+        return ts_runtime_looseEqual(right, left)
+    if leftType == "ts_runtime_BigInt" {
+        if rightType == "String"
+            return left.Digits == ts_runtime_integerText(ts_runtime_trimNumber(right))
+        if rightType == "Float" && right == Floor(right)
+            return left.Digits == (right == 0 ? "0" : Format("{:.0f}", right))
+        return false
+    }
+    if leftType == "Float" && rightType == "String" {
+        number := ts_runtime_numericText(right)
+        return Type(number) == "Float" && left == number
+    }
+    return false
+}
+
+ts_runtime_isObjectValue(value) {
+    return IsObject(value) && Type(value) != "ts_runtime_BigInt" && !ts_runtime_isNullish(value)
+}
+
+ts_runtime_toPrimitive(value, hint := "default", active := unset) {
+    if !ts_runtime_isObjectValue(value)
+        return value
+    callback := ts_runtime_conversionMethod(value, ts_runtime_iteratorSymbol("toPrimitive"), "ts_runtime_symbol_toPrimitive")
+    if !ts_runtime_isNullish(callback) {
+        if !IsObject(callback) || !HasMethod(callback, "Call") || callback is Class
+            throw TypeError("Symbol.toPrimitive must be callable")
+        result := callback.Call(hint)
+        if ts_runtime_isObjectValue(result)
+            throw TypeError("Symbol.toPrimitive must return a primitive")
+        return result
+    }
+    methods := hint == "string" ? ["toString", "valueOf"] : ["valueOf", "toString"]
+    for method in methods {
+        property := method == "valueOf" ? "ts_runtime_valueOfMember" : "ts_runtime_toStringMember"
+        present := value is Map ? value.Has(method) : HasProp(value, property)
+        if !present {
+            if method == "toString"
+                return value is Array ? ts_runtime_arrayPrimitive(value, IsSet(active) ? active : Map()) : "[object Object]"
+            continue
+        }
+        callback := ts_runtime_conversionMethod(value, method, property)
+        if IsObject(callback) && HasMethod(callback, "Call") {
+            if callback is Class
+                throw TypeError("A class constructor cannot be called as a conversion method")
+            result := callback.Call()
+            if !ts_runtime_isObjectValue(result)
+                return result
+        }
+    }
+    throw TypeError("Cannot convert the object to a primitive")
+}
+
+ts_runtime_conversionMethod(receiver, key, property) {
+    if receiver is Map
+        return ts_runtime_bindRecordCall(receiver, key, true)
+    return ts_runtime_classCallTarget(receiver, property)
+}
+
+ts_runtime_arrayPrimitive(items, active) {
+    if active.Has(items)
+        return ""
+    active[items] := true
+    text := ""
+    try {
+        length := items.Length
+        Loop length {
+            if A_Index > 1
+                text .= ","
+            item := items.Has(A_Index) ? items[A_Index] : ts_runtime_undefined()
+            if !ts_runtime_isNullish(item)
+                text .= ts_runtime_toString(ts_runtime_toPrimitive(item, "string", active))
+        }
+    } finally {
+        active.Delete(items)
+    }
+    return text
+}
+
+ts_runtime_trimNumber(value) {
+    static spaces := "[\x09-\x0D\x20\xA0\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]"
+    return RegExReplace(value, "\A" . spaces . "+|" . spaces . "+\z")
+}
+
+ts_runtime_numericText(value) {
+    text := ts_runtime_trimNumber(value)
+    if RegExMatch(text, "\A[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z")
+        return Float(text)
+    digits := ts_runtime_integerText(text)
+    return StrLen(digits) ? Float(digits) : ts_runtime_undefined()
+}
+
+ts_runtime_integerText(text) {
+    if text == ""
+        return "0"
+    if RegExMatch(text, "\A([+-]?)([0-9]+)\z", &decimal) {
+        digits := LTrim(decimal[2], "0")
+        return digits == "" ? "0" : (decimal[1] == "-" ? "-" : "") . digits
+    }
+    if !RegExMatch(text, "i)\A0(?:x[0-9a-f]+|o[0-7]+|b[01]+)\z")
+        return ""
+    radix := Map("x", 16, "o", 8, "b", 2)[StrLower(SubStr(text, 2, 1))]
+    digits := "0"
+    Loop Parse StrLower(SubStr(text, 3)) {
+        digit := InStr("0123456789abcdef", A_LoopField) - 1
+        digits := ts_runtime_bigAdd(ts_runtime_bigMultiply(digits, String(radix)), String(digit))
+    }
+    return digits
+}`
