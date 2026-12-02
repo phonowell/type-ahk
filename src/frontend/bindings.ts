@@ -1,0 +1,67 @@
+import ts from 'typescript'
+import { fail } from './diagnostic.js'
+import { nativeDeclarations } from './program.js'
+
+const nativeFunctions = {
+  ExitApp: [0],
+  FileAppend: [],
+  Hotkey: [],
+  MsgBox: [],
+  SetTimer: [1],
+} as const
+
+type NativeFunction = keyof typeof nativeFunctions
+
+export class Bindings {
+  private readonly allocated = new Set<string>()
+  private readonly names = new Map<ts.Symbol, string>()
+
+  constructor(private readonly checker: ts.TypeChecker) {}
+
+  symbol(node: ts.Identifier): ts.Symbol {
+    const symbol = this.checker.getSymbolAtLocation(node)
+    if (!symbol) return fail(node, `Unresolved value ${node.text}.`)
+    return symbol.flags & ts.SymbolFlags.Alias ? this.checker.getAliasedSymbol(symbol) : symbol
+  }
+
+  native(node: ts.Identifier): NativeFunction | undefined {
+    const symbol = this.symbol(node)
+    const declaredByNativeModule = symbol.declarations?.some(
+      (declaration) => declaration.getSourceFile().fileName === nativeDeclarations,
+    )
+    if (declaredByNativeModule && Object.hasOwn(nativeFunctions, symbol.name)) {
+      return symbol.name as NativeFunction
+    }
+    return undefined
+  }
+
+  identifier(node: ts.Identifier): string {
+    const symbol = this.symbol(node)
+    const existing = this.names.get(symbol)
+    if (existing) return existing
+    const declaration = symbol.valueDeclaration
+    if (!declaration || declaration.getSourceFile().isDeclarationFile) {
+      return fail(node, `Value ${node.text} has no implementation in this script.`)
+    }
+    const identifier = this.allocate(symbol.name)
+    this.names.set(symbol, identifier)
+    return identifier
+  }
+
+  allocate(label: string): string {
+    const encoded = label.replace(/[^a-zA-Z0-9_]/gu, (character) => {
+      return `_u${character.codePointAt(0)?.toString(16)}_`
+    })
+    const base = `ts_${encoded}`
+    let result = base
+    let suffix = 2
+    while (this.allocated.has(result.toLowerCase())) result = `${base}_${suffix++}`
+    this.allocated.add(result.toLowerCase())
+    return result
+  }
+}
+
+export function integerParameter(native: NativeFunction, index: number): boolean {
+  const indices: readonly number[] = nativeFunctions[native]
+  return indices.includes(index)
+}

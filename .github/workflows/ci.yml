@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compiler:
+    name: Compiler and CLI
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  runtime:
+    name: AutoHotkey v2 acceptance
+    runs-on: windows-2022
+    env:
+      AHK_VERSION: '2.0.33'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Install AutoHotkey v2
+        shell: pwsh
+        run: |
+          $version = $env:AHK_VERSION
+          $archive = Join-Path $env:RUNNER_TEMP 'autohotkey.zip'
+          $directory = Join-Path $env:RUNNER_TEMP 'autohotkey'
+          $releaseUrl = "https://github.com/AutoHotkey/AutoHotkey/releases/download/v$version/AutoHotkey_${version}.zip"
+          Invoke-WebRequest -Uri $releaseUrl -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $directory
+          $interpreter = Join-Path $directory 'AutoHotkey64.exe'
+          if (-not (Test-Path -LiteralPath $interpreter)) { throw 'AutoHotkey v2 x64 executable missing' }
+          Add-Content -Path $env:GITHUB_ENV -Value "AHK_EXE=$interpreter"
+      - run: npm test
+      - run: npm run test:windows

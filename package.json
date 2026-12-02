@@ -1,0 +1,23 @@
+{
+  "name": "type-ahk",
+  "version": "0.1.0",
+  "description": "A TypeScript toolchain for AutoHotkey v2.",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:phonowell/type-ahk",
+  "engines": { "node": ">=22" },
+  "bin": { "type-ahk": "./dist/cli.js" },
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./ahk": { "types": "./types/ahk.d.ts" }
+  },
+  "files": ["dist", "types"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.js",
+    "test:windows": "npm run build && node test/windows.js",
+    "prepack": "npm run build"
+  },
+  "dependencies": { "typescript": "6.0.3" },
+  "devDependencies": { "@types/node": "^22.0.0" }
+}

@@ -1,0 +1,35 @@
+export type Expression =
+  | { kind: 'name'; text: string }
+  | { kind: 'string'; value: string }
+  | { kind: 'number'; value: number }
+  | { kind: 'boolean'; value: boolean }
+  | { kind: 'unary'; operator: '!' | '+' | '-'; operand: Expression }
+  | { kind: 'binary'; operator: BinaryOperator; left: Expression; right: Expression }
+  | { kind: 'call'; callee: Expression; args: readonly Expression[] }
+  | { kind: 'bind'; name: string }
+
+export type BinaryOperator =
+  | '+' | '-' | '*' | '.' | '==' | '!==' | '<' | '<=' | '>' | '>=' | '&&' | '||'
+
+export interface FunctionDeclaration {
+  kind: 'function'
+  name: string
+  parameters: readonly string[]
+  body: readonly Statement[]
+}
+
+export type Statement =
+  | FunctionDeclaration
+  | { kind: 'declaration'; scope: 'local' | 'global'; name: string; value: Expression }
+  | { kind: 'assignment'; name: string; value: Expression }
+  | { kind: 'expression'; expression: Expression }
+  | { kind: 'return'; value?: Expression }
+  | { kind: 'if'; test: Expression; then: readonly Statement[]; otherwise?: readonly Statement[] }
+
+export function name(text: string): Expression {
+  return { kind: 'name', text }
+}
+
+export function call(callee: Expression, args: readonly Expression[]): Expression {
+  return { kind: 'call', callee, args }
+}
