@@ -2,53 +2,87 @@ import ts from 'typescript'
 import { fail } from './diagnostic.js'
 
 type Primitive = 'string' | 'number' | 'boolean'
-type ValueKind = Primitive | 'void' | 'callable' | 'array' | 'record'
+type ValueKind = Primitive | 'void' | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
+  | 'instance' | 'constructor' | 'enum' | 'opaque' | 'promise' | 'iterator'
 
-function classify(type: ts.Type, checker: ts.TypeChecker, active = new Set<ts.Type>()): ValueKind | undefined {
+function classify(
+  type: ts.Type, checker: ts.TypeChecker, isStandardFile: (file: ts.SourceFile) => boolean,
+  active = new Set<ts.Type>(),
+): ValueKind | undefined {
+  const symbol = type.getSymbol()
+  const symbolFlags = symbol?.flags ?? 0
   if (type.flags & ts.TypeFlags.StringLike) return 'string'
   if (type.flags & ts.TypeFlags.NumberLike) return 'number'
   if (type.flags & ts.TypeFlags.BooleanLike) return 'boolean'
+  if (type.flags & ts.TypeFlags.Null) return 'null'
+  if (type.flags & ts.TypeFlags.Undefined) return 'undefined'
+  if (type.flags & ts.TypeFlags.Never) return 'undefined'
   if (type.flags & ts.TypeFlags.Void) return 'void'
   if (type.getCallSignatures().length > 0) return 'callable'
-  if (checker.isArrayType(type)) {
+  if (type.getConstructSignatures().length > 0 && (symbolFlags & ts.SymbolFlags.Class)) return 'constructor'
+  if (type.flags & ts.TypeFlags.TypeParameter) {
+    const constraint = checker.getBaseConstraintOfType(type)
+    if (constraint && constraint !== type) return classify(constraint, checker, isStandardFile, active)
+    return 'opaque'
+  }
+  if (type.flags & ts.TypeFlags.Unknown) return 'opaque'
+  if (checker.isArrayType(type) || checker.isTupleType(type)) {
     if (active.has(type)) return undefined
     const element = checker.getIndexTypeOfType(type, ts.IndexKind.Number)
     if (!element) return undefined
     if (element.flags & ts.TypeFlags.Never) return 'array'
     active.add(type)
-    const kind = classify(element, checker, active)
+    const kind = classify(element, checker, isStandardFile, active)
     active.delete(type)
     return kind && kind !== 'void' ? 'array' : undefined
   }
   if (type.isUnion()) {
-    const kinds = new Set(type.types.map((part) => classify(part, checker, active)))
+    const kinds = new Set(type.types.map((part) => classify(part, checker, isStandardFile, active)))
     if (kinds.size === 1) return kinds.values().next().value
+    if (!kinds.has(undefined) && !kinds.has('void')) return 'union'
   }
   if (type.flags & ts.TypeFlags.Object) {
-    const symbolFlags = type.getSymbol()?.flags ?? 0
-    if (!checker.isTupleType(type) && !type.getConstructSignatures().length && !checker.getIndexInfosOfType(type).length &&
-        !(symbolFlags & ts.SymbolFlags.Class)) {
+    if (symbol?.name === 'TemplateStringsArray' && symbol.declarations?.some((declaration) =>
+      isStandardFile(declaration.getSourceFile()))) return 'array'
+    if (symbol?.name === 'Promise' && symbol.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) {
+      return 'promise'
+    }
+    if (symbol && ['Generator', 'Iterator', 'IterableIterator'].includes(symbol.name) &&
+        symbol.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) return 'iterator'
+    if (symbolFlags & ts.SymbolFlags.Class) return 'instance'
+    if (symbolFlags & ts.SymbolFlags.RegularEnum) return 'enum'
+    if (!checker.isTupleType(type) && !type.getConstructSignatures().length) {
       if (active.has(type)) return undefined
       active.add(type)
+      const indexers = checker.getIndexInfosOfType(type).every(({ keyType, type: value }) =>
+        !!(keyType.flags & (ts.TypeFlags.String | ts.TypeFlags.Number)) && classify(value, checker, isStandardFile, active) !== undefined)
       const fields = type.getProperties().every((field) => {
-        if (field.flags & (ts.SymbolFlags.Optional | ts.SymbolFlags.Method | ts.SymbolFlags.Accessor)) return false
+        if (field.flags & (ts.SymbolFlags.Method | ts.SymbolFlags.Accessor)) return false
         if (field.name === '__proto__') return false
-        const kind = classify(checker.getTypeOfSymbol(field), checker, active)
+        const kind = classify(checker.getTypeOfSymbol(field), checker, isStandardFile, active)
         return kind && kind !== 'void' && kind !== 'callable'
       })
       active.delete(type)
-      if (fields) return 'record'
+      if (fields && indexers) return 'record'
     }
   }
   return undefined
 }
 
 export class Values {
-  constructor(private readonly checker: ts.TypeChecker) {}
+  constructor(
+    private readonly checker: ts.TypeChecker,
+    private readonly isStandardFile: (file: ts.SourceFile) => boolean,
+  ) {}
 
-  kind(node: ts.Node): ValueKind {
-    const type = this.checker.getTypeAtLocation(node)
-    const kind = classify(type, this.checker)
+  canConstruct(node: ts.Expression): boolean {
+    return classify(this.checker.getTypeAtLocation(node), this.checker, this.isStandardFile) === 'constructor'
+  }
+
+  kind(node: ts.Node, omitNullish = false): ValueKind {
+    const declared = this.checker.getTypeAtLocation(node)
+    const type = omitNullish ? this.checker.getNonNullableType(declared) : declared
+    const kind = classify(type, this.checker, this.isStandardFile)
     if (kind) return kind
     return fail(node, `Unsupported runtime type ${this.checker.typeToString(type)}.`, 'AHK1003')
   }
@@ -61,19 +95,39 @@ export class Values {
     if (this.kind(node) === 'void') fail(node, 'A void expression cannot supply a value.', 'AHK1003')
   }
 
+  requirePrimitive(node: ts.Node): void {
+    const type = this.checker.getTypeAtLocation(node)
+    const parts = type.isUnion() ? type.types : [type]
+    if (parts.some((part) => !['string', 'number', 'boolean', 'null', 'undefined']
+      .includes(classify(part, this.checker, this.isStandardFile) ?? ''))) fail(node, 'Expected a primitive string substitution.', 'AHK1003')
+  }
+
+  admitsUndefined(node: ts.Node): boolean {
+    const type = this.checker.getTypeAtLocation(node)
+    return (type.isUnion() ? type.types : [type]).some((part) => part.flags & ts.TypeFlags.Undefined)
+  }
+
+  isTemplateStrings(node: ts.Node): boolean {
+    const symbol = this.checker.getTypeAtLocation(node).getSymbol()
+    return symbol?.name === 'TemplateStringsArray' && (symbol.declarations?.some((declaration) =>
+      this.isStandardFile(declaration.getSourceFile())) ?? false)
+  }
+
   requireBooleanCallback(node: ts.Expression): void {
     const signatures = this.checker.getTypeAtLocation(node).getCallSignatures()
     if (!signatures.length || signatures.some((signature) =>
-      classify(signature.getReturnType(), this.checker) !== 'boolean')) {
+      classify(signature.getReturnType(), this.checker, this.isStandardFile) !== 'boolean')) {
       fail(node, 'Array filter requires a callback returning boolean.', 'AHK1003')
     }
   }
 
-  requireRecordField(receiver: ts.Expression, key: string, node: ts.Node): void {
-    this.require(receiver, 'record')
-    const type = this.checker.getTypeAtLocation(receiver)
-    if (!type.getProperties().some((property) => property.name === key)) {
-      fail(node, 'Record access requires a declared data field.', 'AHK1003')
+  optionalRecordField(receiver: ts.Expression, key: string, node: ts.Node): boolean {
+    const type = this.checker.getNonNullableType(this.checker.getTypeAtLocation(receiver))
+    const field = type.getProperties().find((property) => property.name === key)
+    if (!field) {
+      if (this.checker.getIndexTypeOfType(type, ts.IndexKind.String)) return true
+      return fail(node, 'Record access requires a declared data field.', 'AHK1003')
     }
+    return !!(field.flags & ts.SymbolFlags.Optional)
   }
 }

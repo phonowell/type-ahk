@@ -60,7 +60,7 @@
       gap: .75rem;
       border-bottom: 1px solid #3a4556;
     }
-    label { font-weight: 650; font-size: .95rem; }
+    label, #language { font-weight: 650; font-size: .95rem; }
     button, select {
       background: #293649;
       border: 1px solid #56647a;
@@ -78,6 +78,30 @@
     }
     button:disabled { opacity: .5; cursor: default; }
     button:hover:enabled { background: #354864; }
+    #source {
+      position: relative;
+      flex: 1;
+      min-height: clamp(19rem, 68dvh, 52rem);
+      background: #11171e;
+    }
+    #source > .cm-editor {
+      position: absolute;
+      inset: 0;
+      background: #11171e;
+    }
+    #source .cm-scroller {
+      font: 400 .9rem/1.65 'IBM Plex Mono', ui-monospace, monospace;
+    }
+    #source .cm-content { padding-block: 1.15rem; }
+    #source .cm-line { padding-inline: .75rem; }
+    #source .cm-gutters { background: #171e27; }
+    .type-info {
+      max-width: min(34rem, calc(100vw - 2rem));
+      padding: .6rem .8rem;
+      overflow-wrap: anywhere;
+    }
+    .type-info code { color: #bad8ff; white-space: pre-wrap; }
+    .type-info p { margin: .4rem 0 0; }
     textarea {
       display: block;
       width: 100%;
@@ -120,18 +144,14 @@
   <main>
     <section>
       <div class="toolbar">
-        <label for="source" id="language">TypeScript</label>
+        <span id="language">TypeScript</span>
         <select id="file" aria-label="Project file"></select>
       </div>
       <div class="entry-picker" id="entry-picker" hidden>
         <label for="entry">Entry</label>
         <select id="entry"></select>
       </div>
-      <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">import { Hotkey, MsgBox } from 'type-ahk/ahk'
-
-const message = 'Hello from TypeScript'
-Hotkey('^!F11', () =&gt; MsgBox(message))
-</textarea>
+      <div id="source"></div>
     </section>
     <section>
       <div class="toolbar">
