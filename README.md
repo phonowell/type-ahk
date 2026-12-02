@@ -24,7 +24,7 @@ Windows CI builds the `workspace-windows-x64` workflow artifact. To build an EXE
 
 ## Live preview
 
-From a repository checkout, run `pnpm preview` and open the printed URL. Choose **Hotkey** or **Workspace launcher** and edit a TypeScript file on the left. The right pane shows the generated AutoHotkey v2 script or source diagnostics. Edits survive switching files and examples while the page is open. [Project preview spec](specs/010-project-preview.md)
+Run `pnpm preview` and open the printed URL, or run `pnpm run preview:build` and open `dist/playground.html` directly. The HTML file works offline. Choose **Hotkey** or **Workspace launcher** and edit a TypeScript file on the left. The right pane shows the generated AutoHotkey v2 script or source diagnostics. Edits survive switching files and examples while the page is open. [Offline preview spec](specs/012-offline-preview.md)
 
 ## Compiler API
 

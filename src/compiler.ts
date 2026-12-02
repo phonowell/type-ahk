@@ -3,26 +3,24 @@ import ts from 'typescript'
 import { emit } from './backend/emit.js'
 import { CompileError } from './diagnostic.js'
 import type { Diagnostic, SourceMapping } from './diagnostic.js'
-import { projectPaths } from './frontend/config.js'
 import { fromTypeScript } from './frontend/diagnostic.js'
+import type { SourceFiles } from './frontend/files.js'
 import { Lowering } from './frontend/lower.js'
 import { loadModules } from './frontend/modules.js'
-import { createProgram } from './frontend/program.js'
 
 export type CompileResult =
   | { ok: true; code: string; sourceMap?: readonly SourceMapping[] }
   | { ok: false; diagnostics: readonly Diagnostic[] }
 
-interface ProgramOptions {
-  input?: ReadonlyMap<string, string>
-  project?: string
-  sourceMap?: boolean
+export interface CompilerSession {
+  program: ts.Program
+  files: SourceFiles
+  nativeDeclarations: string
 }
 
-export function compileProgram(path: string, outputPath: string, options: ProgramOptions = {}): CompileResult {
-  const config = options.input === undefined ? projectPaths(path, options.project) : undefined
-  if (config?.errors.length) return { ok: false, diagnostics: config.errors.map(fromTypeScript) }
-  const { program, files } = createProgram(path, options.input, config?.paths)
+export function compileProgram(
+  path: string, outputPath: string, { program, files, nativeDeclarations }: CompilerSession, includeMap = false,
+): CompileResult {
   const errors = ts.getPreEmitDiagnostics(program).filter(({ category }) => category === ts.DiagnosticCategory.Error)
   if (errors.length) return { ok: false, diagnostics: errors.map(fromTypeScript) }
 
@@ -34,9 +32,9 @@ export function compileProgram(path: string, outputPath: string, options: Progra
   const checker = program.getTypeChecker()
   try {
     const { modules, includes, libraryFunctions } = loadModules(source, program, outputPath, files)
-    const lowering = new Lowering(checker, libraryFunctions)
+    const lowering = new Lowering(checker, libraryFunctions, nativeDeclarations, files.useCaseSensitiveFileNames)
     const statements = modules.flatMap((module) => lowering.module(module))
-    const { code, sourceMap } = emit({ includes, statements, runtime: lowering.runtime }, options.sourceMap ?? false)
+    const { code, sourceMap } = emit({ includes, statements, runtime: lowering.runtime }, includeMap)
     if (!sourceMap) return { ok: true, code }
     const base = dirname(outputPath)
     return { ok: true, code, sourceMap: sourceMap.map((entry) => ({

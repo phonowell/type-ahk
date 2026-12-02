@@ -39,8 +39,8 @@ function importTarget(
 }
 
 export function loadModules(entry: ts.SourceFile, program: ts.Program, output: string, files: SourceFiles) {
-  const resolutionCache = ts.createModuleResolutionCache(ts.sys.getCurrentDirectory(),
-    canonicalPath, program.getCompilerOptions())
+  const resolutionCache = ts.createModuleResolutionCache(files.getCurrentDirectory(),
+    (path) => canonicalPath(path, files.useCaseSensitiveFileNames), program.getCompilerOptions())
   const libraries = new NativeLibraries(program.getTypeChecker(), output, files)
   const order: ts.SourceFile[] = []
   const active: ts.SourceFile[] = []

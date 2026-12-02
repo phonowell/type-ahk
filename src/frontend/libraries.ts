@@ -17,7 +17,7 @@ export class NativeLibraries {
   ) {}
 
   private fileIdentity(path: string): string {
-    return canonicalPath(this.files.realpath?.(path) ?? path)
+    return canonicalPath(this.files.realpath?.(path) ?? path, this.files.useCaseSensitiveFileNames)
   }
 
   add(specifier: ts.StringLiteral, clause: ts.ImportClause | undefined): void {

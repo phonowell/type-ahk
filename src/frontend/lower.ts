@@ -24,8 +24,11 @@ export class Lowering {
   private readonly bindings: Bindings
   private readonly values: Values
 
-  constructor(checker: ts.TypeChecker, libraryFunctions: ReadonlyMap<ts.Symbol, string>) {
-    this.bindings = new Bindings(checker, libraryFunctions)
+  constructor(
+    checker: ts.TypeChecker, libraryFunctions: ReadonlyMap<ts.Symbol, string>,
+    nativeDeclarations: string, caseSensitive: boolean,
+  ) {
+    this.bindings = new Bindings(checker, libraryFunctions, nativeDeclarations, caseSensitive)
     this.values = new Values(checker)
   }
 

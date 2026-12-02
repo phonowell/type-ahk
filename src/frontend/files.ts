@@ -1,40 +1,30 @@
-import { basename, dirname, normalize } from 'node:path'
-import ts from 'typescript'
+import { dirname, normalize } from 'node:path'
+import type ts from 'typescript'
 
-export type SourceFiles = Pick<ts.System, 'fileExists' | 'readFile' | 'directoryExists' | 'realpath'>
+export type SourceFiles = Pick<ts.System,
+  'fileExists' | 'readFile' | 'directoryExists' | 'realpath' | 'getCurrentDirectory' | 'useCaseSensitiveFileNames'>
 
-export function canonicalPath(path: string): string {
+export function canonicalPath(path: string, caseSensitive: boolean): string {
   const normalized = normalize(path)
-  return ts.sys.useCaseSensitiveFileNames ? normalized : normalized.toLowerCase()
+  return caseSensitive ? normalized : normalized.toLowerCase()
 }
 
-export function projectFiles(
-  input: ReadonlyMap<string, string>, libraryDirectory: string, nativeDeclarations: string,
-): SourceFiles {
-  const files = new Map([...input].map(([path, source]) => [canonicalPath(path), source]))
-  const lib = canonicalPath(libraryDirectory)
-  const declarations = canonicalPath(nativeDeclarations)
+export function projectFiles(input: ReadonlyMap<string, string>, currentDirectory: string): SourceFiles {
+  const files = new Map([...input].map(([path, source]) => [normalize(path), source]))
   const directories = new Set<string>()
-  for (const path of [...files.keys(), declarations, libraryDirectory]) {
-    let folder = canonicalPath(dirname(path))
+  for (const path of files.keys()) {
+    let folder = dirname(path)
     while (!directories.has(folder)) {
       directories.add(folder)
       folder = dirname(folder)
     }
   }
-  directories.add(lib)
-  const isLibrary = (path: string) => path === declarations ||
-    (dirname(path) === lib && /^lib\.[\w.]+\.d\.ts$/.test(basename(path)))
   return {
-    fileExists(file) {
-      const path = canonicalPath(file)
-      return files.has(path) || (isLibrary(path) && ts.sys.fileExists(file))
-    },
-    readFile(file) {
-      const path = canonicalPath(file)
-      return files.get(path) ?? (isLibrary(path) ? ts.sys.readFile(file) : undefined)
-    },
-    directoryExists: (path) => directories.has(canonicalPath(path)),
-    realpath: (path) => normalize(path),
+    fileExists: (path) => files.has(normalize(path)),
+    readFile: (path) => files.get(normalize(path)),
+    directoryExists: (path) => directories.has(normalize(path)),
+    realpath: normalize,
+    getCurrentDirectory: () => currentDirectory,
+    useCaseSensitiveFileNames: true,
   }
 }

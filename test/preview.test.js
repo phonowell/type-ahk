@@ -1,25 +1,29 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { once } from 'node:events'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { createPreviewServer } from '../preview/server.js'
+import { runInNewContext } from 'node:vm'
 
-test('P2, P3 preview returns CLI-equivalent code and source diagnostics', async (t) => {
-  const server = createPreviewServer()
-  server.listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  t.after(() => server.close())
-  const endpoint = 'http://127.0.0.1:' + server.address().port + '/compile'
-  async function preview(body) {
-    const response = await fetch(endpoint, { method: 'POST', body })
-    assert.equal(response.status, 200)
-    return response.json()
-  }
+const buildFile = fileURLToPath(new URL('../preview/build.js', import.meta.url))
+const build = spawnSync(process.execPath, [buildFile], { encoding: 'utf8' })
+assert.equal(build.status, 0, build.stderr)
+const html = readFileSync(new URL('../dist/playground.html', import.meta.url), 'utf8')
+const readEmbedded = (id) => JSON.parse(html.match(new RegExp('<script id="' + id + '" type="application/json">(.*?)</script>', 's'))[1])
+const context = { postMessage: (message) => { context.message = structuredClone(message) } }
+runInNewContext(readEmbedded('worker-source'), context, { timeout: 10_000 })
 
+function compilePreview(project) {
+  context.onmessage({ data: { project, revision: 1 } })
+  assert.equal(context.message.revision, 1)
+  assert.equal(context.message.error, undefined)
+  return context.message.result
+}
+
+test('P2, P3 preview returns CLI-equivalent code and source diagnostics', (t) => {
+  const preview = (source) => compilePreview({ entry: 'preview.ts', files: { 'preview.ts': source } })
   const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const entry = join(root, 'sample.ts')
@@ -28,41 +32,28 @@ test('P2, P3 preview returns CLI-equivalent code and source diagnostics', async 
   const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
   const run = spawnSync(process.execPath, [cli, entry], { encoding: 'utf8' })
   assert.equal(run.status, 0, run.stderr)
-  assert.deepEqual(await preview(source), {
+  assert.deepEqual(preview(source), {
     ok: true,
     code: readFileSync(join(root, 'sample.ahk'), 'utf8').slice(1),
   })
 
-  const failed = await preview('\nconst message: string = 42')
+  const failed = preview('\nconst message: string = 42')
   assert.equal(failed.ok, false)
   assert.equal(failed.diagnostics[0].code, 'TS2322')
   assert.equal(failed.diagnostics[0].file, 'preview.ts')
   assert.equal(failed.diagnostics[0].line, 2)
   assert.equal(failed.diagnostics[0].column, 7)
 
-  const imported = await preview('import ' + JSON.stringify(entry.replaceAll('\\', '/')))
+  const imported = preview('import ' + JSON.stringify(entry.replaceAll('\\', '/')))
   assert.equal(imported.ok, false)
   assert.equal(imported.diagnostics[0].code, 'TS2882')
-  const reference = await preview('/// <reference path=' + JSON.stringify(entry.replaceAll('\\', '/')) + ' />')
+  const reference = preview('/// <reference path=' + JSON.stringify(entry.replaceAll('\\', '/')) + ' />')
   assert.equal(reference.ok, false)
   assert.equal(reference.diagnostics[0].code, 'TS6053')
 })
 
-test('B1–B3 project preview resolves only the supplied project and reports its paths', async (t) => {
-  const server = createPreviewServer()
-  server.listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  t.after(() => server.close())
-  const url = 'http://127.0.0.1:' + server.address().port
-  const example = await (await fetch(url + '/examples/workspace')).json()
-  async function preview(project) {
-    const response = await fetch(url + '/compile', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(project),
-    })
-    assert.equal(response.ok, true, response.statusText)
-    return response.json()
-  }
-
+test('B1–B3, H2 the bundled worker matches the CLI and reports project-relative paths', (t) => {
+  const example = readEmbedded('workspace-example')
   const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-project-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   for (const [name, source] of Object.entries(example.files)) writeFileSync(join(root, name), source)
@@ -70,10 +61,10 @@ test('B1–B3 project preview resolves only the supplied project and reports its
   const file = join(root, example.entry)
   const run = spawnSync(process.execPath, [cli, file], { encoding: 'utf8' })
   assert.equal(run.status, 0, run.stderr)
-  assert.deepEqual(await preview(example), { ok: true, code: readFileSync(file.replace(/\.ts$/, '.ahk'), 'utf8').slice(1) })
+  assert.deepEqual(compilePreview(example), { ok: true, code: readFileSync(file.replace(/\.ts$/, '.ahk'), 'utf8').slice(1) })
 
   example.files['catalog.ts'] = 'const invalid: string = 42\n'
-  const failed = await preview(example)
+  const failed = compilePreview(example)
   assert.equal(failed.ok, false)
   assert.ok(failed.diagnostics.some(({ file, code, line }) => file === 'catalog.ts' && code === 'TS2322' && line === 1))
 
@@ -86,9 +77,9 @@ test('B1–B3 project preview resolves only the supplied project and reports its
       'lib/native.ahk': 'NativeEcho(input) {\n}\n',
     },
   }
-  const nestedOutput = await preview(nested)
+  const nestedOutput = compilePreview(nested)
   assert.equal(nestedOutput.ok, true, JSON.stringify(nestedOutput))
   assert.match(nestedOutput.code, /#Include "%A_ScriptDir%\\\.\.\\lib\\native\.ahk"/)
   delete nested.files['lib/native.ahk']
-  assert.ok((await preview(nested)).diagnostics.some(({ code }) => code === 'AHK1005'))
+  assert.ok(compilePreview(nested).diagnostics.some(({ code }) => code === 'AHK1005'))
 })

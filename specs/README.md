@@ -13,6 +13,7 @@
 | 009 | [Project configuration](009-project-configuration.md) |
 | 010 | [Project preview](010-project-preview.md) |
 | 011 | [Loops and string templates](011-loops-and-templates.md) |
+| 012 | [Offline HTML preview](012-offline-preview.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, handwritten AHK libraries, native window operations, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

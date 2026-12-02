@@ -1,7 +1,6 @@
 import ts from 'typescript'
 import { fail } from './diagnostic.js'
 import { canonicalPath } from './files.js'
-import { nativeDeclarations } from './program.js'
 
 const nativeFunctions = {
   ExitApp: [0],
@@ -28,6 +27,8 @@ export class Bindings {
   constructor(
     private readonly checker: ts.TypeChecker,
     private readonly libraryFunctions: ReadonlyMap<ts.Symbol, string>,
+    private readonly nativeDeclarations: string,
+    private readonly caseSensitive: boolean,
   ) {}
 
   symbol(node: ts.Identifier): ts.Symbol {
@@ -41,7 +42,8 @@ export class Bindings {
   native(node: ts.Identifier): NativeFunction | undefined {
     const symbol = this.symbol(node)
     const declaredByNativeModule = symbol.declarations?.some(
-      (declaration) => canonicalPath(declaration.getSourceFile().fileName) === canonicalPath(nativeDeclarations),
+      (declaration) => canonicalPath(declaration.getSourceFile().fileName, this.caseSensitive) ===
+        canonicalPath(this.nativeDeclarations, this.caseSensitive),
     )
     if (declaredByNativeModule && Object.hasOwn(nativeFunctions, symbol.name)) {
       return symbol.name as NativeFunction

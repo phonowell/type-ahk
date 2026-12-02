@@ -129,6 +129,7 @@ Hotkey('^!F11', () =&gt; MsgBox(message))
     </section>
   </main>
   <p id="status" role="status"></p>
+  <!-- preview data -->
   <script type="module">
     const source = document.querySelector('#source')
     const output = document.querySelector('#output')
@@ -138,10 +139,12 @@ Hotkey('^!F11', () =&gt; MsgBox(message))
     const files = document.querySelector('#file')
     const language = document.querySelector('#language')
     let project = { entry: 'preview.ts', files: { 'preview.ts': source.value } }
-    const projects = new Map([['hotkey', project]])
+    const embedded = (id) => JSON.parse(document.getElementById(id).textContent)
+    const projects = new Map([['hotkey', project], ['workspace', embedded('workspace-example')]])
+    const workerUrl = URL.createObjectURL(new Blob([embedded('worker-source')], { type: 'text/javascript' }))
+    const worker = new Worker(workerUrl)
     let timer
-    let pending
-    let exampleChange = 0
+    let revision = 0
 
     function showError(message) {
       output.value = message
@@ -154,39 +157,27 @@ Hotkey('^!F11', () =&gt; MsgBox(message))
       return [location, code, message].filter(Boolean).join(' ')
     }
 
-    async function compile(request) {
-      try {
-        const response = await fetch('/compile', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(project),
-          signal: request.signal,
-        })
-        if (!response.ok) throw new Error(await response.text())
-        const result = await response.json()
-        if (request.signal.aborted) return
-        if (!result.ok) {
-          showError(result.diagnostics.map(formatDiagnostic).join('\n'))
-          return
-        }
-        output.value = result.code
-        copy.disabled = false
-        status.textContent = 'Compiled'
-      } catch (error) {
-        if (!request.signal.aborted) showError(error.message)
+    worker.addEventListener('message', ({ data }) => {
+      URL.revokeObjectURL(workerUrl)
+      if (data.revision !== revision) return
+      if (data.error || !data.result.ok) {
+        showError(data.error || data.result.diagnostics.map(formatDiagnostic).join('\n'))
+        return
       }
-    }
+      output.value = data.result.code
+      copy.disabled = false
+      status.textContent = 'Compiled'
+    })
+    worker.addEventListener('error', (error) => showError(error.message || 'The compiler worker could not start.'))
 
     function queueCompile(delay) {
       clearTimeout(timer)
-      pending?.abort()
+      const nextRevision = ++revision
       output.value = ''
       output.removeAttribute('data-error')
       copy.disabled = true
       status.textContent = 'Compiling…'
-      const request = new AbortController()
-      pending = request
-      timer = setTimeout(() => compile(request), delay)
+      timer = setTimeout(() => worker.postMessage({ project, revision: nextRevision }), delay)
     }
 
     function showFile(name) {
@@ -202,25 +193,7 @@ Hotkey('^!F11', () =&gt; MsgBox(message))
       queueCompile(0)
     }
 
-    examples.addEventListener('change', async () => {
-      const selected = examples.value
-      const change = ++exampleChange
-      try {
-        if (!projects.has(selected)) {
-          const response = await fetch('/examples/workspace')
-          if (!response.ok) throw new Error('The workspace example could not be loaded.')
-          const example = await response.json()
-          if (!projects.has(selected)) projects.set(selected, example)
-        }
-        if (change === exampleChange) showProject(projects.get(selected))
-      } catch (error) {
-        if (change === exampleChange) {
-          pending?.abort()
-          copy.disabled = true
-          showError(error.message)
-        }
-      }
-    })
+    examples.addEventListener('change', () => showProject(projects.get(examples.value)))
 
     files.addEventListener('change', () => showFile(files.value))
     source.addEventListener('input', () => {
@@ -228,12 +201,12 @@ Hotkey('^!F11', () =&gt; MsgBox(message))
       queueCompile(250)
     })
     copy.addEventListener('click', async () => {
-      const request = pending
+      const copiedRevision = revision
       try {
         await navigator.clipboard.writeText(output.value)
-        if (request === pending) status.textContent = 'Copied'
+        if (copiedRevision === revision) status.textContent = 'Copied'
       } catch {
-        if (request !== pending) return
+        if (copiedRevision !== revision) return
         output.select()
         status.textContent = 'Script selected. Use your copy shortcut.'
       }
