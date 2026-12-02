@@ -42,5 +42,5 @@ export function virtualProgram(
       throw new Error('The virtual compiler cannot write files.')
     },
   }
-  return { program: ts.createProgram([entry], options, compilerHost), files, nativeDeclarations, configErrors }
+  return { program: ts.createProgram([entry], options, compilerHost), host: compilerHost, files, nativeDeclarations, configErrors }
 }

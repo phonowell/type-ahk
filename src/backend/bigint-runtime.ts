@@ -11,6 +11,12 @@ ts_runtime_bigints(operator, left, right) {
     rightNegative := SubStr(right, 1, 1) == "-"
     a := leftNegative ? SubStr(left, 2) : left
     b := rightNegative ? SubStr(right, 2) : right
+    switch operator {
+    case "&", "|", "^":
+        return ts_runtime_bigBitwise(operator, a, b, leftNegative, rightNegative)
+    case "<<", ">>":
+        return ts_runtime_bigShift(a, b, leftNegative, (operator == "<<") != rightNegative)
+    }
     magnitude := ts_runtime_bigCompare(a, b)
     order := leftNegative != rightNegative ? (leftNegative ? -1 : 1) : (leftNegative ? -magnitude : magnitude)
     switch operator {
@@ -83,6 +89,8 @@ ts_runtime_bigSubtract(a, b) {
 }
 
 ts_runtime_bigMultiply(a, b) {
+    if a == "0" || b == "0"
+        return "0"
     result := "0"
     trailing := ""
     Loop StrLen(b) {
@@ -132,4 +140,68 @@ ts_runtime_bigPower(base, exponent) {
             base := ts_runtime_bigMultiply(base, base)
     }
     return result
+}
+
+ts_runtime_bigShift(digits, count, negative, leftward) {
+    if digits == "0" || count == "0"
+        return ts_runtime_bigSigned(digits, negative)
+    if !leftward && ts_runtime_bigCompare(count, String(4 * StrLen(digits))) >= 0
+        return ts_runtime_bigSigned(negative ? "1" : "0", negative)
+    factor := ts_runtime_bigPower("2", count)
+    if leftward
+        return ts_runtime_bigSigned(ts_runtime_bigMultiply(digits, factor), negative)
+    division := ts_runtime_bigDivide(digits, factor)
+    magnitude := negative && division.remainder != "0"
+        ? ts_runtime_bigAdd(division.quotient, "1") : division.quotient
+    return ts_runtime_bigSigned(magnitude, negative)
+}
+
+ts_runtime_bigBitwise(operator, a, b, leftNegative, rightNegative) {
+    ; One extra 30-bit limb carries the sign through the operation.
+    left := ts_runtime_bigLimbs(a)
+    right := ts_runtime_bigLimbs(b)
+    width := Max(left.Length, right.Length) + 1
+    while left.Length < width
+        left.Push(0)
+    while right.Length < width
+        right.Push(0)
+    if leftNegative
+        ts_runtime_bigFlipLimbs(left)
+    if rightNegative
+        ts_runtime_bigFlipLimbs(right)
+    Loop width {
+        index := A_Index
+        switch operator {
+        case "&": left[index] := left[index] & right[index]
+        case "|": left[index] := left[index] | right[index]
+        case "^": left[index] := left[index] ^ right[index]
+        }
+    }
+    negative := left[width] != 0
+    if negative
+        ts_runtime_bigFlipLimbs(left)
+    digits := "0"
+    while left.Length {
+        digits := ts_runtime_bigAdd(ts_runtime_bigMultiply(digits, "1073741824"), String(left.Pop()))
+    }
+    return ts_runtime_bigSigned(digits, negative)
+}
+
+ts_runtime_bigLimbs(digits) {
+    limbs := []
+    while digits != "0" {
+        division := ts_runtime_bigDivide(digits, "1073741824")
+        limbs.Push(Integer(division.remainder))
+        digits := division.quotient
+    }
+    return limbs
+}
+
+ts_runtime_bigFlipLimbs(limbs) {
+    carry := 1
+    for index, limb in limbs {
+        complemented := 1073741823 - limb + carry
+        limbs[index] := complemented & 1073741823
+        carry := complemented >> 30
+    }
 }`
