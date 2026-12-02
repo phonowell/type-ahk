@@ -1,6 +1,6 @@
 import ts from 'typescript'
 import { call, name } from '../ahk.js'
-import type { Expression, FunctionDeclaration, RuntimeFunction, Statement } from '../ahk.js'
+import type { Expression, FunctionDeclaration, IndexedValue, RuntimeFunction, Statement } from '../ahk.js'
 import { Bindings, integerParameter } from './bindings.js'
 import { fail, unsupported } from './diagnostic.js'
 import { binaryOperator, isAssignment, unaryOperator } from './operators.js'
@@ -76,6 +76,12 @@ export class Lowering {
     if (ts.isExpressionStatement(node)) {
       const expression = node.expression
       if (isAssignment(expression)) {
+        if (ts.isPropertyAccessExpression(expression.left) ||
+            (ts.isElementAccessExpression(expression.left) && this.values.kind(expression.left.expression) === 'record')) {
+          const target = this.recordField(expression.left, scope)
+          this.values.requireValue(expression.right)
+          return [{ kind: 'indexed-assignment', target, value: this.expression(expression.right, scope) }]
+        }
         if (ts.isElementAccessExpression(expression.left)) {
           this.values.requireValue(expression.right)
           return [{
@@ -168,10 +174,13 @@ export class Lowering {
         return this.expression(element, scope)
       }) }
     }
+    if (ts.isObjectLiteralExpression(node)) return this.record(node, scope)
     if (ts.isElementAccessExpression(node)) {
+      if (this.values.kind(node.expression) === 'record') return this.recordField(node, scope)
       return this.runtimeCall('arrayGet', this.arrayIndex(node, scope))
     }
     if (ts.isPropertyAccessExpression(node)) {
+      if (this.values.kind(node.expression) === 'record') return this.recordField(node, scope)
       if (node.questionDotToken || node.name.text !== 'length') return unsupported(node)
       this.values.require(node.expression, 'array')
       return call(name('Float'), [{ kind: 'member', object: this.expression(node.expression, scope), property: 'Length' }])
@@ -262,5 +271,36 @@ export class Lowering {
   private runtimeCall(helper: RuntimeFunction, args: readonly Expression[]): Expression {
     this.runtime.add(helper)
     return call(name(`ts_runtime_${helper}`), args)
+  }
+
+  private record(node: ts.ObjectLiteralExpression, scope: Scope): Expression {
+    const pairs = node.properties.flatMap((property) => {
+      if (!ts.isPropertyAssignment(property) && !ts.isShorthandPropertyAssignment(property)) {
+        return unsupported(property)
+      }
+      const key = this.recordKey(property.name)
+      const value = ts.isPropertyAssignment(property) ? property.initializer : property.name
+      this.values.requireValue(value)
+      return [key, this.expression(value, scope)]
+    })
+    this.values.require(node, 'record')
+    return call(name('Map'), pairs)
+  }
+
+  private recordField(node: ts.PropertyAccessExpression | ts.ElementAccessExpression, scope: Scope): IndexedValue {
+    if (node.questionDotToken) return unsupported(node)
+    const field = ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression
+    if (ts.isElementAccessExpression(node) && !ts.isStringLiteral(field)) return unsupported(field)
+    const key = this.recordKey(field)
+    this.values.requireRecordField(node.expression, key.value, field)
+    return { kind: 'indexed', object: this.expression(node.expression, scope), index: key }
+  }
+
+  private recordKey(node: ts.Node): { kind: 'string'; value: string } {
+    if (!ts.isIdentifier(node) && !ts.isStringLiteral(node)) return unsupported(node)
+    if (node.text === '__proto__' || /[\u0000\p{Surrogate}]/u.test(node.text)) {
+      return fail(node, 'This name cannot be used as a record field.')
+    }
+    return { kind: 'string', value: node.text }
   }
 }

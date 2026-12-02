@@ -21,6 +21,7 @@ function expression(node: Expression): string {
     case 'call': return `${expression(node.callee)}(${node.args.map(expression).join(', ')})`
     case 'array': return `[${node.elements.map(expression).join(', ')}]`
     case 'member': return `(${expression(node.object)}).${node.property}`
+    case 'indexed': return `(${expression(node.object)})[${expression(node.index)}]`
     case 'bind': return `${node.name}.Bind()`
   }
 }
@@ -35,6 +36,9 @@ function statements(nodes: readonly Statement[], depth: number): string[] {
         break
       case 'assignment':
         lines.push(`${indent}${node.name} := ${expression(node.value)}`)
+        break
+      case 'indexed-assignment':
+        lines.push(`${indent}${expression(node.target)} := ${expression(node.value)}`)
         break
       case 'expression':
         lines.push(indent + expression(node.expression))

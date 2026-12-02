@@ -1,28 +1,57 @@
 import { PaletteAddResult, PaletteMatches, PaletteReportError } from './palette.ahk'
 import { ArrangeWindow } from './windows.ahk'
 
+interface Application {
+  name: string
+  command: string
+  selector: string
+  side: 'left' | 'right'
+}
+
+interface Workspace {
+  id: string
+  label: string
+  apps: readonly Application[]
+}
+
+const files: Application = {
+  name: 'File Explorer',
+  command: 'explorer.exe',
+  selector: 'ahk_class CabinetWClass',
+  side: 'right',
+}
+
+const workspaces: readonly Workspace[] = [
+  {
+    id: 'write',
+    label: 'Write · Notepad + File Explorer',
+    apps: [{ name: 'Notepad', command: 'notepad.exe', selector: 'ahk_exe notepad.exe', side: 'left' }, files],
+  },
+  {
+    id: 'sketch',
+    label: 'Sketch · Paint + File Explorer',
+    apps: [{ name: 'Paint', command: 'mspaint.exe', selector: 'ahk_exe mspaint.exe', side: 'left' }, files],
+  },
+]
+
 export function findWorkspaces(query: string): void {
-  if (PaletteMatches('Write Notepad File Explorer', query)) {
-    PaletteAddResult('write', 'Write · Notepad + File Explorer')
-  }
-  if (PaletteMatches('Sketch Paint File Explorer', query)) {
-    PaletteAddResult('sketch', 'Sketch · Paint + File Explorer')
-  }
+  workspaces.forEach((workspace) => {
+    if (PaletteMatches(workspace.label, query)) {
+      PaletteAddResult(workspace.id, workspace.label)
+    }
+  })
 }
 
 export function openWorkspace(id: string): void {
-  if (id === 'write') {
-    openApp('Notepad', 'notepad.exe', 'ahk_exe notepad.exe', 'left')
-  } else if (id === 'sketch') {
-    openApp('Paint', 'mspaint.exe', 'ahk_exe mspaint.exe', 'left')
-  } else {
-    return
-  }
-  openApp('File Explorer', 'explorer.exe', 'ahk_class CabinetWClass', 'right')
+  workspaces.forEach((workspace) => {
+    if (workspace.id === id) {
+      workspace.apps.forEach(openApp)
+    }
+  })
 }
 
-function openApp(label: string, command: string, selector: string, side: 'left' | 'right'): void {
-  if (!ArrangeWindow(command, selector, side)) {
-    PaletteReportError('Could not arrange ' + label + '.')
+function openApp(app: Application): void {
+  if (!ArrangeWindow(app.command, app.selector, app.side)) {
+    PaletteReportError('Could not arrange ' + app.name + '.')
   }
 }

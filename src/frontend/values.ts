@@ -2,7 +2,7 @@ import ts from 'typescript'
 import { fail } from './diagnostic.js'
 
 type Primitive = 'string' | 'number' | 'boolean'
-type ValueKind = Primitive | 'void' | 'callable' | 'array'
+type ValueKind = Primitive | 'void' | 'callable' | 'array' | 'record'
 
 function classify(type: ts.Type, checker: ts.TypeChecker, active = new Set<ts.Type>()): ValueKind | undefined {
   if (type.flags & ts.TypeFlags.StringLike) return 'string'
@@ -23,6 +23,22 @@ function classify(type: ts.Type, checker: ts.TypeChecker, active = new Set<ts.Ty
   if (type.isUnion()) {
     const kinds = new Set(type.types.map((part) => classify(part, checker, active)))
     if (kinds.size === 1) return kinds.values().next().value
+  }
+  if (type.flags & ts.TypeFlags.Object) {
+    const symbolFlags = type.getSymbol()?.flags ?? 0
+    if (!checker.isTupleType(type) && !type.getConstructSignatures().length && !checker.getIndexInfosOfType(type).length &&
+        !(symbolFlags & ts.SymbolFlags.Class)) {
+      if (active.has(type)) return undefined
+      active.add(type)
+      const fields = type.getProperties().every((field) => {
+        if (field.flags & (ts.SymbolFlags.Optional | ts.SymbolFlags.Method | ts.SymbolFlags.Accessor)) return false
+        if (field.name === '__proto__') return false
+        const kind = classify(checker.getTypeOfSymbol(field), checker, active)
+        return kind && kind !== 'void' && kind !== 'callable'
+      })
+      active.delete(type)
+      if (fields) return 'record'
+    }
   }
   return undefined
 }
@@ -50,6 +66,14 @@ export class Values {
     if (!signatures.length || signatures.some((signature) =>
       classify(signature.getReturnType(), this.checker) !== 'boolean')) {
       fail(node, 'Array filter requires a callback returning boolean.', 'AHK1003')
+    }
+  }
+
+  requireRecordField(receiver: ts.Expression, key: string, node: ts.Node): void {
+    this.require(receiver, 'record')
+    const type = this.checker.getTypeAtLocation(receiver)
+    if (!type.getProperties().some((property) => property.name === key)) {
+      fail(node, 'Record access requires a declared data field.', 'AHK1003')
     }
   }
 }

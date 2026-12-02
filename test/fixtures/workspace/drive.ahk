@@ -31,8 +31,8 @@ try {
     WaitFor(() => IsArranged(leftHandle, rightHandle), "positions after reopening")
     Assert(WinGetList(first).Length = 1 && WinGetList(second).Length = 1, "existing window reuse")
     FileAppend("workspace launcher ok" Chr(10), "*", "UTF-8-RAW")
-} catch as error {
-    FileAppend(error.Message " at line " error.Line Chr(10), "**", "UTF-8-RAW")
+} catch as failure {
+    FileAppend(failure.Message " at line " failure.Line Chr(10), "**", "UTF-8-RAW")
     exitCode := 1
 } finally {
     for title in ["Type AHK Target left", "Type AHK Target right"] {

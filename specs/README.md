@@ -8,6 +8,7 @@
 | 004 | [Windows workspace launcher](004-workspace-launcher.md) |
 | 005 | [Windows executable packaging](005-executable-packaging.md) |
 | 006 | [Dense arrays](006-arrays.md) |
+| 007 | [Records](007-records.md) |
 
 The project aims to compile multi-file TypeScript applications to readable AutoHotkey v2 and support incremental adoption alongside handwritten AHK. Future specifications will cover collection semantics, runtime source mapping, and executable packaging. A Windows workspace launcher will exercise those features together.
 

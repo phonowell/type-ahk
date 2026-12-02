@@ -13,7 +13,9 @@ const nativeFunctions = {
 type NativeFunction = keyof typeof nativeFunctions
 
 export function resolvedSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts.Symbol {
-  const symbol = checker.getSymbolAtLocation(node)
+  const symbol = ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node
+    ? checker.getShorthandAssignmentValueSymbol(node.parent)
+    : checker.getSymbolAtLocation(node)
   if (!symbol) return fail(node, `Unresolved value ${node.text}.`)
   return symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
 }

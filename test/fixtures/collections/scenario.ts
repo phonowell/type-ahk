@@ -38,3 +38,14 @@ export function exercise(): string {
   }
   return 'collection mismatch'
 }
+
+export function exerciseRecords(): string {
+  const title = 'notes'
+  const layout = { title, Title: 'Notes', slots: [{ app: 'editor', 'screen region': 'left' }] }
+  const alias = layout
+  const slot = alias.slots[0]
+  alias.Title = 'Workspace'
+  slot['screen region'] = 'right'
+  slot.app = 'terminal'
+  return layout.title + '/' + layout.Title + '/' + layout.slots[0].app + '/' + layout.slots[0]['screen region']
+}

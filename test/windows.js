@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compile } from '../dist/index.js'
-import { exercise } from './fixtures/collections/scenario.ts'
+import { exercise, exerciseRecords } from './fixtures/collections/scenario.ts'
 
 const interpreter = process.env.AHK_EXE
 assert.ok(interpreter, 'Set AHK_EXE to the AutoHotkey v2 executable.')
@@ -17,10 +17,11 @@ const cases = [
   ['callbacks', 'callbacks ok\n'],
   ['callback-lifetime', 'callback identity ok\n'],
   ['native/main', '[editor][terminal]\n'],
-  ['collections/main', exercise() + '\n'],
+  ['collections/main', exercise() + '\n' + exerciseRecords() + '\n'],
   ['collections/bounds', /Array index must be a whole number from 0 to length - 1/, 70],
 ]
 assert.equal(exercise(), 'first second third')
+assert.equal(exerciseRecords(), 'notes/Workspace/terminal/right')
 
 const reportErrors = `
 OnError(type_ahk_test_report)

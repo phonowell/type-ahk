@@ -8,7 +8,14 @@ export type Expression =
   | { kind: 'call'; callee: Expression; args: readonly Expression[] }
   | { kind: 'array'; elements: readonly Expression[] }
   | { kind: 'member'; object: Expression; property: string }
+  | IndexedValue
   | { kind: 'bind'; name: string }
+
+export interface IndexedValue {
+  kind: 'indexed'
+  object: Expression
+  index: Expression
+}
 
 export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
 
@@ -33,6 +40,7 @@ export type Statement =
   | FunctionDeclaration
   | { kind: 'declaration'; scope: 'local' | 'global'; name: string; value: Expression }
   | { kind: 'assignment'; name: string; value: Expression }
+  | { kind: 'indexed-assignment'; target: IndexedValue; value: Expression }
   | { kind: 'expression'; expression: Expression }
   | { kind: 'return'; value?: Expression }
   | { kind: 'if'; test: Expression; then: readonly Statement[]; otherwise?: readonly Statement[] }
