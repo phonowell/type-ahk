@@ -40,6 +40,23 @@ const definitions: Record<RuntimeFunction, string> = {
     }
     return result
 }`,
+  null: `ts_runtime_null() {
+    static value := Object()
+    return value
+}`,
+  undefined: `ts_runtime_undefined() {
+    static value := Object()
+    return value
+}`,
+  isNullish: `ts_runtime_isNullish(value) {
+    return IsObject(value) && (value == ts_runtime_null() || value == ts_runtime_undefined())
+}`,
+  strictEqual: `ts_runtime_strictEqual(left, right) {
+    return Type(left) == Type(right) && left == right
+}`,
+  optionalField: `ts_runtime_optionalField(record, key) {
+    return record.Has(key) ? record[key] : ts_runtime_undefined()
+}`,
 }
 
 export function runtimeHelpers(used: ReadonlySet<RuntimeFunction>): string[] {

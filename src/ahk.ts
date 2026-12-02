@@ -7,6 +7,10 @@ export type Expression =
   | { kind: 'boolean'; value: boolean }
   | { kind: 'unary'; operator: '!' | '+' | '-'; operand: Expression }
   | { kind: 'binary'; operator: BinaryOperator; left: Expression; right: Expression }
+  | { kind: 'conditional'; test: Expression; yes: Expression; no: Expression }
+  | { kind: 'sequence'; first: Expression; last: Expression }
+  | { kind: 'assign-value'; name: string; value: Expression }
+  | { kind: 'update'; name: string; operator: '++' | '--'; prefix: boolean }
   | { kind: 'call'; callee: Expression; args: readonly Expression[] }
   | { kind: 'array'; elements: readonly Expression[] }
   | { kind: 'record'; fields: readonly { key: string; value: Expression }[] }
@@ -21,9 +25,10 @@ export interface IndexedValue {
 }
 
 export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
+  | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'optionalField'
 
 export type BinaryOperator =
-  | '+' | '-' | '*' | '.' | '==' | '!==' | '<' | '<=' | '>' | '>=' | '&&' | '||'
+  | '+' | '-' | '*' | '/' | '**' | '.' | '==' | '!==' | '<' | '<=' | '>' | '>=' | '&&' | '||'
 
 export interface FunctionDeclaration {
   kind: 'function'
@@ -49,8 +54,15 @@ type StatementBody =
   | { kind: 'return'; value?: Expression }
   | { kind: 'if'; test: Expression; then: readonly Statement[]; otherwise?: readonly Statement[] }
   | { kind: 'while'; test: Expression; body: readonly Statement[] }
-  | { kind: 'break' }
-  | { kind: 'continue' }
+  | { kind: 'once'; body: readonly Statement[] }
+  | { kind: 'break' | 'continue'; depth?: number }
+  | { kind: 'throw'; value: Expression }
+  | {
+    kind: 'try'
+    body: readonly Statement[]
+    catch?: { binding?: string; body: readonly Statement[] }
+    finally?: readonly Statement[]
+  }
   | {
     kind: 'array-loop'
     scope: 'local' | 'global'
