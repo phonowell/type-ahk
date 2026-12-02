@@ -1,0 +1,87 @@
+#Requires AutoHotkey v2.0
+
+try {
+    SetTitleMatchMode(3)
+    palette := "Type AHK Workspaces ahk_pid " A_Args[1]
+    first := "Type AHK Target left"
+    second := "Type AHK Target right"
+    OpenPalette(palette)
+    Assert(EqualRows(ControlGetItems("ListBox1", palette), ["Write", "Sketch"]), "initial results")
+    Assert(ControlGetFocus(palette) = ControlGetHwnd("Edit1", palette), "initial search focus")
+
+    SendEvent("unknown")
+    WaitFor(() => ControlGetItems("ListBox1", palette).Length = 0, "empty query result")
+    SendEvent("{Esc}")
+    WaitFor(() => !WinExist(palette), "dismissed palette")
+    OpenPalette(palette)
+    Assert(ControlGetText("Edit1", palette) = "", "reset query")
+    SendEvent("PAINT")
+    WaitFor(() => EqualRows(ControlGetItems("ListBox1", palette), ["Sketch"]), "filtered results")
+    SendEvent("{Enter}")
+
+    leftHandle := WinWait(first,, 6)
+    rightHandle := WinWait(second,, 6)
+    Assert(leftHandle && rightHandle, "both apps started")
+    WaitFor(() => IsArranged(leftHandle, rightHandle), "left and right positions")
+
+    WinMove(100, 100, 240, 160, "ahk_id " leftHandle)
+    WinMove(130, 130, 240, 160, "ahk_id " rightHandle)
+    OpenPalette(palette)
+    SendEvent("{Down}{Enter}")
+    WaitFor(() => IsArranged(leftHandle, rightHandle), "positions after reopening")
+    Assert(WinGetList(first).Length = 1 && WinGetList(second).Length = 1, "existing window reuse")
+    FileAppend("workspace launcher ok" Chr(10), "*", "UTF-8-RAW")
+} catch as error {
+    FileAppend(error.Message " at line " error.Line Chr(10), "**", "UTF-8-RAW")
+    exitCode := 1
+} finally {
+    for title in ["Type AHK Target left", "Type AHK Target right"] {
+        for handle in WinGetList(title) {
+            try WinClose("ahk_id " handle)
+        }
+    }
+    ExitApp(IsSet(exitCode) ? exitCode : 0)
+}
+
+OpenPalette(palette) {
+    SendEvent("^!{Space}")
+    Assert(WinWaitActive(palette,, 4), "active palette after global hotkey")
+}
+
+IsArranged(leftHandle, rightHandle) {
+    MonitorGetWorkArea(MonitorGetPrimary(), &left, &top, &right, &bottom)
+    middle := left + (right - left) // 2
+    return HasBounds(leftHandle, left, top, middle - left, bottom - top)
+        && HasBounds(rightHandle, middle, top, right - middle, bottom - top)
+}
+
+HasBounds(handle, x, y, w, h) {
+    WinGetPos(&actualX, &actualY, &actualW, &actualH, "ahk_id " handle)
+    return actualX = x && actualY = y && actualW = w && actualH = h
+}
+
+EqualRows(actual, expected) {
+    if actual.Length != expected.Length {
+        return false
+    }
+    for index, label in expected {
+        if actual[index] != label {
+            return false
+        }
+    }
+    return true
+}
+
+WaitFor(predicate, description) {
+    deadline := A_TickCount + 3500
+    while !predicate.Call() && A_TickCount < deadline {
+        Sleep(40)
+    }
+    Assert(predicate.Call(), description)
+}
+
+Assert(condition, description) {
+    if !condition {
+        throw Error("Failed: " description)
+    }
+}

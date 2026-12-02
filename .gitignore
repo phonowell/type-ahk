@@ -1,4 +1,6 @@
 node_modules/
 dist/
 *.tsbuildinfo
-examples/**/*.ahk
+examples/counter/main.ahk
+examples/workspace/workspace.ahk
+examples/workspace/workspace.exe
