@@ -3,7 +3,8 @@ import { fail } from './diagnostic.js'
 
 type Primitive = 'string' | 'number' | 'boolean' | 'bigint'
 type ValueKind = Primitive | 'void' | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
-  | 'instance' | 'constructor' | 'enum' | 'opaque' | 'promise' | 'iterator' | 'regexp'
+  | 'instance' | 'constructor' | 'enum' | 'opaque' | 'promise' | 'iterator' | 'async-iterator' | 'regexp'
+  | 'suppressed-error' | 'symbol'
 
 function classify(
   type: ts.Type, checker: ts.TypeChecker, isStandardFile: (file: ts.SourceFile) => boolean,
@@ -15,6 +16,7 @@ function classify(
   if (type.flags & ts.TypeFlags.NumberLike) return 'number'
   if (type.flags & ts.TypeFlags.BigIntLike) return 'bigint'
   if (type.flags & ts.TypeFlags.BooleanLike) return 'boolean'
+  if (type.flags & ts.TypeFlags.ESSymbolLike) return 'symbol'
   if (type.flags & ts.TypeFlags.Null) return 'null'
   if (type.flags & ts.TypeFlags.Undefined) return 'undefined'
   if (type.flags & ts.TypeFlags.Never) return 'undefined'
@@ -26,7 +28,9 @@ function classify(
     if (constraint && constraint !== type) return classify(constraint, checker, isStandardFile, active)
     return 'opaque'
   }
-  if (type.flags & ts.TypeFlags.Unknown) return 'opaque'
+  if (type.flags & (ts.TypeFlags.Unknown | ts.TypeFlags.NonPrimitive)) return 'opaque'
+  if (type.aliasSymbol?.name === 'DecoratorMetadataObject' && type.aliasSymbol.declarations?.some((declaration) =>
+    isStandardFile(declaration.getSourceFile()))) return 'record'
   if (checker.isArrayType(type) || checker.isTupleType(type)) {
     if (active.has(type)) return undefined
     const element = checker.getIndexTypeOfType(type, ts.IndexKind.Number)
@@ -45,7 +49,9 @@ function classify(
   if (type.flags & ts.TypeFlags.Object) {
     if (symbol?.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) {
       if (symbol.name === 'RegExp') return 'regexp'
-      if (symbol.name === 'RegExpExecArray') return 'array'
+      if (symbol.name === 'RegExpExecArray' || symbol.name === 'RegExpIndicesArray') return 'array'
+      if (symbol.name === 'SuppressedError') return 'suppressed-error'
+      if (/^Class(?:Method|Getter|Setter|Accessor|Field)?DecoratorContext$/.test(symbol.name)) return 'record'
     }
     if (symbol?.name === 'TemplateStringsArray' && symbol.declarations?.some((declaration) =>
       isStandardFile(declaration.getSourceFile()))) return 'array'
@@ -54,15 +60,17 @@ function classify(
     }
     if (symbol && ['Generator', 'Iterator', 'IterableIterator'].includes(symbol.name) &&
         symbol.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) return 'iterator'
+    if (symbol && ['AsyncGenerator', 'AsyncIterator', 'AsyncIterableIterator'].includes(symbol.name) &&
+        symbol.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) return 'async-iterator'
     if (symbolFlags & ts.SymbolFlags.Class) return 'instance'
     if (symbolFlags & ts.SymbolFlags.RegularEnum) return 'enum'
     if (!checker.isTupleType(type) && !type.getConstructSignatures().length) {
       if (active.has(type)) return undefined
       active.add(type)
       const indexers = checker.getIndexInfosOfType(type).every(({ keyType, type: value }) =>
-        !!(keyType.flags & (ts.TypeFlags.String | ts.TypeFlags.Number)) && classify(value, checker, isStandardFile, active) !== undefined)
+        !!(keyType.flags & (ts.TypeFlags.String | ts.TypeFlags.Number | ts.TypeFlags.ESSymbol)) &&
+        classify(value, checker, isStandardFile, active) !== undefined)
       const fields = type.getProperties().every((field) => {
-        if (field.name === '__proto__') return false
         const kind = classify(checker.getTypeOfSymbol(field), checker, isStandardFile, active)
         return kind && kind !== 'void'
       })
@@ -83,12 +91,50 @@ export class Values {
     return classify(this.checker.getTypeAtLocation(node), this.checker, this.isStandardFile) === 'constructor'
   }
 
+  isIterable(node: ts.Expression, asynchronous = false): boolean {
+    const supportsProtocol = (type: ts.Type): boolean => type.isUnion()
+      ? type.types.every(supportsProtocol)
+      : type.getProperties().some(({ escapedName }) => {
+        const key = String(escapedName)
+        return key.startsWith('__@iterator@') || asynchronous && key.startsWith('__@asyncIterator@')
+      })
+    return supportsProtocol(this.checker.getTypeAtLocation(node))
+  }
+
   kind(node: ts.Node, omitNullish = false): ValueKind {
-    const declared = this.checker.getTypeAtLocation(node)
+    const declared = this.typeAt(node)
+    if ((declared.flags & ts.TypeFlags.Any) && ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        ['create', 'getPrototypeOf', 'setPrototypeOf'].includes(node.expression.name.text) &&
+        this.checker.getSymbolAtLocation(node.expression.name)?.declarations?.some((declaration) =>
+          this.isStandardFile(declaration.getSourceFile()) && ts.isInterfaceDeclaration(declaration.parent) &&
+          declaration.parent.name.text === 'ObjectConstructor')) return 'opaque'
+    if (declared.flags & ts.TypeFlags.Any && ts.isPropertyAccessExpression(node) &&
+        (node.name.text === 'error' || node.name.text === 'suppressed') &&
+        this.kind(node.expression, omitNullish) === 'suppressed-error') return 'opaque'
     const type = omitNullish ? this.checker.getNonNullableType(declared) : declared
     const kind = classify(type, this.checker, this.isStandardFile)
     if (kind) return kind
     return fail(node, `Unsupported runtime type ${this.checker.typeToString(type)}.`, 'AHK1003')
+  }
+
+  private typeAt(node: ts.Node): ts.Type {
+    const type = this.checker.getTypeAtLocation(node)
+    if (!ts.isYieldExpression(node) || !(type.flags & ts.TypeFlags.Any)) return type
+    // A computed method name runs in the enclosing generator, outside the method body.
+    for (let child: ts.Node = node; child.parent; child = child.parent) {
+      const parent = child.parent
+      if (!ts.isFunctionLike(parent)) continue
+      if ('name' in parent && parent.name === child && ts.isComputedPropertyName(child)) continue
+      if (!('asteriskToken' in parent) || !parent.asteriskToken) return type
+      const signature = this.checker.getSignatureFromDeclaration(parent)
+      const result = signature && this.checker.getReturnTypeOfSignature(signature)
+      const symbol = result?.getSymbol()
+      if (!result || !symbol || (symbol.name !== 'Generator' && symbol.name !== 'AsyncGenerator') ||
+          !symbol.declarations?.some((declaration) => this.isStandardFile(declaration.getSourceFile()))) return type
+      return this.checker.getTypeArguments(result as ts.TypeReference)[2] ?? type
+    }
+    return type
   }
 
   require(node: ts.Node, expected: ValueKind): void {
@@ -106,6 +152,11 @@ export class Values {
       .includes(classify(part, this.checker, this.isStandardFile) ?? ''))) fail(node, 'Expected a primitive string substitution.', 'AHK1003')
   }
 
+  returnsVoid(node: ts.SignatureDeclaration): boolean {
+    const signature = this.checker.getSignatureFromDeclaration(node)
+    return !!signature && !!(signature.getReturnType().flags & (ts.TypeFlags.Void | ts.TypeFlags.Undefined))
+  }
+
   admitsUndefined(node: ts.Node): boolean {
     const type = this.checker.getTypeAtLocation(node)
     return (type.isUnion() ? type.types : [type]).some((part) => part.flags & ts.TypeFlags.Undefined)
@@ -118,8 +169,16 @@ export class Values {
   }
 
   isRegExpMatch(node: ts.Node): boolean {
+    return this.isStandardType(node, 'RegExpExecArray')
+  }
+
+  isRegExpIndices(node: ts.Node): boolean {
+    return this.isStandardType(node, 'RegExpIndicesArray')
+  }
+
+  private isStandardType(node: ts.Node, name: string): boolean {
     const symbol = this.checker.getNonNullableType(this.checker.getTypeAtLocation(node)).getSymbol()
-    return symbol?.name === 'RegExpExecArray' && (symbol.declarations?.some((declaration) =>
+    return symbol?.name === name && (symbol.declarations?.some((declaration) =>
       this.isStandardFile(declaration.getSourceFile())) ?? false)
   }
 
