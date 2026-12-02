@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "#preset/*": ["./fallback.ts"],
+      "#preset/specific/*": ["./specific.ts"],
+      "#preset/mixed/*": ["./mixed-*.ts", "./fallback.ts"],
+      "#preset/blocked/*": ["./unbundled.ts"],
+      "#preset/exact": ["./exact.ts"],
+      "#preset/unavailable": ["./unbundled.ts"]
+    }
+  },
+  "include": ["*.ts"],
+  "exclude": ["unbundled.ts"]
+}

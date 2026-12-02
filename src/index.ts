@@ -27,5 +27,5 @@ export function compile({ entry, output, sourceMap = false, project }: CompileOp
   if (config.errors.length) return { ok: false, diagnostics: config.errors.map(fromTypeScript) }
   const program = ts.createProgram([path], compilerOptions(nativeDeclarations, config.paths))
   const outputPath = output === undefined ? path.replace(/\.ts$/, '.ahk') : resolve(output)
-  return compileProgram(path, outputPath, { program, files: ts.sys, nativeDeclarations }, sourceMap)
+  return compileProgram(path, outputPath, { program, files: ts.sys, nativeDeclarations, moduleFiles: config.moduleFiles }, sourceMap)
 }
