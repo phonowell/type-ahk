@@ -29,6 +29,7 @@ async function exercise(command, args) {
     const drive = spawnSync(ahk, [errorOutput, join(fixtures, 'drive.ahk'), String(launcher.pid)], {
       encoding: 'utf8', env, timeout: 25_000, windowsHide: true,
     })
+    await delay(30)
     assert.equal(drive.status, 0, [drive.error?.message, drive.stdout, drive.stderr, stderr].filter(Boolean).join('\n'))
     assert.equal(drive.stdout.trim(), 'workspace launcher ok')
   } finally {

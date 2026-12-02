@@ -2,7 +2,7 @@ import ts from 'typescript'
 import { call, name } from '../ahk.js'
 import type { Expression, FunctionDeclaration, IndexedValue, RuntimeFunction, Statement } from '../ahk.js'
 import { Bindings, integerParameter } from './bindings.js'
-import { fail, unsupported } from './diagnostic.js'
+import { fail, sourcePosition, unsupported } from './diagnostic.js'
 import { binaryOperator, isAssignment, unaryOperator } from './operators.js'
 import { Values } from './values.js'
 
@@ -40,6 +40,11 @@ export class Lowering {
   }
 
   private statement(node: ts.Statement, scope: Scope): Statement[] {
+    return this.lowerStatement(node, scope).map((statement) =>
+      statement.source ? statement : { ...statement, source: sourcePosition(node) })
+  }
+
+  private lowerStatement(node: ts.Statement, scope: Scope): Statement[] {
     if (ts.isImportDeclaration(node) || ts.isInterfaceDeclaration(node) ||
         ts.isTypeAliasDeclaration(node) || ts.isEmptyStatement(node)) return []
 
@@ -57,7 +62,7 @@ export class Lowering {
         const value = this.expression(initializer, scope)
         this.values.requireValue(initializer)
         this.values.requireValue(name)
-        return { kind: 'declaration', scope: scope.kind, name: this.bindings.identifier(name), value }
+        return { kind: 'declaration', scope: scope.kind, name: this.bindings.identifier(name), value, source: sourcePosition(node) }
       })
     }
 
@@ -142,14 +147,17 @@ export class Lowering {
 
     const statements: Statement[] = ts.isBlock(body)
       ? this.statements(body.statements, scope)
-      : [{ kind: 'return', value: this.expression(body, scope) }]
+      : [{ kind: 'return', value: this.expression(body, scope), source: sourcePosition(body) }]
 
     // An AHK nested function needs a capture to get a fresh identity per outer call.
     if (anchor) statements.unshift({ kind: 'assignment', name: anchor, value: { kind: 'name', text: anchor } })
     if (scope.closureAnchor) statements.unshift({
       kind: 'declaration', scope: 'local', name: scope.closureAnchor, value: { kind: 'boolean', value: false },
     })
-    return { kind: 'function', name, parameters, globals: [...scope.globals], body: [...scope.callbacks, ...statements] }
+    return {
+      kind: 'function', name, parameters, globals: [...scope.globals], body: [...scope.callbacks, ...statements],
+      source: sourcePosition(node),
+    }
   }
 
   private expression(node: ts.Expression, scope: Scope): Expression {

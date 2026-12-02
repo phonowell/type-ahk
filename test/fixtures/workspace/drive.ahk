@@ -18,10 +18,11 @@ try {
     SendEvent("PAINT")
     WaitFor(() => EqualRows(ControlGetItems("ListBox1", palette), ["Sketch"]), "filtered results")
     SendEvent("{Enter}")
+    WaitFor(() => !WinExist(palette), "Enter dismissed the palette")
 
     leftHandle := WinWait(first,, 6)
     rightHandle := WinWait(second,, 6)
-    Assert(leftHandle && rightHandle, "both apps started")
+    Assert(leftHandle && rightHandle, "both apps started, left=" leftHandle ", right=" rightHandle)
     WaitFor(() => IsArranged(leftHandle, rightHandle), "left and right positions")
 
     WinMove(100, 100, 240, 160, "ahk_id " leftHandle)

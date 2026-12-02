@@ -190,3 +190,33 @@ test('R2 records diagnose prototype fields and computed properties', (t) => {
   assert.equal(computed.diagnostics[0].line, 2)
   assert.equal(computed.diagnostics[0].column, 18)
 })
+
+test('M1, M3 line maps are portable and locate callback statements after moving output', (t) => {
+  const original = workspace(t)
+  const moved = workspace(t)
+  const source = 'import { MsgBox } from "type-ahk/ahk"\n\nconst values = [1]\nvalues.forEach((n) => MsgBox("callback"))\n'
+  const entry = join(original, 'preview.ts')
+  const output = join(original, 'preview.ahk')
+  writeFileSync(entry, source)
+  const result = compile({ entry, output, sourceMap: true })
+  assert.equal(result.ok, true, JSON.stringify(result))
+  assert.equal(result.code, assertCode(entry))
+  const generatedLine = result.code.split('\n').findIndex((line) => line.includes('return MsgBox')) + 1
+  assert.deepEqual(result.sourceMap.find((entry) => entry.generatedLine === generatedLine), {
+    generatedLine, file: 'preview.ts', line: 4, column: 23,
+  })
+  assert.ok(!result.sourceMap.some((entry) => entry.generatedLine === 1))
+
+  const build = spawnSync(process.execPath, [cli, entry, '--source-map', '-o', output], { encoding: 'utf8' })
+  assert.equal(build.status, 0, build.stderr)
+  cpSync(original, moved, { recursive: true })
+  const movedOutput = join(moved, 'preview.ahk')
+  const runLocate = (line) => spawnSync(process.execPath, [cli, '--locate', movedOutput, String(line)], { encoding: 'utf8' })
+  const traced = runLocate(generatedLine)
+  assert.equal(traced.status, 0, traced.stderr)
+  assert.equal(traced.stdout.trim(), join(moved, 'preview.ts') + ':4:23')
+  assert.equal(runLocate(1).status, 1)
+  assert.equal(runLocate(0).status, 2)
+  writeFileSync(movedOutput, result.code)
+  assert.match(runLocate(generatedLine).stderr, /has no type-ahk source map/)
+})

@@ -10,6 +10,7 @@ import { exercise, exerciseRecords } from './fixtures/collections/scenario.ts'
 const interpreter = process.env.AHK_EXE
 assert.ok(interpreter, 'Set AHK_EXE to the AutoHotkey v2 executable.')
 const temp = mkdtempSync(join(tmpdir(), 'type-ahk-runtime-'))
+const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
 const cases = [
   ['modules/main', 'shared initialized\nloaded left\nloaded right\n'],
   ['closures', 'shadow\nclosures ok\n'],
@@ -41,7 +42,6 @@ try {
       cpSync(fileURLToPath(new URL('./fixtures/native/', import.meta.url)), project, { recursive: true })
       mkdirSync(join(project, 'out'))
       script = join(project, 'out', 'script.ahk')
-      const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
       const build = spawnSync(process.execPath, [cli, join(project, 'main.ts'), '-o', script], { encoding: 'utf8' })
       assert.equal(build.status, 0, build.stderr)
     } else {
@@ -72,6 +72,20 @@ try {
       console.error('FAIL ' + name, error.message)
     }
   }
+  const mappedProject = join(temp, 'locations')
+  cpSync(fileURLToPath(new URL('./fixtures/locations/', import.meta.url)), mappedProject, { recursive: true })
+  const mapped = join(mappedProject, 'mapped.ahk')
+  const build = spawnSync(process.execPath, [cli, join(mappedProject, 'main.ts'), '--source-map', '-o', mapped], {
+    encoding: 'utf8',
+  })
+  assert.equal(build.status, 0, build.stderr)
+  const run = spawnSync(interpreter, ['/ErrorStdOut=UTF-8', mapped], { encoding: 'utf8', timeout: 10_000, windowsHide: true })
+  assert.equal(run.status, 70, [run.error?.message, run.stderr].filter(Boolean).join('\n'))
+  assert.match(run.stderr.trim(), /^\d+$/)
+  const trace = spawnSync(process.execPath, [cli, '--locate', mapped, run.stderr.trim()], { encoding: 'utf8' })
+  assert.equal(trace.status, 0, trace.stderr)
+  assert.equal(trace.stdout.trim(), join(mappedProject, 'dependency.ts') + ':3:3')
+  console.log('PASS runtime error maps to its TypeScript module')
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }

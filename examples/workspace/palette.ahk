@@ -51,6 +51,7 @@ class WorkspacePalette {
         HotIfWinActive("ahk_id " this.panel.Hwnd)
         Hotkey("Up", (*) => this.SelectAdjacent(-1))
         Hotkey("Down", (*) => this.SelectAdjacent(1))
+        Hotkey("Enter", (*) => this.Open())
         HotIf()
         A_TrayMenu.Delete()
         A_TrayMenu.Add("Open workspaces", (*) => this.Show())

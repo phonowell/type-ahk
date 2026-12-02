@@ -1,3 +1,5 @@
+import type { SourcePosition } from './diagnostic.js'
+
 export type Expression =
   | { kind: 'name'; text: string }
   | { kind: 'string'; value: string }
@@ -28,6 +30,7 @@ export interface FunctionDeclaration {
   parameters: readonly string[]
   globals: readonly string[]
   body: readonly Statement[]
+  source?: SourcePosition
 }
 
 export interface Script {
@@ -36,7 +39,7 @@ export interface Script {
   runtime: ReadonlySet<RuntimeFunction>
 }
 
-export type Statement =
+type StatementBody =
   | FunctionDeclaration
   | { kind: 'declaration'; scope: 'local' | 'global'; name: string; value: Expression }
   | { kind: 'assignment'; name: string; value: Expression }
@@ -44,6 +47,8 @@ export type Statement =
   | { kind: 'expression'; expression: Expression }
   | { kind: 'return'; value?: Expression }
   | { kind: 'if'; test: Expression; then: readonly Statement[]; otherwise?: readonly Statement[] }
+
+export type Statement = StatementBody & { source?: SourcePosition }
 
 export function name(text: string): Expression {
   return { kind: 'name', text }

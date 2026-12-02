@@ -40,7 +40,7 @@ export function createPreviewServer() {
         }
         chunks.push(chunk)
       }
-      const result = compileProgram(entry, output, Buffer.concat(chunks).toString('utf8'))
+      const result = compileProgram(entry, output, { input: Buffer.concat(chunks).toString('utf8') })
       if (!result.ok) {
         for (const diagnostic of result.diagnostics) {
           if (diagnostic.file) diagnostic.file = basename(diagnostic.file)

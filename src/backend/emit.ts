@@ -1,4 +1,5 @@
 import type { Expression, Script, Statement } from '../ahk.js'
+import type { SourceMapping, SourcePosition } from '../diagnostic.js'
 import { runtimeHelpers } from './runtime.js'
 
 const escapes = new Map([
@@ -26,48 +27,58 @@ function expression(node: Expression): string {
   }
 }
 
-function statements(nodes: readonly Statement[], depth: number): string[] {
+type WriteLine = (text: string, source?: SourcePosition) => void
+
+function statements(nodes: readonly Statement[], depth: number, write: WriteLine): void {
   const indent = '    '.repeat(depth)
-  const lines: string[] = []
   for (const node of nodes) {
+    const mapped = (text: string) => write(indent + text, node.source)
     switch (node.kind) {
       case 'declaration':
-        lines.push(`${indent}${node.scope} ${node.name} := ${expression(node.value)}`)
+        mapped(`${node.scope} ${node.name} := ${expression(node.value)}`)
         break
       case 'assignment':
-        lines.push(`${indent}${node.name} := ${expression(node.value)}`)
+        mapped(`${node.name} := ${expression(node.value)}`)
         break
       case 'indexed-assignment':
-        lines.push(`${indent}${expression(node.target)} := ${expression(node.value)}`)
+        mapped(`${expression(node.target)} := ${expression(node.value)}`)
         break
       case 'expression':
-        lines.push(indent + expression(node.expression))
+        mapped(expression(node.expression))
         break
       case 'return':
-        lines.push(node.value ? `${indent}return ${expression(node.value)}` : `${indent}return`)
+        mapped(node.value ? `return ${expression(node.value)}` : 'return')
         break
       case 'if':
-        lines.push(`${indent}if ${expression(node.test)} {`, ...statements(node.then, depth + 1))
+        mapped(`if ${expression(node.test)} {`)
+        statements(node.then, depth + 1, write)
         if (node.otherwise) {
-          lines.push(`${indent}} else {`, ...statements(node.otherwise, depth + 1))
+          write(`${indent}} else {`)
+          statements(node.otherwise, depth + 1, write)
         }
-        lines.push(`${indent}}`)
+        write(`${indent}}`)
         break
       case 'function': {
         const parameters = [...node.parameters, '*'].join(', ')
-        lines.push(`${indent}${node.name}(${parameters}) {`)
-        if (node.globals.length) lines.push(`${indent}    global ${node.globals.join(', ')}`)
-        lines.push(...statements(node.body, depth + 1), `${indent}}`)
-        if (depth === 0) lines.push('')
+        mapped(`${node.name}(${parameters}) {`)
+        if (node.globals.length) write(`${indent}    global ${node.globals.join(', ')}`)
+        statements(node.body, depth + 1, write)
+        write(`${indent}}`)
+        if (depth === 0) write('')
         break
       }
     }
   }
-  return lines
 }
 
-export function emit(script: Script): string {
+export function emit(script: Script, includeMap: boolean): { code: string; sourceMap?: SourceMapping[] } {
   const includes = script.includes.map((path) => `#Include "%A_ScriptDir%\\${path.replaceAll(';', '`;')}"`)
-  const lines = ['#Requires AutoHotkey v2.0', ...includes, '', ...runtimeHelpers(script.runtime), ...statements(script.statements, 0)]
-  return lines.join('\n').trimEnd() + '\n'
+  const helpers = runtimeHelpers(script.runtime).flatMap((helper) => helper.split('\n'))
+  const lines = ['#Requires AutoHotkey v2.0', ...includes, '', ...helpers]
+  const sourceMap: SourceMapping[] = []
+  statements(script.statements, 0, (text, source) => {
+    lines.push(text)
+    if (includeMap && source) sourceMap.push({ generatedLine: lines.length, ...source })
+  })
+  return { code: lines.join('\n').trimEnd() + '\n', ...(includeMap ? { sourceMap } : {}) }
 }
