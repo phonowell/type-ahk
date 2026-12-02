@@ -67,7 +67,7 @@ ts_runtime_asyncSuspended() {
 
 ts_runtime_asyncResume(result, resume, value) {
     try {
-        completed := resume.Call(value)
+        completed := ts_runtime_runContinuation(resume.Call(value))
         if !(completed == ts_runtime_asyncSuspended())
             result.Resolve(completed)
     } catch Any as error {

@@ -15,7 +15,7 @@ export function suspensionStatement<T extends ts.AwaitExpression | ts.YieldExpre
   if (ts.isVariableStatement(node) && node.declarationList.declarations.length === 1) {
     const declaration = node.declarationList.declarations[0]
     const awaited = match(declaration?.initializer)
-    return awaited && declaration && { kind: 'bind' as const, awaited, binding: declaration.name }
+    return awaited && declaration && { kind: 'bind' as const, awaited, binding: declaration.name, flags: node.declarationList.flags }
   }
   if (!ts.isExpressionStatement(node)) return
   const expression = node.expression
@@ -32,7 +32,18 @@ export function directYield(node: ts.Expression | undefined): ts.YieldExpression
   return node && ts.isYieldExpression(node) ? node : undefined
 }
 
-export function containsAwait(node: ts.Node): boolean {
+export type SuspensionExpression = ts.AwaitExpression | ts.YieldExpression
+
+export function containsSuspension(node: ts.Node, kind: SuspensionExpression['kind']): boolean {
   if (ts.isFunctionLike(node) || ts.isClassLike(node)) return false
-  return ts.isAwaitExpression(node) || (ts.forEachChild(node, (child) => containsAwait(child) || undefined) ?? false)
+  return node.kind === kind || (ts.forEachChild(node, (child) => containsSuspension(child, kind) || undefined) ?? false)
+}
+
+export type SuspensionLoop = ts.ForStatement | ts.WhileStatement | ts.DoStatement
+
+export function suspendedLoop(statement: ts.Statement, kind: SuspensionExpression['kind']): SuspensionLoop | undefined {
+  while (ts.isLabeledStatement(statement)) statement = statement.statement
+  if (ts.isForStatement(statement) || ts.isWhileStatement(statement) || ts.isDoStatement(statement)) {
+    return containsSuspension(statement, kind) ? statement : undefined
+  }
 }
