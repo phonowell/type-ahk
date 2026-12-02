@@ -1,4 +1,5 @@
 import ts from 'typescript'
+import { jsonEditorView } from './json-modules.js'
 import { virtualEnvironment } from './virtual-program.js'
 
 export function editorService(
@@ -6,12 +7,28 @@ export function editorService(
   libraryDirectory: string, nativeDeclarations: string,
 ) {
   const { files, options, host } = virtualEnvironment(entry, root, input, libraryDirectory, nativeDeclarations)
+  const jsonViews = new Map<string, ReturnType<typeof jsonEditorView>>()
+  const json = (file: string) => {
+    if (!file.endsWith('.json')) return
+    const existing = jsonViews.get(file)
+    if (existing) return existing
+    const source = files.readFile(file)
+    if (source === undefined) return
+    const view = jsonEditorView(file, source.replace(/\r\n?/g, '\n'))
+    jsonViews.set(file, view)
+    return view
+  }
   const service = ts.createLanguageService({
     ...host,
     getCompilationSettings: () => options,
     getScriptFileNames: () => [...input.keys()].filter((file) => file.startsWith(root + '/') && file.endsWith('.ts')),
     getScriptVersion: () => '0',
+    getScriptKind(file) {
+      return json(file)?.offset ? ts.ScriptKind.TS : ts.ScriptKind.Unknown
+    },
     getScriptSnapshot(file) {
+      const view = json(file)
+      if (view) return ts.ScriptSnapshot.fromString(view.text)
       const source = files.readFile(file)
       if (source === undefined) return undefined
       // CodeMirror measures positions with LF line endings, including for imported files.
@@ -47,7 +64,7 @@ export function editorService(
     definition(file: string, position: number) {
       return service.getDefinitionAtPosition(file, position)?.map((result) => ({
         file: result.fileName,
-        from: result.textSpan.start,
+        from: Math.max(0, result.textSpan.start - (json(result.fileName)?.offset ?? 0)),
       })) ?? []
     },
   }

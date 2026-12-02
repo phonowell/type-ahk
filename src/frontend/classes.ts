@@ -23,6 +23,10 @@ export function classHeritage(node: ts.ClassLikeDeclaration): ts.Expression | un
 }
 
 export function rejectDecorators(node: ts.Node): void {
-  const decorator = ts.canHaveDecorators(node) && ts.getDecorators(node)?.[0]
+  const decorator = decoratorsOf(node)[0]
   if (decorator) unsupported(decorator)
+}
+
+export function decoratorsOf(node: ts.Node): readonly ts.Decorator[] {
+  return ts.canHaveDecorators(node) ? ts.getDecorators(node) ?? [] : []
 }

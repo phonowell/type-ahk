@@ -97,7 +97,7 @@ export const asyncGeneratorRuntime = `class ts_runtime_AsyncGenerator {
 ts_runtime_asyncIterator(source) {
     if source is ts_runtime_AsyncGenerator
         return source
-    factory := ts_runtime_iteratorMethod(source, ts_runtime_iteratorSymbol("asyncIterator"), "ts_runtime_symbol_asyncIterator")
+    factory := ts_runtime_iteratorMethod(source, ts_runtime_wellKnownSymbol("asyncIterator"), "ts_runtime_symbol_asyncIterator")
     if !ts_runtime_isNullish(factory) {
         iterator := factory.Call()
         return iterator is ts_runtime_AsyncGenerator ? iterator : ts_runtime_AsyncProtocolIterator(iterator)

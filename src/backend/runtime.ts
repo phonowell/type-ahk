@@ -2,7 +2,7 @@ import type { RuntimeFunction } from '../ahk.js'
 import { asyncRuntime } from './async-runtime.js'
 import { asyncGeneratorRuntime } from './async-generator-runtime.js'
 import { iteratorRuntime, patternIteratorRuntime } from './iterator-runtime.js'
-import { moduleNamespaceRuntime, moduleRuntime } from './module-runtime.js'
+import { importAttributesRuntime, importProjectRuntime, moduleNamespaceRuntime, moduleRuntime } from './module-runtime.js'
 import { generatorRuntime } from './generator-runtime.js'
 import { asyncDisposalRuntime, disposalRuntime } from './disposal-runtime.js'
 import { regexpRuntime } from './regexp-runtime.js'
@@ -11,6 +11,10 @@ import { primitiveRuntime } from './primitive-runtime.js'
 import { arithmeticRuntime, coercionRuntime, relationalRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
 import { classKeyRuntime, classRuntime, privateMemberRuntime } from './class-runtime.js'
+import { decoratorRuntime, receiverFunctionRuntime } from './decorator-runtime.js'
+import { symbolRuntime } from './symbol-runtime.js'
+import { prototypeRuntime } from './prototype-runtime.js'
+import { descriptorRuntime } from './descriptor-runtime.js'
 import { recordRuntime } from './record-runtime.js'
 
 const arrayIndex = `ts_runtime_arrayIndex(items, index) {
@@ -32,10 +36,19 @@ const definitions: Record<RuntimeFunction, string> = {
   asyncGenerator: asyncGeneratorRuntime,
   iterator: iteratorRuntime,
   runtimeClass: classRuntime,
+  receiverFunction: receiverFunctionRuntime,
+  callWithReceiver: '',
+  decorators: decoratorRuntime,
+  wellKnownSymbol: symbolRuntime,
+  objectPrototype: prototypeRuntime,
+  propertyDescriptors: descriptorRuntime,
+  symbol: '',
   classKey: classKeyRuntime,
   privateMember: privateMemberRuntime,
   patternIterator: patternIteratorRuntime,
   moduleEvaluation: moduleRuntime,
+  importAttributes: importAttributesRuntime,
+  importProject: importProjectRuntime,
   moduleNamespace: moduleNamespaceRuntime,
   continuation: `class ts_runtime_Continuation {
     __New(target) {
@@ -193,6 +206,12 @@ ts_runtime_runContinuation(result) {
     return items.Has(Integer(index) + 1) ? items[Integer(index) + 1] : ts_runtime_undefined()
 }`,
   objectRest: `ts_runtime_objectRest(record, excluded*) {
+    if HasMethod(record, "HasOwnKey") {
+        skip := Map()
+        for key in excluded
+            skip[key] := true
+        return record.Clone(skip)
+    }
     result := record.Clone()
     for key in excluded {
         if result.Has(key)
@@ -235,6 +254,12 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayAt: ['undefined'],
   isNullish: ['null', 'undefined'],
   runtimeClass: ['undefined'],
+  receiverFunction: ['undefined'],
+  callWithReceiver: ['receiverFunction'],
+  decorators: ['receiverFunction', 'runtimeClass', 'privateMember', 'optionalField', 'recordMap', 'wellKnownSymbol'],
+  wellKnownSymbol: ['toString'],
+  symbol: ['wellKnownSymbol'],
+  propertyKey: ['toString'],
   classKey: ['runtimeClass', 'toString'],
   looseEqual: ['strictEqual', 'isNullish', 'iterator', 'runtimeClass', 'toString', 'bigint', 'numberSpecial'],
   arithmetic: ['looseEqual', 'bitwise'],
@@ -249,14 +274,18 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   toString: ['numberString', 'null', 'undefined'],
   recordKeys: ['recordMap'],
   recordSpread: ['recordMap'],
-  recordMap: ['undefined'],
+  recordMap: ['undefined', 'null', 'receiverFunction'],
+  objectPrototype: ['recordMap', 'propertyKey', 'classKey', 'isNullish', 'arrayKey'],
+  propertyDescriptors: ['objectPrototype', 'truthy', 'sameValue'],
   recordCall: ['undefined'],
   async: ['undefined', 'isNullish', 'continuation', 'recordCall'],
   moduleEvaluation: ['async', 'toString'],
+  importAttributes: ['moduleEvaluation', 'optionalField', 'recordKeys'],
+  importProject: ['importAttributes'],
   moduleNamespace: ['recordMap'],
   generator: ['undefined', 'continuation'],
   asyncGenerator: ['async', 'iterator'],
-  iterator: ['recordCall', 'truthy', 'arrayAt', 'stringItems'],
+  iterator: ['recordCall', 'truthy', 'arrayAt', 'stringItems', 'wellKnownSymbol'],
   patternIterator: ['iterator'],
   yieldFrom: ['generator', 'iterator'],
   stringRaw: ['toString'],

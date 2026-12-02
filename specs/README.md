@@ -75,6 +75,17 @@
 | 071 | [Number special values](071-number-special-values.md) |
 | 072 | [Arithmetic coercion](072-arithmetic-coercion.md) |
 | 073 | [Suspension in destructuring](073-suspended-destructuring.md) |
+| 074 | [JSON module import attributes](074-json-import-attributes.md) |
+| 075 | [Project-based dynamic imports](075-project-dynamic-imports.md) |
+| 076 | [Standard class decorators](076-standard-decorators.md) |
+| 077 | [Object prototypes](077-object-prototypes.md) |
+| 078 | [Record property descriptors](078-property-descriptors.md) |
+| 079 | [Class prototype reflection](079-class-prototypes.md) |
+| 080 | [Built-in value prototype reflection](080-built-in-prototypes.md) |
+| 081 | [Fixed targets in wildcard path aliases](081-fixed-path-aliases.md) |
+| 082 | [Static JSON namespace imports](082-json-namespace-imports.md) |
+| 083 | [Prototype mutation on class objects](083-class-prototype-mutation.md) |
+| 084 | [Regular expression backreferences](084-regexp-backreferences.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, handwritten AHK libraries, native window operations, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

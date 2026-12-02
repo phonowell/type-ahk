@@ -89,6 +89,8 @@ ts_runtime_classCallTarget(receiver, key) {
 export const classKeyRuntime = `ts_runtime_classKey(value) {
     static keys := ts_runtime_classKeys()
     static nextKey := 0
+    if Type(value) == "ts_runtime_SymbolValue"
+        return value.Member
     key := ts_runtime_toString(value)
     if !keys.Has(key)
         keys[key] := "ts_computed_" . ++nextKey

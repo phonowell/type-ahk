@@ -190,7 +190,8 @@ export function emit(script: Script, includeMap: boolean): { code: string; sourc
       if (includeMap && source) sourceMap.push({ generatedLine: lines.length, ...source })
     }
   }
-  const ordered = script.runtime.has('recordMap') || script.runtime.has('recordKeys') || script.runtime.has('recordSpread')
+  const ordered = script.runtime.has('recordMap') || script.runtime.has('recordKeys') ||
+    script.runtime.has('recordSpread') || script.runtime.has('objectPrototype') || script.runtime.has('propertyDescriptors')
   statements(script.statements, 0, Object.assign(write, {
     recordConstructor: ordered ? 'ts_runtime_RecordMap' : 'Map',
     sparseArrays: script.runtime.has('arrayWithHoles') || script.runtime.has('arrayDelete'),

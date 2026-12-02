@@ -1,4 +1,5 @@
 import rewritePattern from 'regexpu-core'
+import regjsparser, { type RootNode } from 'regjsparser'
 import type ts from 'typescript'
 import { fail } from './diagnostic.js'
 
@@ -8,21 +9,51 @@ const nonWhitespace = '\\x00-\\x08\\x0E-\\x1F\\x21-\\x9F\\xA1-\\x{167F}\\x{1681}
   '\\x{200B}-\\x{2027}\\x{202A}-\\x{202E}\\x{2030}-\\x{205E}\\x{2060}-\\x{2FFF}' +
   '\\x{3001}-\\x{FEFE}\\x{FF00}-\\x{10FFFF}'
 
+const regexpParserFeatures = { namedGroups: true, lookbehind: true, modifiers: true } as const
+
+function prepareBackreferences(pattern: string, flags: string): string {
+  if (!/\\(?:[1-9]|k<)/.test(pattern)) return pattern
+  const root = regjsparser.parse(pattern, flags, regexpParserFeatures)
+  const slices: string[] = []
+  let offset = 0
+  const visit = (node: RootNode<typeof regexpParserFeatures>) => {
+    switch (node.type) {
+      case 'reference': {
+        const condition = node.name ? '<' + node.name.value + '>' : String(node.matchIndex)
+        slices.push(pattern.slice(offset, node.range[0]), '(?(' + condition + ')' + node.raw + '|)')
+        offset = node.range[1]
+        break
+      }
+      case 'alternative':
+      case 'disjunction':
+      case 'group':
+      case 'quantifier':
+        node.body.forEach(visit)
+        break
+    }
+  }
+  visit(root)
+  return slices.length ? slices.join('') + pattern.slice(offset) : pattern
+}
+
 export function prepareRegExp(node: ts.RegularExpressionLiteral) {
   const close = node.text.lastIndexOf('/')
   const source = node.text.slice(1, close)
   const flags = [...node.text.slice(close + 1)].sort().join('')
   if (/[^dgimsuvy]/.test(flags)) return fail(node, 'This regular expression uses an unsupported flag.')
-  if (!/[uv]/.test(flags)) return { source, flags }
+  const unicode = /[uv]/.test(flags)
   let rewritten: string
   try {
-    rewritten = rewritePattern(source, flags, {
+    rewritten = unicode ? rewritePattern(source, flags, {
       unicodePropertyEscapes: 'transform',
       unicodeSetsFlag: 'transform',
-    })
+    }) : source
+    rewritten = prepareBackreferences(rewritten, flags.replace('v', 'u'))
   } catch (error) {
-    return fail(node, error instanceof Error ? error.message : 'This Unicode regular expression could not be translated.')
+    return fail(node, error instanceof Error ? error.message : 'This regular expression could not be translated.')
   }
+  if (!unicode)
+    return { source, flags, chunks: rewritten === source ? undefined : rewritten.match(/.{1,4096}/gsu) }
 
   let insideClass = false
   const pattern = rewritten.replace(/\\(?:u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|[\s\S])|\[\^?\]|[\[\].^$]/g, (token) => {

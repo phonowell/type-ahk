@@ -1,5 +1,5 @@
 import ts from 'typescript'
-import { classHeritage } from './classes.js'
+import { classHeritage, decoratorsOf } from './classes.js'
 
 export type SuspensionExpression = ts.AwaitExpression | ts.YieldExpression
 export type SuspensionKind = 'await' | 'yield' | 'both'
@@ -7,8 +7,9 @@ export type SuspensionKind = 'await' | 'yield' | 'both'
 export function containsSuspension(node: ts.Node, kind: SuspensionKind): boolean {
   if (ts.isClassLike(node)) {
     const parent = classHeritage(node)
-    return !!parent && containsSuspension(parent, kind) || node.members.some(({ name }) =>
-      !!name && ts.isComputedPropertyName(name) && containsSuspension(name.expression, kind))
+    const suspends = (element: ts.Node) => decoratorsOf(element).some(({ expression }) => containsSuspension(expression, kind))
+    return suspends(node) || !!parent && containsSuspension(parent, kind) || node.members.some((member) =>
+      suspends(member) || !!member.name && ts.isComputedPropertyName(member.name) && containsSuspension(member.name.expression, kind))
   }
   if (ts.isFunctionLike(node)) return false
   if (kind === 'both' && ts.isReturnStatement(node) && node.expression) return true

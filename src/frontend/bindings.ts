@@ -115,6 +115,12 @@ export class Bindings {
     return this.checker.getSymbolAtLocation(file)
   }
 
+  jsonBinding(file: ts.SourceFile): string {
+    const value = this.moduleSymbol(file)?.exports?.get(ts.InternalSymbolName.Default)
+    if (!value) return fail(file, 'JSON module export could not be resolved.')
+    return this.bindingName(value)
+  }
+
   exportedValue(symbol: ts.Symbol): string {
     return this.libraryFunctions.get(symbol) ?? this.bindingName(symbol)
   }

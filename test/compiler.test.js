@@ -271,7 +271,7 @@ test('DI1, DI2 bundle literal dynamic modules once', (t) => {
   assert.match(assertCode(entry), /ts_runtime_Module\("helper\.ts"/)
 })
 
-test('CI1–CI3 bundle finite computed imports and diagnose open-ended specifiers', (t) => {
+test('CI1–CI3 bundle finite computed imports and check all resolved targets', (t) => {
   const code = assertCode(join(fixtures, 'computed-import/main.ts'))
   assert.match(code, /ts_runtime_importSpecifier\(ts_choose/)
   assert.equal(code.match(/ts_runtime_Module\("plugin\.ts"/g)?.length, 1)
@@ -288,11 +288,18 @@ test('CI1–CI3 bundle finite computed imports and diagnose open-ended specifier
   assert.equal(invalid.ok, false)
   assert.equal(invalid.diagnostics[0].file, target)
   assert.equal(invalid.diagnostics[0].code, 'TS2322')
+})
+
+test('PI1 and PI3 bundle imports from a project or the entry directory', (t) => {
+  const project = assertCode(join(fixtures, 'project-dynamic-imports/main.ts'))
+  assert.match(project, /ts_runtime_importProject\(ts_runtime_normalizeImportSpecifier\(/)
+  assert.match(project, /"@modules\/beta\.js"/)
+  assert.doesNotMatch(project, /excluded\.ts/)
+  const root = workspace(t)
+  const entry = join(root, 'main.ts')
+  writeFileSync(join(root, 'helper.ts'), 'export const value = 1\n')
   writeFileSync(entry, 'const target: string = "./helper.ts"\nvoid import(target)\n')
-  const result = compile({ entry })
-  assert.equal(result.ok, false)
-  assert.equal(result.diagnostics[0].line, 2)
-  assert.match(result.diagnostics[0].message, /finite set of string literals/)
+  assert.match(assertCode(entry), /ts_runtime_Module\("helper\.ts"/)
 })
 
 test('CY1–CY3 compile cyclic module components and deferred evaluation', () => {
@@ -345,7 +352,7 @@ test('UR1–UR3 compile Unicode patterns and capture indices', () => {
 test('EQ1, EQ2 compile abstract equality and primitive conversion', () => {
   const code = assertCode(join(fixtures, 'abstract-equality/main.ts'))
   assert.match(code, /ts_runtime_looseEqual\(/)
-  assert.match(code, /ts_runtime_iteratorSymbol\("toPrimitive"\)/)
+  assert.match(code, /ts_runtime_wellKnownSymbol\("toPrimitive"\)/)
 })
 
 test('RC4, RC5 compile relational comparison and exact mixed numeric order', () => {
@@ -390,7 +397,7 @@ test('IT1 compiles string traversal and array key iteration', () => {
 test('IP1–IP3 compile iterator factories, delegation and spread', () => {
   const code = assertCode(join(fixtures, 'iterator-protocols/main.ts'))
   assert.match(code, /ts_runtime_symbol_iterator\(/)
-  assert.match(code, /ts_runtime_iteratorSymbol\("asyncIterator"\)/)
+  assert.match(code, /ts_runtime_wellKnownSymbol\("asyncIterator"\)/)
   assert.match(code, /ts_runtime_asyncYieldFrom\(/)
   assert.match(code, /ts_runtime_iterableToArray\(ts_guarded\)/)
 })
@@ -535,7 +542,7 @@ test('A3 unsupported array syntax points at the offending source', (t) => {
   assert.equal(method.diagnostics[0].column, 8)
 })
 
-test('R2 records diagnose prototype fields and prototype mutation', (t) => {
+test('R2 and OP1 report unsupported object operations and emit literal prototypes', (t) => {
   const entry = join(workspace(t), 'entry.ts')
   writeFileSync(entry, 'const record = { title: "note" }\nconst method = record.toString\n')
   const method = compile({ entry })
@@ -545,11 +552,10 @@ test('R2 records diagnose prototype fields and prototype mutation', (t) => {
   assert.equal(method.diagnostics[0].column, 23)
 
   writeFileSync(entry, 'const prototype = {}\nconst record = { __proto__: prototype }\n')
-  const computed = compile({ entry })
-  assert.equal(computed.ok, false)
-  assert.equal(computed.diagnostics[0].code, 'AHK1001')
-  assert.equal(computed.diagnostics[0].line, 2)
-  assert.equal(computed.diagnostics[0].column, 18)
+  assert.match(assertCode(entry), /ts_runtime_literalPrototype\(ts_record, ts_prototype\)/)
+
+  writeFileSync(entry, 'const prototype = {}\nconst record: object = Object.create(prototype, {})\n')
+  assert.match(assertCode(entry), /ts_runtime_objectCreateWithDescriptors\(ts_prototype,/)
 })
 
 test('M1, M3 line maps are portable and locate callback statements after moving output', (t) => {

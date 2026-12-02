@@ -51,6 +51,16 @@ import { relationalComparison } from './fixtures/relational-comparison/scenario.
 import { numberSpecial } from './fixtures/number-special/scenario.ts'
 import { arithmeticCoercion } from './fixtures/arithmetic-coercion/scenario.ts'
 import { suspendedDestructuring } from './fixtures/suspended-destructuring/scenario.ts'
+import { jsonImportAttributes } from './fixtures/json-import-attributes/scenario.ts'
+import { projectDynamicImports } from './fixtures/project-dynamic-imports/scenario.ts'
+import { objectPrototypes } from './fixtures/object-prototypes/scenario.ts'
+import { propertyDescriptors } from './fixtures/property-descriptors/scenario.ts'
+import { classPrototypes } from './fixtures/class-prototypes/scenario.ts'
+import { builtInPrototypes } from './fixtures/built-in-prototypes/scenario.ts'
+import { fixedPathAliases } from './fixtures/fixed-path-aliases/scenario.ts'
+import { jsonNamespaceImports } from './fixtures/json-namespace-imports/scenario.ts'
+import { classPrototypeMutation } from './fixtures/class-prototype-mutation/scenario.ts'
+import { regexpBackreferences } from './fixtures/regexp-backreferences/scenario.ts'
 import { bigIntegers } from './fixtures/bigint/scenario.ts'
 import { iteration } from './fixtures/iteration/scenario.ts'
 
@@ -67,6 +77,18 @@ const { default: declarations } = await loadOracle('./fixtures/declarations/scen
 const { disposal } = await loadOracle('./fixtures/disposal/scenario.ts')
 const { asyncDisposal } = await loadOracle('./fixtures/async-disposal/scenario.ts')
 const { loopResources } = await loadOracle('./fixtures/loop-resources/scenario.ts')
+const standardDecoratorOutput = await runDecoratorOracle()
+
+async function runDecoratorOracle() {
+  const needsMetadata = Symbol.metadata === undefined
+  if (needsMetadata) Object.defineProperty(Symbol, 'metadata', { value: Symbol('Symbol.metadata'), configurable: true })
+  try {
+    const { standardDecorators } = await loadOracle('./fixtures/standard-decorators/scenario.ts')
+    return standardDecorators()
+  } finally {
+    if (needsMetadata) delete Symbol.metadata
+  }
+}
 
 const interpreter = process.env.AHK_EXE
 assert.ok(interpreter, 'Set AHK_EXE to the AutoHotkey v2 executable.')
@@ -135,6 +157,17 @@ const cases = [
   ['number-special/main', numberSpecial()],
   ['arithmetic-coercion/main', arithmeticCoercion()],
   ['suspended-destructuring/main', await suspendedDestructuring()],
+  ['json-import-attributes/main', await jsonImportAttributes()],
+  ['project-dynamic-imports/main', await projectDynamicImports()],
+  ['standard-decorators/main', standardDecoratorOutput],
+  ['object-prototypes/main', objectPrototypes()],
+  ['property-descriptors/main', propertyDescriptors()],
+  ['class-prototypes/main', classPrototypes()],
+  ['built-in-prototypes/main', builtInPrototypes()],
+  ['fixed-path-aliases/main', await fixedPathAliases()],
+  ['json-namespace-imports/main', await jsonNamespaceImports()],
+  ['class-prototype-mutation/main', classPrototypeMutation()],
+  ['regexp-backreferences/main', regexpBackreferences()],
   ['bigint/main', bigIntegers()],
   ['iteration/main', iteration()],
 ]

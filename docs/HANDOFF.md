@@ -47,6 +47,16 @@
 | [070 关系比较](../specs/070-relational-comparison.md) | 字符串按 UTF-16 码元排序。BigInt 与数字精确比较，对象按从左到右的顺序转换。 |
 | [071 数字特殊值](../specs/071-number-special-values.md) | 除法、余数和幂运算处理 `NaN`、无穷大和带符号的零，支持相关谓词和 `Object.is`。 |
 | [072 算术类型转换](../specs/072-arithmetic-coercion.md) | 算术运算按求值顺序转换对象和值，支持字符串拼接、`Number()` 和 BigInt 混算错误。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46884906885)。 |
+| [073 挂起解构](../specs/073-suspended-destructuring.md) | `await` 和 `yield` 可出现在解构默认值、计算键和赋值目标中。恢复时继续读取原来的迭代器，提前退出时从内到外关闭。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46886012339)。 |
+| [074 JSON 模块导入属性](../specs/074-json-import-attributes.md) | CLI 和离线预览支持 JSON 默认导入、重导出及带 `with` 选项的动态导入。同一文件共用一个默认值。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46887537620)。 |
+| [075 项目内动态导入](../specs/075-project-dynamic-imports.md) | CLI 和离线预览按项目配置打包运行时字符串可选的模块，运行时按需初始化并复用模块。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46888854797)。 |
+| [076 标准类装饰器](../specs/076-standard-decorators.md) | 类替换、方法包装、符号成员、访问器和私有字段支持装饰及初始化，子类可读取和覆盖继承的元数据。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46892114130)。 |
+| [077 对象原型](../specs/077-object-prototypes.md) | 普通记录支持设置和读取原型、继承访问器、按原型链枚举和检测原型循环。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46893592327)。 |
+| [078 记录属性描述符](../specs/078-property-descriptors.md) | 普通记录支持定义和读取属性描述符，并在赋值、删除、展开、剩余解构和枚举中遵循属性标志。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46894815805)。 |
+| [079 类原型反射](../specs/079-class-prototypes.md) | `Class.prototype` 和 `Object.getPrototypeOf` 保持类原型的身份，`Object.hasOwn` 区分类字段、方法、访问器以及符号成员的归属。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46895711213)。 |
+| [080 内置值原型反射](../specs/080-built-in-prototypes.md) | `Object.getPrototypeOf` 支持基本值、数组、函数、正则和 Promise。`Object.hasOwn` 支持稀疏数组和 UTF-16 字符串索引。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46896720547)。 |
+| [081 通配符路径别名的固定目标](../specs/081-fixed-path-aliases.md) | 运行时字符串可匹配固定目标，保留精确别名、通配符前缀及替换项顺序。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46898279130)。 |
+| [082 静态 JSON 命名空间导入](../specs/082-json-namespace-imports.md) | 静态命名空间导入、重导出和动态导入共享一个命名空间。离线编辑器检查 `default` 的字段类型并可跳转到 JSON 源文件。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46899958005)。 |
 
 里程碑验收提交 `67d2511` 的 Ubuntu 与 Windows CI 独立通过两次，两次构建出的 HTML 与 EXE 各自逐字节一致。Windows runner 实际打开并排列了 Notepad、Paint 和 File Explorer，也运行了预览导出的 AHK 及移到新目录的 EXE。 [验收与下载](https://github.com/phonowell/type-ahk/actions/runs/46832841234) · [独立复验](https://github.com/phonowell/type-ahk/actions/runs/46833234746)
 

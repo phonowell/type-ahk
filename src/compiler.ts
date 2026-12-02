@@ -5,6 +5,7 @@ import { CompileError } from './diagnostic.js'
 import type { Diagnostic, SourceMapping } from './diagnostic.js'
 import { fromTypeScript } from './frontend/diagnostic.js'
 import type { SourceFiles } from './frontend/files.js'
+import { readJsonModule } from './frontend/json-modules.js'
 import { Lowering } from './frontend/lower.js'
 import { loadModules } from './frontend/modules.js'
 
@@ -18,6 +19,7 @@ export interface CompilerSession {
   files: SourceFiles
   nativeDeclarations: string
   configErrors?: readonly ts.Diagnostic[]
+  moduleFiles(): readonly string[]
 }
 
 export function compileProgram(
@@ -27,15 +29,21 @@ export function compileProgram(
   if (configErrors?.length) return { ok: false, diagnostics: configErrors.map(fromTypeScript) }
   try {
     let program = session.program
+    let moduleFiles: readonly string[] | undefined
     let loaded: ReturnType<typeof loadModules>
     for (;;) {
+      const syntaxErrors = program.getSyntacticDiagnostics().filter(({ category }) => category === ts.DiagnosticCategory.Error)
+      if (syntaxErrors.length) return { ok: false, diagnostics: syntaxErrors.map(fromTypeScript) }
+      for (const file of program.getSourceFiles()) {
+        if (file.fileName.endsWith('.json')) readJsonModule(file)
+      }
       const errors = ts.getPreEmitDiagnostics(program).filter(({ category }) => category === ts.DiagnosticCategory.Error)
       if (errors.length) return { ok: false, diagnostics: errors.map(fromTypeScript) }
       const source = program.getSourceFile(path)
       if (!source) {
         return { ok: false, diagnostics: [{ code: 'AHK1004', file: path, message: 'Entry file could not be read.' }] }
       }
-      loaded = loadModules(source, program, outputPath, files)
+      loaded = loadModules(source, program, outputPath, files, () => moduleFiles ??= session.moduleFiles())
       if (!loaded.additionalRoots) break
       program = ts.createProgram({
         rootNames: [...program.getRootFileNames(), ...loaded.additionalRoots],

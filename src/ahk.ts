@@ -40,10 +40,11 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'arrayConcat' | 'arraySnapshot'
   | 'arrayAt' | 'objectRest'
   | 'defineField' | 'runtimeClass' | 'privateMember' | 'classKey'
+  | 'receiverFunction' | 'callWithReceiver' | 'decorators' | 'wellKnownSymbol' | 'symbol' | 'propertyKey'
   | 'enumKey'
   | 'truthy' | 'typeOf' | 'toString' | 'numberString' | 'bitwise' | 'numberSpecial' | 'sameValue' | 'arithmetic'
-  | 'recordMap' | 'recordKeys' | 'recordSpread' | 'recordDelete' | 'recordHas'
-  | 'async' | 'continuation' | 'moduleEvaluation' | 'moduleNamespace'
+  | 'recordMap' | 'recordKeys' | 'recordSpread' | 'recordDelete' | 'recordHas' | 'objectPrototype' | 'propertyDescriptors'
+  | 'async' | 'continuation' | 'moduleEvaluation' | 'moduleNamespace' | 'importAttributes' | 'importProject'
   | 'generator' | 'yieldFrom' | 'asyncGenerator'
   | 'template' | 'stringRaw'
   | 'dispose' | 'asyncDispose'
@@ -90,7 +91,7 @@ export interface Script {
 type StatementBody =
   | FunctionDeclaration
   | ClassDeclaration
-  | { kind: 'declaration'; scope: 'local' | 'global'; name: string; value?: Expression }
+  | { kind: 'declaration'; scope: 'local' | 'global' | 'static'; name: string; value?: Expression }
   | { kind: 'assignment'; name: string; value: Expression }
   | { kind: 'indexed-assignment'; target: IndexedValue; value: Expression }
   | { kind: 'member-assignment'; target: MemberValue; value: Expression }

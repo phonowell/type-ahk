@@ -36,6 +36,7 @@
   },
   "dependencies": {
     "regexpu-core": "6.5.5",
+    "regjsparser": "1.0.1",
     "typescript": "6.0.3"
   },
   "devDependencies": {

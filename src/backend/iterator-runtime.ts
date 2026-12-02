@@ -1,9 +1,4 @@
-export const iteratorRuntime = `ts_runtime_iteratorSymbol(kind) {
-    static symbols := Map("iterator", Object(), "asyncIterator", Object(), "toPrimitive", Object())
-    return symbols[kind]
-}
-
-ts_runtime_iteratorMethod(receiver, key, member) {
+export const iteratorRuntime = `ts_runtime_iteratorMethod(receiver, key, member) {
     if receiver is Map
         return ts_runtime_bindRecordCall(receiver, key, true)
     return HasMethod(receiver, member) ? ObjBindMethod(receiver, member) : ts_runtime_undefined()
@@ -16,7 +11,7 @@ ts_runtime_syncIterator(source) {
         source := ts_runtime_stringItems(source)
     if source is Array
         return ts_runtime_ArrayIterator(source)
-    factory := ts_runtime_iteratorMethod(source, ts_runtime_iteratorSymbol("iterator"), "ts_runtime_symbol_iterator")
+    factory := ts_runtime_iteratorMethod(source, ts_runtime_wellKnownSymbol("iterator"), "ts_runtime_symbol_iterator")
     if ts_runtime_isNullish(factory)
         throw TypeError("Expected a synchronous iterable")
     return ts_runtime_ProtocolIterator(factory.Call())

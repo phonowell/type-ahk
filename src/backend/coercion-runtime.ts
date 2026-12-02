@@ -34,13 +34,13 @@ export const coercionRuntime = String.raw`ts_runtime_looseEqual(left, right) {
 }
 
 ts_runtime_isObjectValue(value) {
-    return IsObject(value) && Type(value) != "ts_runtime_BigInt" && !ts_runtime_isNullish(value)
+    return IsObject(value) && Type(value) != "ts_runtime_BigInt" && Type(value) != "ts_runtime_SymbolValue" && !ts_runtime_isNullish(value)
 }
 
 ts_runtime_toPrimitive(value, hint := "default", active := unset) {
     if !ts_runtime_isObjectValue(value)
         return value
-    callback := ts_runtime_conversionMethod(value, ts_runtime_iteratorSymbol("toPrimitive"), "ts_runtime_symbol_toPrimitive")
+    callback := ts_runtime_conversionMethod(value, ts_runtime_wellKnownSymbol("toPrimitive"), "ts_runtime_symbol_toPrimitive")
     if !ts_runtime_isNullish(callback) {
         if !IsObject(callback) || !HasMethod(callback, "Call") || callback is Class
             throw TypeError("Symbol.toPrimitive must be callable")
@@ -117,6 +117,7 @@ ts_runtime_primitiveToNumeric(value) {
     switch Type(value) {
     case "Integer": return Float(value)
     case "String": value := ts_runtime_numericText(value)
+    case "ts_runtime_SymbolValue": throw TypeError("Cannot convert a symbol to a number")
     }
     if value == ts_runtime_null()
         return Float(0)

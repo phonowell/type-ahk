@@ -3,6 +3,7 @@ import ts from 'typescript'
 import type { CompilerSession } from '../compiler.js'
 import { projectPaths } from './config.js'
 import { projectFiles } from './files.js'
+import { withJsonModules } from './json-modules.js'
 import { compilerOptions } from './program.js'
 
 export function virtualEnvironment(
@@ -21,16 +22,16 @@ export function virtualEnvironment(
     getNewLine: () => '\n',
     useCaseSensitiveFileNames: () => files.useCaseSensitiveFileNames,
   }
-  return { files, options, host, configErrors: config.errors }
+  return { files, options, host, configErrors: config.errors, moduleFiles: config.moduleFiles }
 }
 
 export function virtualProgram(
   entry: string, root: string, input: ReadonlyMap<string, string>,
   libraryDirectory: string, nativeDeclarations: string,
 ): CompilerSession {
-  const { files, options, host, configErrors } =
+  const { files, options, host, configErrors, moduleFiles } =
     virtualEnvironment(entry, root, input, libraryDirectory, nativeDeclarations)
-  const compilerHost: ts.CompilerHost = {
+  const compilerHost = withJsonModules({
     ...host,
     getCanonicalFileName: normalize,
     getDefaultLibLocation: () => libraryDirectory,
@@ -41,6 +42,6 @@ export function virtualProgram(
     writeFile() {
       throw new Error('The virtual compiler cannot write files.')
     },
-  }
-  return { program: ts.createProgram([entry], options, compilerHost), host: compilerHost, files, nativeDeclarations, configErrors }
+  })
+  return { program: ts.createProgram([entry], options, compilerHost), host: compilerHost, files, nativeDeclarations, configErrors, moduleFiles }
 }

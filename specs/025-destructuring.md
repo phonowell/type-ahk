@@ -4,6 +4,7 @@
 - Binding patterns work in declarations, parameters, catch clauses and dense array loops. Assignment patterns supply their right-hand side as the expression result.
 - The source expression runs once. Keys, reads, defaults and writes run in pattern order. Rest creates a fresh array or record.
 - Array patterns follow [059 Iterable destructuring](059-iterable-destructuring.md).
+- Defaults, keys and assignment references follow [073 Suspension in destructuring](073-suspended-destructuring.md) when they contain `await` or `yield`.
 
 | ID | Expected behavior |
 | --- | --- |

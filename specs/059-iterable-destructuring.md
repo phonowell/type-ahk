@@ -6,7 +6,7 @@ Each elision advances the iterator without reading the value. Defaults run for u
 
 Patterns close unfinished iterators, including empty patterns. Nested patterns close innermost first. Iterator step or result access failures propagate directly. If a default or assignment throws while the iterator is open, its error takes precedence over a close error. These rules follow [ECMAScript destructuring assignment](https://tc39.es/ecma262/multipage/ecmascript-language-expressions.html#sec-iterator-destructuring-assignment-evaluation).
 
-Suspension within a pattern's defaults and assignment targets is reserved for a later milestone.
+[073 Suspension in destructuring](073-suspended-destructuring.md) defines iterator lifetime for defaults and assignment targets that contain `await` or `yield`.
 
 | ID | Expected behavior |
 | --- | --- |

@@ -18,7 +18,9 @@ export const primitiveRuntime = {
         return "string"
     case "ts_runtime_BigInt":
         return "bigint"
-    case "Func", "Closure", "BoundFunc", "Class", "ts_runtime_RecordMethod":
+    case "ts_runtime_SymbolValue":
+        return "symbol"
+    case "Func", "Closure", "BoundFunc", "Class", "ts_runtime_RecordMethod", "ts_runtime_ReceiverCallable":
         return "function"
     default:
         return value == ts_runtime_undefined() ? "undefined" : "object"
@@ -41,6 +43,9 @@ export const primitiveRuntime = {
             return "null"
         throw TypeError("Expected a primitive string substitution")
     }
+}`,
+  propertyKey: `ts_runtime_propertyKey(value) {
+    return Type(value) == "ts_runtime_SymbolValue" ? value : ts_runtime_toString(value)
 }`,
   numberString: `ts_runtime_numberString(value) {
     if value == 0
