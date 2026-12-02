@@ -47,6 +47,7 @@ export class Lowering {
   private lowerStatement(node: ts.Statement, scope: Scope): Statement[] {
     if (ts.isImportDeclaration(node) || ts.isInterfaceDeclaration(node) ||
         ts.isTypeAliasDeclaration(node) || ts.isEmptyStatement(node)) return []
+    if (ts.isBlock(node)) return this.statements(node.statements, scope)
 
     if (ts.isVariableStatement(node)) {
       if (node.modifiers?.some((modifier) => modifier.kind !== ts.SyntaxKind.ExportKeyword)) {
@@ -125,6 +126,18 @@ export class Lowering {
       }]
     }
 
+    if (ts.isWhileStatement(node)) {
+      this.values.require(node.expression, 'boolean')
+      return [{
+        kind: 'while', test: this.expression(node.expression, scope), body: this.branch(node.statement, scope),
+      }]
+    }
+    if (ts.isForOfStatement(node)) return [this.arrayLoop(node, scope)]
+    if (ts.isBreakStatement(node) || ts.isContinueStatement(node)) {
+      if (node.label) return unsupported(node.label)
+      return [{ kind: ts.isBreakStatement(node) ? 'break' : 'continue' }]
+    }
+
     return unsupported(node)
   }
 
@@ -162,10 +175,8 @@ export class Lowering {
 
   private expression(node: ts.Expression, scope: Scope): Expression {
     if (ts.isParenthesizedExpression(node)) return this.expression(node.expression, scope)
-    if (ts.isStringLiteral(node)) {
-      if (/[\u0000\p{Surrogate}]/u.test(node.text)) return fail(node, 'This string cannot be represented in AHK source.')
-      return { kind: 'string', value: node.text }
-    }
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return this.stringValue(node)
+    if (ts.isTemplateExpression(node)) return this.template(node, scope)
     if (ts.isNumericLiteral(node)) {
       const value = Number(node.text)
       if (!Number.isFinite(value)) return fail(node, 'Only finite numeric literals are supported.')
@@ -310,5 +321,39 @@ export class Lowering {
       return fail(node, 'This name cannot be used as a record field.')
     }
     return { kind: 'string', value: node.text }
+  }
+
+  private arrayLoop(node: ts.ForOfStatement, scope: Scope): Statement {
+    const binding = node.initializer
+    if (node.awaitModifier || !ts.isVariableDeclarationList(binding) ||
+        binding.flags & ts.NodeFlags.Using || !(binding.flags & (ts.NodeFlags.Const | ts.NodeFlags.Let))) {
+      return unsupported(binding)
+    }
+    const [declaration] = binding.declarations
+    if (!declaration || !ts.isIdentifier(declaration.name)) return unsupported(binding)
+    this.values.require(node.expression, 'array')
+    this.values.requireValue(declaration.name)
+    return {
+      kind: 'array-loop', scope: scope.kind, items: this.expression(node.expression, scope),
+      arrayName: this.bindings.allocate('loop_items'), indexName: this.bindings.allocate('loop_index'),
+      itemName: this.bindings.identifier(declaration.name), body: this.branch(node.statement, scope),
+    }
+  }
+
+  private stringValue(node: ts.Node & { text: string }): Expression {
+    if (/[\u0000\p{Surrogate}]/u.test(node.text)) return fail(node, 'This string cannot be represented in AHK source.')
+    return { kind: 'string', value: node.text }
+  }
+
+  private template(node: ts.TemplateExpression, scope: Scope): Expression {
+    let value = this.stringValue(node.head)
+    for (const span of node.templateSpans) {
+      this.values.require(span.expression, 'string')
+      value = { kind: 'binary', operator: '.', left: value, right: this.expression(span.expression, scope) }
+      if (span.literal.text) {
+        value = { kind: 'binary', operator: '.', left: value, right: this.stringValue(span.literal) }
+      }
+    }
+    return value
   }
 }

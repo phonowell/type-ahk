@@ -1,4 +1,4 @@
 import { FileAppend } from 'type-ahk/ahk'
-import { exercise, exerciseRecords } from './scenario.ts'
+import { exercise, exerciseLoops, exerciseRecords } from './scenario.ts'
 
-FileAppend(exercise() + '\n' + exerciseRecords() + '\n', '*', 'UTF-8-RAW')
+FileAppend(exercise() + '\n' + exerciseRecords() + '\n' + exerciseLoops(), '*', 'UTF-8-RAW')

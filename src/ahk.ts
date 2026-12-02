@@ -47,6 +47,18 @@ type StatementBody =
   | { kind: 'expression'; expression: Expression }
   | { kind: 'return'; value?: Expression }
   | { kind: 'if'; test: Expression; then: readonly Statement[]; otherwise?: readonly Statement[] }
+  | { kind: 'while'; test: Expression; body: readonly Statement[] }
+  | { kind: 'break' }
+  | { kind: 'continue' }
+  | {
+    kind: 'array-loop'
+    scope: 'local' | 'global'
+    items: Expression
+    arrayName: string
+    indexName: string
+    itemName: string
+    body: readonly Statement[]
+  }
 
 export type Statement = StatementBody & { source?: SourcePosition }
 

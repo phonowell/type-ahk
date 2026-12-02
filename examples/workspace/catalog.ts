@@ -35,23 +35,27 @@ const workspaces: readonly Workspace[] = [
 ]
 
 export function findWorkspaces(query: string): void {
-  workspaces.forEach((workspace) => {
+  for (const workspace of workspaces) {
     if (PaletteMatches(workspace.label, query)) {
       PaletteAddResult(workspace.id, workspace.label)
     }
-  })
+  }
 }
 
 export function openWorkspace(id: string): void {
-  workspaces.forEach((workspace) => {
-    if (workspace.id === id) {
-      workspace.apps.forEach(openApp)
+  for (const workspace of workspaces) {
+    if (workspace.id !== id) {
+      continue
     }
-  })
+    for (const app of workspace.apps) {
+      openApp(app)
+    }
+    return
+  }
 }
 
 function openApp(app: Application): void {
   if (!ArrangeWindow(app.command, app.selector, app.side)) {
-    PaletteReportError('Could not arrange ' + app.name + '.')
+    PaletteReportError(`Could not arrange ${app.name}.`)
   }
 }

@@ -49,3 +49,31 @@ export function exerciseRecords(): string {
   slot.app = 'terminal'
   return layout.title + '/' + layout.Title + '/' + layout.slots[0].app + '/' + layout.slots[0]['screen region']
 }
+
+export function exerciseLoops(): string {
+  const values = ['skip', 'first', 'append', 'last']
+  let selected = `begin`
+  for (let value of values) {
+    if (value === 'skip') {
+      continue
+    }
+    if (value === 'append') {
+      values.push('new')
+      continue
+    }
+    let count = 0
+    while (count < 3) {
+      count = count + 1
+      if (count === 1) {
+        continue
+      }
+      value = `[${value}]`
+      break
+    }
+    selected = `${selected} ${value}`
+    if (value === '[new]') {
+      return `${selected}\t"quoted"\n`
+    }
+  }
+  return 'loop mismatch'
+}

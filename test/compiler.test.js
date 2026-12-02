@@ -41,7 +41,7 @@ test('N5 diagnoses a construct in the module that contains it', (t) => {
   writeFileSync(join(root, 'entry.ts'), 'import "./unsupported.js"\n')
   const entry = join(root, 'entry.ts')
   const dependency = join(root, 'unsupported.ts')
-  writeFileSync(dependency, '\nconst values = `value ${1}`\n')
+  writeFileSync(dependency, '\nconst values = new Date()\n')
   const result = compile({ entry })
   assert.equal(result.ok, false)
   assert.deepEqual(result.diagnostics.map(({ code, file, line, column }) => ({ code, file, line, column })), [
@@ -275,4 +275,25 @@ test('C2, C3 explicit project overrides discovery while preserving compiler sema
   assert.equal(invalid.status, 1)
   assert.match(invalid.stderr, /chosen\.config\.json:1:\d+ TS\d+/)
   assert.equal(readFileSync(output, 'utf8'), oldOutput)
+})
+
+test('F2 loop captures and typed template substitutions diagnose their source', (t) => {
+  const entry = join(workspace(t), 'entry.ts')
+  writeFileSync(entry, [
+    'import { Hotkey, MsgBox } from "type-ahk/ahk"',
+    'for (const name of ["note"]) {',
+    '  Hotkey("F11", () => MsgBox(name))',
+    '}',
+  ].join('\n'))
+  const capture = compile({ entry })
+  assert.equal(capture.ok, false)
+  assert.match(capture.diagnostics[0].message, /per-iteration binding/)
+  assert.equal(capture.diagnostics[0].line, 3)
+  assert.equal(capture.diagnostics[0].column, 30)
+
+  writeFileSync(entry, 'const value = `number = ${42}`\n')
+  const template = compile({ entry })
+  assert.equal(template.ok, false)
+  assert.match(template.diagnostics[0].message, /Expected a string/)
+  assert.equal(template.diagnostics[0].column, 27)
 })

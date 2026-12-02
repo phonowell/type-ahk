@@ -2,6 +2,7 @@
 
 try {
     SetTitleMatchMode(3)
+    SendLevel(1)
     palette := "Type AHK Workspaces ahk_pid " A_Args[1]
     first := "Type AHK Target left"
     second := "Type AHK Target right"
@@ -28,7 +29,10 @@ try {
     WinMove(100, 100, 240, 160, "ahk_id " leftHandle)
     WinMove(130, 130, 240, 160, "ahk_id " rightHandle)
     OpenPalette(palette)
-    SendEvent("{Down}{Enter}")
+    SendEvent("{Down}")
+    WaitFor(() => ControlGetChoice("ListBox1", palette) = "Sketch", "Down selected Sketch")
+    SendEvent("{Enter}")
+    WaitFor(() => !WinExist(palette), "second Enter dismissed the palette")
     WaitFor(() => IsArranged(leftHandle, rightHandle), "positions after reopening")
     Assert(WinGetList(first).Length = 1 && WinGetList(second).Length = 1, "existing window reuse")
     FileAppend("workspace launcher ok" Chr(10), "*", "UTF-8-RAW")

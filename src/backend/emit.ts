@@ -58,6 +58,26 @@ function statements(nodes: readonly Statement[], depth: number, write: WriteLine
         }
         write(`${indent}}`)
         break
+      case 'while':
+        mapped(`while ${expression(node.test)} {`)
+        statements(node.body, depth + 1, write)
+        write(`${indent}}`)
+        break
+      case 'array-loop': {
+        const { arrayName, indexName, itemName, scope } = node
+        mapped(`${scope} ${arrayName} := ${expression(node.items)}`)
+        write(`${indent}${scope} ${indexName} := 1`)
+        write(`${indent}while (${indexName} <= ${arrayName}.Length) {`, node.source)
+        write(`${indent}    ${scope} ${itemName} := ${arrayName}[${indexName}]`)
+        write(`${indent}    ${indexName} += 1`)
+        statements(node.body, depth + 1, write)
+        write(`${indent}}`)
+        break
+      }
+      case 'break':
+      case 'continue':
+        mapped(node.kind)
+        break
       case 'function': {
         const parameters = [...node.parameters, '*'].join(', ')
         mapped(`${node.name}(${parameters}) {`)
