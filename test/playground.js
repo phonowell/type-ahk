@@ -22,5 +22,12 @@ export function openPlayground() {
       assert.equal(response.error, undefined)
       return response.result
     },
+    query(project, kind, file, position) {
+      const requestId = ++revision
+      context.onmessage({ data: { project, revision, requestId, kind, file, position } })
+      assert.equal(response?.requestId, requestId)
+      assert.equal(response.error, undefined)
+      return response.result
+    },
   }
 }
