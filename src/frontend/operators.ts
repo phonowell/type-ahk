@@ -8,6 +8,9 @@ const numeric = new Map<ts.SyntaxKind, BinaryOperator>([
   [ts.SyntaxKind.AsteriskToken, '*'],
   [ts.SyntaxKind.SlashToken, '/'],
   [ts.SyntaxKind.AsteriskAsteriskToken, '**'],
+])
+
+export const relationalOperators = new Map<ts.SyntaxKind, '<' | '<=' | '>' | '>='>([
   [ts.SyntaxKind.LessThanToken, '<'],
   [ts.SyntaxKind.LessThanEqualsToken, '<='],
   [ts.SyntaxKind.GreaterThanToken, '>'],
@@ -39,6 +42,8 @@ export const bigintOperators = new Map<ts.SyntaxKind, string>([
   [ts.SyntaxKind.PercentToken, '%'], [ts.SyntaxKind.AsteriskAsteriskToken, '**'],
   [ts.SyntaxKind.LessThanToken, '<'], [ts.SyntaxKind.LessThanEqualsToken, '<='],
   [ts.SyntaxKind.GreaterThanToken, '>'], [ts.SyntaxKind.GreaterThanEqualsToken, '>='],
+  [ts.SyntaxKind.AmpersandToken, '&'], [ts.SyntaxKind.BarToken, '|'], [ts.SyntaxKind.CaretToken, '^'],
+  [ts.SyntaxKind.LessThanLessThanToken, '<<'], [ts.SyntaxKind.GreaterThanGreaterThanToken, '>>'],
 ])
 
 export const bitwiseOperators = new Map<ts.SyntaxKind, BitwiseOperator>([
