@@ -1,0 +1,13 @@
+# 050 · Module namespace values
+
+- A namespace import from a compiled TypeScript module can be passed, stored, returned or read through a computed key. A namespace re-export refers to the same object as a direct namespace import.
+- Each module has one namespace object. Its properties expose the current values of its runtime exports. Enumeration follows lexicographic export-name order, and spreading reads a snapshot of the current values.
+- The namespace has read-only exports. Writes and deletion of existing exports fail. Type-only exports have no runtime property.
+- Namespace values apply to compiled TypeScript modules. The existing direct-call rules govern native imports.
+
+| ID | Expected behavior |
+| --- | --- |
+| NS1 | A Windows fixture compares passing a namespace, alias identity, computed access, live updates, and enumeration with Node.js. |
+| NS2 | The same fixture verifies namespace re-exports, spread snapshots and read-only exports. |
+
+[ECMAScript module namespace objects](https://tc39.es/ecma262/2026/multipage/ordinary-and-exotic-objects-behaviours.html#sec-module-namespace-exotic-objects)

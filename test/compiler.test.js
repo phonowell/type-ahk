@@ -124,6 +124,117 @@ test('Z1, Z2 compile generator suspension, sent values and iteration', () => {
   assert.match(code, /ts_runtime_yieldFrom/)
 })
 
+test('Q5, Q6 compile loop suspension and continuation jumps', () => {
+  const code = assertCode(join(fixtures, 'async-loop/main.ts'))
+  assert.match(code, /return ts_runtime_awaitValue\(/)
+  assert.match(code, /return ts_runtime_Continuation\(ts_suspended_loop_next/)
+  assert.match(code, /return ts_runtime_Continuation\(ts_suspended_loop_after/)
+})
+
+test('Z3, Z4 compile generator loops through the shared continuation runner', () => {
+  const code = assertCode(join(fixtures, 'generator-loop/main.ts'))
+  assert.match(code, /return ts_runtime_Continuation\(ts_suspended_loop_next/)
+  assert.match(code, /return ts_runtime_Continuation\(ts_suspended_loop_after/)
+  assert.match(code, /return ts_runtime_yieldFrom\(/)
+})
+
+test('Q7, Z5 compile suspended collection loops with live value and key checks', () => {
+  const code = assertCode(join(fixtures, 'suspended-enumeration/main.ts'))
+  assert.match(code, /ts_enumeration_items.*\.Length/)
+  assert.match(code, /ts_runtime_recordHas\(ts_enumeration_item/)
+  assert.match(code, /ts_runtime_stringItems\(ts_enumeration_source/)
+})
+
+test('Q8, Q9 compile protected await continuations and pending completions', () => {
+  const code = assertCode(join(fixtures, 'async-exception/main.ts'))
+  assert.match(code, /catch Any as ts_exception/)
+  assert.match(code, /ts_runtime_Continuation\(ts_finally.*\.Bind\(/)
+  assert.match(code, /ts_runtime_Continuation\(ts_catch.*\.Bind\(/)
+})
+
+test('Z6, Z7 compile generator completion and delegated abrupt operations', () => {
+  const code = assertCode(join(fixtures, 'generator-exception/main.ts'))
+  assert.match(code, /ts_runtime_Continuation\(ts_finally.*\.Bind\(/)
+  assert.match(code, /source\.Close\(sent\)/)
+  assert.match(code, /source\.Raise\(sent\)/)
+})
+
+test('Q10, Z8 compile suspended iterator consumption and closure', () => {
+  const code = assertCode(join(fixtures, 'suspended-iterator/main.ts'))
+  assert.match(code, /ts_runtime_Continuation\(ts_iterator_close.*\.Bind\(/)
+  assert.match(code, /ts_iterator.*\.Close\(\)/)
+  assert.match(code, /ts_iterator.*\.Next\(\)/)
+})
+
+test('Q11, Z9 compile pending operands and short-circuit continuations', () => {
+  const code = assertCode(join(fixtures, 'suspended-expression/main.ts'))
+  assert.match(code, /local ts_operand/)
+  assert.match(code, /ts_runtime_Continuation\(ts_expression_join.*\.Bind\(/)
+  assert.match(code, /ts_runtime_bindRecordCall\(/)
+})
+
+test('Q12, Z10 compile suspended selection, fallthrough and labeled exits', () => {
+  const code = assertCode(join(fixtures, 'suspended-branches/main.ts'))
+  assert.match(code, /return ts_runtime_Continuation\(ts_case_test/)
+  assert.match(code, /return ts_runtime_Continuation\(ts_case_body/)
+  assert.match(code, /ts_runtime_Continuation\(ts_after_label\)/)
+})
+
+test('AG1, AG2 compile async generators, yield delegation and async iteration', () => {
+  const code = assertCode(join(fixtures, 'async-generator/main.ts'))
+  assert.match(code, /class ts_runtime_AsyncGenerator/)
+  assert.match(code, /return ts_runtime_asyncYieldFrom\(/)
+  assert.match(code, /return ts_runtime_awaitValue\(ts_iterator.*\.Close\(\)/)
+})
+
+test('AD1, AD2 compile resource registration and disposal continuations', () => {
+  const code = assertCode(join(fixtures, 'async-disposal/main.ts'))
+  assert.match(code, /ts_runtime_registerResource\(ts_resources/)
+  assert.match(code, /ts_runtime_disposeAsyncStack\(ts_resources/)
+  assert.match(code, /ts_async_dispose\(\*\)/)
+})
+
+test('TLA1, TLA2 compile a single initializer per module with tracked dependencies', () => {
+  const code = assertCode(join(fixtures, 'top-level-await/main.ts'))
+  assert.match(code, /ts_runtime_evaluateModules\(\[/)
+  assert.match(code, /ts_runtime_Module\("left\.ts", ts_module_initialize.*true/)
+  assert.equal(code.match(/ts_runtime_Module\("state\.ts"/g)?.length, 1)
+  assert.match(assertCode(join(fixtures, 'top-level-await/failure.ts')), /"reject\.ts"/)
+})
+
+test('NS1, NS2 compile read-only namespace views over live bindings', () => {
+  const code = assertCode(join(fixtures, 'module-namespace/main.ts'))
+  assert.match(code, /class ts_runtime_ModuleNamespace extends ts_runtime_RecordMap/)
+  assert.equal(code.match(/"alpha", ts_module_export/g)?.length, 1)
+  assert.doesNotMatch(code, /"Invisible", ts_module_export/)
+})
+
+test('DI1, DI2 bundle dynamic modules once and diagnose computed specifiers', (t) => {
+  const code = assertCode(join(fixtures, 'dynamic-import/main.ts'))
+  assert.match(code, /ts_runtime_importModule\(Float\("\d+"\), ts_module_namespace/)
+  assert.equal(code.match(/ts_runtime_Module\("plugin\.ts"/g)?.length, 1)
+  assert.match(code, /ts_runtime_Module\("unused\.ts"/)
+  const root = workspace(t)
+  const entry = join(root, 'main.ts')
+  writeFileSync(join(root, 'helper.ts'), 'export const value = 1\n')
+  writeFileSync(join(root, 'tsconfig.json'), '{"compilerOptions":{"paths":{"@helper":["./helper.ts"]}}}')
+  writeFileSync(entry, 'export const answer = import("@helper")\n')
+  assert.match(assertCode(entry), /ts_runtime_Module\("helper\.ts"/)
+  writeFileSync(entry, 'const target = "./helper.ts"\nvoid import(target)\n')
+  const result = compile({ entry })
+  assert.equal(result.ok, false)
+  assert.equal(result.diagnostics[0].line, 2)
+  assert.match(result.diagnostics[0].message, /literal local module specifier/)
+})
+
+test('CY1–CY3 compile cyclic module components and deferred evaluation', () => {
+  const code = assertCode(join(fixtures, 'cyclic-modules/main.ts'))
+  assert.match(code, /ts_runtime_ModuleComponent/)
+  assert.match(code, /ts_runtime_Module\("async-left\.ts", ts_module_initialize.*true/)
+  assert.match(code, /global ts_hoisted := ts_runtime_undefined\(\)/)
+  assert.match(assertCode(join(fixtures, 'cyclic-modules/failure.ts')), /"failed-b\.ts"/)
+})
+
 test('X1, X2 compile tagged templates and var hoisting', () => {
   const code = assertCode(join(fixtures, 'bindings-and-tags/main.ts'))
   assert.match(code, /ts_runtime_template/)
@@ -181,18 +292,13 @@ test('N5 diagnoses a construct in the module that contains it', (t) => {
   ])
 })
 
-test('N5 diagnoses cycles and TypeScript errors', (t) => {
+test('N5 diagnoses TypeScript errors in dependencies', (t) => {
   const root = workspace(t)
   const entry = join(root, 'entry.ts')
   const dependency = join(root, 'dependency.ts')
   writeFileSync(entry, 'import "./dependency.js"\n')
-  writeFileSync(dependency, 'import "./entry.js"\n')
-  let result = compile({ entry })
-  assert.equal(result.ok, false)
-  assert.equal(result.diagnostics[0].code, 'AHK1002')
-  assert.equal(result.diagnostics[0].file, dependency)
   writeFileSync(dependency, 'const text: string = false\n')
-  result = compile({ entry })
+  const result = compile({ entry })
   assert.equal(result.ok, false)
   assert.equal(result.diagnostics[0].code, 'TS2322')
 })
@@ -455,7 +561,7 @@ test('V3 native bindings diagnose writes and enforce direct typed calls', (t) =>
   assert.match(compile({ entry }).diagnostics[0].message, /direct calls/)
 })
 
-test('G1–G3 re-exports share a binding and diagnose cycles and namespace values', (t) => {
+test('G1–G3 re-exports share a binding through cycles and diagnose native namespace values', (t) => {
   const code = assertCode(join(fixtures, 'composition/main.ts'))
   assert.equal(code.match(/initialized once/g)?.length, 1)
   assert.doesNotMatch(code, /type-only module/)
@@ -466,13 +572,9 @@ test('G1–G3 re-exports share a binding and diagnose cycles and namespace value
   const helper = join(root, 'helper.ts')
   writeFileSync(entry, 'export * from "./helper.js"\n')
   writeFileSync(helper, 'export * from "./entry.js"\n')
-  const cycle = compile({ entry })
-  assert.equal(cycle.ok, false)
-  assert.equal(cycle.diagnostics[0].code, 'AHK1002')
-  assert.equal(cycle.diagnostics[0].file, helper)
+  assert.match(assertCode(entry), /ts_runtime_evaluateModules\(/)
 
-  writeFileSync(helper, 'export const value = 1\n')
-  writeFileSync(entry, 'import * as space from "./helper.js"\nconst unmodeled = space\n')
+  writeFileSync(entry, 'import * as space from "type-ahk/ahk"\nconst unmodeled = space\n')
   const value = compile({ entry })
   assert.equal(value.ok, false)
   assert.match(value.diagnostics[0].code, /^AHK100[13]$/)
