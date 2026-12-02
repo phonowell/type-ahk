@@ -26,6 +26,8 @@ Windows CI builds the `workspace-windows-x64` workflow artifact. To build an EXE
 
 Run `pnpm preview` and open the printed URL, or run `pnpm run preview:build` and open `dist/playground.html` directly. The HTML file works offline. Edit a bundled example or choose **Open folder** to compile your own project. **Download script** saves the generated AHK file or a ZIP with its handwritten libraries. [Browser project spec](specs/013-preview-project-files.md)
 
+The TypeScript editor offers completion as you type or with **Ctrl+Space**. Hover over a symbol for its type and press **F12** to open its definition in the project. Compiler errors are marked in the source and listed in the AHK panel. [Editor spec](specs/020-typescript-editor.md)
+
 ## Compiler API
 
 ```ts
