@@ -196,11 +196,14 @@ test('the offline compiler matches the CLI for newer syntax, including suspended
   const fixtures = new URL('./fixtures/', import.meta.url)
   const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
   for (const folder of [
-    'async-flow', 'disposal', 'object-methods', 'regex', 'generator-loop', 'suspended-enumeration',
+    'async-flow', 'disposal', 'object-methods', 'regex', 'unicode-regex', 'generator-loop', 'suspended-enumeration',
     'async-exception', 'generator-exception', 'suspended-iterator', 'suspended-expression', 'suspended-branches',
     'async-generator', 'async-disposal', 'top-level-await', 'module-namespace', 'dynamic-import', 'cyclic-modules',
     'loop-closures', 'loop-resources', 'optional-member-calls', 'iterator-protocols', 'iterable-patterns',
-    'iterator-results', 'thenables', 'computed-import',
+    'iterator-results', 'thenables', 'computed-import', 'runtime-classes', 'private-members', 'super-writes',
+    'computed-class-keys', 'suspended-classes', 'abstract-equality', 'relational-comparison', 'number-special',
+    'arithmetic-coercion',
+    'suspended-destructuring',
   ]) {
     const directory = new URL(folder + '/', fixtures)
     const files = Object.fromEntries(readdirSync(directory).filter((name) => name.endsWith('.ts')).map((name) =>

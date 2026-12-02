@@ -97,6 +97,36 @@ test('S1, S2 compile classes, fields, accessors and base calls', () => {
   assert.match(code, / is ts_Derived/)
 })
 
+test('RC1–RC3 compile runtime classes, inheritance and lexical captures', () => {
+  const code = assertCode(join(fixtures, 'runtime-classes/main.ts'))
+  assert.match(code, /ts_runtime_createClass\(/)
+  assert.match(code, /ts_runtime_superMethod\(/)
+})
+
+test('PM1, PM2 compile private element checks, initialization and writes', () => {
+  const code = assertCode(join(fixtures, 'private-members/main.ts'))
+  assert.match(code, /ts_runtime_privateHas\(/)
+  assert.match(code, /ts_runtime_privateWrite\(/)
+})
+
+test('SW1, SW2 compile writes through super with the current receiver', () => {
+  const code = assertCode(join(fixtures, 'super-writes/main.ts'))
+  assert.match(code, /ts_runtime_superWrite\(/)
+})
+
+test('CK1, CK2 compile and reuse computed class member keys', () => {
+  const code = assertCode(join(fixtures, 'computed-class-keys/main.ts'))
+  assert.match(code, /ts_runtime_classKey\(/)
+  assert.match(code, /ts_runtime_classCallTarget\(/)
+})
+
+test('SC1–SC3 compile suspended heritage and computed class keys', () => {
+  const code = assertCode(join(fixtures, 'suspended-classes/main.ts'))
+  assert.match(code, /ts_runtime_awaitValue\(/)
+  assert.match(code, /local ts_operand\w* := ts_runtime_createClass/)
+  assert.match(code, /\.Yield\(/)
+})
+
 test('V4, V5 compile defaults, enums, namespaces and generic signatures', () => {
   const code = assertCode(join(fixtures, 'declarations/main.ts'))
   assert.match(code, /ts_Mode := Map\(/)
@@ -303,6 +333,44 @@ test('RE1, RE2 compile regular expression literals, captures and state', () => {
   const code = assertCode(join(fixtures, 'regex/main.ts'))
   assert.match(code, /class ts_runtime_RegExp/)
   assert.match(code, /\.LastIndex :=/)
+})
+
+test('UR1–UR3 compile Unicode patterns and capture indices', () => {
+  const code = assertCode(join(fixtures, 'unicode-regex/main.ts'))
+  assert.match(code, /ts_runtime_RegExp\(/)
+  assert.match(code, /\.Indices/)
+  assert.match(code, /\\x\{1F600\}/)
+})
+
+test('EQ1, EQ2 compile abstract equality and primitive conversion', () => {
+  const code = assertCode(join(fixtures, 'abstract-equality/main.ts'))
+  assert.match(code, /ts_runtime_looseEqual\(/)
+  assert.match(code, /ts_runtime_iteratorSymbol\("toPrimitive"\)/)
+})
+
+test('RC4, RC5 compile relational comparison and exact mixed numeric order', () => {
+  const code = assertCode(join(fixtures, 'relational-comparison/main.ts'))
+  assert.match(code, /ts_runtime_relational\(/)
+  assert.match(code, /ts_runtime_bigNumberOrder\(/)
+})
+
+test('NS1, NS2 compile special Number values and comparisons', () => {
+  const code = assertCode(join(fixtures, 'number-special/main.ts'))
+  assert.match(code, /ts_runtime_numberDivide\(/)
+  assert.match(code, /ts_runtime_numberPower\(/)
+  assert.match(code, /ts_runtime_sameValue\(/)
+})
+
+test('AC1, AC2 compile dynamic arithmetic and unary conversion', () => {
+  const code = assertCode(join(fixtures, 'arithmetic-coercion/main.ts'))
+  assert.match(code, /ts_runtime_arithmetic\(/)
+  assert.match(code, /ts_runtime_numericUnary\(/)
+})
+
+test('SD1–SD3 emit resumable pattern reads and iterator cleanup', () => {
+  const code = assertCode(join(fixtures, 'suspended-destructuring/main.ts'))
+  assert.match(code, /pattern_iterator\w* := ts_runtime_PatternIterator\(/)
+  assert.match(code, /pattern_close_on_throw\w*\(ts_\w+, \*\)/)
 })
 
 test('BI1–BI3 compile exact BigInt literals, arithmetic and signed bitwise operations', () => {

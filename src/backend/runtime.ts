@@ -8,6 +8,9 @@ import { asyncDisposalRuntime, disposalRuntime } from './disposal-runtime.js'
 import { regexpRuntime } from './regexp-runtime.js'
 import { bigintRuntime } from './bigint-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
+import { arithmeticRuntime, coercionRuntime, relationalRuntime } from './coercion-runtime.js'
+import { numberRuntime } from './number-runtime.js'
+import { classKeyRuntime, classRuntime, privateMemberRuntime } from './class-runtime.js'
 import { recordRuntime } from './record-runtime.js'
 
 const arrayIndex = `ts_runtime_arrayIndex(items, index) {
@@ -19,11 +22,18 @@ const arrayIndex = `ts_runtime_arrayIndex(items, index) {
 
 const definitions: Record<RuntimeFunction, string> = {
   ...primitiveRuntime,
+  looseEqual: coercionRuntime,
+  arithmetic: arithmeticRuntime,
+  relational: relationalRuntime,
+  numberSpecial: numberRuntime,
   ...recordRuntime,
   ...generatorRuntime,
   async: asyncRuntime,
   asyncGenerator: asyncGeneratorRuntime,
   iterator: iteratorRuntime,
+  runtimeClass: classRuntime,
+  classKey: classKeyRuntime,
+  privateMember: privateMemberRuntime,
   patternIterator: patternIteratorRuntime,
   moduleEvaluation: moduleRuntime,
   moduleNamespace: moduleNamespaceRuntime,
@@ -95,7 +105,18 @@ ts_runtime_runContinuation(result) {
   strictEqual: `ts_runtime_strictEqual(left, right) {
     if Type(left) == "ts_runtime_BigInt"
         return Type(right) == "ts_runtime_BigInt" && left.Digits == right.Digits
+    if Type(left) == "String"
+        return Type(right) == "String" && StrCompare(left, right, true) == 0
     return Type(left) == Type(right) && left == right
+}`,
+  sameValue: `ts_runtime_sameValue(left, right) {
+    if Type(left) == "Float" && Type(right) == "Float" {
+        if ts_runtime_numberIsNaN(left)
+            return ts_runtime_numberIsNaN(right)
+        if left == 0 && right == 0
+            return ts_runtime_numberNegative(left) == ts_runtime_numberNegative(right)
+    }
+    return ts_runtime_strictEqual(left, right)
 }`,
   optionalField: `ts_runtime_optionalField(record, key) {
     return record.Has(key) ? record[key] : ts_runtime_undefined()
@@ -213,6 +234,15 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayDelete: ['arrayKey', 'arrayAt'],
   arrayAt: ['undefined'],
   isNullish: ['null', 'undefined'],
+  runtimeClass: ['undefined'],
+  classKey: ['runtimeClass', 'toString'],
+  looseEqual: ['strictEqual', 'isNullish', 'iterator', 'runtimeClass', 'toString', 'bigint', 'numberSpecial'],
+  arithmetic: ['looseEqual', 'bitwise'],
+  relational: ['looseEqual'],
+  sameValue: ['strictEqual', 'numberSpecial'],
+  numberString: ['numberSpecial'],
+  bitwise: ['numberSpecial'],
+  privateMember: ['isNullish'],
   optionalField: ['undefined'],
   truthy: ['isNullish'],
   typeOf: ['undefined'],

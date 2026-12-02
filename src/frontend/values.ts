@@ -27,7 +27,7 @@ function classify(
     if (constraint && constraint !== type) return classify(constraint, checker, isStandardFile, active)
     return 'opaque'
   }
-  if (type.flags & ts.TypeFlags.Unknown) return 'opaque'
+  if (type.flags & (ts.TypeFlags.Unknown | ts.TypeFlags.NonPrimitive)) return 'opaque'
   if (checker.isArrayType(type) || checker.isTupleType(type)) {
     if (active.has(type)) return undefined
     const element = checker.getIndexTypeOfType(type, ts.IndexKind.Number)
@@ -46,7 +46,7 @@ function classify(
   if (type.flags & ts.TypeFlags.Object) {
     if (symbol?.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) {
       if (symbol.name === 'RegExp') return 'regexp'
-      if (symbol.name === 'RegExpExecArray') return 'array'
+      if (symbol.name === 'RegExpExecArray' || symbol.name === 'RegExpIndicesArray') return 'array'
       if (symbol.name === 'SuppressedError') return 'suppressed-error'
     }
     if (symbol?.name === 'TemplateStringsArray' && symbol.declarations?.some((declaration) =>
@@ -98,7 +98,7 @@ export class Values {
   }
 
   kind(node: ts.Node, omitNullish = false): ValueKind {
-    const declared = this.checker.getTypeAtLocation(node)
+    const declared = this.typeAt(node)
     if (declared.flags & ts.TypeFlags.Any && ts.isPropertyAccessExpression(node) &&
         (node.name.text === 'error' || node.name.text === 'suppressed') &&
         this.kind(node.expression, omitNullish) === 'suppressed-error') return 'opaque'
@@ -106,6 +106,25 @@ export class Values {
     const kind = classify(type, this.checker, this.isStandardFile)
     if (kind) return kind
     return fail(node, `Unsupported runtime type ${this.checker.typeToString(type)}.`, 'AHK1003')
+  }
+
+  private typeAt(node: ts.Node): ts.Type {
+    const type = this.checker.getTypeAtLocation(node)
+    if (!ts.isYieldExpression(node) || !(type.flags & ts.TypeFlags.Any)) return type
+    // A computed method name runs in the enclosing generator, outside the method body.
+    for (let child: ts.Node = node; child.parent; child = child.parent) {
+      const parent = child.parent
+      if (!ts.isFunctionLike(parent)) continue
+      if ('name' in parent && parent.name === child && ts.isComputedPropertyName(child)) continue
+      if (!('asteriskToken' in parent) || !parent.asteriskToken) return type
+      const signature = this.checker.getSignatureFromDeclaration(parent)
+      const result = signature && this.checker.getReturnTypeOfSignature(signature)
+      const symbol = result?.getSymbol()
+      if (!result || !symbol || (symbol.name !== 'Generator' && symbol.name !== 'AsyncGenerator') ||
+          !symbol.declarations?.some((declaration) => this.isStandardFile(declaration.getSourceFile()))) return type
+      return this.checker.getTypeArguments(result as ts.TypeReference)[2] ?? type
+    }
+    return type
   }
 
   require(node: ts.Node, expected: ValueKind): void {
@@ -135,8 +154,16 @@ export class Values {
   }
 
   isRegExpMatch(node: ts.Node): boolean {
+    return this.isStandardType(node, 'RegExpExecArray')
+  }
+
+  isRegExpIndices(node: ts.Node): boolean {
+    return this.isStandardType(node, 'RegExpIndicesArray')
+  }
+
+  private isStandardType(node: ts.Node, name: string): boolean {
     const symbol = this.checker.getNonNullableType(this.checker.getTypeAtLocation(node)).getSymbol()
-    return symbol?.name === 'RegExpExecArray' && (symbol.declarations?.some((declaration) =>
+    return symbol?.name === name && (symbol.declarations?.some((declaration) =>
       this.isStandardFile(declaration.getSourceFile())) ?? false)
   }
 

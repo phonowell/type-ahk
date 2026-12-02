@@ -1,5 +1,5 @@
 export const iteratorRuntime = `ts_runtime_iteratorSymbol(kind) {
-    static symbols := Map("iterator", Object(), "asyncIterator", Object())
+    static symbols := Map("iterator", Object(), "asyncIterator", Object(), "toPrimitive", Object())
     return symbols[kind]
 }
 

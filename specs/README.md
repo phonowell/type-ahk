@@ -64,6 +64,17 @@
 | 060 | [Iterator result objects](060-iterator-result-objects.md) |
 | 061 | [Thenable resolution](061-thenable-resolution.md) |
 | 062 | [Computed dynamic imports](062-computed-import.md) |
+| 063 | [Runtime classes](063-runtime-classes.md) |
+| 064 | [Private member checks](064-private-members.md) |
+| 065 | [Writes through super](065-super-writes.md) |
+| 066 | [Computed class keys](066-computed-class-keys.md) |
+| 067 | [Suspension during class definition](067-suspended-class-definitions.md) |
+| 068 | [Unicode regular expressions and match indices](068-unicode-regexp.md) |
+| 069 | [Abstract equality](069-abstract-equality.md) |
+| 070 | [Relational comparison](070-relational-comparison.md) |
+| 071 | [Number special values](071-number-special-values.md) |
+| 072 | [Arithmetic coercion](072-arithmetic-coercion.md) |
+| 073 | [Suspension in destructuring](073-suspended-destructuring.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, handwritten AHK libraries, native window operations, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

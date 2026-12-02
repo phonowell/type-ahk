@@ -1,11 +1,11 @@
 import ts from 'typescript'
 import type { Expression, RuntimeFunction } from '../ahk.js'
 import { name } from '../ahk.js'
-import { fail, unsupported } from './diagnostic.js'
+import { unsupported } from './diagnostic.js'
 
-type Target = ts.Identifier | ts.ElementAccessExpression | ts.PropertyAccessExpression
+export type PatternTarget = ts.Identifier | ts.ElementAccessExpression | ts.PropertyAccessExpression
 type Entry = { pattern: Pattern; initializer?: ts.Expression }
-type Pattern = { kind: 'target'; node: Target }
+export type Pattern = { kind: 'target'; node: PatternTarget }
   | { kind: 'array'; node: ts.Node; entries: readonly (Entry | undefined)[]; rest?: Pattern }
   | { kind: 'record'; entries: readonly (Entry & { key: ts.PropertyName })[]; rest?: Pattern }
 
@@ -80,18 +80,12 @@ export function assignmentPattern(node: ts.Expression): Pattern {
 
 interface Operations {
   cache(value: Expression): string
-  write(target: Target, value: Expression): void
+  write(target: PatternTarget, value: Expression): void
   effect(value: Expression): void
   iterate(node: ts.Node, value: Expression, consume: (cursor: Expression, use: Operations) => void): void
   key(node: ts.PropertyName): Expression
   runtime(helper: RuntimeFunction, args: Expression[]): Expression
   withDefault(value: Expression, initializer: ts.Expression): Expression
-}
-
-function suspensionInPattern(node: ts.Node): ts.Node | undefined {
-  if (ts.isFunctionLike(node) || ts.isClassLike(node)) return undefined
-  if (ts.isAwaitExpression(node) || ts.isYieldExpression(node)) return node
-  return ts.forEachChild(node, suspensionInPattern)
 }
 
 export function unpack(pattern: Pattern, value: Expression, use: Operations): void {
@@ -100,8 +94,6 @@ export function unpack(pattern: Pattern, value: Expression, use: Operations): vo
     return
   }
   if (pattern.kind === 'array') {
-    const suspended = suspensionInPattern(pattern.node)
-    if (suspended) return fail(suspended, 'Suspension inside an iterable destructuring pattern is unsupported.')
     use.iterate(pattern.node, value, (cursor, inner) => {
       const read = (property: string): Expression => ({
         kind: 'call', callee: { kind: 'member', object: cursor, property }, args: [],
@@ -122,7 +114,7 @@ export function unpack(pattern: Pattern, value: Expression, use: Operations): vo
   const excluded: Expression[] = []
   for (const entry of pattern.entries) {
     const key = use.key(entry.key)
-    const storedKey = pattern.rest && ts.isComputedPropertyName(entry.key)
+    const storedKey = ts.isComputedPropertyName(entry.key)
       ? name(use.cache(key)) : key
     excluded.push(storedKey)
     const property = use.runtime('optionalField', [source, storedKey])

@@ -16,6 +16,11 @@ import { iterablePatterns } from './fixtures/iterable-patterns/scenario.ts'
 import { iteratorResults } from './fixtures/iterator-results/scenario.ts'
 import { thenables } from './fixtures/thenables/scenario.ts'
 import { computedImport } from './fixtures/computed-import/scenario.ts'
+import { runtimeClasses } from './fixtures/runtime-classes/scenario.ts'
+import { privateMembers } from './fixtures/private-members/scenario.ts'
+import { superWrites } from './fixtures/super-writes/scenario.ts'
+import { computedClassKeys } from './fixtures/computed-class-keys/scenario.ts'
+import { suspendedClasses } from './fixtures/suspended-classes/scenario.ts'
 import { valueOperators } from './fixtures/value-operators/scenario.ts'
 import { recordOperations } from './fixtures/record-operations/scenario.ts'
 import { asyncFlow } from './fixtures/async-flow/scenario.ts'
@@ -40,6 +45,12 @@ import { bindingsAndTags } from './fixtures/bindings-and-tags/scenario.ts'
 import { objectMethods } from './fixtures/object-methods/scenario.ts'
 import { sparseArrays } from './fixtures/sparse-arrays/scenario.ts'
 import { regex } from './fixtures/regex/scenario.ts'
+import { unicodeRegex } from './fixtures/unicode-regex/scenario.ts'
+import { abstractEquality } from './fixtures/abstract-equality/scenario.ts'
+import { relationalComparison } from './fixtures/relational-comparison/scenario.ts'
+import { numberSpecial } from './fixtures/number-special/scenario.ts'
+import { arithmeticCoercion } from './fixtures/arithmetic-coercion/scenario.ts'
+import { suspendedDestructuring } from './fixtures/suspended-destructuring/scenario.ts'
 import { bigIntegers } from './fixtures/bigint/scenario.ts'
 import { iteration } from './fixtures/iteration/scenario.ts'
 
@@ -82,6 +93,11 @@ const cases = [
   ['iterator-results/main', await iteratorResults()],
   ['thenables/main', await thenables()],
   ['computed-import/main', await computedImport()],
+  ['runtime-classes/main', runtimeClasses()],
+  ['private-members/main', privateMembers()],
+  ['super-writes/main', superWrites()],
+  ['computed-class-keys/main', computedClassKeys()],
+  ['suspended-classes/main', await suspendedClasses()],
   ['classes/main', classes()],
   ['declarations/main', declarations() + '/ready/ready/updated'],
   ['value-operators/main', valueOperators(true) + '\n' + valueOperators(false)],
@@ -113,6 +129,12 @@ const cases = [
   ['object-methods/main', objectMethods()],
   ['sparse-arrays/main', sparseArrays()],
   ['regex/main', regex()],
+  ['unicode-regex/main', unicodeRegex()],
+  ['abstract-equality/main', abstractEquality()],
+  ['relational-comparison/main', relationalComparison()],
+  ['number-special/main', numberSpecial()],
+  ['arithmetic-coercion/main', arithmeticCoercion()],
+  ['suspended-destructuring/main', await suspendedDestructuring()],
   ['bigint/main', bigIntegers()],
   ['iteration/main', iteration()],
 ]

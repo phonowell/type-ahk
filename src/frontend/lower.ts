@@ -6,15 +6,18 @@ import type { EnumerationLoop, SuspensionExpression, SuspensionKind, SuspensionL
 import { evaluateSuspended } from './suspended-expression.js'
 import type { SuspensionSite } from './suspended-expression.js'
 import { Bindings, integerParameter } from './bindings.js'
-import { classKey, hasModifier, rejectDecorators } from './classes.js'
+import { classHeritage, classKey, hasModifier, rejectDecorators } from './classes.js'
 import type { FunctionNode } from './classes.js'
 import { jumpDestination, labeledIteration } from './control.js'
 import { fail, sourcePosition, unsupported } from './diagnostic.js'
 import { bindingIdentifiers, varDeclarations } from './hoist.js'
 import type { ModuleGraph } from './modules.js'
-import { bigintOperators, binaryOperator, compoundOperators, logicalAssignment, unaryOperator } from './operators.js'
-import type { Operator } from './operators.js'
-import { assignmentPattern, bindingPattern, unpack } from './patterns.js'
+import {
+  arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators,
+  type ArithmeticOperator, type Operator,
+} from './operators.js'
+import { assignmentPattern, bindingPattern, unpack, type Pattern, type PatternTarget } from './patterns.js'
+import { prepareRegExp } from './regexp.js'
 import { Values } from './values.js'
 
 interface Scope {
@@ -23,6 +26,7 @@ interface Scope {
   globals: Set<string>
   closureAnchor?: string
   receiver?: Expression
+  superHome?: Expression
   afterSuper?: () => Statement[]
   asyncResult?: string
   suspensionJumps?: ReadonlyMap<ts.Statement, { next?: SuspensionJump; after: SuspensionJump }>
@@ -56,6 +60,7 @@ interface FunctionOptions {
   initialize?: (scope: Scope) => Statement[]
   afterSuper?: boolean
   receiverParameter?: string
+  superHome?: Expression
 }
 
 const arrayCallbacks = {
@@ -71,6 +76,7 @@ export class Lowering {
   private readonly emittedEnums = new Set<string>()
   private readonly namespaceFunctions: FunctionDeclaration[] = []
   private readonly namespaceAccessors = new Map<ts.Symbol, string>()
+  private readonly privateOwners = new Map<ts.ClassLikeDeclaration, string>()
   private moduleFiles = new Set<ts.SourceFile>()
   private dynamicImports = new Map<ts.CallExpression, readonly { specifier: string; file: ts.SourceFile; index: number }[]>()
 
@@ -90,7 +96,7 @@ export class Lowering {
     if (!dynamicImports.size && !components.size && !asynchronous.some(Boolean) &&
         !files.some((file) => this.bindings.needsIterationScope(file))) {
       const statements = files.flatMap((file) => this.module(file))
-      return [...this.namespaceFunctions, ...statements]
+      return [...this.classKeyTable(), ...this.namespaceFunctions, ...statements]
     }
     this.runtime.add('moduleEvaluation')
     const index = new Map(files.map((file, ordinal) => [file, ordinal + 1]))
@@ -106,10 +112,22 @@ export class Lowering {
         { kind: 'number', value: components.get(file) ?? 0 },
       ])
     })
-    return [...this.namespaceFunctions, ...declarations,
+    return [...this.classKeyTable(), ...this.namespaceFunctions, ...declarations,
       { kind: 'expression', expression: call(name('ts_runtime_evaluateModules'), [
         { kind: 'array', elements }, { kind: 'number', value: index.get(entry)! },
       ]) }]
+  }
+
+  private classKeyTable(): Statement[] {
+    if (!this.runtime.has('classKey')) return []
+    const keys: Expression[] = []
+    for (const [source, target] of this.bindings.classKeys()) {
+      keys.push({ kind: 'string', value: source }, { kind: 'string', value: target })
+    }
+    return [{
+      kind: 'function', name: 'ts_runtime_classKeys', parameters: [], globals: [],
+      body: [{ kind: 'return', value: call(name('Map'), [{ kind: 'spread', value: { kind: 'array', elements: keys } }]) }],
+    }]
   }
 
   private module(source: ts.SourceFile): Statement[] {
@@ -134,6 +152,8 @@ export class Lowering {
         }
       } else if (ts.isEnumDeclaration(node)) {
         if (!hasModifier(node, ts.SyntaxKind.ConstKeyword)) bindings.add(this.bindings.identifier(node.name))
+      } else if (ts.isClassDeclaration(node) && !this.nativeClass(node)) {
+        bindings.add(this.classBinding(node))
       } else if (ts.isExportAssignment(node)) bindings.add(this.bindings.defaultExport(node))
     }
     file.statements.forEach(collect)
@@ -228,15 +248,14 @@ export class Lowering {
     }
     if (ts.isExportAssignment(node)) {
       if (node.isExportEquals) return unsupported(node)
-      if (ts.isClassExpression(node.expression)) {
-        const runtimeName = this.classExpressionName(node.expression)
-        return [...this.classDeclaration(node.expression, scope, runtimeName),
-          this.initializeBinding(this.bindings.defaultExport(node), name(runtimeName), scope)]
-      }
       return [this.initializeBinding(this.bindings.defaultExport(node), this.expression(node.expression, scope), scope)]
     }
     if (ts.isBlock(node)) return this.statements(node.statements, scope)
-    if (ts.isClassDeclaration(node)) return this.classDeclaration(node, scope)
+    if (ts.isClassDeclaration(node)) {
+      if (hasModifier(node, ts.SyntaxKind.DeclareKeyword)) return []
+      if (this.nativeClass(node)) return this.classDeclaration(node, scope)
+      return [this.initializeBinding(this.classBinding(node), this.runtimeClass(node, scope), scope)]
+    }
     if (ts.isEnumDeclaration(node)) return this.enumDeclaration(node, scope)
     if (ts.isModuleDeclaration(node)) {
       if (hasModifier(node, ts.SyntaxKind.DeclareKeyword)) return []
@@ -250,10 +269,6 @@ export class Lowering {
       if (hasModifier(node, ts.SyntaxKind.DeclareKeyword)) return []
       if (node.modifiers?.some((modifier) => modifier.kind !== ts.SyntaxKind.ExportKeyword)) {
         return unsupported(node)
-      }
-      if (ts.isSourceFile(node.parent) && node.declarationList.declarations.some(({ initializer }) =>
-        initializer && ts.isClassExpression(initializer))) {
-        return this.moduleClassVariables(node.declarationList, scope)
       }
       return this.declarations(node.declarationList, scope)
     }
@@ -278,7 +293,7 @@ export class Lowering {
       const expression = node.expression
       if (scope.afterSuper && ts.isCallExpression(expression) && expression.expression.kind === ts.SyntaxKind.SuperKeyword) {
         return [{
-          kind: 'expression', expression: call(this.member(name('super'), '__New'), this.arguments(expression, scope)),
+          kind: 'expression', expression: call(this.superConstructor(scope), this.arguments(expression, scope)),
         }, ...scope.afterSuper()]
       }
       return [this.effect(expression, scope)]
@@ -415,22 +430,6 @@ export class Lowering {
     return declarations.flatMap((declaration) => this.variableDeclaration(declaration, flags, scope))
   }
 
-  private moduleClassVariables(list: ts.VariableDeclarationList, scope: Scope): Statement[] {
-    if (list.flags & ts.NodeFlags.Using) return unsupported(list)
-    return list.declarations.flatMap((declaration) => {
-      const { initializer, name: binding } = declaration
-      if (initializer && ts.isClassExpression(initializer)) {
-        if (!ts.isIdentifier(binding)) return unsupported(binding)
-        const runtimeName = this.classExpressionName(initializer)
-        const value = name(runtimeName)
-        const assignment = list.flags & ts.NodeFlags.BlockScoped
-          ? this.unpackBinding(binding, value, scope) : this.bindVar(binding, value, scope)
-        return [...this.classDeclaration(initializer, scope, runtimeName), ...assignment]
-      }
-      return this.variableDeclaration(declaration, list.flags, scope)
-    })
-  }
-
   private variableDeclaration(declaration: ts.VariableDeclaration, flags: ts.NodeFlags, scope: Scope): Statement[] {
     const { name, initializer } = declaration
     if (!(flags & ts.NodeFlags.BlockScoped)) {
@@ -532,54 +531,43 @@ export class Lowering {
     return unsupported(node)
   }
 
-  private classExpressionName(node: ts.ClassExpression): string {
-    return node.name ? this.bindings.identifier(node.name) : this.bindings.allocate('class_expression')
+  private classBinding(node: ts.ClassDeclaration): string {
+    return node.name ? this.bindings.identifier(node.name) : this.bindings.defaultExport(node)
   }
 
-  private classDeclaration(node: ts.ClassLikeDeclaration, scope: Scope, expressionName?: string): Statement[] {
-    if (hasModifier(node, ts.SyntaxKind.DeclareKeyword)) return []
-    rejectDecorators(node)
-    if (!expressionName && !ts.isSourceFile(node.parent) && !ts.isModuleBlock(node.parent)) return unsupported(node)
-    const className = expressionName ?? (node.name ? this.bindings.identifier(node.name) : this.bindings.defaultExport(node))
-    const parent = node.heritageClauses?.find((clause) => clause.token === ts.SyntaxKind.ExtendsKeyword)?.types[0]
-    const base = parent && this.expression(parent.expression, scope)
-    if (base && (base.kind !== 'name' || this.values.kind(parent.expression) !== 'constructor')) return unsupported(parent)
-    const current = name('this')
-    const fields = node.members.filter((member): member is ts.PropertyDeclaration =>
-      ts.isPropertyDeclaration(member) && !hasModifier(member, ts.SyntaxKind.StaticKeyword))
-    const ctor = node.members.find((member): member is ts.ConstructorDeclaration =>
-      ts.isConstructorDeclaration(member) && !!member.body)
-    const initialize = (target: Scope): Statement[] => {
-      const body: Statement[] = fields.flatMap((field) => this.classField(field, current, target))
-      for (const parameter of ctor?.parameters ?? []) {
-        if (!ts.isParameterPropertyDeclaration(parameter, parameter.parent) || !ts.isIdentifier(parameter.name)) continue
-        body.push({
-          kind: 'member-assignment', target: this.member(current, this.bindings.classMember(parameter.name)),
-          value: name(this.bindings.identifier(parameter.name)), source: sourcePosition(parameter),
-        })
-      }
-      return body
+  private nativeClass(node: ts.ClassDeclaration): boolean {
+    if (!ts.isSourceFile(node.parent) && !ts.isModuleBlock(node.parent)) return false
+    if (node.members.some((member) => member.name && ts.isComputedPropertyName(member.name) &&
+        this.isDynamicClassKey(member.name.expression))) return false
+    const computedSuper = (child: ts.Node): true | undefined => {
+      if (ts.isClassLike(child) || ts.isTypeNode(child)) return undefined
+      if (ts.isElementAccessExpression(child) && child.expression.kind === ts.SyntaxKind.SuperKeyword &&
+          this.isDynamicClassKey(child.argumentExpression)) return true
+      return ts.forEachChild(child, computedSuper)
     }
-    const ctorScope: Scope = { kind: 'local', callbacks: [], globals: new Set(), receiver: current }
-    let constructor: FunctionDeclaration
-    if (ctor?.body) {
-      constructor = this.function('__New', ctor, ctor.body, { receiver: current, initialize, afterSuper: !!base })
-    } else {
-      const rest = this.bindings.allocate('args')
-      const body = initialize(ctorScope)
-      constructor = { kind: 'function', name: '__New', parameters: [], rest, globals: [...ctorScope.globals], body: [
-        ...ctorScope.callbacks,
-        ...(base ? [{ kind: 'expression' as const, expression: call(this.member(name('super'), '__New'), [
-          { kind: 'spread', value: name(rest) },
-        ]) }] : []), ...body,
-      ] }
-    }
+    if (node.members.some(computedSuper)) return false
+    const base = classHeritage(node)
+    if (!base) return true
+    if (!ts.isIdentifier(base)) return false
+    const declaration = this.bindings.symbol(base).valueDeclaration
+    return !!declaration && ts.isClassDeclaration(declaration) && this.nativeClass(declaration)
+  }
 
-    const constructorMember = { kind: 'method' as const, static: false, method: constructor }
+  private classDeclaration(node: ts.ClassDeclaration, scope: Scope): Statement[] {
+    rejectDecorators(node)
+    const className = this.classBinding(node)
+    this.privateOwners.set(node, className)
+    const parent = classHeritage(node)
+    const base = parent && this.expression(parent, scope)
+    if (base && (base.kind !== 'name' || this.values.kind(parent!) !== 'constructor')) return unsupported(parent!)
+    const current = name('this')
+    const constructorMember = {
+      kind: 'method' as const, static: false, method: this.classConstructor(node, '__New', { receiver: current }, !!base),
+    }
     const members: ClassDeclaration['members'][number][] = [constructorMember]
     const staticReceiver = name(className)
     const staticScope: Scope = { ...scope, receiver: staticReceiver }
-    const staticBody: Statement[] = []
+    const staticBody = this.installPrivateMethods(node, staticReceiver, true)
     const properties = new Map<string, Extract<ClassDeclaration['members'][number], { kind: 'property' }>>()
     for (const member of node.members) {
       rejectDecorators(member)
@@ -614,15 +602,186 @@ export class Lowering {
     return staticBody
   }
 
-  private classField(node: ts.PropertyDeclaration, receiver: Expression, scope: Scope): Statement[] {
+  private runtimeClass(node: ts.ClassLikeDeclaration, scope: Scope): Expression {
+    rejectDecorators(node)
+    this.runtime.add('runtimeClass')
+    const factory = this.bindings.allocate('class_factory')
+    const className = node.name ? this.bindings.identifier(node.name) : this.bindings.allocate('class_value')
+    this.privateOwners.set(node, className)
+    const parent = classHeritage(node)
+    if (parent) this.values.require(parent, 'constructor')
+    const classValue = name(className)
+    const parameters = [{ name: className }]
+    const args = [call(name('ts_runtime_createClass'), [parent ? this.expression(parent, scope) : name('Object')])]
+    const prototype = this.member(classValue, 'Prototype')
+    const receiver = this.bindings.allocate('receiver')
+    const target: Scope = {
+      kind: 'local', callbacks: [], globals: new Set(), receiver: classValue, superHome: classValue,
+    }
+    const keys = new Map<ts.ClassElement, Expression>()
+    for (const member of node.members) {
+      const key = member.name
+      if (!key || !ts.isComputedPropertyName(key) || !this.isDynamicClassKey(key.expression)) continue
+      const temporary = this.bindings.allocate('class_key')
+      keys.set(member, name(temporary))
+      parameters.push({ name: temporary })
+      args.push(this.classKeyValue(key.expression, scope))
+    }
+    const methods: Statement[] = []
+    const staticBody = this.installPrivateMethods(node, classValue, true)
+    const installMethod = (home: Expression, property: Expression, callback: string, node: ts.Node): void => {
+      methods.push({
+        kind: 'expression', expression: call(name('ts_runtime_defineClassMethod'), [
+          home, property, name(callback),
+        ]), source: sourcePosition(node),
+      })
+    }
+    const constructor = this.bindings.allocate('constructor')
+    target.callbacks.push(this.classConstructor(node, constructor, {
+      receiver: name(receiver), receiverParameter: receiver, superHome: prototype,
+    }, !!parent, keys))
+    installMethod(prototype, { kind: 'string', value: '__New' }, constructor, node)
+    for (const member of node.members) {
+      rejectDecorators(member)
+      const isStatic = hasModifier(member, ts.SyntaxKind.StaticKeyword)
+      if (ts.isClassStaticBlockDeclaration(member)) {
+        staticBody.push(...this.branch(member.body, target))
+      } else if (ts.isPropertyDeclaration(member)) {
+        if (isStatic) staticBody.push(...this.classField(member, classValue, target, keys.get(member)))
+      } else if ((ts.isMethodDeclaration(member) || ts.isAccessor(member)) && member.body) {
+        const property = keys.get(member) ?? { kind: 'string', value: this.classMemberName(member.name) }
+        const home = isStatic ? classValue : prototype
+        const callback = this.bindings.allocate('class_member')
+        target.callbacks.push(this.function(callback, member, member.body, {
+          receiver: name(receiver), receiverParameter: receiver, superHome: home,
+        }))
+        if (ts.isMethodDeclaration(member)) {
+          installMethod(home, property, callback, member)
+        } else {
+          methods.push({
+            kind: 'expression', expression: call(name('ts_runtime_defineClassAccessor'), [
+              home, property, { kind: 'string', value: ts.isGetAccessorDeclaration(member) ? 'Get' : 'Set' }, name(callback),
+            ]), source: sourcePosition(member),
+          })
+        }
+      } else if (!ts.isConstructorDeclaration(member) && !ts.isMethodDeclaration(member) &&
+          !ts.isSemicolonClassElement(member) && !ts.isAccessor(member)) {
+        return unsupported(member)
+      }
+    }
+    scope.callbacks.push({
+      kind: 'function', name: factory, parameters, globals: [...target.globals],
+      body: [...target.callbacks, ...methods, ...staticBody, { kind: 'return', value: classValue }],
+      source: sourcePosition(node),
+    })
+    return call(name(factory), args)
+  }
+
+  private classConstructor(
+    node: ts.ClassLikeDeclaration, functionName: string, options: FunctionOptions & { receiver: Expression }, derived: boolean,
+    keys?: ReadonlyMap<ts.ClassElement, Expression>,
+  ): FunctionDeclaration {
+    const fields = node.members.filter((member): member is ts.PropertyDeclaration =>
+      ts.isPropertyDeclaration(member) && !hasModifier(member, ts.SyntaxKind.StaticKeyword))
+    const ctor = node.members.find((member): member is ts.ConstructorDeclaration =>
+      ts.isConstructorDeclaration(member) && !!member.body)
+    const initialize = (target: Scope): Statement[] => {
+      const body = [
+        ...this.installPrivateMethods(node, options.receiver, false),
+        ...fields.flatMap((field) => this.classField(field, options.receiver, target, keys?.get(field))),
+      ]
+      for (const parameter of ctor?.parameters ?? []) {
+        if (!ts.isParameterPropertyDeclaration(parameter, parameter.parent) || !ts.isIdentifier(parameter.name)) continue
+        body.push({
+          kind: 'member-assignment', target: this.member(options.receiver, this.bindings.classMember(parameter.name)),
+          value: name(this.bindings.identifier(parameter.name)), source: sourcePosition(parameter),
+        })
+      }
+      return body
+    }
+    if (ctor?.body) {
+      return this.function(functionName, ctor, ctor.body, { ...options, initialize, afterSuper: derived })
+    }
+    const target: Scope = {
+      kind: 'local', callbacks: [], globals: new Set(), receiver: options.receiver,
+      ...(options.superHome && { superHome: options.superHome }),
+    }
+    const rest = this.bindings.allocate('args')
+    const parameters = options.receiverParameter ? [{ name: options.receiverParameter }] : []
+    const body = initialize(target)
+    return { kind: 'function', name: functionName, parameters, rest, globals: [...target.globals], body: [
+      ...target.callbacks,
+      ...(derived ? [{ kind: 'expression' as const, expression: call(this.superConstructor(target), [
+        { kind: 'spread', value: name(rest) },
+      ]) }] : []), ...body,
+    ] }
+  }
+
+  private superConstructor(scope: Scope): Expression {
+    return scope.superHome ? { kind: 'group', value: this.runtimeSuper(scope, { kind: 'string', value: '__New' }) }
+      : this.member(name('super'), '__New')
+  }
+
+  private runtimeSuper(scope: Scope, property: Expression): Expression {
+    return call(name('ts_runtime_superMethod'), [
+      scope.superHome!, scope.receiver!, property,
+    ])
+  }
+
+  private runtimeSuperKey(node: ts.Expression, scope: Scope): Expression | undefined {
+    if (!scope.superHome ||
+        (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) ||
+        node.expression.kind !== ts.SyntaxKind.SuperKeyword) return undefined
+    if (ts.isElementAccessExpression(node) && this.isDynamicClassKey(node.argumentExpression)) {
+      return this.classKeyValue(node.argumentExpression, scope)
+    }
+    return { kind: 'string', value: this.classMemberName(ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression) }
+  }
+
+  private runtimeSuperWrite(scope: Scope, property: Expression, value: Expression): Expression {
+    return call(name('ts_runtime_superWrite'), [scope.superHome!, scope.receiver!, property, value])
+  }
+
+  private classField(node: ts.PropertyDeclaration, receiver: Expression, scope: Scope, key?: Expression): Statement[] {
     if (hasModifier(node, ts.SyntaxKind.DeclareKeyword) || hasModifier(node, ts.SyntaxKind.AbstractKeyword)) return []
     if (hasModifier(node, ts.SyntaxKind.AccessorKeyword)) return unsupported(node)
-    const key = this.classMemberName(node.name)
     const value = node.initializer ? this.expression(node.initializer, scope) : this.runtimeCall('undefined', [])
+    const define = ts.isPrivateIdentifier(node.name)
+      ? this.privateOperation('Field', node.name, receiver, [value])
+      : this.runtimeCall('defineField', [receiver, key ?? { kind: 'string', value: this.classMemberName(node.name) }, value])
     return [{
-      kind: 'expression', expression: this.runtimeCall('defineField', [receiver, { kind: 'string', value: key }, value]),
+      kind: 'expression', expression: define,
       source: sourcePosition(node),
     }]
+  }
+
+  private installPrivateMethods(node: ts.ClassLikeDeclaration, receiver: Expression, isStatic: boolean): Statement[] {
+    const installed = new Set<string>()
+    const statements: Statement[] = []
+    for (const member of node.members) {
+      if ((!ts.isMethodDeclaration(member) && !ts.isAccessor(member)) || !member.body ||
+          !ts.isPrivateIdentifier(member.name) || hasModifier(member, ts.SyntaxKind.StaticKeyword) !== isStatic) continue
+      const key = this.bindings.classMember(member.name)
+      if (installed.has(key)) continue
+      installed.add(key)
+      statements.push({
+        kind: 'expression', expression: this.privateOperation('Install', member.name, receiver),
+        source: sourcePosition(member.name),
+      })
+    }
+    return statements
+  }
+
+  private privateOperation(
+    operation: 'Has' | 'Field' | 'Install' | 'Receiver' | 'Write',
+    member: ts.PrivateIdentifier, receiver: Expression, args: readonly Expression[] = [],
+  ): Expression {
+    const owner = this.privateOwners.get(this.bindings.privateOwner(member))
+    if (!owner) return unsupported(member)
+    this.runtime.add('privateMember')
+    return call(name('ts_runtime_private' + operation), [
+      receiver, name(owner), { kind: 'string', value: this.bindings.classMember(member) }, ...args,
+    ])
   }
 
   private classMemberName(node: ts.PropertyName | ts.Expression): string {
@@ -634,8 +793,30 @@ export class Lowering {
       if (expression.name.text === 'iterator' || expression.name.text === 'asyncIterator') {
         return 'ts_runtime_symbol_' + expression.name.text
       }
+      if (expression.name.text === 'toPrimitive') return 'ts_runtime_symbol_toPrimitive'
     }
     return this.bindings.classMember(classKey(node))
+  }
+
+  private isDynamicClassKey(node: ts.Expression): boolean {
+    return !ts.isStringLiteralLike(node) && !ts.isNumericLiteral(node) &&
+      !(ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) &&
+        this.bindings.isStandard(node.expression, 'Symbol') &&
+        ['iterator', 'asyncIterator', 'dispose', 'asyncDispose', 'toPrimitive'].includes(node.name.text))
+  }
+
+  private classKeyValue(node: ts.Expression, scope: Scope): Expression {
+    const kind = this.values.kind(node)
+    if (kind !== 'string' && kind !== 'number' && kind !== 'union') return unsupported(node)
+    this.runtime.add('classKey')
+    return call(name('ts_runtime_classKey'), [this.expression(node, scope)])
+  }
+
+  private classBracketKey(
+    node: ts.PropertyAccessExpression | ts.ElementAccessExpression, scope: Scope,
+  ): Expression | undefined {
+    return ts.isElementAccessExpression(node) && this.isDynamicClassKey(node.argumentExpression)
+      ? this.classKeyValue(node.argumentExpression, scope) : undefined
   }
 
   private function(
@@ -643,6 +824,7 @@ export class Lowering {
   ): FunctionDeclaration {
     const scope: Scope = {
       kind: 'local', callbacks: [], globals: new Set(), ...(options.receiver && { receiver: options.receiver }),
+      ...(options.superHome && { superHome: options.superHome }),
     }
     if (options.afterSuper) scope.afterSuper = () => options.initialize?.(scope) ?? []
     const hoisted = this.hoistVars(body, scope)
@@ -787,6 +969,7 @@ export class Lowering {
       ...(outer.generator && { generator: outer.generator }),
       ...(outer.syncContinuation && { syncContinuation: true }),
       ...(outer.receiver && { receiver: outer.receiver }),
+      ...(outer.superHome && { superHome: outer.superHome }),
       ...(outer.suspensionJumps && { suspensionJumps: outer.suspensionJumps }),
       ...(outer.sharedBindings && { sharedBindings: outer.sharedBindings }),
       ...(outer.exceptionHandler && { exceptionHandler: outer.exceptionHandler }),
@@ -858,6 +1041,12 @@ export class Lowering {
         }], true)]
       }
       if (containsSuspension(node, kind)) {
+        if (ts.isClassDeclaration(node)) {
+          return [...statements, ...this.suspensionExpression(scope, (phase) => this.runtimeClass(node, phase), (value, resumed) => [
+            { ...this.initializeBinding(this.classBinding(node), value, resumed), source: sourcePosition(node) },
+            ...rest(resumed),
+          ])]
+        }
         if (ts.isExportAssignment(node) && !node.isExportEquals) {
           const binding = this.bindings.defaultExport(node)
           return [...statements, ...this.suspensionValue(node.expression, scope, (value, resumed) => [
@@ -1024,6 +1213,12 @@ export class Lowering {
     const kind = this.suspensionKind(scope)
     const lower = (target: Scope) => condition ? this.truthy(node, target) : this.expression(node, target)
     if (!containsSuspension(node, kind)) return then(lower(scope), scope)
+    return this.suspensionExpression(scope, lower, then)
+  }
+
+  private suspensionExpression(
+    scope: Scope, lower: (target: Scope) => Expression, then: (value: Expression, resumed: Scope) => Statement[],
+  ): Statement[] {
     const sites = new Map<Expression, SuspensionSite>()
     const lowering = { ...scope, suspensionSites: sites }
     const value = lower(lowering)
@@ -1038,6 +1233,14 @@ export class Lowering {
         inheritGlobals(resumed)
         return resume(value, resumed)
       }),
+      iterate: (site, value, target, body, resume) => this.suspendedPatternIterator(site, value, target, (guarded, finish) => {
+        inheritGlobals(guarded)
+        return body(guarded, finish)
+      },
+        (result, resumed) => {
+          inheritGlobals(resumed)
+          return resume(result, resumed)
+        }),
       join: (target, resume) => {
         const callback = this.bindings.allocate('expression_join')
         const value = this.bindings.allocate('expression_result')
@@ -1048,6 +1251,40 @@ export class Lowering {
         return (value) => this.jump(callback, [value])
       },
     }, then)
+  }
+
+  private suspendedPatternIterator(
+    { cursor, source }: Extract<SuspensionSite, { kind: 'iterator' }>, value: Expression, scope: Scope,
+    body: (guarded: Scope, finish: (value: Expression, resumed: Scope) => Statement[]) => Statement[],
+    then: (value: Expression, resumed: Scope) => Statement[],
+  ): Statement[] {
+    const start = this.bindings.allocate('pattern_start')
+    const after = this.bindings.allocate('pattern_after')
+    const close = this.bindings.allocate('pattern_close')
+    const onError = this.bindings.allocate('pattern_close_on_throw')
+    const pending = this.bindings.allocate('completion')
+    const error = this.bindings.allocate('exception')
+    const closeCursor = this.member(name(cursor), 'Close')
+    this.continuationPhase(close, scope, () => [
+      { kind: 'expression', expression: call(closeCursor, []) },
+      { kind: 'return', value: name(pending) },
+    ], [{ name: pending }])
+    this.continuationPhase(onError, scope, () => [
+      { kind: 'expression', expression: call(closeCursor, [name(error)]) },
+    ], [{ name: error }])
+    this.continuationPhase(after, scope, (phase) => then({ kind: 'boolean', value: false }, phase))
+    const guarded: Scope = {
+      ...scope, exceptionHandler: onError,
+      cleanup: { callback: close, ...(scope.cleanup && { parent: scope.cleanup }) },
+    }
+    this.continuationPhase(start, guarded, (phase) => body(phase, (result) => [
+      { kind: 'declaration', scope: 'local', name: this.bindings.allocate('discard'), value: result },
+      ...this.jump(close, [this.continuation(after)]),
+    ]))
+    return [
+      { kind: 'declaration', scope: scope.kind, name: cursor, value: call(name('ts_runtime_PatternIterator'), [value]), source },
+      ...this.jump(start),
+    ]
   }
 
   private suspensionDeclarations(
@@ -1063,10 +1300,8 @@ export class Lowering {
         ...this.variableDeclaration(declaration, list.flags, target), ...next(index + 1, target),
       ]
       if (blockScoped) this.values.requireValue(initializer)
-      return this.suspensionValue(initializer, target, (value, resumed) => [
-        ...(blockScoped ? this.unpackBinding(binding, value, resumed) : this.bindVar(binding, value, resumed)),
-        ...next(index + 1, resumed),
-      ])
+      return this.suspensionValue(initializer, target, (value, resumed) =>
+        this.suspensionBinding(binding, value, resumed, !!blockScoped, (phase) => next(index + 1, phase)))
     }
     return next(0, scope)
   }
@@ -1109,10 +1344,11 @@ export class Lowering {
       const binding = clause.variableDeclaration?.name
       const error = binding && ts.isIdentifier(binding) ? this.bindings.identifier(binding) : this.bindings.allocate('caught')
       const callback = this.bindings.allocate('catch')
-      this.continuationPhase(callback, guarded, (phase) => [
-        ...(binding && !ts.isIdentifier(binding) ? this.unpackBinding(binding, name(error), phase, false) : []),
-        ...this.suspensionStatements(clause.block.statements, phase, finish),
-      ], [{ name: error }])
+      this.continuationPhase(callback, guarded, (phase) => {
+        const execute = (resumed: Scope) => this.suspensionStatements(clause.block.statements, resumed, finish)
+        return binding && !ts.isIdentifier(binding)
+          ? this.suspensionBinding(binding, name(error), phase, true, execute, false) : execute(phase)
+      }, [{ name: error }])
       guarded.exceptionHandler = callback
     }
     const enter = this.bindings.allocate('try')
@@ -1330,10 +1566,18 @@ export class Lowering {
         ...this.suspensionStatements(statements, phase, done),
       ], finish)
     }
-    return [
-      ...this.iterationBinding(initializer, value, scope),
-      ...this.suspensionStatements(statements, scope, finish),
-    ]
+    const execute = (phase: Scope) => this.suspensionStatements(statements, phase, finish)
+    if (ts.isVariableDeclarationList(initializer)) {
+      const [declaration] = initializer.declarations
+      if (!declaration) return unsupported(initializer)
+      return this.suspensionBinding(declaration.name, value, scope,
+        !!(initializer.flags & ts.NodeFlags.BlockScoped), execute)
+    }
+    if (containsSuspension(initializer, this.suspensionKind(scope))) {
+      return this.suspensionExpression(scope, (phase) => this.iterationAssignment(initializer, value, phase),
+        (result, phase) => [this.expressionEffect(initializer, result, phase), ...execute(phase)])
+    }
+    return [...this.iterationBinding(initializer, value, scope), ...execute(scope)]
   }
 
   private generatorStart(outer: Scope, nodes: readonly ts.Statement[], async: boolean): FunctionDeclaration {
@@ -1424,7 +1668,8 @@ export class Lowering {
     if (scope.suspensionSites && (ts.isAwaitExpression(node) || ts.isYieldExpression(node))) {
       const placeholder = name('')
       scope.suspensionSites.set(placeholder, {
-        node, operand: node.expression ? this.expression(node.expression, scope) : this.runtimeCall('undefined', []),
+        kind: 'suspend', node,
+        operand: node.expression ? this.expression(node.expression, scope) : this.runtimeCall('undefined', []),
       })
       return placeholder
     }
@@ -1448,21 +1693,18 @@ export class Lowering {
     }
     if (node.kind === ts.SyntaxKind.NullKeyword) return this.runtimeCall('null', [])
     if (ts.isRegularExpressionLiteral(node)) {
-      const end = node.text.lastIndexOf('/')
-      const flags = node.text.slice(end + 1)
-      if (/[^gimsy]/.test(flags)) return fail(node, 'This regular expression uses an unsupported flag.')
+      const { source, flags, chunks } = prepareRegExp(node)
       this.runtime.add('regexp')
-      return call(name('ts_runtime_RegExp'), [
-        { kind: 'string', value: node.text.slice(1, end) },
-        { kind: 'string', value: [...flags].sort().join('') },
-      ])
+      const args: Expression[] = [{ kind: 'string', value: source }, { kind: 'string', value: flags }]
+      if (chunks) args.push({ kind: 'array', elements: chunks.map((value) => ({ kind: 'string', value })) })
+      return call(name('ts_runtime_RegExp'), args)
     }
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return this.stringValue(node)
     if (ts.isTemplateExpression(node)) return this.template(node, scope)
     if (ts.isTaggedTemplateExpression(node)) return this.taggedTemplate(node, scope)
     if (ts.isNumericLiteral(node)) {
       const value = Number(node.text)
-      if (!Number.isFinite(value)) return fail(node, 'Only finite numeric literals are supported.')
+      if (value === Infinity) return this.numberConstant('positiveInfinity')
       return { kind: 'number', value }
     }
     if (ts.isBigIntLiteral(node)) {
@@ -1477,7 +1719,16 @@ export class Lowering {
       return this.arrayElements(node.elements, scope)
     }
     if (ts.isObjectLiteralExpression(node)) return this.record(node, scope)
+    if (ts.isClassExpression(node)) return this.runtimeClass(node, scope)
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) &&
+          this.bindings.isStandard(node.expression, 'Number')) {
+        if (node.name.text === 'NaN') return this.numberConstant('nan')
+        if (node.name.text === 'POSITIVE_INFINITY') return this.numberConstant('positiveInfinity')
+        if (node.name.text === 'NEGATIVE_INFINITY') return this.numberConstant('negativeInfinity')
+      }
+      const superKey = this.runtimeSuperKey(node, scope)
+      if (superKey) return this.runtimeSuper(scope, superKey)
       const member = ts.isPropertyAccessExpression(node) && this.bindings.namespaceMember(node)
       const constant = this.bindings.enumConstant(node)
       if (constant !== undefined) return this.literalValue(constant, node)
@@ -1517,6 +1768,19 @@ export class Lowering {
     }
     if ((ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
         (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken)) {
+      const property = this.runtimeSuperKey(node.operand, scope)
+      if (property !== undefined) {
+        this.values.require(node.operand, 'number')
+        const old = this.bindings.allocate('previous')
+        const operator = node.operator === ts.SyntaxKind.PlusPlusToken ? '+' : '-'
+        const key = this.bindings.allocate('class_key')
+        const write = this.runtimeSuperWrite(scope, name(key), this.binary(operator, name(old), { kind: 'number', value: 1 }))
+        const update: Expression = {
+          kind: 'sequence', first: { kind: 'assign-value', name: old, value: this.runtimeSuper(scope, name(key)) },
+          last: ts.isPrefixUnaryExpression(node) ? write : { kind: 'sequence', first: write, last: name(old) },
+        }
+        return { kind: 'sequence', first: { kind: 'assign-value', name: key, value: property }, last: update }
+      }
       if (!ts.isIdentifier(node.operand)) return unsupported(node.operand)
       this.values.require(node.operand, 'number')
       return {
@@ -1526,22 +1790,25 @@ export class Lowering {
       }
     }
     if (ts.isPrefixUnaryExpression(node)) {
-      if (node.operator === ts.SyntaxKind.MinusToken && this.values.kind(node.operand) === 'bigint') {
-        return this.bigBinary('-', this.bigInteger('0'), this.expression(node.operand, scope))
-      }
       if (node.operator === ts.SyntaxKind.ExclamationToken) {
         return { kind: 'unary', operator: '!', operand: this.truthy(node.operand, scope) }
       }
-      if (node.operator === ts.SyntaxKind.TildeToken) {
-        if (this.values.kind(node.operand) === 'bigint') {
-          return this.bigBinary('-', this.bigInteger('-1'), this.expression(node.operand, scope))
-        }
-        this.values.require(node.operand, 'number')
-        return this.runtimeCall('bitwise', [{ kind: 'string', value: '~' }, this.expression(node.operand, scope)])
-      }
-      const operator = unaryOperator(node, this.values)
+      const operator = node.operator === ts.SyntaxKind.PlusToken ? '+' :
+        node.operator === ts.SyntaxKind.MinusToken ? '-' :
+        node.operator === ts.SyntaxKind.TildeToken ? '~' : undefined
+      if (!operator) return unsupported(node)
+      const kind = this.values.kind(node.operand)
       const operand = this.expression(node.operand, scope)
-      return operator === '+' ? operand : { kind: 'unary', operator, operand }
+      if (kind === 'number') {
+        if (operator === '+') return operand
+        if (operator === '-') return { kind: 'unary', operator, operand }
+        return this.runtimeCall('bitwise', [{ kind: 'string', value: operator }, operand])
+      }
+      if (kind === 'bigint' && operator !== '+') {
+        return this.bigBinary('-', this.bigInteger(operator === '-' ? '0' : '-1'), operand)
+      }
+      this.runtime.add('arithmetic')
+      return call(name('ts_runtime_numericUnary'), [{ kind: 'string', value: operator }, operand])
     }
     if (ts.isBinaryExpression(node)) {
       const token = node.operatorToken.kind
@@ -1561,6 +1828,9 @@ export class Lowering {
         return this.binary('is', this.expression(node.left, scope), this.expression(node.right, scope))
       }
       if (token === ts.SyntaxKind.InKeyword) {
+        if (ts.isPrivateIdentifier(node.left)) {
+          return this.privateOperation('Has', node.left, this.expression(node.right, scope))
+        }
         const container = this.values.kind(node.right)
         if (container !== 'array' && container !== 'record') return unsupported(node.right)
         return this.runtimeCall(container === 'array' ? 'arrayHas' : 'recordHas', [
@@ -1571,15 +1841,19 @@ export class Lowering {
           token === ts.SyntaxKind.EqualsEqualsToken || token === ts.SyntaxKind.ExclamationEqualsToken) {
         return this.comparison(node, scope)
       }
-      const big = this.bigOperator(node, token)
-      if (big) return this.bigBinary(big, this.expression(node.left, scope), this.expression(node.right, scope))
-      const operator = binaryOperator(node, this.values)
-      if (operator === '.') {
-        return this.binary('.', this.toString(node.left, scope), this.toString(node.right, scope))
+      const relation = relationalOperators.get(token)
+      if (relation) {
+        const leftKind = this.values.kind(node.left)
+        const rightKind = this.values.kind(node.right)
+        return this.orderedOperands(node, scope, (left, right) => {
+          if (leftKind === 'number' && rightKind === 'number') return this.binary(relation, left, right)
+          if (leftKind === 'bigint' && rightKind === 'bigint') return this.bigBinary(relation, left, right)
+          return this.runtimeCall('relational', [{ kind: 'string', value: relation }, left, right])
+        })
       }
-      const left = this.expression(node.left, scope)
-      const right = this.expression(node.right, scope)
-      return this.binary(operator, left, right)
+      const operator = arithmeticOperators.get(token)
+      if (!operator) return unsupported(node.operatorToken)
+      return this.orderedOperands(node, scope, (left, right) => this.arithmetic(node, operator, left, right))
     }
     return unsupported(node)
   }
@@ -1589,11 +1863,19 @@ export class Lowering {
     return call(name('ts_runtime_BigInt'), [{ kind: 'string', value: digits }])
   }
 
-  private bigOperator(node: ts.BinaryExpression, token: ts.SyntaxKind): string | undefined {
-    if (!bigintOperators.has(token)) return
-    if (this.values.kind(node.left) === 'bigint' && this.values.kind(node.right) === 'bigint') {
-      return bigintOperators.get(token)
+  private arithmetic(
+    node: ts.BinaryExpression, operator: ArithmeticOperator, left: Expression, right: Expression,
+  ): Expression {
+    const leftKind = this.values.kind(node.left)
+    const rightKind = this.values.kind(node.right)
+    if (leftKind === 'number' && rightKind === 'number') return this.binary(operator, left, right)
+    if (leftKind === 'bigint' && rightKind === 'bigint' && operator !== '>>>') {
+      return this.bigBinary(operator, left, right)
     }
+    const leftString = leftKind === 'string' && !this.isRegExpCapture(node.left)
+    const rightString = rightKind === 'string' && !this.isRegExpCapture(node.right)
+    if (operator === '+' && leftString && rightString) return this.binary('.', left, right)
+    return this.runtimeCall('arithmetic', [{ kind: 'string', value: operator }, left, right])
   }
 
   private bigBinary(operator: string, left: Expression, right: Expression): Expression {
@@ -1606,10 +1888,13 @@ export class Lowering {
     return this.values.kind(node) === 'boolean' ? value : this.runtimeCall('truthy', [value])
   }
 
+  private isRegExpCapture(node: ts.Expression): boolean {
+    return ts.isElementAccessExpression(node) && this.values.isRegExpMatch(node.expression)
+  }
+
   private toString(node: ts.Expression, scope: Scope): Expression {
     const value = this.expression(node, scope)
-    const capture = ts.isElementAccessExpression(node) && this.values.isRegExpMatch(node.expression)
-    if (this.values.kind(node) === 'string' && !capture) return value
+    if (this.values.kind(node) === 'string' && !this.isRegExpCapture(node)) return value
     this.values.requirePrimitive(node)
     return this.runtimeCall('toString', [value])
   }
@@ -1635,23 +1920,38 @@ export class Lowering {
     const not = token === ts.SyntaxKind.ExclamationEqualsEqualsToken || token === ts.SyntaxKind.ExclamationEqualsToken
     const leftKind = this.values.kind(left)
     const rightKind = this.values.kind(right)
-    const lhs = this.expression(left, scope)
+    return this.orderedOperands(node, scope, (lhs, rhs) => {
+      let equal: Expression
+      if (token === ts.SyntaxKind.EqualsEqualsToken || token === ts.SyntaxKind.ExclamationEqualsToken) {
+        if (leftKind === 'null' || leftKind === 'undefined' || rightKind === 'null' || rightKind === 'undefined') {
+          const cached = this.bindings.allocate('nullish_match')
+          equal = {
+            kind: 'sequence', first: { kind: 'assign-value', name: cached, value: this.isNullish(lhs) },
+            last: this.binary('&&', this.isNullish(rhs), name(cached)),
+          }
+        } else equal = this.runtimeCall('looseEqual', [lhs, rhs])
+      } else if (leftKind === rightKind && (leftKind === 'string' || leftKind === 'number' || leftKind === 'boolean')) {
+        return this.binary(not ? '!==' : '==', lhs, rhs)
+      } else {
+        equal = this.runtimeCall('strictEqual', [lhs, rhs])
+      }
+      return not ? { kind: 'unary', operator: '!', operand: equal } : equal
+    })
+  }
+
+  private orderedOperands(
+    { left, right }: ts.BinaryExpression, scope: Scope,
+    combine: (left: Expression, right: Expression) => Expression,
+  ): Expression {
+    const leftValue = this.expression(left, scope)
     const rhs = this.expression(right, scope)
-    let equal: Expression
-    if (token === ts.SyntaxKind.EqualsEqualsToken || token === ts.SyntaxKind.ExclamationEqualsToken) {
-      if (leftKind === 'null' || leftKind === 'undefined' || rightKind === 'null' || rightKind === 'undefined') {
-        const cached = this.bindings.allocate('nullish_match')
-        equal = {
-          kind: 'sequence', first: { kind: 'assign-value', name: cached, value: this.isNullish(lhs) },
-          last: this.binary('&&', this.isNullish(rhs), name(cached)),
-        }
-      } else return unsupported(operatorToken)
-    } else if (leftKind === rightKind && (leftKind === 'string' || leftKind === 'number' || leftKind === 'boolean')) {
-      return this.binary(not ? '!==' : '==', lhs, rhs)
-    } else {
-      equal = this.runtimeCall('strictEqual', [lhs, rhs])
-    }
-    return not ? { kind: 'unary', operator: '!', operand: equal } : equal
+    const saved = leftValue.kind === 'name' && rhs.kind !== 'name' &&
+      rhs.kind !== 'string' && rhs.kind !== 'number' && rhs.kind !== 'boolean'
+      ? this.bindings.allocate('left_operand') : undefined
+    const result = combine(saved ? name(saved) : leftValue, rhs)
+    return saved ? {
+      kind: 'sequence', first: { kind: 'assign-value', name: saved, value: leftValue }, last: result,
+    } : result
   }
 
   private isNullish(value: Expression): Expression {
@@ -1679,7 +1979,8 @@ export class Lowering {
         while (ts.isParenthesizedExpression(member) || ts.isNonNullExpression(member)) member = member.expression
       }
       if (ts.isPropertyAccessExpression(member) || ts.isElementAccessExpression(member)) {
-        const kind = this.values.kind(member.expression, true)
+        const kind = ts.isPropertyAccessExpression(member) && ts.isPrivateIdentifier(member.name)
+          ? 'instance' : this.values.kind(member.expression, true)
         if (kind === 'record' || kind === 'array' || kind === 'instance' || kind === 'constructor') {
           return this.chainMemberCall(node, member, kind, scope, use)
         }
@@ -1713,13 +2014,17 @@ export class Lowering {
       } else if (kind === 'array') {
         callback = this.readMember(member, scope, receiver)
       } else {
-        const property = this.classAccess(member, receiver)
-        const key = ts.isPropertyAccessExpression(member) ? member.name : member.argumentExpression
-        method = (ts.isIdentifier(key) || ts.isPrivateIdentifier(key) || ts.isStringLiteral(key) || ts.isNumericLiteral(key)) &&
-          this.bindings.isMethod(key)
-        callback = method && node.questionDotToken ? call(name('ObjBindMethod'), [
-          property.object, { kind: 'string', value: property.property },
-        ]) : property
+        const bracketKey = this.classBracketKey(member, scope)
+        if (bracketKey) {
+          callback = call(name('ts_runtime_classCallTarget'), [receiver, bracketKey])
+        } else {
+          const property = this.classAccess(member, receiver)
+          const key = ts.isPropertyAccessExpression(member) ? member.name : member.argumentExpression
+          method = this.bindings.isMethod(key)
+          callback = method && node.questionDotToken ? call(name('ObjBindMethod'), [
+            property.object, { kind: 'string', value: property.property },
+          ]) : property
+        }
       }
       const apply = (value: Expression) => use(call({ kind: 'group', value }, this.arguments(node, scope)))
       if (node.questionDotToken) return this.guard(callback, this.runtimeCall('undefined', []), apply)
@@ -1732,6 +2037,7 @@ export class Lowering {
   private readMember(
     node: ts.PropertyAccessExpression | ts.ElementAccessExpression, scope: Scope, receiver: Expression,
   ): Expression {
+    if (ts.isPropertyAccessExpression(node) && ts.isPrivateIdentifier(node.name)) return this.classAccess(node, receiver)
     const kind = this.values.kind(node.expression, ts.isOptionalChain(node))
     if (kind === 'suppressed-error' && ts.isPropertyAccessExpression(node)) {
       const property = { error: 'Error', suppressed: 'Suppressed', message: 'Message' }[node.name.text]
@@ -1741,6 +2047,7 @@ export class Lowering {
       const property = {
         source: 'Source', flags: 'Flags', lastIndex: 'LastIndex', global: 'Global',
         ignoreCase: 'IgnoreCase', multiline: 'Multiline', dotAll: 'DotAll', sticky: 'Sticky',
+        unicode: 'Unicode', unicodeSets: 'UnicodeSets', hasIndices: 'HasIndices',
       }[node.name.text]
       return property ? this.member(receiver, property) : unsupported(node.name)
     }
@@ -1749,7 +2056,10 @@ export class Lowering {
         ? this.recordKey(node.name) : this.runtimeCall('enumKey', [this.expression(node.argumentExpression, scope)])
       return this.runtimeCall('optionalField', [receiver, index])
     }
-    if (kind === 'instance' || kind === 'constructor') return this.classAccess(node, receiver)
+    if (kind === 'instance' || kind === 'constructor') {
+      const key = this.classBracketKey(node, scope)
+      return key ? call(name('ts_runtime_classRead'), [receiver, key]) : this.classAccess(node, receiver)
+    }
     if (kind === 'record') {
       const { target, optional } = this.recordField(node, receiver, scope)
       if (!optional) return target
@@ -1766,9 +2076,10 @@ export class Lowering {
       }
       if (node.name.text === 'raw' && this.values.isTemplateStrings(node.expression)) return this.member(receiver, 'Raw')
       if (this.values.isRegExpMatch(node.expression)) {
-        const property = { index: 'MatchIndex', input: 'Input', groups: 'Groups' }[node.name.text]
+        const property = { index: 'MatchIndex', input: 'Input', groups: 'Groups', indices: 'Indices' }[node.name.text]
         if (property) return this.member(receiver, property)
       }
+      if (node.name.text === 'groups' && this.values.isRegExpIndices(node.expression)) return this.member(receiver, 'Groups')
     }
     if (kind === 'string' && ts.isPropertyAccessExpression(node) && node.name.text === 'length') {
       return call(name('Float'), [call(name('StrLen'), [receiver])])
@@ -1778,11 +2089,24 @@ export class Lowering {
 
   private binary(operator: Operator, left: Expression, right: Expression): Expression {
     switch (operator) {
-      case '%': return call(name('Mod'), [left, right])
+      case '.': {
+        if (left.kind !== 'name' || right.kind === 'string' || right.kind === 'name') {
+          return { kind: 'binary', operator, left, right }
+        }
+        // AHK may defer reading a variable operand until the other operand has run.
+        const snapshot = this.bindings.allocate('concatenation')
+        return {
+          kind: 'sequence', first: { kind: 'assign-value', name: snapshot, value: left },
+          last: { kind: 'binary', operator, left: name(snapshot), right },
+        }
+      }
+      case '/': case '%': case '**': {
+        this.runtime.add('numberSpecial')
+        const operation = { '/': 'Divide', '%': 'Remainder', '**': 'Power' }[operator]
+        return call(name('ts_runtime_number' + operation), [left, right])
+      }
       case '&': case '|': case '^': case '~': case '<<': case '>>': case '>>>':
         return this.runtimeCall('bitwise', [{ kind: 'string', value: operator }, left, right])
-      case '&&=': case '||=': case '??=':
-        throw new Error('Logical assignment requires an assignment target.')
       default: return { kind: 'binary', operator, left, right }
     }
   }
@@ -1794,7 +2118,8 @@ export class Lowering {
   private classAccess(node: ts.PropertyAccessExpression | ts.ElementAccessExpression, receiver: Expression): MemberValue {
     const key = ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression
     if (ts.isElementAccessExpression(node) && ts.isIdentifier(key)) return unsupported(key)
-    return this.member(receiver, this.classMemberName(key))
+    const target = ts.isPrivateIdentifier(key) ? this.privateOperation('Receiver', key, receiver) : receiver
+    return this.member(target, this.classMemberName(key))
   }
 
   private assignmentTarget(node: ts.Identifier, scope: Scope): string {
@@ -1814,8 +2139,7 @@ export class Lowering {
       return this.writeTarget(left, value, scope)
     }
     this.values.requireValue(left)
-    const big = this.bigOperator(node, compound)
-    const operator = big ? undefined : binaryOperator(node, this.values, compound)
+    const logical = logicalAssignment.get(compound)
     const prepare: Expression[] = []
     const cache = (value: Expression) => {
       const temporary = this.bindings.allocate('assignment')
@@ -1825,18 +2149,31 @@ export class Lowering {
     let target: Expression
     let update: (value: Expression) => Expression
     const namespace = ts.isPropertyAccessExpression(left) && this.bindings.namespaceMember(left)
-    if (ts.isIdentifier(left) || namespace) {
+    const property = this.runtimeSuperKey(left, scope)
+    if (property !== undefined) {
+      const key = property.kind === 'string' ? property : cache(property)
+      target = this.runtimeSuper(scope, key)
+      update = (value) => this.runtimeSuperWrite(scope, key, value)
+    } else if (ts.isIdentifier(left) || namespace) {
       const id = this.assignmentTarget(namespace || left as ts.Identifier, scope)
       target = name(id)
       update = (value) => ({ kind: 'assign-value', name: id, value })
     } else if (ts.isPropertyAccessExpression(left) || ts.isElementAccessExpression(left)) {
-      const kind = this.values.kind(left.expression)
+      const kind = ts.isPropertyAccessExpression(left) && ts.isPrivateIdentifier(left.name)
+        ? 'instance' : this.values.kind(left.expression)
       const object = this.expression(left.expression, scope)
       const receiver = object.kind === 'name' && object.text === 'super' ? object : cache(object)
       if (kind === 'instance' || kind === 'constructor') {
-        const member = this.classAccess(left, receiver)
-        target = member
-        update = (value) => ({ kind: 'member-write', target: member, value })
+        const computed = this.classBracketKey(left, scope)
+        if (computed) {
+          const key = cache(computed)
+          target = call(name('ts_runtime_classRead'), [receiver, key])
+          update = (value) => call(name('ts_runtime_classWrite'), [receiver, key, value])
+        } else {
+          const member = this.classAccess(left, receiver)
+          target = member
+          update = (value) => ({ kind: 'member-write', target: member, value })
+        }
       } else if (kind === 'record') {
         const field = this.recordField(left, receiver, scope)
         const index = field.target.index.kind === 'string' ? field.target.index : cache(field.target.index)
@@ -1853,21 +2190,18 @@ export class Lowering {
     const old = this.bindings.allocate('previous')
     const previous = name(old)
     let resultValue: Expression
-    if (big) {
-      resultValue = update(this.bigBinary(big, previous, value))
-    } else if (operator === '&&=' || operator === '||=' || operator === '??=') {
-      const check = operator === '??=' ? this.isNullish(previous) : this.runtimeCall('truthy', [previous])
+    if (logical) {
+      const check = logical === '??=' ? this.isNullish(previous) : this.runtimeCall('truthy', [previous])
       resultValue = {
         kind: 'conditional', test: check,
-        yes: operator === '||=' ? previous : update(value),
-        no: operator === '||=' ? update(value) : previous,
+        yes: logical === '||=' ? previous : update(value),
+        no: logical === '||=' ? update(value) : previous,
       }
-    } else if (operator) {
-      const converted = operator === '.' && this.values.kind(right) !== 'string'
-        ? this.runtimeCall('toString', [value]) : value
-      if (operator === '.') this.values.require(left, 'string')
-      resultValue = update(this.binary(operator, previous, converted))
-    } else return unsupported(node.operatorToken)
+    } else {
+      const operator = arithmeticOperators.get(compound)
+      if (!operator) return unsupported(node.operatorToken)
+      resultValue = update(this.arithmetic(node, operator, previous, value))
+    }
     const result: Expression = {
       kind: 'sequence', first: { kind: 'assign-value', name: old, value: target },
       last: resultValue,
@@ -1878,7 +2212,12 @@ export class Lowering {
   private writeTarget(
     node: ts.Expression, value: Expression, scope: Scope, prepare = (value: Expression) => value,
   ): Expression {
+    const property = this.runtimeSuperKey(node, scope)
+    if (property !== undefined) return this.runtimeSuperWrite(scope, prepare(property), value)
     if (ts.isPropertyAccessExpression(node)) {
+      if (ts.isPrivateIdentifier(node.name)) {
+        return this.privateOperation('Write', node.name, prepare(this.expression(node.expression, scope)), [value])
+      }
       const member = this.bindings.namespaceMember(node)
       if (member) return this.writeTarget(member, value, scope, prepare)
     }
@@ -1894,6 +2233,8 @@ export class Lowering {
       const object = this.expression(node.expression, scope)
       const receiver = object.kind === 'name' && object.text === 'super' ? object : prepare(object)
       if (kind === 'instance' || kind === 'constructor') {
+        const key = this.classBracketKey(node, scope)
+        if (key) return call(name('ts_runtime_classWrite'), [receiver, prepare(key), value])
         return { kind: 'member-write', target: this.classAccess(node, receiver), value }
       }
       if (kind === 'regexp' && ts.isPropertyAccessExpression(node) && node.name.text === 'lastIndex') {
@@ -1955,6 +2296,36 @@ export class Lowering {
   }
 
   private unpackAssignment(node: ts.Expression, value: Expression, scope: Scope): Expression {
+    return this.patternExpression(assignmentPattern(node), value, scope)
+  }
+
+  private suspensionBinding(
+    node: ts.BindingName, value: Expression, scope: Scope, blockScoped: boolean,
+    then: (resumed: Scope) => Statement[], check = true,
+  ): Statement[] {
+    if (!containsSuspension(node, this.suspensionKind(scope))) {
+      const declarations = blockScoped ? this.unpackBinding(node, value, scope, check) : this.bindVar(node, value, scope)
+      return [...declarations, ...then(scope)]
+    }
+    const declarations: Statement[] = blockScoped ? bindingIdentifiers(node)
+      .map((identifier) => this.bindings.identifier(identifier))
+      .filter((binding) => !scope.module?.bindings.has(binding) && !scope.sharedBindings?.has(binding))
+      .map((name) => ({ kind: 'declaration', scope: scope.kind, name })) : []
+    const pattern = bindingPattern(node)
+    return [...declarations, ...this.suspensionExpression(scope, (phase) =>
+      this.patternExpression(pattern, value, phase, (target, value, scope) => {
+        if (!ts.isIdentifier(target)) return unsupported(target)
+        if (check && blockScoped) this.values.requireValue(target)
+        return { kind: 'assign-value', name: this.assignmentTarget(target, scope), value }
+      }), (result, resumed) => [this.expressionEffect(node, result, resumed), ...then(resumed)])]
+  }
+
+  private patternExpression(
+    pattern: Pattern, value: Expression, scope: Scope,
+    write: (
+      target: PatternTarget, value: Expression, scope: Scope, prepare: (part: Expression) => Expression,
+    ) => Expression = (target, value, scope, prepare) => this.writeTarget(target, value, scope, prepare),
+  ): Expression {
     const assignments: Expression[] = []
     type Operations = Parameters<typeof unpack>[2]
     const operations = (body: Expression[], targetScope: Scope): Operations => {
@@ -1966,31 +2337,44 @@ export class Lowering {
       return {
         ...this.patternOperations(targetScope), cache,
         write: (target, value) => {
-          const assignment = this.writeTarget(target, value, targetScope, (part) => name(cache(part)))
+          const assignment = write(target, value, targetScope, (part) => name(cache(part)))
           body.push(assignment)
         },
         effect: (value) => { body.push(value) },
         iterate: (pattern, value, consume) => {
-          const closure = this.bindings.allocate('unpack')
           const cursor = this.bindings.allocate('pattern_iterator')
+          const effects: Expression[] = []
+          const sites = targetScope.suspensionSites
+          this.runtime.add('patternIterator')
+          if (sites) {
+            consume(name(cursor), operations(effects, targetScope))
+            const placeholder = name('')
+            sites.set(placeholder, {
+              kind: 'iterator', source: sourcePosition(pattern), cursor, operand: value,
+              body: effects.reduceRight<Expression>((last, first) => ({ kind: 'sequence', first, last }),
+                { kind: 'boolean', value: false }),
+            })
+            body.push(placeholder)
+            return
+          }
+          const closure = this.bindings.allocate('unpack')
           const inner: Scope = {
             kind: 'local', globals: new Set(), callbacks: [],
             ...(targetScope.receiver && { receiver: targetScope.receiver }),
+            ...(targetScope.superHome && { superHome: targetScope.superHome }),
           }
-          const effects: Expression[] = []
           consume(name(cursor), operations(effects, inner))
           targetScope.callbacks.push({
             kind: 'function', name: closure, parameters: [{ name: cursor }], globals: [...inner.globals],
             body: [...inner.callbacks, ...effects.map((expression) => this.expressionEffect(pattern, expression, inner))],
           })
-          this.runtime.add('patternIterator')
           body.push(call(name('ts_runtime_unpackIterable'), [value, { kind: 'bind', name: closure }]))
         },
       }
     }
     const use = operations(assignments, scope)
     const result = name(use.cache(value))
-    unpack(assignmentPattern(node), result, use)
+    unpack(pattern, result, use)
     return assignments.reduceRight<Expression>((last, first) => ({ kind: 'sequence', first, last }), result)
   }
 
@@ -2031,9 +2415,22 @@ export class Lowering {
       ])
     }
     if (node.questionDotToken) return unsupported(node)
+    if (scope.superHome && (ts.isPropertyAccessExpression(node.expression) || ts.isElementAccessExpression(node.expression)) &&
+        node.expression.expression.kind === ts.SyntaxKind.SuperKeyword) {
+      return call({ kind: 'group', value: this.expression(node.expression, scope) }, this.arguments(node, scope))
+    }
     let identifier: ts.Identifier | undefined
     if (ts.isPropertyAccessExpression(node.expression)) {
       const member = node.expression
+      if (ts.isIdentifier(member.expression) && this.bindings.isStandard(member.expression, 'Number')) {
+        if (member.name.text !== 'isNaN' && member.name.text !== 'isFinite') return unsupported(member.name)
+        this.runtime.add('numberSpecial')
+        const predicate = member.name.text === 'isNaN' ? 'IsNaN' : 'IsFinite'
+        return call(name('ts_runtime_number' + predicate), this.arguments(node, scope))
+      }
+      if (member.name.text === 'is' && ts.isIdentifier(member.expression) && this.bindings.isStandard(member.expression, 'Object')) {
+        return this.runtimeCall('sameValue', this.arguments(node, scope))
+      }
       if (ts.isIdentifier(member.expression) && this.bindings.isStandard(member.expression, 'Promise')) {
         if (member.name.text !== 'resolve' && member.name.text !== 'reject') return unsupported(member)
         this.runtime.add('async')
@@ -2043,7 +2440,7 @@ export class Lowering {
       identifier = this.bindings.namespaceMember(node.expression)
       if (!identifier) {
         const member = node.expression
-        const receiver = this.values.kind(member.expression)
+        const receiver = ts.isPrivateIdentifier(member.name) ? 'instance' : this.values.kind(member.expression)
         if (receiver === 'promise') {
           this.runtime.add('async')
           const promise = this.expression(member.expression, scope)
@@ -2072,10 +2469,23 @@ export class Lowering {
         return this.arrayCall(node, member, scope)
       }
       if (node.expression.questionDotToken) return unsupported(node.expression)
-    } else if (ts.isElementAccessExpression(node.expression) && this.values.kind(node.expression.expression) === 'record') {
-      return this.callRecordMember(node, node.expression, scope)
+    } else if (ts.isElementAccessExpression(node.expression)) {
+      const member = node.expression
+      const kind = this.values.kind(member.expression)
+      if (kind === 'record') return this.callRecordMember(node, member, scope)
+      if (kind === 'instance' || kind === 'constructor') {
+        const receiver = this.expression(member.expression, scope)
+        const key = this.classBracketKey(member, scope)
+        const callee = key ? call(name('ts_runtime_classCallTarget'), [receiver, key]) : this.classAccess(member, receiver)
+        const direct = !key && this.bindings.isMethod(member.argumentExpression)
+        return call(direct ? callee : { kind: 'group', value: callee }, this.arguments(node, scope))
+      }
     } else if (ts.isIdentifier(node.expression)) {
       identifier = node.expression
+    }
+    if (identifier && this.bindings.isStandard(identifier, 'Number')) {
+      this.runtime.add('arithmetic')
+      return call(name('ts_runtime_numberConvert'), this.arguments(node, scope))
     }
     const builtin = identifier && this.bindings.native(identifier)
     const native = builtin?.kind === 'function' ? builtin.name : undefined
@@ -2146,6 +2556,8 @@ export class Lowering {
 
   private reference(node: ts.Identifier): Expression {
     if (this.bindings.isUndefined(node)) return this.runtimeCall('undefined', [])
+    if (this.bindings.isStandard(node, 'NaN')) return this.numberConstant('nan')
+    if (this.bindings.isStandard(node, 'Infinity')) return this.numberConstant('positiveInfinity')
     const native = this.bindings.native(node)
     if (native?.kind === 'value') {
       const value = name(native.name)
@@ -2164,6 +2576,11 @@ export class Lowering {
     }
     this.values.requireValue(node)
     return name(this.bindings.identifier(node))
+  }
+
+  private numberConstant(kind: 'nan' | 'positiveInfinity' | 'negativeInfinity'): Expression {
+    this.runtime.add('numberSpecial')
+    return call(name('ts_runtime_numberConstant'), [{ kind: 'string', value: kind }])
   }
 
   private namespaceValue(symbol: ts.Symbol): Expression {
@@ -2230,7 +2647,8 @@ export class Lowering {
     const callback = ts.isFunctionExpression(node) && node.name
       ? this.bindings.identifier(node.name) : this.bindings.allocate('callback')
     const receiver = ts.isArrowFunction(node) ? scope.receiver : undefined
-    scope.callbacks.push(this.function(callback, node, node.body, { ...(receiver && { receiver }) }))
+    const superHome = ts.isArrowFunction(node) ? scope.superHome : undefined
+    scope.callbacks.push(this.function(callback, node, node.body, { ...(receiver && { receiver }), ...(superHome && { superHome }) }))
     return { kind: 'bind', name: callback }
   }
 
@@ -2336,7 +2754,7 @@ export class Lowering {
   private dataKey(node: ts.Expression, scope: Scope): Expression {
     if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) &&
         this.bindings.isStandard(node.expression, 'Symbol') &&
-        (node.name.text === 'iterator' || node.name.text === 'asyncIterator')) {
+        (node.name.text === 'iterator' || node.name.text === 'asyncIterator' || node.name.text === 'toPrimitive')) {
       this.runtime.add('iterator')
       return call(name('ts_runtime_iteratorSymbol'), [{ kind: 'string', value: node.name.text }])
     }
@@ -2401,8 +2819,7 @@ export class Lowering {
     binding: ts.ForInitializer, value: Expression, scope: Scope,
   ): Statement[] {
     if (!ts.isVariableDeclarationList(binding)) {
-      const assignment = ts.isArrayLiteralExpression(binding) || ts.isObjectLiteralExpression(binding)
-        ? this.unpackAssignment(binding, value, scope) : this.writeTarget(binding, value, scope)
+      const assignment = this.iterationAssignment(binding, value, scope)
       return [this.expressionEffect(binding, assignment, scope)]
     }
     const [declaration] = binding.declarations
@@ -2411,6 +2828,11 @@ export class Lowering {
     }
     return binding.flags & ts.NodeFlags.BlockScoped
       ? this.unpackBinding(declaration.name, value, scope) : this.bindVar(declaration.name, value, scope)
+  }
+
+  private iterationAssignment(binding: ts.Expression, value: Expression, scope: Scope): Expression {
+    return ts.isArrayLiteralExpression(binding) || ts.isObjectLiteralExpression(binding)
+      ? this.unpackAssignment(binding, value, scope) : this.writeTarget(binding, value, scope)
   }
 
   private arrayLoop(node: ts.ForOfStatement, scope: Scope): Statement {

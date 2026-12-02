@@ -58,6 +58,16 @@ ts_runtime_bigCompare(a, b) {
     return length ? length : StrCompare(a, b, true)
 }
 
+ts_runtime_bigDigitsOrder(left, right) {
+    leftNegative := SubStr(left, 1, 1) == "-"
+    rightNegative := SubStr(right, 1, 1) == "-"
+    if leftNegative != rightNegative
+        return leftNegative ? -1 : 1
+    if leftNegative
+        return ts_runtime_bigCompare(SubStr(right, 2), SubStr(left, 2))
+    return ts_runtime_bigCompare(left, right)
+}
+
 ts_runtime_bigAdd(a, b) {
     result := ""
     carry := 0

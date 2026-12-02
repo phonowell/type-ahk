@@ -23,6 +23,8 @@ const protocolMembers = new Map([
   ['done', 'ts_runtime_iteratorDoneMember'],
   ['value', 'ts_runtime_iteratorValueMember'],
   ['then', 'ts_runtime_promiseThenMember'],
+  ['valueOf', 'ts_runtime_valueOfMember'],
+  ['toString', 'ts_runtime_toStringMember'],
 ])
 
 interface NativeBinding {
@@ -61,7 +63,7 @@ export class Bindings {
   private readonly allocated = new Set<string>()
   private readonly names = new Map<ts.Symbol, string>()
   private readonly publicMembers = new Map<string, string>()
-  private readonly privateMembers = new Map<ts.Symbol, string>()
+  private readonly privateMembers = new Map<ts.ClassLikeDeclaration, Map<string, string>>()
 
   constructor(
     private readonly checker: ts.TypeChecker,
@@ -125,13 +127,14 @@ export class Bindings {
     return this.libraryFunctions.get(this.symbol(node))
   }
 
-  classMember(node: ts.Identifier | ts.PrivateIdentifier | ts.StringLiteral | ts.NumericLiteral): string {
+  classMember(node: ts.Identifier | ts.PrivateIdentifier | ts.StringLiteralLike | ts.NumericLiteral): string {
     if (ts.isPrivateIdentifier(node)) {
-      const symbol = this.checker.getSymbolAtLocation(node)
-      if (!symbol) return fail(node, 'Private member could not be resolved.')
-      const current = this.privateMembers.get(symbol) ?? this.allocate('private_' + node.text.slice(1))
-      this.privateMembers.set(symbol, current)
-      return current
+      const owner = this.privateOwner(node)
+      const members = this.privateMembers.get(owner) ?? new Map<string, string>()
+      this.privateMembers.set(owner, members)
+      const name = members.get(node.text) ?? this.allocate('private_' + node.text.slice(1))
+      members.set(node.text, name)
+      return name
     }
     const protocolMember = protocolMembers.get(node.text)
     if (protocolMember) return protocolMember
@@ -140,8 +143,19 @@ export class Bindings {
     return current
   }
 
-  isMethod(node: ts.Identifier | ts.PrivateIdentifier | ts.StringLiteral | ts.NumericLiteral): boolean {
+  classKeys(): ReadonlyMap<string, string> {
+    return new Map([...protocolMembers, ...this.publicMembers])
+  }
+
+  isMethod(node: ts.Node): boolean {
     return !!this.checker.getSymbolAtLocation(node)?.declarations?.some(ts.isMethodDeclaration)
+  }
+
+  privateOwner(node: ts.PrivateIdentifier): ts.ClassLikeDeclaration {
+    const declarations = this.checker.getSymbolAtLocation(node)?.declarations
+    const owner = declarations?.[0]?.parent
+    if (!owner || !ts.isClassLike(owner)) return fail(node, 'Private member has no declaring class.')
+    return owner
   }
 
   isCatchBinding(node: ts.Identifier): boolean {

@@ -37,6 +37,16 @@
 | [060 类实例作为迭代结果](../specs/060-iterator-result-objects.md) | 同步与异步迭代可读取类实例的 `done` 与 `value`，包括继承的访问器。 |
 | [061 Thenable 解析](../specs/061-thenable-resolution.md) | `await`、Promise 链和异步返回值可采用记录和类提供的 `then`，保留访问器、副作用顺序和首次结算语义。 |
 | [062 计算式动态导入](../specs/062-computed-import.md) | 编译器将字符串字面量或有限联合类型解析为候选模块。运行时根据实参按需加载并复用模块。 |
+| [063 运行时类](../specs/063-runtime-classes.md) | 类表达式和局部类声明每次求值都创建独立的类与原型，支持闭包捕获、动态继承和 `super`。 |
+| [064 私有成员检查](../specs/064-private-members.md) | `#name in value` 检查接收者已初始化的私有成员。读写和调用会验证成员归属。 |
+| [065 通过 super 写入](../specs/065-super-writes.md) | 运行时类通过 `super` 赋值、解构或更新属性时，继承的 setter 会收到当前实例或类。 |
+| [066 计算类成员名](../specs/066-computed-class-keys.md) | 字段、方法和访问器的计算名按类定义顺序求值，括号访问与点号访问共用成员名。 |
+| [067 类定义中的挂起](../specs/067-suspended-class-definitions.md) | 继承表达式与计算成员名可在外围函数、生成器或模块中挂起，恢复后继续求值并完成静态初始化。 |
+| [068 Unicode 正则和捕获索引](../specs/068-unicode-regexp.md) | `u` 和 `v` 支持 Unicode 属性与集合，`d` 提供各捕获组的 UTF-16 范围。 |
+| [069 抽象相等](../specs/069-abstract-equality.md) | `==` 和 `!=` 支持布尔值、数字文本、BigInt 和按协议转换的对象。 |
+| [070 关系比较](../specs/070-relational-comparison.md) | 字符串按 UTF-16 码元排序。BigInt 与数字精确比较，对象按从左到右的顺序转换。 |
+| [071 数字特殊值](../specs/071-number-special-values.md) | 除法、余数和幂运算处理 `NaN`、无穷大和带符号的零，支持相关谓词和 `Object.is`。 |
+| [072 算术类型转换](../specs/072-arithmetic-coercion.md) | 算术运算按求值顺序转换对象和值，支持字符串拼接、`Number()` 和 BigInt 混算错误。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46884906885)。 |
 
 里程碑验收提交 `67d2511` 的 Ubuntu 与 Windows CI 独立通过两次，两次构建出的 HTML 与 EXE 各自逐字节一致。Windows runner 实际打开并排列了 Notepad、Paint 和 File Explorer，也运行了预览导出的 AHK 及移到新目录的 EXE。 [验收与下载](https://github.com/phonowell/type-ahk/actions/runs/46832841234) · [独立复验](https://github.com/phonowell/type-ahk/actions/runs/46833234746)
 

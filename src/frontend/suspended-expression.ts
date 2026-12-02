@@ -1,17 +1,20 @@
 import { name } from '../ahk.js'
 import type { Expression, IndexedValue, MemberValue, Statement } from '../ahk.js'
+import type { SourcePosition } from '../diagnostic.js'
 import type { SuspensionExpression } from './suspension.js'
 
 type Resume<Scope> = (value: Expression, scope: Scope) => Statement[]
 
-export interface SuspensionSite {
-  node: SuspensionExpression
-  operand: Expression
-}
+export type SuspensionSite = { kind: 'suspend'; node: SuspensionExpression; operand: Expression }
+  | { kind: 'iterator'; source: SourcePosition; cursor: string; operand: Expression; body: Expression }
 
 interface Evaluator<Scope> {
   allocate(label: string): string
   suspend(node: SuspensionExpression, operand: Expression, scope: Scope, resume: Resume<Scope>): Statement[]
+  iterate(
+    site: Extract<SuspensionSite, { kind: 'iterator' }>, operand: Expression, scope: Scope,
+    body: (guarded: Scope, finish: Resume<Scope>) => Statement[], resume: Resume<Scope>,
+  ): Statement[]
   join(scope: Scope, resume: Resume<Scope>): (value: Expression) => Statement[]
 }
 
@@ -32,7 +35,11 @@ export function evaluateSuspended<Scope>(
     if (!suspends(expression)) return resume(expression, scope)
     const site = sites.get(expression)
     if (site) {
-      return evaluate(site.operand, scope, (operand, current) => evaluator.suspend(site.node, operand, current, resume))
+      return evaluate(site.operand, scope, (operand, current) => {
+        if (site.kind === 'suspend') return evaluator.suspend(site.node, operand, current, resume)
+        return evaluator.iterate(site, operand, current, (guarded, finish) =>
+          evaluate(site.body, guarded, finish), resume)
+      })
     }
     if (expression.kind === 'conditional' && (suspends(expression.yes) || suspends(expression.no))) {
       return branch(expression.test, expression.yes, expression.no, scope, resume)
