@@ -13,7 +13,7 @@ import { openPlayground } from './playground.js'
 const buildFile = fileURLToPath(new URL('../preview/build.js', import.meta.url))
 const build = spawnSync(process.execPath, [buildFile], { encoding: 'utf8' })
 assert.equal(build.status, 0, build.stderr)
-const { example: previewExample, compile: compilePreview } = openPlayground()
+const { example: previewExample, compile: compilePreview, query: queryEditor } = openPlayground()
 
 test('P2, P3 preview returns CLI-equivalent code and source diagnostics', (t) => {
   const preview = (source) => compilePreview({ entry: 'preview.ts', files: { 'preview.ts': source } })
@@ -144,4 +144,67 @@ test('J1, J2 the preview loads and recompiles project alias configuration', (t) 
   assert.equal(malformed.diagnostics[0].file, 'tsconfig.json')
   project.files['config/base.json'] = config
   assert.deepEqual(compilePreview(project), { ok: true, code: expected })
+})
+
+test('E2, E3 the offline worker resolves native declarations and aliased project symbols', () => {
+  const source = [
+    'import { MsgBox } from "type-ahk/ahk"',
+    'import { settings } from "@settings"',
+    'import { NativeMessage } from "./message.ahk"',
+    'MsgBox(settings.title)',
+    'NativeMessage()',
+    '',
+  ].join('\n')
+  const settings = 'export const settings = { title: "window", x: 12 }'
+  const project = {
+    entry: 'src/main.ts',
+    files: {
+      'src/main.ts': source.replaceAll('\n', '\r\n'),
+      'src/settings.ts': settings,
+      'src/message.d.ahk.ts': 'export declare function NativeMessage(): string',
+      'tsconfig.json': '{"compilerOptions":{"paths":{"@settings":["./src/settings.ts"]}}}',
+    },
+  }
+  const query = (kind, offset) => queryEditor(project, kind, project.entry, offset)
+  const prefix = source.lastIndexOf('title')
+  const completion = query('completion', prefix + 2)
+  assert.equal(completion.from, prefix)
+  assert.equal(completion.to, prefix + 'title'.length)
+  assert.ok(completion.options.some(({ label }) => label === 'title'))
+  assert.match(query('hover', prefix + 1).signature, /title: string/)
+  assert.match(query('hover', source.lastIndexOf('MsgBox') + 1).signature, /MsgBox\(text: string\): void/)
+  assert.deepEqual(query('definition', prefix + 1), {
+    file: 'src/settings.ts',
+    from: settings.indexOf('title'),
+  })
+  const imported = source.indexOf('MsgBox')
+  assert.ok(query('completion', imported + 2).options.some(({ label }) => label === 'Hotkey'))
+  assert.deepEqual(query('definition', source.lastIndexOf('NativeMessage') + 1), {
+    file: 'src/message.d.ahk.ts',
+    from: 'export declare function '.length,
+  })
+
+  project.files['src/settings.ts'] = 'export const settings = { theme: "dark" }'
+  const updated = query('completion', prefix)
+  assert.ok(updated.options.some(({ label }) => label === 'theme'))
+  assert.ok(!updated.options.some(({ label }) => label === 'title'))
+})
+
+test('Q1, W1, M4 and RE1 the offline compiler matches the CLI for newer syntax', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-syntax-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const fixtures = new URL('./fixtures/', import.meta.url)
+  const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
+  for (const folder of ['async-flow', 'disposal', 'object-methods', 'regex']) {
+    const files = Object.fromEntries(['main.ts', 'scenario.ts'].map((name) =>
+      [name, readFileSync(new URL(folder + '/' + name, fixtures), 'utf8')]))
+    const entry = 'main.ts'
+    const source = fileURLToPath(new URL(folder + '/' + entry, fixtures))
+    const output = join(root, folder + '.ahk')
+    const reference = spawnSync(process.execPath, [cli, source, '-o', output], { encoding: 'utf8' })
+    const offline = compilePreview({ entry, files })
+    assert.equal(offline.ok, true, JSON.stringify(offline))
+    assert.equal(reference.status, 0, reference.stderr)
+    assert.equal(offline.code, readFileSync(output, 'utf8').slice(1), folder)
+  }
 })
