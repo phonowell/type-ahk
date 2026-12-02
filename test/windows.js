@@ -15,7 +15,22 @@ import { patterns } from './fixtures/patterns/scenario.ts'
 import { valueOperators } from './fixtures/value-operators/scenario.ts'
 import { recordOperations } from './fixtures/record-operations/scenario.ts'
 import { asyncFlow } from './fixtures/async-flow/scenario.ts'
+import { asyncLoops } from './fixtures/async-loop/scenario.ts'
+import { asyncExceptions } from './fixtures/async-exception/scenario.ts'
+import { asyncExpression, yieldExpression } from './fixtures/suspended-expression/scenario.ts'
+import { asyncBranches, generatorBranches } from './fixtures/suspended-branches/scenario.ts'
+import { asyncGenerators } from './fixtures/async-generator/scenario.ts'
+import { result as moduleResult } from './fixtures/top-level-await/scenario.ts'
+import { result as namespaceResult } from './fixtures/module-namespace/scenario.ts'
+import { scenario as dynamicImportScenario } from './fixtures/dynamic-import/scenario.ts'
+import { result as cyclicModuleResult } from './fixtures/cyclic-modules/scenario.ts'
+import { loopClosures } from './fixtures/loop-closures/scenario.ts'
+import { optionalMemberCalls } from './fixtures/optional-member-calls/scenario.ts'
 import { generators } from './fixtures/generators/scenario.ts'
+import { generatorLoops } from './fixtures/generator-loop/scenario.ts'
+import { generatorExceptions } from './fixtures/generator-exception/scenario.ts'
+import { enumerateAsync, enumerateGenerator } from './fixtures/suspended-enumeration/scenario.ts'
+import { suspendedIterator } from './fixtures/suspended-iterator/scenario.ts'
 import { bindingsAndTags } from './fixtures/bindings-and-tags/scenario.ts'
 import { objectMethods } from './fixtures/object-methods/scenario.ts'
 import { sparseArrays } from './fixtures/sparse-arrays/scenario.ts'
@@ -34,6 +49,8 @@ async function loadOracle(path) {
 const { classes } = await loadOracle('./fixtures/classes/scenario.ts')
 const { default: declarations } = await loadOracle('./fixtures/declarations/scenario.ts')
 const { disposal } = await loadOracle('./fixtures/disposal/scenario.ts')
+const { asyncDisposal } = await loadOracle('./fixtures/async-disposal/scenario.ts')
+const { loopResources } = await loadOracle('./fixtures/loop-resources/scenario.ts')
 
 const interpreter = process.env.AHK_EXE
 assert.ok(interpreter, 'Set AHK_EXE to the AutoHotkey v2 executable.')
@@ -61,9 +78,28 @@ const cases = [
   ['value-operators/main', valueOperators(true) + '\n' + valueOperators(false)],
   ['record-operations/main', recordOperations()],
   ['async-flow/main', await asyncFlow()],
+  ['async-loop/main', await asyncLoops()],
+  ['async-exception/main', await asyncExceptions()],
+  ['suspended-expression/main', await asyncExpression() + '/' + yieldExpression()],
+  ['suspended-branches/main', await asyncBranches() + '/' + generatorBranches()],
+  ['async-generator/main', await asyncGenerators()],
+  ['top-level-await/main', moduleResult],
+  ['top-level-await/failure', /Module evaluation failed in reject\.ts: dependency rejected/, 1],
+  ['module-namespace/main', namespaceResult],
+  ['dynamic-import/main', await dynamicImportScenario()],
+  ['cyclic-modules/main', await cyclicModuleResult()],
+  ['loop-closures/main', await loopClosures()],
+  ['loop-resources/main', await loopResources()],
+  ['optional-member-calls/main', await optionalMemberCalls()],
+  ['cyclic-modules/failure', /Module evaluation failed in failed-b\.ts: .*not been assigned/, 1],
   ['generators/main', generators()],
+  ['generator-loop/main', generatorLoops()],
+  ['generator-exception/main', generatorExceptions()],
+  ['suspended-enumeration/main', enumerateGenerator() + '/' + await enumerateAsync()],
+  ['suspended-iterator/main', await suspendedIterator()],
   ['bindings-and-tags/main', bindingsAndTags()],
   ['disposal/main', disposal()],
+  ['async-disposal/main', await asyncDisposal()],
   ['object-methods/main', objectMethods()],
   ['sparse-arrays/main', sparseArrays()],
   ['regex/main', regex()],
@@ -116,6 +152,7 @@ try {
     try {
       assert.equal(run.status, exitCode, [run.error?.message, run.stdout, run.stderr].filter(Boolean).join('\n'))
       if (expected instanceof RegExp) {
+        assert.equal(output, '')
         assert.match(run.stderr ?? '', expected)
       } else {
         assert.equal(output, expected.replace(/\r\n/g, '\n'))
