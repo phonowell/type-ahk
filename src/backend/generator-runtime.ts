@@ -15,7 +15,7 @@ export const generatorRuntime = {
         this.Step := 0
         this.CloseStep := 0
         this.Active := true
-        try return step.Call(this, IsSet(value) ? value : ts_runtime_undefined())
+        try return ts_runtime_runContinuation(step.Call(this, IsSet(value) ? value : ts_runtime_undefined()))
         finally this.Active := false
     }
 
