@@ -1,0 +1,12 @@
+# 070 · Relational comparison
+
+`<`, `<=`, `>`, and `>=` evaluate their operands left to right and then convert objects to primitives, also left to right, using the number hint. Strings compare lexicographically by UTF-16 code unit. Other primitives compare numerically. Failed numeric conversions yield false for all four operators.
+
+BigInt compares exactly against integer strings and finite numbers, including fractional numbers and values beyond the safe integer range. Oversized BigInts remain distinct from rounded numbers. Numeric text can represent positive or negative infinity for a comparison. Arithmetic that produces nonfinite numbers has separate runtime requirements.
+
+| ID | Expected behavior |
+| --- | --- |
+| RC4 | A differential fixture checks string ordering including supplementary characters, numeric text, nullish values, booleans and unordered comparisons. |
+| RC5 | The same fixture checks mixed numeric precision and left-to-right evaluation and coercion for all four operators. |
+
+[ECMAScript relational comparison](https://tc39.es/ecma262/multipage/abstract-operations.html#sec-islessthan)
