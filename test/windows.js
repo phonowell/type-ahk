@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compile } from '../dist/index.js'
 import { exercise, exerciseLoops, exerciseRecords } from './fixtures/collections/scenario.ts'
+import { controlFlow } from './fixtures/control-flow/scenario.ts'
 
 const interpreter = process.env.AHK_EXE
 assert.ok(interpreter, 'Set AHK_EXE to the AutoHotkey v2 executable.')
@@ -23,10 +24,12 @@ const cases = [
   ['automation/main', 'native API ok\n'],
   ['composition/main', 'initialized once\nbefore after after\n'],
   ['function-values/main', 'arrow values ok\n'],
+  ['control-flow/main', controlFlow()],
 ]
 assert.equal(exercise(), 'first second third')
 assert.equal(exerciseRecords(), 'notes/Workspace/terminal/right')
 assert.equal(exerciseLoops(), 'begin [first] [last] [new]\t"quoted"\n')
+assert.equal(controlFlow(), 'abcddefghi')
 
 const reportErrors = `
 OnError(type_ahk_test_report)

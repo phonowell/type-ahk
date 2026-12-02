@@ -31,6 +31,12 @@ function expression(node: Expression, depth: number): string {
     case 'boolean': return node.value ? 'true' : 'false'
     case 'unary': return `(${node.operator}${render(node.operand)})`
     case 'binary': return `(${render(node.left)} ${node.operator} ${render(node.right)})`
+    case 'conditional': return `(${render(node.test)} ? ${render(node.yes)} : ${render(node.no)})`
+    case 'sequence': return `(${render(node.first)}, ${render(node.last)})`
+    case 'assign-value': return `(${node.name} := ${render(node.value)})`
+    case 'update': return node.prefix
+      ? `(${node.operator}${node.name})`
+      : `(${node.name}${node.operator})`
     case 'call': return `${render(node.callee)}(${node.args.map(render).join(', ')})`
     case 'array': return collection('[', node.elements.map((element) => expression(element, depth + 1)), ']', depth)
     case 'record': return collection('Map(', node.fields.map(({ key, value }) =>

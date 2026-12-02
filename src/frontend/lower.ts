@@ -3,7 +3,8 @@ import { call, name } from '../ahk.js'
 import type { Expression, FunctionDeclaration, IndexedValue, RuntimeFunction, Statement } from '../ahk.js'
 import { Bindings, integerParameter } from './bindings.js'
 import { fail, sourcePosition, unsupported } from './diagnostic.js'
-import { binaryOperator, isAssignment, unaryOperator } from './operators.js'
+import { binaryOperator, compoundOperators, isAssignment, unaryOperator } from './operators.js'
+import type { Operator } from './operators.js'
 import { Values } from './values.js'
 
 interface Scope {
@@ -60,18 +61,7 @@ export class Lowering {
       if (node.modifiers?.some((modifier) => modifier.kind !== ts.SyntaxKind.ExportKeyword)) {
         return unsupported(node)
       }
-      const { flags, declarations } = node.declarationList
-      if (flags & ts.NodeFlags.Using || !(flags & (ts.NodeFlags.Let | ts.NodeFlags.Const))) {
-        return unsupported(node.declarationList)
-      }
-      return declarations.map((declaration) => {
-        const { name, initializer } = declaration
-        if (!ts.isIdentifier(name) || !initializer) return unsupported(declaration)
-        const value = this.expression(initializer, scope)
-        this.values.requireValue(initializer)
-        this.values.requireValue(name)
-        return { kind: 'declaration', scope: scope.kind, name: this.bindings.identifier(name), value, source: sourcePosition(node) }
-      })
+      return this.declarations(node.declarationList, scope)
     }
 
     if (ts.isFunctionDeclaration(node)) {
@@ -108,12 +98,10 @@ export class Lowering {
         const value = this.expression(expression.right, scope)
         this.values.requireValue(expression.left)
         this.values.requireValue(expression.right)
-        const name = this.bindings.identifier(expression.left)
-        if (scope.kind === 'local' && this.bindings.isModuleVariable(expression.left)) scope.globals.add(name)
+        const name = this.assignmentTarget(expression.left, scope)
         return [{ kind: 'assignment', name, value }]
       }
-      if (!ts.isCallExpression(expression)) return unsupported(expression)
-      return [{ kind: 'expression', expression: this.expression(expression, scope) }]
+      return [this.effect(expression, scope)]
     }
 
     if (ts.isReturnStatement(node)) {
@@ -139,6 +127,23 @@ export class Lowering {
         kind: 'while', test: this.expression(node.expression, scope), body: this.branch(node.statement, scope),
       }]
     }
+    if (ts.isDoStatement(node)) {
+      this.values.require(node.expression, 'boolean')
+      const exit = this.exitUnless(this.expression(node.expression, scope), node.expression)
+      return this.loopWithPrologue([exit], [], this.branch(node.statement, scope), scope)
+    }
+    if (ts.isForStatement(node)) {
+      const { initializer, condition, incrementor, statement } = node
+      const init = !initializer ? [] : ts.isVariableDeclarationList(initializer)
+        ? this.declarations(initializer, scope) : [this.effect(initializer, scope)]
+      const test = []
+      if (condition) {
+        this.values.require(condition, 'boolean')
+        test.push(this.exitUnless(this.expression(condition, scope), condition))
+      }
+      const next = incrementor ? [this.effect(incrementor, scope)] : []
+      return [...init, ...this.loopWithPrologue(next, test, this.branch(statement, scope), scope)]
+    }
     if (ts.isForOfStatement(node)) return [this.arrayLoop(node, scope)]
     if (ts.isBreakStatement(node) || ts.isContinueStatement(node)) {
       if (node.label) return unsupported(node.label)
@@ -146,6 +151,49 @@ export class Lowering {
     }
 
     return unsupported(node)
+  }
+
+  private declarations(list: ts.VariableDeclarationList, scope: Scope): Statement[] {
+    const { flags, declarations } = list
+    if (flags & ts.NodeFlags.Using || !(flags & (ts.NodeFlags.Let | ts.NodeFlags.Const))) return unsupported(list)
+    return declarations.map((declaration) => {
+      const { name, initializer } = declaration
+      if (!ts.isIdentifier(name) || !initializer) return unsupported(declaration)
+      const value = this.expression(initializer, scope)
+      this.values.requireValue(initializer)
+      this.values.requireValue(name)
+      return { kind: 'declaration', scope: scope.kind, name: this.bindings.identifier(name), value }
+    })
+  }
+
+  private effect(node: ts.Expression, scope: Scope): Statement {
+    const value = this.expression(node, scope)
+    const source = sourcePosition(node)
+    if (value.kind === 'call') return { kind: 'expression', expression: value, source }
+    if (value.kind === 'assign-value') return { kind: 'assignment', name: value.name, value: value.value, source }
+    return { kind: 'declaration', scope: scope.kind, name: this.bindings.allocate('discard'), value, source }
+  }
+
+  private exitUnless(test: Expression, node: ts.Expression): Statement {
+    return { kind: 'if', test: { kind: 'unary', operator: '!', operand: test }, then: [{ kind: 'break' }], source: sourcePosition(node) }
+  }
+
+  private loopWithPrologue(
+    next: Statement[], test: Statement[], body: Statement[], scope: Scope,
+  ): Statement[] {
+    const always: Expression = { kind: 'boolean', value: true }
+    if (!next.length) return [{ kind: 'while', test: always, body: [...test, ...body] }]
+    // AHK continue jumps to the beginning of its loop. Run the step there after the first pass.
+    const first = this.bindings.allocate('first_iteration')
+    return [
+      { kind: 'declaration', scope: scope.kind, name: first, value: always },
+      { kind: 'while', test: always, body: [
+        { kind: 'if', test: name(first), then: [
+          { kind: 'assignment', name: first, value: { kind: 'boolean', value: false } },
+        ], otherwise: next },
+        ...test, ...body,
+      ] },
+    ]
   }
 
   private branch(node: ts.Statement, scope: Scope): Statement[] {
@@ -216,18 +264,69 @@ export class Lowering {
     if (ts.isIdentifier(node)) return this.reference(node)
     if (ts.isArrowFunction(node)) return this.callback(node, scope)
     if (ts.isCallExpression(node)) return this.call(node, scope)
+    if (ts.isConditionalExpression(node)) {
+      this.values.require(node.condition, 'boolean')
+      return {
+        kind: 'conditional', test: this.expression(node.condition, scope),
+        yes: this.expression(node.whenTrue, scope), no: this.expression(node.whenFalse, scope),
+      }
+    }
+    if ((ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
+        (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken)) {
+      if (!ts.isIdentifier(node.operand)) return unsupported(node.operand)
+      this.values.require(node.operand, 'number')
+      return {
+        kind: 'update', name: this.assignmentTarget(node.operand, scope),
+        operator: node.operator === ts.SyntaxKind.PlusPlusToken ? '++' : '--',
+        prefix: ts.isPrefixUnaryExpression(node),
+      }
+    }
     if (ts.isPrefixUnaryExpression(node)) {
       const operator = unaryOperator(node, this.values)
       const operand = this.expression(node.operand, scope)
       return operator === '+' ? operand : { kind: 'unary', operator, operand }
     }
     if (ts.isBinaryExpression(node)) {
+      const token = node.operatorToken.kind
+      const compound = compoundOperators.get(token)
+      if (token === ts.SyntaxKind.EqualsToken || compound !== undefined) return this.assignValue(node, scope, compound)
+      if (token === ts.SyntaxKind.CommaToken) {
+        return { kind: 'sequence', first: this.expression(node.left, scope), last: this.expression(node.right, scope) }
+      }
       const operator = binaryOperator(node, this.values)
       const left = this.expression(node.left, scope)
       const right = this.expression(node.right, scope)
-      return { kind: 'binary', operator, left, right }
+      return this.binary(operator, left, right)
     }
     return unsupported(node)
+  }
+
+  private binary(operator: Operator, left: Expression, right: Expression): Expression {
+    return operator === '%' ? call(name('Mod'), [left, right]) : { kind: 'binary', operator, left, right }
+  }
+
+  private assignmentTarget(node: ts.Identifier, scope: Scope): string {
+    const target = this.bindings.identifier(node)
+    if (scope.kind === 'local' && this.bindings.isModuleVariable(node)) scope.globals.add(target)
+    return target
+  }
+
+  private assignValue(node: ts.BinaryExpression, scope: Scope, compound?: ts.SyntaxKind): Expression {
+    const { left, right } = node
+    if (!ts.isIdentifier(left)) return unsupported(left)
+    this.values.requireValue(left)
+    this.values.requireValue(right)
+    const target = this.assignmentTarget(left, scope)
+    const value = this.expression(right, scope)
+    if (compound === undefined) return { kind: 'assign-value', name: target, value }
+    const old = this.bindings.allocate('previous')
+    return {
+      kind: 'sequence', first: { kind: 'assign-value', name: old, value: name(target) },
+      last: {
+        kind: 'assign-value', name: target,
+        value: this.binary(binaryOperator(node, this.values, compound), name(old), value),
+      },
+    }
   }
 
   private call(node: ts.CallExpression, scope: Scope): Expression {

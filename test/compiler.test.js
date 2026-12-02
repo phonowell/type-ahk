@@ -36,6 +36,13 @@ test('N2–N4 compile closure, expression and callback fixtures', () => {
   }
 })
 
+test('T1, T2 compile loop clauses, conditional values and arithmetic updates', () => {
+  const code = assertCode(join(fixtures, 'control-flow/main.ts'))
+  assert.match(code, /while true/)
+  assert.match(code, /\? "a" :/)
+  assert.match(code, /Mod\(/)
+})
+
 test('N5 diagnoses a construct in the module that contains it', (t) => {
   const root = workspace(t)
   writeFileSync(join(root, 'entry.ts'), 'import "./unsupported.js"\n')
