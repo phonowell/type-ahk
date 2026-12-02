@@ -1,0 +1,3 @@
+DescribeWindow(title) {
+    return "[" . title . "]"
+}

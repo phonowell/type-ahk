@@ -1,3 +1,5 @@
+import type { SourcePosition } from './diagnostic.js'
+
 export type Expression =
   | { kind: 'name'; text: string }
   | { kind: 'string'; value: string }
@@ -6,7 +8,19 @@ export type Expression =
   | { kind: 'unary'; operator: '!' | '+' | '-'; operand: Expression }
   | { kind: 'binary'; operator: BinaryOperator; left: Expression; right: Expression }
   | { kind: 'call'; callee: Expression; args: readonly Expression[] }
+  | { kind: 'array'; elements: readonly Expression[] }
+  | { kind: 'record'; fields: readonly { key: string; value: Expression }[] }
+  | { kind: 'member'; object: Expression; property: string }
+  | IndexedValue
   | { kind: 'bind'; name: string }
+
+export interface IndexedValue {
+  kind: 'indexed'
+  object: Expression
+  index: Expression
+}
+
+export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
 
 export type BinaryOperator =
   | '+' | '-' | '*' | '.' | '==' | '!==' | '<' | '<=' | '>' | '>=' | '&&' | '||'
@@ -17,15 +31,37 @@ export interface FunctionDeclaration {
   parameters: readonly string[]
   globals: readonly string[]
   body: readonly Statement[]
+  source?: SourcePosition
 }
 
-export type Statement =
+export interface Script {
+  includes: readonly string[]
+  statements: readonly Statement[]
+  runtime: ReadonlySet<RuntimeFunction>
+}
+
+type StatementBody =
   | FunctionDeclaration
   | { kind: 'declaration'; scope: 'local' | 'global'; name: string; value: Expression }
   | { kind: 'assignment'; name: string; value: Expression }
+  | { kind: 'indexed-assignment'; target: IndexedValue; value: Expression }
   | { kind: 'expression'; expression: Expression }
   | { kind: 'return'; value?: Expression }
   | { kind: 'if'; test: Expression; then: readonly Statement[]; otherwise?: readonly Statement[] }
+  | { kind: 'while'; test: Expression; body: readonly Statement[] }
+  | { kind: 'break' }
+  | { kind: 'continue' }
+  | {
+    kind: 'array-loop'
+    scope: 'local' | 'global'
+    items: Expression
+    arrayName: string
+    indexName: string
+    itemName: string
+    body: readonly Statement[]
+  }
+
+export type Statement = StatementBody & { source?: SourcePosition }
 
 export function name(text: string): Expression {
   return { kind: 'name', text }

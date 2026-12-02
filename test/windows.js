@@ -1,21 +1,32 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compile } from '../dist/index.js'
+import { exercise, exerciseLoops, exerciseRecords } from './fixtures/collections/scenario.ts'
 
 const interpreter = process.env.AHK_EXE
 assert.ok(interpreter, 'Set AHK_EXE to the AutoHotkey v2 executable.')
 const temp = mkdtempSync(join(tmpdir(), 'type-ahk-runtime-'))
+const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
 const cases = [
   ['modules/main', 'shared initialized\nloaded left\nloaded right\n'],
   ['closures', 'shadow\nclosures ok\n'],
   ['expressions', '中文 "hi" ` 😀\tÅ\r\nexpressions ok\n'],
   ['callbacks', 'callbacks ok\n'],
   ['callback-lifetime', 'callback identity ok\n'],
+  ['native/main', '[editor][terminal]\n'],
+  ['collections/main', exercise() + '\n' + exerciseRecords() + '\n' + exerciseLoops()],
+  ['collections/bounds', /Array index must be a whole number from 0 to length - 1/, 70],
+  ['automation/main', 'native API ok\n'],
+  ['composition/main', 'initialized once\nbefore after after\n'],
+  ['function-values/main', 'arrow values ok\n'],
 ]
+assert.equal(exercise(), 'first second third')
+assert.equal(exerciseRecords(), 'notes/Workspace/terminal/right')
+assert.equal(exerciseLoops(), 'begin [first] [last] [new]\t"quoted"\n')
 
 const reportErrors = `
 OnError(type_ahk_test_report)
@@ -27,29 +38,59 @@ type_ahk_test_report(error, *) {
 
 const failures = []
 try {
-  for (const [name, expected] of cases) {
+  for (const [name, expected, exitCode = 0] of cases) {
     const entry = fileURLToPath(new URL('./fixtures/' + name + '.ts', import.meta.url))
-    const result = compile({ entry })
-    assert.equal(result.ok, true, JSON.stringify(result))
-    const script = join(temp, name.replace('/', '-') + '.ahk')
-    const source = result.code.replace('#Requires AutoHotkey v2.0\n', '#Requires AutoHotkey v2.0\n' + reportErrors)
-    writeFileSync(script, '\ufeff' + source, 'utf8')
+    let script
+    if (name === 'native/main' || name === 'automation/main' || name === 'function-values/main') {
+      const folder = name.split('/')[0]
+      const project = join(temp, folder)
+      cpSync(fileURLToPath(new URL('./fixtures/' + folder + '/', import.meta.url)), project, { recursive: true })
+      mkdirSync(join(project, 'out'))
+      script = join(project, 'out', 'script.ahk')
+      const build = spawnSync(process.execPath, [cli, join(project, 'main.ts'), '-o', script], { encoding: 'utf8' })
+      assert.equal(build.status, 0, build.stderr)
+    } else {
+      const result = compile({ entry })
+      assert.equal(result.ok, true, JSON.stringify(result))
+      script = join(temp, name.replace('/', '-') + '.ahk')
+      const source = result.code.replace('#Requires AutoHotkey v2.0\n', '#Requires AutoHotkey v2.0\n' + reportErrors)
+      writeFileSync(script, '\ufeff' + source, 'utf8')
+    }
 
     const run = spawnSync(interpreter, ['/ErrorStdOut=UTF-8', script], {
       encoding: 'utf8',
+      cwd: temp,
       timeout: 10_000,
       windowsHide: true,
     })
     const output = (run.stdout ?? '').replace(/\r\n/g, '\n')
     try {
-      assert.equal(run.status, 0, [run.error?.message, run.stdout, run.stderr].filter(Boolean).join('\n'))
-      assert.equal(output, expected.replace(/\r\n/g, '\n'))
+      assert.equal(run.status, exitCode, [run.error?.message, run.stdout, run.stderr].filter(Boolean).join('\n'))
+      if (expected instanceof RegExp) {
+        assert.match(run.stderr ?? '', expected)
+      } else {
+        assert.equal(output, expected.replace(/\r\n/g, '\n'))
+      }
       console.log('PASS ' + name)
     } catch (error) {
       failures.push(name)
       console.error('FAIL ' + name, error.message)
     }
   }
+  const mappedProject = join(temp, 'locations')
+  cpSync(fileURLToPath(new URL('./fixtures/locations/', import.meta.url)), mappedProject, { recursive: true })
+  const mapped = join(mappedProject, 'mapped.ahk')
+  const build = spawnSync(process.execPath, [cli, join(mappedProject, 'main.ts'), '--source-map', '-o', mapped], {
+    encoding: 'utf8',
+  })
+  assert.equal(build.status, 0, build.stderr)
+  const run = spawnSync(interpreter, ['/ErrorStdOut=UTF-8', mapped], { encoding: 'utf8', timeout: 10_000, windowsHide: true })
+  assert.equal(run.status, 70, [run.error?.message, run.stderr].filter(Boolean).join('\n'))
+  assert.match(run.stderr.trim(), /^\d+$/)
+  const trace = spawnSync(process.execPath, [cli, '--locate', mapped, run.stderr.trim()], { encoding: 'utf8' })
+  assert.equal(trace.status, 0, trace.stderr)
+  assert.equal(trace.stdout.trim(), join(mappedProject, 'dependency.ts') + ':3:3')
+  console.log('PASS runtime error maps to its TypeScript module')
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }

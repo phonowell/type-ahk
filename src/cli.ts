@@ -1,26 +1,56 @@
 #!/usr/bin/env node
-import { mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { compile } from './index.js'
 import type { Diagnostic } from './index.js'
+import { packageExe, windowsPackager } from './package-exe.js'
+import { appendSourceMap, findSourcePosition } from './source-map.js'
 
-const usage = 'Usage: type-ahk <entry.ts> [-o <path.ahk>]'
+const usage = [
+  'Usage: type-ahk <entry.ts> [-p <tsconfig.json>] [--source-map] [-o <path.ahk>]',
+  '       type-ahk <entry.ts> [-p <tsconfig.json>] --exe [-o <path.exe>]',
+  '       type-ahk --locate <path.ahk> <line>',
+].join('\n')
+
+function incorrectUsage(): number {
+  console.error(usage)
+  return 2
+}
 
 function describe({ file, line, column, code, message }: Diagnostic): string {
   const location = file && line !== undefined ? `${file}:${line}:${column}` : file
   return [location, code, message].filter(Boolean).join(' ')
 }
 
-function writeOutput(output: string, code: string): void {
+function stage<T>(output: string, build: (directory: string) => T): T {
   const temp = mkdtempSync(join(dirname(output), '.type-ahk-'))
   try {
-    const staged = join(temp, 'script.ahk')
-    writeFileSync(staged, '\ufeff' + code, 'utf8')
-    renameSync(staged, output)
+    return build(temp)
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }
+}
+
+function compileToFile(file: string, options: Parameters<typeof compile>[0]): boolean {
+  const result = compile(options)
+  if (!result.ok) {
+    for (const diagnostic of result.diagnostics) console.error(describe(diagnostic))
+    return false
+  }
+  const code = result.sourceMap ? appendSourceMap(result.code, result.sourceMap) : result.code
+  writeFileSync(file, '\ufeff' + code, 'utf8')
+  return true
+}
+
+function locate(script: string, line: number): number {
+  const source = findSourcePosition(readFileSync(script, 'utf8'), line)
+  if (!source) {
+    console.error(`Generated line ${line} has no TypeScript source location.`)
+    return 1
+  }
+  console.log(`${resolve(dirname(script), source.file)}:${source.line}:${source.column}`)
+  return 0
 }
 
 function main(args: string[]): number {
@@ -28,32 +58,53 @@ function main(args: string[]): number {
     const { values, positionals } = parseArgs({
       args,
       allowPositionals: true,
-      options: { output: { type: 'string', short: 'o' }, help: { type: 'boolean', short: 'h' } },
+      options: {
+        output: { type: 'string', short: 'o' },
+        project: { type: 'string', short: 'p' },
+        help: { type: 'boolean', short: 'h' },
+        exe: { type: 'boolean' },
+        'source-map': { type: 'boolean' },
+        locate: { type: 'boolean' },
+      },
     })
     if (values.help) {
       console.log(usage)
       return 0
     }
-    const [entry] = positionals
-    const output = values.output ?? entry?.replace(/\.ts$/, '.ahk')
-    if (positionals.length !== 1 || !entry?.endsWith('.ts') || !output?.endsWith('.ahk')) {
-      console.error(usage)
-      return 2
+    const [entry, lineText] = positionals
+    const map = values['source-map'] ?? false
+    const project = values.project
+    if (values.locate) {
+      const line = Number(lineText)
+      if (positionals.length !== 2 || !entry?.endsWith('.ahk') || !/^[1-9]\d*$/.test(lineText ?? '') ||
+          !Number.isSafeInteger(line) || values.output !== undefined || project !== undefined || values.exe || map) {
+        return incorrectUsage()
+      }
+      return locate(entry, line)
     }
-    const result = compile({ entry })
-    if (result.ok) {
-      writeOutput(output, result.code)
+    const extension = values.exe ? '.exe' : '.ahk'
+    const output = values.output ?? entry?.replace(/\.ts$/, extension)
+    if (positionals.length !== 1 || !entry?.endsWith('.ts') || !output?.endsWith(extension) ||
+        (values.exe && map) || project === '') {
+      return incorrectUsage()
+    }
+    const packager = values.exe ? windowsPackager() : undefined
+    return stage(output, (directory) => {
+      const script = join(directory, 'script.ahk')
+      if (!compileToFile(script, { entry, output: packager ? script : output, sourceMap: map,
+        ...(project === undefined ? {} : { project }),
+      })) return 1
+      const artifact = packager ? join(directory, 'program.exe') : script
+      if (packager) packageExe(packager, script, artifact)
+      renameSync(artifact, output)
       return 0
-    }
-    for (const diagnostic of result.diagnostics) console.error(describe(diagnostic))
-    return 1
+    })
   } catch (error) {
     const code = error instanceof Error && 'code' in error ? String(error.code) : ''
     const message = error instanceof Error ? error.message : String(error)
     console.error(message)
     if (code.startsWith('ERR_PARSE_ARGS_')) {
-      console.error(usage)
-      return 2
+      return incorrectUsage()
     }
     return 1
   }

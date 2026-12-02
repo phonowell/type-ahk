@@ -1,4 +1,6 @@
-import type { Expression, Statement } from '../ahk.js'
+import type { Expression, Script, Statement } from '../ahk.js'
+import type { SourceMapping, SourcePosition } from '../diagnostic.js'
+import { runtimeHelpers } from './runtime.js'
 
 const escapes = new Map([
   ['`', '``'], ['"', '`"'], ['\n', '`n'], ['\r', '`r'], ['\t', '`t'],
@@ -9,56 +11,111 @@ function quote(value: string): string {
   return '"' + value.replace(/[`"\n\r\t\b\v\f]/g, (character) => escapes.get(character) ?? character) + '"'
 }
 
-function expression(node: Expression): string {
+const indentation = (depth: number) => '    '.repeat(depth)
+
+function collection(open: string, entries: readonly string[], close: string, depth: number): string {
+  const joined = entries.join(', ')
+  if (!joined.includes('\n') && joined.length + open.length + close.length + depth * 4 <= 92) {
+    return open + joined + close
+  }
+  const inner = indentation(depth + 1)
+  return `${open}\n${inner}${entries.join(',\n' + inner)}\n${indentation(depth)}${close}`
+}
+
+function expression(node: Expression, depth: number): string {
+  const render = (child: Expression) => expression(child, depth)
   switch (node.kind) {
     case 'name': return node.text
     case 'string': return quote(node.value)
     case 'number': return `Float(${quote(String(node.value))})`
     case 'boolean': return node.value ? 'true' : 'false'
-    case 'unary': return `(${node.operator}${expression(node.operand)})`
-    case 'binary': return `(${expression(node.left)} ${node.operator} ${expression(node.right)})`
-    case 'call': return `${expression(node.callee)}(${node.args.map(expression).join(', ')})`
+    case 'unary': return `(${node.operator}${render(node.operand)})`
+    case 'binary': return `(${render(node.left)} ${node.operator} ${render(node.right)})`
+    case 'call': return `${render(node.callee)}(${node.args.map(render).join(', ')})`
+    case 'array': return collection('[', node.elements.map((element) => expression(element, depth + 1)), ']', depth)
+    case 'record': return collection('Map(', node.fields.map(({ key, value }) =>
+      `${quote(key)}, ${expression(value, depth + 1)}`), ')', depth)
+    case 'member': return `(${render(node.object)}).${node.property}`
+    case 'indexed': return `(${render(node.object)})[${render(node.index)}]`
     case 'bind': return `${node.name}.Bind()`
   }
 }
 
-function statements(nodes: readonly Statement[], depth: number): string[] {
-  const indent = '    '.repeat(depth)
-  const lines: string[] = []
+type WriteLine = (text: string, source?: SourcePosition) => void
+
+function statements(nodes: readonly Statement[], depth: number, write: WriteLine): void {
+  const indent = indentation(depth)
+  const render = (node: Expression) => expression(node, depth)
   for (const node of nodes) {
+    const mapped = (text: string) => write(indent + text, node.source)
     switch (node.kind) {
       case 'declaration':
-        lines.push(`${indent}${node.scope} ${node.name} := ${expression(node.value)}`)
+        mapped(`${node.scope} ${node.name} := ${render(node.value)}`)
         break
       case 'assignment':
-        lines.push(`${indent}${node.name} := ${expression(node.value)}`)
+        mapped(`${node.name} := ${render(node.value)}`)
+        break
+      case 'indexed-assignment':
+        mapped(`${render(node.target)} := ${render(node.value)}`)
         break
       case 'expression':
-        lines.push(indent + expression(node.expression))
+        mapped(render(node.expression))
         break
       case 'return':
-        lines.push(node.value ? `${indent}return ${expression(node.value)}` : `${indent}return`)
+        mapped(node.value ? `return ${render(node.value)}` : 'return')
         break
       case 'if':
-        lines.push(`${indent}if ${expression(node.test)} {`, ...statements(node.then, depth + 1))
+        mapped(`if ${render(node.test)} {`)
+        statements(node.then, depth + 1, write)
         if (node.otherwise) {
-          lines.push(`${indent}} else {`, ...statements(node.otherwise, depth + 1))
+          write(`${indent}} else {`)
+          statements(node.otherwise, depth + 1, write)
         }
-        lines.push(`${indent}}`)
+        write(`${indent}}`)
+        break
+      case 'while':
+        mapped(`while ${render(node.test)} {`)
+        statements(node.body, depth + 1, write)
+        write(`${indent}}`)
+        break
+      case 'array-loop': {
+        const { arrayName, indexName, itemName, scope } = node
+        mapped(`${scope} ${arrayName} := ${render(node.items)}`)
+        write(`${indent}${scope} ${indexName} := 1`)
+        write(`${indent}while (${indexName} <= ${arrayName}.Length) {`, node.source)
+        write(`${indent}    ${scope} ${itemName} := ${arrayName}[${indexName}]`)
+        write(`${indent}    ${indexName} += 1`)
+        statements(node.body, depth + 1, write)
+        write(`${indent}}`)
+        break
+      }
+      case 'break':
+      case 'continue':
+        mapped(node.kind)
         break
       case 'function': {
         const parameters = [...node.parameters, '*'].join(', ')
-        lines.push(`${indent}${node.name}(${parameters}) {`)
-        if (node.globals.length) lines.push(`${indent}    global ${node.globals.join(', ')}`)
-        lines.push(...statements(node.body, depth + 1), `${indent}}`)
-        if (depth === 0) lines.push('')
+        mapped(`${node.name}(${parameters}) {`)
+        if (node.globals.length) write(`${indent}    global ${node.globals.join(', ')}`)
+        statements(node.body, depth + 1, write)
+        write(`${indent}}`)
+        if (depth === 0) write('')
         break
       }
     }
   }
-  return lines
 }
 
-export function emit(program: readonly Statement[]): string {
-  return ['#Requires AutoHotkey v2.0', '', ...statements(program, 0)].join('\n').trimEnd() + '\n'
+export function emit(script: Script, includeMap: boolean): { code: string; sourceMap?: SourceMapping[] } {
+  const includes = script.includes.map((path) => `#Include "%A_ScriptDir%\\${path.replaceAll(';', '`;')}"`)
+  const helpers = runtimeHelpers(script.runtime).flatMap((helper) => helper.split('\n'))
+  const lines = ['#Requires AutoHotkey v2.0', ...includes, '', ...helpers]
+  const sourceMap: SourceMapping[] = []
+  statements(script.statements, 0, (text, source) => {
+    for (const line of text.split('\n')) {
+      lines.push(line)
+      if (includeMap && source) sourceMap.push({ generatedLine: lines.length, ...source })
+    }
+  })
+  return { code: lines.join('\n').trimEnd() + '\n', ...(includeMap ? { sourceMap } : {}) }
 }
