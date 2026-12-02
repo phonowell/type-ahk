@@ -55,6 +55,11 @@ export class Bindings {
     return this.libraryFunctions.get(this.symbol(node))
   }
 
+  isCatchBinding(node: ts.Identifier): boolean {
+    const declaration = this.symbol(node).valueDeclaration
+    return !!declaration && ts.isVariableDeclaration(declaration) && ts.isCatchClause(declaration.parent)
+  }
+
   native(node: ts.Identifier): NativeBinding | undefined {
     const symbol = this.symbol(node)
     const declaration = symbol.valueDeclaration
