@@ -1,11 +1,26 @@
-import { extname, relative, dirname } from 'node:path'
+import { extname } from 'node:path'
 import ts from 'typescript'
 import { matchesAlias } from './config.js'
 import { fail, unsupported } from './diagnostic.js'
 import { canonicalPath } from './files.js'
 import type { SourceFiles } from './files.js'
+import { checkImportAttributes, readJsonModule, type JsonValue } from './json-modules.js'
 import { NativeLibraries } from './libraries.js'
 import { nativeModule } from './program.js'
+
+export interface ModuleGraph {
+  entry: ts.SourceFile
+  modules: readonly ts.SourceFile[]
+  dependencies: ReadonlyMap<ts.SourceFile, readonly ts.SourceFile[]>
+  dynamicImports: ReadonlyMap<ts.CallExpression, readonly DynamicTarget[]>
+  components: ReadonlyMap<ts.SourceFile, number>
+  jsonModules: ReadonlyMap<ts.SourceFile, JsonValue>
+}
+
+interface DynamicTarget {
+  specifier: string
+  file: ts.SourceFile
+}
 
 function isTypeOnly(statement: ts.ImportDeclaration | ts.ExportDeclaration): boolean {
   const clause = ts.isImportDeclaration(statement) ? statement.importClause : statement
@@ -24,56 +39,144 @@ function moduleTarget(
   const { moduleSpecifier } = statement
   if (!moduleSpecifier) return
   if (!ts.isStringLiteral(moduleSpecifier)) return unsupported(moduleSpecifier)
-  if (statement.attributes) return unsupported(statement.attributes)
   const specifier = moduleSpecifier.text
   const relativeImport = /^\.\.?\//.test(specifier)
   const options = program.getCompilerOptions()
   if (specifier !== nativeModule && !relativeImport && !matchesAlias(options.paths, specifier)) {
     return fail(moduleSpecifier, 'Import a local TypeScript module, a relative AutoHotkey library, or type-ahk/ahk.')
   }
-  if (specifier === nativeModule || isTypeOnly(statement)) return
+  if (specifier === nativeModule || isTypeOnly(statement)) {
+    checkImportAttributes(moduleSpecifier, statement.attributes, false)
+    return
+  }
   if (specifier.endsWith('.ahk')) {
+    checkImportAttributes(moduleSpecifier, statement.attributes, false)
     if (!relativeImport) return fail(moduleSpecifier, 'Import handwritten AutoHotkey libraries by relative path.')
     if (ts.isExportDeclaration(statement)) return fail(moduleSpecifier, 'Import native functions by name before re-exporting them.')
     libraries.add(moduleSpecifier, statement.importClause)
     return
   }
-  const resolved = ts.resolveModuleName(specifier, statement.getSourceFile().fileName,
-    options, files, resolveModule).resolvedModule
-  const declaration = resolved && program.getSourceFile(resolved.resolvedFileName)
-  if (!declaration || resolved.isExternalLibraryImport || declaration.isDeclarationFile || extname(declaration.fileName) !== '.ts') {
-    return fail(moduleSpecifier, 'Runtime imports must resolve to a TypeScript source file.')
-  }
-  return declaration
+  const target = localModule(moduleSpecifier, program, resolveModule, files)
+  checkImportAttributes(moduleSpecifier, statement.attributes, target.fileName.endsWith('.json'))
+  return target
+}
+
+function localModule(
+  specifier: ts.StringLiteralLike, program: ts.Program, resolveModule: ts.ModuleResolutionCache, files: SourceFiles,
+): ts.SourceFile {
+  const path = localModulePath(specifier.text, specifier.getSourceFile(), program, resolveModule, files)
+  const source = path && program.getSourceFile(path)
+  return source || fail(specifier, 'Runtime imports must resolve to a TypeScript or JSON source file.')
+}
+
+function localModulePath(
+  specifier: string, from: ts.SourceFile, program: ts.Program, cache: ts.ModuleResolutionCache, files: SourceFiles,
+): string | undefined {
+  const resolved = ts.resolveModuleName(specifier, from.fileName,
+    program.getCompilerOptions(), files, cache).resolvedModule
+  const path = resolved?.resolvedFileName
+  if (!path || resolved.isExternalLibraryImport || path.endsWith('.d.ts') ||
+      !['.ts', '.json'].includes(extname(path))) return undefined
+  return path
 }
 
 export function loadModules(entry: ts.SourceFile, program: ts.Program, output: string, files: SourceFiles) {
   const resolutionCache = ts.createModuleResolutionCache(files.getCurrentDirectory(),
     (path) => canonicalPath(path, files.useCaseSensitiveFileNames), program.getCompilerOptions())
-  const libraries = new NativeLibraries(program.getTypeChecker(), output, files)
+  const checker = program.getTypeChecker()
+  const libraries = new NativeLibraries(checker, output, files)
   const order: ts.SourceFile[] = []
-  const active: ts.SourceFile[] = []
-  const completed = new Set<ts.SourceFile>()
+  const dependencies = new Map<ts.SourceFile, readonly ts.SourceFile[]>()
+  const dynamicImports = new Map<ts.CallExpression, readonly DynamicTarget[]>()
+  const jsonModules = new Map<ts.SourceFile, JsonValue>()
+  const additionalRoots = new Set<string>()
+  const visited = new Set<ts.SourceFile>()
 
   function visit(file: ts.SourceFile): void {
-    active.push(file)
+    if (visited.has(file)) return
+    visited.add(file)
+    if (file.fileName.endsWith('.json')) jsonModules.set(file, readJsonModule(file))
+    const direct = new Set<ts.SourceFile>()
     for (const statement of file.statements) {
       if ((!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) || !statement.moduleSpecifier) continue
       const target = moduleTarget(statement, program, resolutionCache, libraries, files)
-      if (!target || completed.has(target)) continue
-      const cycleStart = active.indexOf(target)
-      if (cycleStart >= 0) {
-        const root = dirname(entry.fileName)
-        const cycle = [...active.slice(cycleStart), target].map((source) => relative(root, source.fileName))
-        fail(statement.moduleSpecifier, `Circular runtime import: ${cycle.join(' → ')}`, 'AHK1002')
-      }
+      if (!target) continue
+      direct.add(target)
       visit(target)
     }
-    active.pop()
-    completed.add(file)
+    dependencies.set(file, [...direct])
     order.push(file)
   }
 
   visit(entry)
-  return { modules: order, includes: [...libraries.includes.values()], libraryFunctions: libraries.functions }
+  const discoverImports = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      const [specifier] = node.arguments
+      if (!specifier) return unsupported(node)
+      const isLocal = (text: string) => /^\.\.?\//.test(text) || matchesAlias(program.getCompilerOptions().paths, text)
+      const targets: DynamicTarget[] = []
+      if (ts.isStringLiteralLike(specifier)) {
+        if (!isLocal(specifier.text)) return fail(specifier, 'Dynamic imports must reference a local TypeScript or JSON module.')
+        const target = localModule(specifier, program, resolutionCache, files)
+        targets.push({ specifier: specifier.text, file: target })
+        visit(target)
+      } else {
+        const type = checker.getTypeAtLocation(specifier)
+        const candidates = type.isUnion() ? type.types : [type]
+        if (!candidates.every((candidate) => candidate.isStringLiteral())) {
+          return fail(specifier, 'Dynamic import requires a finite set of string literals.')
+        }
+        for (const text of candidates.map((candidate) => candidate.value).sort()) {
+          if (!isLocal(text)) continue
+          const path = localModulePath(text, node.getSourceFile(), program, resolutionCache, files)
+          if (!path) continue
+          const target = program.getSourceFile(path)
+          if (target) {
+            targets.push({ specifier: text, file: target })
+            visit(target)
+          } else {
+            additionalRoots.add(path)
+          }
+        }
+      }
+      dynamicImports.set(node, targets)
+    }
+    ts.forEachChild(node, discoverImports)
+  }
+  for (const module of order) discoverImports(module)
+  if (additionalRoots.size) return { additionalRoots: [...additionalRoots].sort() }
+  const components = cyclicComponents(order, dependencies)
+  const graph: ModuleGraph = { entry, modules: order, dependencies, dynamicImports, components, jsonModules }
+  return { graph, includes: [...libraries.includes.values()], libraryFunctions: libraries.functions }
+}
+
+function cyclicComponents(
+  finishOrder: readonly ts.SourceFile[], dependencies: ReadonlyMap<ts.SourceFile, readonly ts.SourceFile[]>,
+): Map<ts.SourceFile, number> {
+  const reverse = new Map(finishOrder.map((file): [ts.SourceFile, ts.SourceFile[]] => [file, []]))
+  for (const [file, required] of dependencies) {
+    for (const dependency of required) reverse.get(dependency)!.push(file)
+  }
+  const assigned = new Set<ts.SourceFile>()
+  const result = new Map<ts.SourceFile, number>()
+  let component = 0
+  for (const file of [...finishOrder].reverse()) {
+    if (assigned.has(file)) continue
+    const members: ts.SourceFile[] = []
+    const pending = [file]
+    assigned.add(file)
+    while (pending.length) {
+      const member = pending.pop()!
+      members.push(member)
+      for (const importer of reverse.get(member)!) {
+        if (assigned.has(importer)) continue
+        assigned.add(importer)
+        pending.push(importer)
+      }
+    }
+    if (members.length === 1 && !dependencies.get(file)?.includes(file)) continue
+    component += 1
+    for (const member of members) result.set(member, component)
+  }
+  return result
 }
