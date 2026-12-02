@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -219,4 +219,60 @@ test('M1, M3 line maps are portable and locate callback statements after moving 
   assert.equal(runLocate(0).status, 2)
   writeFileSync(movedOutput, result.code)
   assert.match(runLocate(generatedLine).stderr, /has no type-ahk source map/)
+})
+
+test('C1 project discovery loads inherited aliases and preserves dependency identity', (t) => {
+  const root = workspace(t)
+  mkdirSync(join(root, 'config'))
+  mkdirSync(join(root, 'project'))
+  const entry = join(root, 'project', 'entry.ts')
+  writeFileSync(join(root, 'config', 'helper.ts'), 'export const word = "only once"\n')
+  writeFileSync(join(root, 'config', 'base.json'), `{
+    "compilerOptions": {
+      "paths": { "@helpers/*": ["./*"], "@exact": ["./helper"] }
+    }
+  }`)
+  writeFileSync(join(root, 'project', 'tsconfig.json'), '{ "extends": "../config/base.json" }')
+  writeFileSync(entry, [
+    'import { word } from "@helpers/helper"',
+    'import { word as other } from "@exact"',
+    'import { MsgBox } from "type-ahk/ahk"',
+    'MsgBox(word + other)',
+  ].join('\n'))
+
+  const code = assertCode(entry)
+  assert.equal(code.match(/only once/g)?.length, 1)
+  assert.match(code, /MsgBox\(\(ts_word \. ts_word\)\)/)
+})
+
+test('C2, C3 explicit project overrides discovery while preserving compiler semantics', (t) => {
+  const root = workspace(t)
+  const config = join(root, 'chosen.config.json')
+  const entry = join(root, 'entry.ts')
+  const output = join(root, 'entry.ahk')
+  writeFileSync(join(root, 'tsconfig.json'), '{ "compilerOptions": { "paths": { "@message": ["./missing"] } } }')
+  writeFileSync(join(root, 'helper.ts'), 'export const message = "selected project"\n')
+  writeFileSync(config, `{
+    // Editor options can coexist with the type-ahk input contract.
+    "compilerOptions": {
+      "strict": false,
+      "paths": { "@message": ["./helper"], "type-ahk/ahk": ["./missing"] }
+    }
+  }`)
+  writeFileSync(entry, 'import { MsgBox } from "type-ahk/ahk"\nimport { message } from "@message"\nMsgBox(message)\n')
+
+  const run = () => spawnSync(process.execPath, [cli, 'entry.ts', '-p', 'chosen.config.json'], {
+    cwd: root, encoding: 'utf8',
+  })
+  const selected = run()
+  assert.equal(selected.status, 0, selected.stderr)
+  const oldOutput = readFileSync(output, 'utf8')
+  assert.match(oldOutput, /selected project/)
+  writeFileSync(entry, 'function implicit(value) { return value }\n')
+  assert.match(run().stderr, /TS7006/)
+  writeFileSync(config, '{ "compilerOptions": }')
+  const invalid = run()
+  assert.equal(invalid.status, 1)
+  assert.match(invalid.stderr, /chosen\.config\.json:1:\d+ TS\d+/)
+  assert.equal(readFileSync(output, 'utf8'), oldOutput)
 })

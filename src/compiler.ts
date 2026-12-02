@@ -3,6 +3,7 @@ import ts from 'typescript'
 import { emit } from './backend/emit.js'
 import { CompileError } from './diagnostic.js'
 import type { Diagnostic, SourceMapping } from './diagnostic.js'
+import { projectPaths } from './frontend/config.js'
 import { fromTypeScript } from './frontend/diagnostic.js'
 import { Lowering } from './frontend/lower.js'
 import { loadModules } from './frontend/modules.js'
@@ -14,11 +15,14 @@ export type CompileResult =
 
 interface ProgramOptions {
   input?: string
+  project?: string
   sourceMap?: boolean
 }
 
 export function compileProgram(path: string, outputPath: string, options: ProgramOptions = {}): CompileResult {
-  const program = createProgram(path, options.input)
+  const config = options.input === undefined ? projectPaths(path, options.project) : undefined
+  if (config?.errors.length) return { ok: false, diagnostics: config.errors.map(fromTypeScript) }
+  const program = createProgram(path, options.input, config?.paths)
   const errors = ts.getPreEmitDiagnostics(program).filter(({ category }) => category === ts.DiagnosticCategory.Error)
   if (errors.length) return { ok: false, diagnostics: errors.map(fromTypeScript) }
 

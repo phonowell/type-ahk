@@ -8,8 +8,8 @@ import { packageExe, windowsPackager } from './package-exe.js'
 import { appendSourceMap, findSourcePosition } from './source-map.js'
 
 const usage = [
-  'Usage: type-ahk <entry.ts> [--source-map] [-o <path.ahk>]',
-  '       type-ahk <entry.ts> --exe [-o <path.exe>]',
+  'Usage: type-ahk <entry.ts> [-p <tsconfig.json>] [--source-map] [-o <path.ahk>]',
+  '       type-ahk <entry.ts> [-p <tsconfig.json>] --exe [-o <path.exe>]',
   '       type-ahk --locate <path.ahk> <line>',
 ].join('\n')
 
@@ -32,8 +32,8 @@ function stage<T>(output: string, build: (directory: string) => T): T {
   }
 }
 
-function compileToFile(entry: string, outputReference: string, file: string, sourceMap: boolean): boolean {
-  const result = compile({ entry, output: outputReference, sourceMap })
+function compileToFile(file: string, options: Parameters<typeof compile>[0]): boolean {
+  const result = compile(options)
   if (!result.ok) {
     for (const diagnostic of result.diagnostics) console.error(describe(diagnostic))
     return false
@@ -60,6 +60,7 @@ function main(args: string[]): number {
       allowPositionals: true,
       options: {
         output: { type: 'string', short: 'o' },
+        project: { type: 'string', short: 'p' },
         help: { type: 'boolean', short: 'h' },
         exe: { type: 'boolean' },
         'source-map': { type: 'boolean' },
@@ -72,23 +73,27 @@ function main(args: string[]): number {
     }
     const [entry, lineText] = positionals
     const map = values['source-map'] ?? false
+    const project = values.project
     if (values.locate) {
       const line = Number(lineText)
       if (positionals.length !== 2 || !entry?.endsWith('.ahk') || !/^[1-9]\d*$/.test(lineText ?? '') ||
-          !Number.isSafeInteger(line) || values.output !== undefined || values.exe || map) {
+          !Number.isSafeInteger(line) || values.output !== undefined || project !== undefined || values.exe || map) {
         return incorrectUsage()
       }
       return locate(entry, line)
     }
     const extension = values.exe ? '.exe' : '.ahk'
     const output = values.output ?? entry?.replace(/\.ts$/, extension)
-    if (positionals.length !== 1 || !entry?.endsWith('.ts') || !output?.endsWith(extension) || (values.exe && map)) {
+    if (positionals.length !== 1 || !entry?.endsWith('.ts') || !output?.endsWith(extension) ||
+        (values.exe && map) || project === '') {
       return incorrectUsage()
     }
     const packager = values.exe ? windowsPackager() : undefined
     return stage(output, (directory) => {
       const script = join(directory, 'script.ahk')
-      if (!compileToFile(entry, packager ? script : output, script, map)) return 1
+      if (!compileToFile(script, { entry, output: packager ? script : output, sourceMap: map,
+        ...(project === undefined ? {} : { project }),
+      })) return 1
       const artifact = packager ? join(directory, 'program.exe') : script
       if (packager) packageExe(packager, script, artifact)
       renameSync(artifact, output)

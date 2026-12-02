@@ -10,7 +10,7 @@ export function canonicalPath(path: string): string {
   return ts.sys.useCaseSensitiveFileNames ? normalized : normalized.toLowerCase()
 }
 
-export function createProgram(entry: string, source?: string): ts.Program {
+export function createProgram(entry: string, source?: string, paths?: ts.CompilerOptions['paths']): ts.Program {
   const options: ts.CompilerOptions = {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,
@@ -24,7 +24,7 @@ export function createProgram(entry: string, source?: string): ts.Program {
     allowImportingTsExtensions: true,
     allowArbitraryExtensions: true,
     noUncheckedSideEffectImports: true,
-    paths: { [nativeModule]: [nativeDeclarations] },
+    paths: { ...paths, [nativeModule]: [nativeDeclarations] },
   }
   if (source === undefined) return ts.createProgram([entry], options)
 

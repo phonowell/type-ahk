@@ -1,5 +1,6 @@
 import { extname, relative, dirname } from 'node:path'
 import ts from 'typescript'
+import { matchesAlias } from './config.js'
 import { fail, unsupported } from './diagnostic.js'
 import { NativeLibraries } from './libraries.js'
 import { canonicalPath, nativeModule } from './program.js'
@@ -12,21 +13,24 @@ function importTarget(
   if (!ts.isStringLiteral(moduleSpecifier)) return unsupported(moduleSpecifier)
   if (statement.attributes) return unsupported(statement.attributes)
   const specifier = moduleSpecifier.text
-  if (specifier !== nativeModule && !/^\.\.?\//.test(specifier)) {
-    return fail(moduleSpecifier, 'Import a relative TypeScript or AutoHotkey module, or type-ahk/ahk.')
+  const relativeImport = /^\.\.?\//.test(specifier)
+  const options = program.getCompilerOptions()
+  if (specifier !== nativeModule && !relativeImport && !matchesAlias(options.paths, specifier)) {
+    return fail(moduleSpecifier, 'Import a local TypeScript module, a relative AutoHotkey library, or type-ahk/ahk.')
   }
   if (importClause?.namedBindings && ts.isNamespaceImport(importClause.namedBindings)) {
     return unsupported(importClause.namedBindings)
   }
   if (specifier === nativeModule || importClause?.isTypeOnly) return
   if (specifier.endsWith('.ahk')) {
+    if (!relativeImport) return fail(moduleSpecifier, 'Import handwritten AutoHotkey libraries by relative path.')
     libraries.add(moduleSpecifier, importClause)
     return
   }
   const resolved = ts.resolveModuleName(specifier, statement.getSourceFile().fileName,
-    program.getCompilerOptions(), ts.sys, resolveModule).resolvedModule
+    options, ts.sys, resolveModule).resolvedModule
   const declaration = resolved && program.getSourceFile(resolved.resolvedFileName)
-  if (!declaration || declaration.isDeclarationFile || extname(declaration.fileName) !== '.ts') {
+  if (!declaration || resolved.isExternalLibraryImport || declaration.isDeclarationFile || extname(declaration.fileName) !== '.ts') {
     return fail(moduleSpecifier, 'Runtime imports must resolve to a TypeScript source file.')
   }
   return declaration
