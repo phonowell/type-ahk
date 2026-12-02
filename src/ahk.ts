@@ -42,10 +42,10 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'enumKey'
   | 'truthy' | 'typeOf' | 'toString' | 'numberString' | 'bitwise'
   | 'recordMap' | 'recordKeys' | 'recordSpread' | 'recordDelete' | 'recordHas'
-  | 'async'
-  | 'generator' | 'yieldFrom'
+  | 'async' | 'continuation' | 'moduleEvaluation' | 'moduleNamespace'
+  | 'generator' | 'yieldFrom' | 'asyncGenerator'
   | 'template' | 'stringRaw'
-  | 'dispose'
+  | 'dispose' | 'asyncDispose'
   | 'recordCall' | 'recordSpreadInto'
   | 'arrayWithHoles' | 'arrayDelete' | 'arrayHas' | 'arrayKey'
   | 'regexp'
@@ -89,7 +89,7 @@ export interface Script {
 type StatementBody =
   | FunctionDeclaration
   | ClassDeclaration
-  | { kind: 'declaration'; scope: 'local' | 'global'; name: string; value: Expression }
+  | { kind: 'declaration'; scope: 'local' | 'global'; name: string; value?: Expression }
   | { kind: 'assignment'; name: string; value: Expression }
   | { kind: 'indexed-assignment'; target: IndexedValue; value: Expression }
   | { kind: 'member-assignment'; target: MemberValue; value: Expression }

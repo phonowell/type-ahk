@@ -65,9 +65,9 @@ ts_runtime_asyncSuspended() {
     return sentinel
 }
 
-ts_runtime_asyncResume(result, resume, value) {
+ts_runtime_asyncResume(result, resume, values*) {
     try {
-        completed := resume.Call(value)
+        completed := ts_runtime_runContinuation(resume.Call(values*))
         if !(completed == ts_runtime_asyncSuspended())
             result.Resolve(completed)
     } catch Any as error {
@@ -91,16 +91,8 @@ ts_runtime_promiseReject(error := unset) {
 }
 
 ts_runtime_awaitValue(value, result, resume) {
-    ts_runtime_promiseResolve(value).Subscribe(onResult)
+    ts_runtime_promiseResolve(value).Subscribe(ts_runtime_asyncResume.Bind(result, resume))
     return ts_runtime_asyncSuspended()
-
-    onResult(state, value) {
-        if state == 2 {
-            result.Reject(value)
-            return
-        }
-        ts_runtime_asyncResume(result, resume, value)
-    }
 }
 
 ts_runtime_promiseThen(input, fulfilled := 0, rejected := 0) {

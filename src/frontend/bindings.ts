@@ -31,6 +31,10 @@ export function resolvedSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts
     ? checker.getShorthandAssignmentValueSymbol(node.parent)
     : checker.getSymbolAtLocation(node)
   if (!symbol) return fail(node, `Unresolved value ${node.text}.`)
+  return aliasTarget(checker, symbol)
+}
+
+function aliasTarget(checker: ts.TypeChecker, symbol: ts.Symbol): ts.Symbol {
   let target = symbol
   const seen = new Set<ts.Symbol>()
   while (target.flags & ts.SymbolFlags.Alias && !expressionExport(target)) {
@@ -78,6 +82,29 @@ export class Bindings {
     const symbol = source && this.checker.getExportsOfModule(source).find((value) => value.name === 'default')
     if (!symbol) return fail(node, 'Default export could not be resolved.')
     return this.bindingName(symbol)
+  }
+
+  namespaceExports(module: ts.Symbol): [string, ts.Symbol][] {
+    const exports = this.checker.getExportsOfModule(module)
+    return exports
+      .filter((symbol) => !symbol.declarations?.every((node) =>
+        ts.isExportSpecifier(node) && (node.isTypeOnly || node.parent.parent.isTypeOnly)))
+      .map((symbol): [string, ts.Symbol] => [symbol.name, aliasTarget(this.checker, symbol)])
+      .filter(([, target]) => {
+        const declaration = target.valueDeclaration ?? expressionExport(target)
+        return declaration && !declaration.getSourceFile().isDeclarationFile &&
+          !(ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Ambient) &&
+          !(ts.isEnumDeclaration(declaration) && declaration.modifiers?.some(({ kind }) => kind === ts.SyntaxKind.ConstKeyword))
+      })
+      .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
+  }
+
+  moduleSymbol(file: ts.SourceFile): ts.Symbol | undefined {
+    return this.checker.getSymbolAtLocation(file)
+  }
+
+  exportedValue(symbol: ts.Symbol): string {
+    return this.libraryFunctions.get(symbol) ?? this.bindingName(symbol)
   }
 
   enumConstant(node: ts.EnumMember | ts.PropertyAccessExpression | ts.ElementAccessExpression): string | number | undefined {
