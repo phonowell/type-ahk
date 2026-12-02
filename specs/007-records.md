@@ -4,7 +4,7 @@ Object literals with required data fields create case-sensitive AutoHotkey Maps.
 
 - Declare fields using identifiers, string literals or shorthand. Field initializers evaluate in source order. Assigning, passing or returning a record preserves its reference.
 - Use dot access or a string literal in brackets to read a declared field. Statement-form assignment updates that field through every alias. TypeScript enforces readonly constraints.
-- The model covers data fields. Prototypes, `__proto__`, classes, methods, getters, setters, optional fields, computed keys, spread and dynamic index signatures are outside this milestone.
+- The record model covers data fields and reserves `__proto__` for prototype semantics. Later milestones cover optional fields, classes, computed keys, spread and dynamic index signatures. [Nullish values](023-nullish-values.md) · [Classes](026-classes.md) · [Record operations](029-record-operations.md)
 
 | ID | Expected behavior |
 | --- | --- |
