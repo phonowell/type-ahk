@@ -3,6 +3,7 @@
 try {
     SetTitleMatchMode(3)
     SendLevel(1)
+    SetKeyDelay(25, 35)
     CoordMode("Mouse", "Screen")
     MonitorGetWorkArea(MonitorGetPrimary(), &workLeft, &workTop, &workRight, &workBottom)
     MouseMove(workLeft + (workRight - workLeft) // 2, workTop + (workBottom - workTop) // 2, 0)
@@ -85,7 +86,7 @@ ValidateStockWorkspace(palette) {
 }
 
 OpenPalette(palette, step) {
-    SendEvent("^!{Space}")
+    SendEvent("{Ctrl down}{Alt down}{Space}{Alt up}{Ctrl up}")
     Assert(WinWaitActive(palette,, 4), "active palette after global hotkey " step ", visible=" WinExist(palette))
 }
 
