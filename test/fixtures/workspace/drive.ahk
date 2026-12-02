@@ -7,6 +7,10 @@ try {
     first := "Type AHK Target left"
     second := "Type AHK Target right"
     OpenPalette(palette)
+    if A_Args.Length > 1 && A_Args[2] = "stock" {
+        ValidateStockWorkspace(palette)
+        ExitApp()
+    }
     Assert(EqualRows(ControlGetItems("ListBox1", palette), ["Write", "Sketch"]), "initial results")
     Assert(ControlGetFocus(palette) = ControlGetHwnd("Edit1", palette), "initial search focus")
 
@@ -46,6 +50,21 @@ try {
         }
     }
     ExitApp(IsSet(exitCode) ? exitCode : 0)
+}
+
+ValidateStockWorkspace(palette) {
+    Assert(EqualRows(ControlGetItems("ListBox1", palette), [
+        "Write " Chr(183) " Notepad + File Explorer", "Sketch " Chr(183) " Paint + File Explorer",
+    ]), "default workspace catalog")
+    SendEvent("notepad")
+    WaitFor(() => ControlGetItems("ListBox1", palette).Length = 1, "stock catalog search")
+    SendEvent("{Enter}")
+    WaitFor(() => !WinExist(palette), "stock workspace selection")
+    first := WinWait("ahk_exe notepad.exe",, 6)
+    second := WinWait("ahk_class CabinetWClass",, 6)
+    Assert(first && second, "Notepad and File Explorer are present, notepad=" first ", explorer=" second)
+    WaitFor(() => IsArranged(first, second), "arranged Notepad and File Explorer")
+    FileAppend("stock workspace ok" Chr(10), "*", "UTF-8-RAW")
 }
 
 OpenPalette(palette) {

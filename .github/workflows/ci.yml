@@ -75,3 +75,6 @@ jobs:
           name: workspace-windows-x64
           path: ${{ runner.temp }}/type-ahk-workspace/
           if-no-files-found: error
+      - name: Open the stock Write workspace
+        shell: pwsh
+        run: node test/workspace.js "$env:RUNNER_TEMP/type-ahk-workspace/workspace.exe"

@@ -15,7 +15,7 @@ const app = fileURLToPath(new URL('../examples/workspace/', import.meta.url))
 const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
 const errorOutput = '/ErrorStdOut=UTF-8'
 
-async function exercise(command, args) {
+async function exercise(command, args, stock = false) {
   const env = { ...process.env, TYPE_AHK_TEST_TARGET: join(fixtures, 'target.ahk') }
   const launcher = spawn(command, args, { env, windowsHide: true })
   const closed = once(launcher, 'close')
@@ -26,19 +26,21 @@ async function exercise(command, args) {
     await once(launcher, 'spawn')
     await delay(600)
     assert.equal(launcher.exitCode, null, stderr)
-    const drive = spawnSync(ahk, [errorOutput, join(fixtures, 'drive.ahk'), String(launcher.pid)], {
+    const exerciseArgs = [errorOutput, join(fixtures, 'drive.ahk'), String(launcher.pid)]
+    if (stock) exerciseArgs.push('stock')
+    const drive = spawnSync(ahk, exerciseArgs, {
       encoding: 'utf8', env, timeout: 25_000, windowsHide: true,
     })
     await delay(30)
     assert.equal(drive.status, 0, [drive.error?.message, drive.stdout, drive.stderr, stderr].filter(Boolean).join('\n'))
-    assert.equal(drive.stdout.trim(), 'workspace launcher ok')
+    assert.equal(drive.stdout.trim(), stock ? 'stock workspace ok' : 'workspace launcher ok')
   } finally {
     launcher.kill()
     await closed
   }
 }
 
-try {
+async function testFixture() {
   const project = join(temp, 'source workspace')
   mkdirSync(project)
   for (const name of ['main.ts', 'catalog.ts', 'palette.ahk', 'palette.d.ahk.ts', 'windows.ahk', 'windows.d.ahk.ts']) {
@@ -72,6 +74,16 @@ try {
     rmSync(project, { recursive: true, force: true })
     await exercise(relocated, [errorOutput])
     console.log('PASS relocated standalone workspace executable')
+  }
+}
+
+try {
+  const stockExecutable = process.argv[2]
+  if (stockExecutable) {
+    await exercise(stockExecutable, [errorOutput], true)
+    console.log('PASS default workspace opens and arranges Notepad and File Explorer')
+  } else {
+    await testFixture()
   }
 } finally {
   rmSync(temp, { recursive: true, force: true })
