@@ -18,6 +18,10 @@ export function hasModifier(node: ts.Node, kind: ts.SyntaxKind): boolean {
   return ts.canHaveModifiers(node) && (ts.getModifiers(node)?.some((modifier) => modifier.kind === kind) ?? false)
 }
 
+export function classHeritage(node: ts.ClassLikeDeclaration): ts.Expression | undefined {
+  return node.heritageClauses?.find((clause) => clause.token === ts.SyntaxKind.ExtendsKeyword)?.types[0]?.expression
+}
+
 export function rejectDecorators(node: ts.Node): void {
   const decorator = ts.canHaveDecorators(node) && ts.getDecorators(node)?.[0]
   if (decorator) unsupported(decorator)
