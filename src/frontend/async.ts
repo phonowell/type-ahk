@@ -1,0 +1,33 @@
+import ts from 'typescript'
+
+export function directAwait(node: ts.Expression | undefined): ts.AwaitExpression | undefined {
+  while (node && ts.isParenthesizedExpression(node)) node = node.expression
+  return node && ts.isAwaitExpression(node) ? node : undefined
+}
+
+export function suspensionStatement<T extends ts.AwaitExpression | ts.YieldExpression>(
+  node: ts.Statement, match: (value: ts.Expression | undefined) => T | undefined,
+) {
+  if (ts.isReturnStatement(node)) {
+    const awaited = match(node.expression)
+    return awaited && { kind: 'return' as const, awaited }
+  }
+  if (ts.isVariableStatement(node) && node.declarationList.declarations.length === 1) {
+    const declaration = node.declarationList.declarations[0]
+    const awaited = match(declaration?.initializer)
+    return awaited && declaration && { kind: 'bind' as const, awaited, binding: declaration.name }
+  }
+  if (!ts.isExpressionStatement(node)) return
+  const expression = node.expression
+  const awaited = match(expression)
+  if (awaited) return { kind: 'discard' as const, awaited }
+  if (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+    const assigned = match(expression.right)
+    if (assigned) return { kind: 'assign' as const, awaited: assigned, target: expression.left }
+  }
+}
+
+export function directYield(node: ts.Expression | undefined): ts.YieldExpression | undefined {
+  while (node && ts.isParenthesizedExpression(node)) node = node.expression
+  return node && ts.isYieldExpression(node) ? node : undefined
+}
