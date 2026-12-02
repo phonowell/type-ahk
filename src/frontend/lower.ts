@@ -313,17 +313,17 @@ export class Lowering {
   }
 
   private record(node: ts.ObjectLiteralExpression, scope: Scope): Expression {
-    const pairs = node.properties.flatMap((property) => {
+    const fields = node.properties.map((property) => {
       if (!ts.isPropertyAssignment(property) && !ts.isShorthandPropertyAssignment(property)) {
         return unsupported(property)
       }
       const key = this.recordKey(property.name)
       const value = ts.isPropertyAssignment(property) ? property.initializer : property.name
       this.values.requireValue(value)
-      return [key, this.expression(value, scope)]
+      return { key: key.value, value: this.expression(value, scope) }
     })
     this.values.require(node, 'record')
-    return call(name('Map'), pairs)
+    return { kind: 'record', fields }
   }
 
   private recordField(node: ts.PropertyAccessExpression | ts.ElementAccessExpression, scope: Scope): IndexedValue {

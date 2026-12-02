@@ -11,18 +11,32 @@ function quote(value: string): string {
   return '"' + value.replace(/[`"\n\r\t\b\v\f]/g, (character) => escapes.get(character) ?? character) + '"'
 }
 
-function expression(node: Expression): string {
+const indentation = (depth: number) => '    '.repeat(depth)
+
+function collection(open: string, entries: readonly string[], close: string, depth: number): string {
+  const joined = entries.join(', ')
+  if (!joined.includes('\n') && joined.length + open.length + close.length + depth * 4 <= 92) {
+    return open + joined + close
+  }
+  const inner = indentation(depth + 1)
+  return `${open}\n${inner}${entries.join(',\n' + inner)}\n${indentation(depth)}${close}`
+}
+
+function expression(node: Expression, depth: number): string {
+  const render = (child: Expression) => expression(child, depth)
   switch (node.kind) {
     case 'name': return node.text
     case 'string': return quote(node.value)
     case 'number': return `Float(${quote(String(node.value))})`
     case 'boolean': return node.value ? 'true' : 'false'
-    case 'unary': return `(${node.operator}${expression(node.operand)})`
-    case 'binary': return `(${expression(node.left)} ${node.operator} ${expression(node.right)})`
-    case 'call': return `${expression(node.callee)}(${node.args.map(expression).join(', ')})`
-    case 'array': return `[${node.elements.map(expression).join(', ')}]`
-    case 'member': return `(${expression(node.object)}).${node.property}`
-    case 'indexed': return `(${expression(node.object)})[${expression(node.index)}]`
+    case 'unary': return `(${node.operator}${render(node.operand)})`
+    case 'binary': return `(${render(node.left)} ${node.operator} ${render(node.right)})`
+    case 'call': return `${render(node.callee)}(${node.args.map(render).join(', ')})`
+    case 'array': return collection('[', node.elements.map((element) => expression(element, depth + 1)), ']', depth)
+    case 'record': return collection('Map(', node.fields.map(({ key, value }) =>
+      `${quote(key)}, ${expression(value, depth + 1)}`), ')', depth)
+    case 'member': return `(${render(node.object)}).${node.property}`
+    case 'indexed': return `(${render(node.object)})[${render(node.index)}]`
     case 'bind': return `${node.name}.Bind()`
   }
 }
@@ -30,27 +44,28 @@ function expression(node: Expression): string {
 type WriteLine = (text: string, source?: SourcePosition) => void
 
 function statements(nodes: readonly Statement[], depth: number, write: WriteLine): void {
-  const indent = '    '.repeat(depth)
+  const indent = indentation(depth)
+  const render = (node: Expression) => expression(node, depth)
   for (const node of nodes) {
     const mapped = (text: string) => write(indent + text, node.source)
     switch (node.kind) {
       case 'declaration':
-        mapped(`${node.scope} ${node.name} := ${expression(node.value)}`)
+        mapped(`${node.scope} ${node.name} := ${render(node.value)}`)
         break
       case 'assignment':
-        mapped(`${node.name} := ${expression(node.value)}`)
+        mapped(`${node.name} := ${render(node.value)}`)
         break
       case 'indexed-assignment':
-        mapped(`${expression(node.target)} := ${expression(node.value)}`)
+        mapped(`${render(node.target)} := ${render(node.value)}`)
         break
       case 'expression':
-        mapped(expression(node.expression))
+        mapped(render(node.expression))
         break
       case 'return':
-        mapped(node.value ? `return ${expression(node.value)}` : 'return')
+        mapped(node.value ? `return ${render(node.value)}` : 'return')
         break
       case 'if':
-        mapped(`if ${expression(node.test)} {`)
+        mapped(`if ${render(node.test)} {`)
         statements(node.then, depth + 1, write)
         if (node.otherwise) {
           write(`${indent}} else {`)
@@ -59,13 +74,13 @@ function statements(nodes: readonly Statement[], depth: number, write: WriteLine
         write(`${indent}}`)
         break
       case 'while':
-        mapped(`while ${expression(node.test)} {`)
+        mapped(`while ${render(node.test)} {`)
         statements(node.body, depth + 1, write)
         write(`${indent}}`)
         break
       case 'array-loop': {
         const { arrayName, indexName, itemName, scope } = node
-        mapped(`${scope} ${arrayName} := ${expression(node.items)}`)
+        mapped(`${scope} ${arrayName} := ${render(node.items)}`)
         write(`${indent}${scope} ${indexName} := 1`)
         write(`${indent}while (${indexName} <= ${arrayName}.Length) {`, node.source)
         write(`${indent}    ${scope} ${itemName} := ${arrayName}[${indexName}]`)
@@ -97,8 +112,10 @@ export function emit(script: Script, includeMap: boolean): { code: string; sourc
   const lines = ['#Requires AutoHotkey v2.0', ...includes, '', ...helpers]
   const sourceMap: SourceMapping[] = []
   statements(script.statements, 0, (text, source) => {
-    lines.push(text)
-    if (includeMap && source) sourceMap.push({ generatedLine: lines.length, ...source })
+    for (const line of text.split('\n')) {
+      lines.push(line)
+      if (includeMap && source) sourceMap.push({ generatedLine: lines.length, ...source })
+    }
   })
   return { code: lines.join('\n').trimEnd() + '\n', ...(includeMap ? { sourceMap } : {}) }
 }

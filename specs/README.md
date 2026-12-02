@@ -18,6 +18,7 @@
 | 014 | [Native automation API](014-native-automation-api.md) |
 | 015 | [Module composition](015-module-composition.md) |
 | 016 | [Workspace layouts](016-workspace-layouts.md) |
+| 017 | [Readable collection output](017-readable-output.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, handwritten AHK libraries, native window operations, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

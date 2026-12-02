@@ -332,3 +332,17 @@ test('G1–G3 re-exports share a binding and diagnose cycles and namespace value
   assert.equal(value.diagnostics[0].line, 2)
   assert.equal(value.diagnostics[0].column, 19)
 })
+
+test('O1, O2 nested collections wrap and retain their source locations', (t) => {
+  const entry = join(workspace(t), 'entry.ts')
+  const description = 'A longer title '.repeat(6)
+  writeFileSync(entry, `const catalog = [{ title: ${JSON.stringify(description)}, regions: [{ x: 0, width: 1 }] }]\n`)
+  const result = compile({ entry, sourceMap: true })
+  assert.equal(result.ok, true, JSON.stringify(result))
+  assert.match(result.code, /^global ts_catalog := \[\n    Map\(\n        "title", /m)
+  const lines = result.code.split('\n')
+  const field = lines.findIndex((line) => line.includes('"regions"')) + 1
+  assert.deepEqual(result.sourceMap.find((mapping) => mapping.generatedLine === field), {
+    generatedLine: field, file: 'entry.ts', line: 1, column: 1,
+  })
+})

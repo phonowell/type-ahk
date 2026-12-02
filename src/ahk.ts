@@ -9,6 +9,7 @@ export type Expression =
   | { kind: 'binary'; operator: BinaryOperator; left: Expression; right: Expression }
   | { kind: 'call'; callee: Expression; args: readonly Expression[] }
   | { kind: 'array'; elements: readonly Expression[] }
+  | { kind: 'record'; fields: readonly { key: string; value: Expression }[] }
   | { kind: 'member'; object: Expression; property: string }
   | IndexedValue
   | { kind: 'bind'; name: string }

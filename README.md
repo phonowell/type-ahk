@@ -18,13 +18,13 @@ pnpm run build
 node dist/cli.js examples/workspace/main.ts -o examples/workspace/workspace.ahk
 ```
 
-Open the generated script with AutoHotkey v2 on Windows and press **Ctrl+Alt+Space**. Enter a search term, use Up or Down to select a workspace, and press Enter. The launcher opens and arranges its apps. Edit [the catalog](examples/workspace/catalog.ts) to add a workspace.
+Open the generated script with AutoHotkey v2 on Windows and press **Ctrl+Alt+Space**. Enter a search term, use Up or Down to select a workspace, and press Enter. The launcher opens and arranges its apps on the monitor under the pointer. Add workspaces and relative window rectangles in [the catalog](examples/workspace/catalog.ts).
 
 Windows CI builds the `workspace-windows-x64` workflow artifact. To build an EXE locally, set `AHK2EXE` and `AHK_EXE` on Windows and run the same command with `--exe` and an `.exe` destination. [Packaging spec](specs/005-executable-packaging.md)
 
 ## Live preview
 
-Run `pnpm preview` and open the printed URL, or run `pnpm run preview:build` and open `dist/playground.html` directly. The HTML file works offline. Choose **Hotkey** or **Workspace launcher** and edit a TypeScript file on the left. The right pane shows the generated AutoHotkey v2 script or source diagnostics. Edits survive switching files and examples while the page is open. [Offline preview spec](specs/012-offline-preview.md)
+Run `pnpm preview` and open the printed URL, or run `pnpm run preview:build` and open `dist/playground.html` directly. The HTML file works offline. Edit a bundled example or choose **Open folder** to compile your own project. **Download script** saves the generated AHK file or a ZIP with its handwritten libraries. [Browser project spec](specs/013-preview-project-files.md)
 
 ## Compiler API
 
@@ -45,7 +45,7 @@ To call a function from a handwritten library, import it from a relative `.ahk` 
 
 ## Language and diagnostics
 
-The compiler supports local TypeScript modules, primitives, arrays, records, functions and closures, conditionals, and loops. It uses `paths` from the nearest `tsconfig.json`. Use `-p` to select a different configuration. [Specifications](specs/README.md)
+The compiler supports local TypeScript modules, re-exports, primitives, arrays, records, functions and closures, conditionals, and loops. It uses `paths` from the nearest `tsconfig.json`. Use `-p` to select a different configuration. [Specifications](specs/README.md)
 
 Build a debug script with `--source-map` and use `type-ahk --locate script.ahk 42` to map AutoHotkey line 42 back to TypeScript. [Runtime source locations](specs/008-runtime-source-locations.md)
 
