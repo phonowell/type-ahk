@@ -1,0 +1,10 @@
+# 031 · Synchronous generators
+
+- Generator functions defer their body until the first `next()`. Each direct `yield` pauses execution and each subsequent `next(value)` supplies the yield result. A generator has independent local state per invocation.
+- Direct yields can stand alone or supply a declaration, assignment or return. `yield*` delegates to dense arrays or compiled generators. A completed generator returns a completed result on later calls.
+- A compiled generator can be consumed by `for…of`. The loop closes it when execution leaves the loop. Suspension inside nested control flow and exception handling across suspension require additional lowering.
+
+| ID | Expected behavior |
+| --- | --- |
+| Z1 | A Node and Windows fixture compares deferred execution, independent instances, sent values and results after completion. |
+| Z2 | The same fixture compares delegated yields and closing a generator when a loop breaks. |

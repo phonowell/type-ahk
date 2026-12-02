@@ -189,3 +189,22 @@ test('E2, E3 the offline worker resolves native declarations and aliased project
   assert.ok(updated.options.some(({ label }) => label === 'theme'))
   assert.ok(!updated.options.some(({ label }) => label === 'title'))
 })
+
+test('Q1, W1, M4 and RE1 the offline compiler matches the CLI for newer syntax', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-syntax-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const fixtures = new URL('./fixtures/', import.meta.url)
+  const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
+  for (const folder of ['async-flow', 'disposal', 'object-methods', 'regex']) {
+    const files = Object.fromEntries(['main.ts', 'scenario.ts'].map((name) =>
+      [name, readFileSync(new URL(folder + '/' + name, fixtures), 'utf8')]))
+    const entry = 'main.ts'
+    const source = fileURLToPath(new URL(folder + '/' + entry, fixtures))
+    const output = join(root, folder + '.ahk')
+    const reference = spawnSync(process.execPath, [cli, source, '-o', output], { encoding: 'utf8' })
+    const offline = compilePreview({ entry, files })
+    assert.equal(offline.ok, true, JSON.stringify(offline))
+    assert.equal(reference.status, 0, reference.stderr)
+    assert.equal(offline.code, readFileSync(output, 'utf8').slice(1), folder)
+  }
+})
