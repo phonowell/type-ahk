@@ -5,25 +5,15 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { runInNewContext } from 'node:vm'
 import { unzipSync } from 'fflate'
 import { exportScript } from '../preview/archive.js'
 import { readFolder } from '../preview/project.js'
+import { openPlayground } from './playground.js'
 
 const buildFile = fileURLToPath(new URL('../preview/build.js', import.meta.url))
 const build = spawnSync(process.execPath, [buildFile], { encoding: 'utf8' })
 assert.equal(build.status, 0, build.stderr)
-const html = readFileSync(new URL('../dist/playground.html', import.meta.url), 'utf8')
-const readEmbedded = (id) => JSON.parse(html.match(new RegExp('<script id="' + id + '" type="application/json">(.*?)</script>', 's'))[1])
-const context = { postMessage: (message) => { context.message = structuredClone(message) } }
-runInNewContext(readEmbedded('worker-source'), context, { timeout: 10_000 })
-
-function compilePreview(project) {
-  context.onmessage({ data: { project, revision: 1 } })
-  assert.equal(context.message.revision, 1)
-  assert.equal(context.message.error, undefined)
-  return context.message.result
-}
+const { example: previewExample, compile: compilePreview } = openPlayground()
 
 test('P2, P3 preview returns CLI-equivalent code and source diagnostics', (t) => {
   const preview = (source) => compilePreview({ entry: 'preview.ts', files: { 'preview.ts': source } })
@@ -56,7 +46,7 @@ test('P2, P3 preview returns CLI-equivalent code and source diagnostics', (t) =>
 })
 
 test('B1–B3, H2 the bundled worker matches the CLI and reports project-relative paths', (t) => {
-  const example = readEmbedded('workspace-example')
+  const example = previewExample()
   const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-project-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   for (const [name, source] of Object.entries(example.files)) writeFileSync(join(root, name), source)
