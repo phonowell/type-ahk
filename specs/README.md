@@ -40,6 +40,41 @@
 | 036 | [Regular expression literals](036-regular-expressions.md) |
 | 037 | [BigInt literals and arithmetic](037-bigint.md) |
 | 038 | [String and array iteration forms](038-iteration.md) |
+| 039 | [Await in synchronous loop forms](039-async-loops.md) |
+| 040 | [Generator suspension in synchronous loop forms](040-generator-loops.md) |
+| 041 | [Suspension in collection loops](041-suspended-enumeration.md) |
+| 042 | [Exception handling across await](042-async-exception-regions.md) |
+| 043 | [Generator completion across yield](043-generator-exception-regions.md) |
+| 044 | [Suspension while consuming a generator](044-suspended-generator-iteration.md) |
+| 045 | [Await and yield within expressions](045-suspended-expressions.md) |
+| 046 | [Suspension in switch and labeled statements](046-suspended-branches.md) |
+| 047 | [Async generators and async iteration](047-async-generators.md) |
+| 048 | [Resource disposal across suspension](048-async-disposal.md) |
+| 049 | [Top-level await and module initialization](049-top-level-await.md) |
+| 050 | [Module namespace values](050-module-namespace-values.md) |
+| 051 | [Dynamic module import](051-dynamic-import.md) |
+| 052 | [Cyclic module evaluation](052-cyclic-modules.md) |
+| 053 | [Closures over loop bindings](053-loop-closures.md) |
+| 054 | [Resource declarations in loop headers](054-loop-resources.md) |
+| 055 | [Optional member calls](055-optional-member-calls.md) |
+| 056 | [BigInt bitwise operations](056-bigint-bitwise.md) |
+| 057 | [User-defined iterator protocols](057-iterator-protocols.md) |
+| 058 | [Iterable spread](058-iterable-spread.md) |
+| 059 | [Iterable destructuring](059-iterable-destructuring.md) |
+| 060 | [Iterator result objects](060-iterator-result-objects.md) |
+| 061 | [Thenable resolution](061-thenable-resolution.md) |
+| 062 | [Computed dynamic imports](062-computed-import.md) |
+| 063 | [Runtime classes](063-runtime-classes.md) |
+| 064 | [Private member checks](064-private-members.md) |
+| 065 | [Writes through super](065-super-writes.md) |
+| 066 | [Computed class keys](066-computed-class-keys.md) |
+| 067 | [Suspension during class definition](067-suspended-class-definitions.md) |
+| 068 | [Unicode regular expressions and match indices](068-unicode-regexp.md) |
+| 069 | [Abstract equality](069-abstract-equality.md) |
+| 070 | [Relational comparison](070-relational-comparison.md) |
+| 071 | [Number special values](071-number-special-values.md) |
+| 072 | [Arithmetic coercion](072-arithmetic-coercion.md) |
+| 073 | [Suspension in destructuring](073-suspended-destructuring.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, handwritten AHK libraries, native window operations, and EXE packaging together. [Example](../examples/workspace/main.ts)
 
