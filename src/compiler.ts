@@ -5,6 +5,7 @@ import { CompileError } from './diagnostic.js'
 import type { Diagnostic, SourceMapping } from './diagnostic.js'
 import { fromTypeScript } from './frontend/diagnostic.js'
 import type { SourceFiles } from './frontend/files.js'
+import { readJsonModule } from './frontend/json-modules.js'
 import { Lowering } from './frontend/lower.js'
 import { loadModules } from './frontend/modules.js'
 
@@ -14,32 +15,49 @@ export type CompileResult =
 
 export interface CompilerSession {
   program: ts.Program
+  host?: ts.CompilerHost
   files: SourceFiles
   nativeDeclarations: string
   configErrors?: readonly ts.Diagnostic[]
+  moduleFiles(): readonly string[]
 }
 
 export function compileProgram(
   path: string, outputPath: string, session: CompilerSession, includeMap = false,
 ): CompileResult {
-  const { program, files, nativeDeclarations, configErrors } = session
+  const { files, nativeDeclarations, configErrors } = session
   if (configErrors?.length) return { ok: false, diagnostics: configErrors.map(fromTypeScript) }
-  const errors = ts.getPreEmitDiagnostics(program).filter(({ category }) => category === ts.DiagnosticCategory.Error)
-  if (errors.length) return { ok: false, diagnostics: errors.map(fromTypeScript) }
-
-  const source = program.getSourceFile(path)
-  if (!source) {
-    return { ok: false, diagnostics: [{ code: 'AHK1004', file: path, message: 'Entry file could not be read.' }] }
-  }
-
-  const checker = program.getTypeChecker()
   try {
-    const { modules, includes, libraryFunctions } = loadModules(source, program, outputPath, files)
+    let program = session.program
+    let moduleFiles: readonly string[] | undefined
+    let loaded: ReturnType<typeof loadModules>
+    for (;;) {
+      const syntaxErrors = program.getSyntacticDiagnostics().filter(({ category }) => category === ts.DiagnosticCategory.Error)
+      if (syntaxErrors.length) return { ok: false, diagnostics: syntaxErrors.map(fromTypeScript) }
+      for (const file of program.getSourceFiles()) {
+        if (file.fileName.endsWith('.json')) readJsonModule(file)
+      }
+      const errors = ts.getPreEmitDiagnostics(program).filter(({ category }) => category === ts.DiagnosticCategory.Error)
+      if (errors.length) return { ok: false, diagnostics: errors.map(fromTypeScript) }
+      const source = program.getSourceFile(path)
+      if (!source) {
+        return { ok: false, diagnostics: [{ code: 'AHK1004', file: path, message: 'Entry file could not be read.' }] }
+      }
+      loaded = loadModules(source, program, outputPath, files, () => moduleFiles ??= session.moduleFiles())
+      if (!loaded.additionalRoots) break
+      program = ts.createProgram({
+        rootNames: [...program.getRootFileNames(), ...loaded.additionalRoots],
+        options: program.getCompilerOptions(), oldProgram: program,
+        ...(session.host && { host: session.host }),
+      })
+    }
+    const { graph, includes, libraryFunctions } = loaded
     const lowering = new Lowering(
-      checker, libraryFunctions, nativeDeclarations, files.useCaseSensitiveFileNames,
+      program.getTypeChecker(), libraryFunctions, nativeDeclarations, files.useCaseSensitiveFileNames,
       (file) => program.isSourceFileDefaultLibrary(file),
     )
-    const statements = modules.flatMap((module) => lowering.module(module))
+    const root = dirname(path)
+    const statements = lowering.modules(graph, (file) => relative(root, file).split(sep).join('/'))
     const { code, sourceMap } = emit({ includes, statements, runtime: lowering.runtime }, includeMap)
     if (!sourceMap) return { ok: true, code }
     const base = dirname(outputPath)

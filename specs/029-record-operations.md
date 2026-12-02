@@ -2,7 +2,7 @@
 
 - Record literals support computed string and numeric keys and shallow spread. Each spread snapshots the source at its position. A later field overwrites an earlier field with the same key.
 - Record element access supports computed keys. The `in` operator tests key presence, and `delete` removes a key. Reads of absent dynamic keys return undefined.
-- `for…in` enumerates own record keys with canonical array indices first in numeric order and other strings in insertion order. It skips keys removed during traversal.
+- `for…in` visits the receiver before its prototypes. At each level, canonical array indices come first in numeric order, followed by other strings in insertion order. It skips keys that are no longer present when reached. [Object prototypes](077-object-prototypes.md)
 
 | ID | Expected behavior |
 | --- | --- |
