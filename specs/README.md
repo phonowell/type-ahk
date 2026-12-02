@@ -40,6 +40,11 @@
 | 036 | [Regular expression literals](036-regular-expressions.md) |
 | 037 | [BigInt literals and arithmetic](037-bigint.md) |
 | 038 | [String and array iteration forms](038-iteration.md) |
+| 039 | [Await in synchronous loop forms](039-async-loops.md) |
+| 040 | [Generator suspension in synchronous loop forms](040-generator-loops.md) |
+| 041 | [Suspension in collection loops](041-suspended-enumeration.md) |
+| 042 | [Exception handling across await](042-async-exception-regions.md) |
+| 043 | [Generator completion across yield](043-generator-exception-regions.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, handwritten AHK libraries, native window operations, and EXE packaging together. [Example](../examples/workspace/main.ts)
 
