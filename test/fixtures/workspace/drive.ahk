@@ -9,7 +9,7 @@ try {
     palette := "Type AHK Workspaces ahk_pid " A_Args[1]
     first := "Type AHK Target left"
     second := "Type AHK Target right"
-    OpenPalette(palette)
+    OpenPalette(palette, "initial open")
     if A_Args.Length > 1 && A_Args[2] = "stock" {
         ValidateStockWorkspace(palette)
         ExitApp()
@@ -21,7 +21,7 @@ try {
     WaitFor(() => ControlGetItems("ListBox1", palette).Length = 0, "empty query result")
     SendEvent("{Esc}")
     WaitFor(() => !WinExist(palette), "dismissed palette")
-    OpenPalette(palette)
+    OpenPalette(palette, "after Escape")
     Assert(ControlGetText("Edit1", palette) = "", "reset query")
     SendEvent("PAINT")
     WaitFor(() => EqualRows(ControlGetItems("ListBox1", palette), ["Sketch"]), "filtered results")
@@ -36,7 +36,7 @@ try {
 
     WinMove(100, 100, 240, 160, "ahk_id " leftHandle)
     WinMove(130, 130, 240, 160, "ahk_id " rightHandle)
-    OpenPalette(palette)
+    OpenPalette(palette, "after the first layout")
     SendEvent("{Down}")
     WaitFor(() => ControlGetChoice("ListBox1", palette) = "Sketch", "Down selected Sketch")
     SendEvent("{Enter}")
@@ -69,7 +69,7 @@ ValidateStockWorkspace(palette) {
     Assert(first && second, "Notepad and File Explorer are present, notepad=" first ", explorer=" second)
     WaitFor(() => IsArranged(first, second, 0.5), "arranged Notepad and File Explorer")
     if FileExist(A_WinDir "\System32\mspaint.exe") {
-        OpenPalette(palette)
+        OpenPalette(palette, "after Write arranged Notepad and Explorer")
         SendEvent("paint")
         WaitFor(() => ControlGetItems("ListBox1", palette).Length = 1, "stock Sketch search")
         SendEvent("{Enter}")
@@ -84,9 +84,9 @@ ValidateStockWorkspace(palette) {
     FileAppend("stock workspace ok" Chr(10), "*", "UTF-8-RAW")
 }
 
-OpenPalette(palette) {
+OpenPalette(palette, step) {
     SendEvent("^!{Space}")
-    Assert(WinWaitActive(palette,, 4), "active palette after global hotkey")
+    Assert(WinWaitActive(palette,, 4), "active palette after global hotkey " step ", visible=" WinExist(palette))
 }
 
 IsArranged(leftHandle, rightHandle, split := 0.333) {

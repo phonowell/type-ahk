@@ -35,6 +35,7 @@ class WorkspacePalette {
         this.ids := []
         this.errors := []
         this.opening := false
+        this.showAfterLaunch := false
         this.panel := Gui("+AlwaysOnTop +ToolWindow -MaximizeBox -MinimizeBox", "Type AHK Workspaces")
         this.panel.SetFont("s11", "Inter")
         this.panel.AddText("w460", "Search workspaces")
@@ -63,6 +64,7 @@ class WorkspacePalette {
 
     Show() {
         if this.opening {
+            this.showAfterLaunch := true
             return
         }
         this.query.Value := ""
@@ -74,6 +76,7 @@ class WorkspacePalette {
         x := left + (right - left - width) // 2
         y := top + (bottom - top - height) // 3
         this.panel.Show("x" x " y" y)
+        WinActivate(this.panel.Hwnd)
         this.query.Focus()
     }
 
@@ -104,8 +107,8 @@ class WorkspacePalette {
         if !selection || this.opening {
             return
         }
-        this.panel.Hide()
         this.opening := true
+        this.panel.Hide()
         this.errors := []
         try {
             this.launch.Call(this.ids[selection], Float(this.monitor))
@@ -118,6 +121,10 @@ class WorkspacePalette {
             }
         } finally {
             this.opening := false
+            if this.showAfterLaunch {
+                this.showAfterLaunch := false
+                this.Show()
+            }
         }
     }
 }
