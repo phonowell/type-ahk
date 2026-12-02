@@ -34,12 +34,13 @@ export function compileProgram(
 
   const checker = program.getTypeChecker()
   try {
-    const { modules, includes, libraryFunctions } = loadModules(source, program, outputPath, files)
+    const { graph, includes, libraryFunctions } = loadModules(source, program, outputPath, files)
     const lowering = new Lowering(
       checker, libraryFunctions, nativeDeclarations, files.useCaseSensitiveFileNames,
       (file) => program.isSourceFileDefaultLibrary(file),
     )
-    const statements = modules.flatMap((module) => lowering.module(module))
+    const root = dirname(path)
+    const statements = lowering.modules(graph, (file) => relative(root, file).split(sep).join('/'))
     const { code, sourceMap } = emit({ includes, statements, runtime: lowering.runtime }, includeMap)
     if (!sourceMap) return { ok: true, code }
     const base = dirname(outputPath)
