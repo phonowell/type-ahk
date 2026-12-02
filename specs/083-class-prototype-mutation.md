@@ -2,6 +2,8 @@
 
 `Object.setPrototypeOf` updates prototype links between compiled class instances, their prototype objects and constructors. Subsequent reads, calls, `instanceof` checks and reflection use the updated link. Own data and private membership stay with the receiver. Existing aliases observe the change and a rejected cycle leaves the previous link intact.
 
+Class objects require prototype chains compatible with their AutoHotkey object type. Setting a class object's prototype to a record or to null raises a runtime error.
+
 | ID | Expected behavior |
 | --- | --- |
 | CM1 | A Windows differential fixture replaces an instance's prototype, preserves own fields and checks methods, accessors, `instanceof` and prototype identity. |

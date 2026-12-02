@@ -57,6 +57,8 @@
 | [080 内置值原型反射](../specs/080-built-in-prototypes.md) | `Object.getPrototypeOf` 支持基本值、数组、函数、正则和 Promise。`Object.hasOwn` 支持稀疏数组和 UTF-16 字符串索引。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46896720547)。 |
 | [081 通配符路径别名的固定目标](../specs/081-fixed-path-aliases.md) | 运行时字符串可匹配固定目标，保留精确别名、通配符前缀及替换项顺序。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46898279130)。 |
 | [082 静态 JSON 命名空间导入](../specs/082-json-namespace-imports.md) | 静态命名空间导入、重导出和动态导入共享一个命名空间。离线编辑器检查 `default` 的字段类型并可跳转到 JSON 源文件。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46899958005)。 |
+| [083 类原型变更](../specs/083-class-prototype-mutation.md) | 改写兼容类对象的原型后，已有实例按新的原型链读取成员和执行 `instanceof`，并保留自有数据与私有成员。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46901128074)。 |
+| [084 正则反向引用](../specs/084-regexp-backreferences.md) | 数字和命名反向引用在对应捕获组未参与时匹配空字符串，保留捕获编号、索引和原始表达式。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46901725059)。 |
 
 里程碑验收提交 `67d2511` 的 Ubuntu 与 Windows CI 独立通过两次，两次构建出的 HTML 与 EXE 各自逐字节一致。Windows runner 实际打开并排列了 Notepad、Paint 和 File Explorer，也运行了预览导出的 AHK 及移到新目录的 EXE。 [验收与下载](https://github.com/phonowell/type-ahk/actions/runs/46832841234) · [独立复验](https://github.com/phonowell/type-ahk/actions/runs/46833234746)
 
