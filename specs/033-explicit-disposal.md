@@ -2,7 +2,7 @@
 
 - `using` declarations register their resources as each initializer succeeds. A block disposes registered resources in reverse order on exit, including a return, throw or loop jump.
 - Compiled classes can implement `[Symbol.dispose]()`. Null and undefined resources require no cleanup. A disposal error overrides a normal exit. If an error was already propagating, it is captured as the suppressed cause.
-- Async disposal and disposal across suspension require additional lowering.
+- [Spec 048](048-async-disposal.md) covers async disposal and resource lifetime across suspension.
 
 | ID | Expected behavior |
 | --- | --- |
