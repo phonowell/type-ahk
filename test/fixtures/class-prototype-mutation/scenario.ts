@@ -23,6 +23,8 @@ function makeRuntimeClass() {
 }
 
 export function classPrototypeMutation(): string {
+  const constructorUnchanged = Object.setPrototypeOf(First, Object.getPrototypeOf(First)) === First
+  const rootUnchanged = Object.setPrototypeOf(First.prototype, Object.getPrototypeOf(First.prototype)) === First.prototype
   const instance = new First()
   const alias = instance
   Object.setPrototypeOf(instance, Second.prototype)
@@ -43,5 +45,5 @@ export function classPrototypeMutation(): string {
   const runtime = new Runtime()
   Object.setPrototypeOf(runtime, Alternate.prototype)
   const branded = Runtime.branded(runtime) && !Alternate.branded(runtime) && runtime instanceof Alternate
-  return `${firstResult}/${derived.label}/${Derived.label}/${mutated}/${cycles}/${preserved}/${branded}`
+  return `${firstResult}/${derived.label}/${Derived.label}/${mutated}/${cycles}/${preserved}/${branded}/${constructorUnchanged && rootUnchanged}`
 }
