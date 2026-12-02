@@ -115,7 +115,14 @@ EqualRows(actual, expected) {
 
 WaitFor(predicate, description) {
     deadline := A_TickCount + 3500
-    while !predicate.Call() && A_TickCount < deadline {
+    while A_TickCount < deadline {
+        try {
+            if predicate.Call() {
+                return
+            }
+        } catch OSError, TargetError {
+            ; A listbox read can race with a refresh between Windows messages.
+        }
         Sleep(40)
     }
     Assert(predicate.Call(), description)
