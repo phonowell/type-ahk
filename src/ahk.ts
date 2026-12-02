@@ -42,7 +42,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'enumKey'
   | 'truthy' | 'typeOf' | 'toString' | 'numberString' | 'bitwise'
   | 'recordMap' | 'recordKeys' | 'recordSpread' | 'recordDelete' | 'recordHas'
-  | 'async'
+  | 'async' | 'continuation'
   | 'generator' | 'yieldFrom'
   | 'template' | 'stringRaw'
   | 'dispose'
