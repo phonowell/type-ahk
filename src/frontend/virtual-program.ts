@@ -21,14 +21,14 @@ export function virtualEnvironment(
     getNewLine: () => '\n',
     useCaseSensitiveFileNames: () => files.useCaseSensitiveFileNames,
   }
-  return { files, options, host, configErrors: config.errors }
+  return { files, options, host, configErrors: config.errors, moduleFiles: config.moduleFiles }
 }
 
 export function virtualProgram(
   entry: string, root: string, input: ReadonlyMap<string, string>,
   libraryDirectory: string, nativeDeclarations: string,
 ): CompilerSession {
-  const { files, options, host, configErrors } =
+  const { files, options, host, configErrors, moduleFiles } =
     virtualEnvironment(entry, root, input, libraryDirectory, nativeDeclarations)
   const compilerHost: ts.CompilerHost = {
     ...host,
@@ -42,5 +42,5 @@ export function virtualProgram(
       throw new Error('The virtual compiler cannot write files.')
     },
   }
-  return { program: ts.createProgram([entry], options, compilerHost), files, nativeDeclarations, configErrors }
+  return { program: ts.createProgram([entry], options, compilerHost), host: compilerHost, files, nativeDeclarations, configErrors, moduleFiles }
 }
