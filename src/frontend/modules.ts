@@ -1,7 +1,7 @@
 import { extname, relative, dirname } from 'node:path'
 import ts from 'typescript'
 import { fail, unsupported } from './diagnostic.js'
-import { nativeModule } from './program.js'
+import { canonicalPath, nativeModule } from './program.js'
 
 function importTarget(statement: ts.ImportDeclaration, program: ts.Program, resolveModule: ts.ModuleResolutionCache) {
   const { moduleSpecifier, importClause } = statement
@@ -26,7 +26,7 @@ function importTarget(statement: ts.ImportDeclaration, program: ts.Program, reso
 
 export function orderModules(entry: ts.SourceFile, program: ts.Program): ts.SourceFile[] {
   const resolutionCache = ts.createModuleResolutionCache(ts.sys.getCurrentDirectory(),
-    (path) => ts.sys.useCaseSensitiveFileNames ? path : path.toLowerCase(), program.getCompilerOptions())
+    canonicalPath, program.getCompilerOptions())
   const order: ts.SourceFile[] = []
   const active: ts.SourceFile[] = []
   const completed = new Set<ts.SourceFile>()

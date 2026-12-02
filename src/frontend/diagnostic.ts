@@ -1,10 +1,11 @@
+import { normalize } from 'node:path'
 import ts from 'typescript'
 import { CompileError } from '../diagnostic.js'
 import type { Diagnostic } from '../diagnostic.js'
 
 function location(file: ts.SourceFile, position: number) {
   const { line, character } = file.getLineAndCharacterOfPosition(position)
-  return { file: file.fileName, line: line + 1, column: character + 1 }
+  return { file: normalize(file.fileName), line: line + 1, column: character + 1 }
 }
 
 export function fromTypeScript(diagnostic: ts.Diagnostic): Diagnostic {

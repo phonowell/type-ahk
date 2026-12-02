@@ -1,6 +1,6 @@
 import ts from 'typescript'
 import { fail } from './diagnostic.js'
-import { nativeDeclarations } from './program.js'
+import { canonicalPath, nativeDeclarations } from './program.js'
 
 const nativeFunctions = {
   ExitApp: [0],
@@ -27,7 +27,7 @@ export class Bindings {
   native(node: ts.Identifier): NativeFunction | undefined {
     const symbol = this.symbol(node)
     const declaredByNativeModule = symbol.declarations?.some(
-      (declaration) => declaration.getSourceFile().fileName === nativeDeclarations,
+      (declaration) => canonicalPath(declaration.getSourceFile().fileName) === canonicalPath(nativeDeclarations),
     )
     if (declaredByNativeModule && Object.hasOwn(nativeFunctions, symbol.name)) {
       return symbol.name as NativeFunction

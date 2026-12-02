@@ -46,14 +46,16 @@ function statements(nodes: readonly Statement[], depth: number): string[] {
         }
         lines.push(`${indent}}`)
         break
-      case 'function':
+      case 'function': {
+        const parameters = [...node.parameters, '*'].join(', ')
         lines.push(
-          `${indent}${node.name}(${node.parameters.join(', ')}) {`,
+          `${indent}${node.name}(${parameters}) {`,
           ...statements(node.body, depth + 1),
           `${indent}}`,
         )
         if (depth === 0) lines.push('')
         break
+      }
     }
   }
   return lines

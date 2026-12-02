@@ -22,7 +22,7 @@
 
 ## AutoHotkey API
 
-TypeScript imports `FileAppend`, `Hotkey`, `SetTimer`, `ExitApp` and `MsgBox` from `type-ahk/ahk`. Each import dispatches to the AHK v2 built-in, including renamed imports. Hotkey and timer registration accept function values or inline callbacks. Integer options are converted to AHK integers when forwarded to functions that require them.
+TypeScript imports `FileAppend`, `Hotkey`, `SetTimer`, `ExitApp` and `MsgBox` from `type-ahk/ahk`. Each import dispatches to the AHK v2 built-in, including renamed imports. Hotkey and timer registration accept function values or inline callbacks. A hotkey callback may declare the key parameter or ignore it. Integer options are converted to AHK integers when forwarded to functions that require them.
 
 ## Diagnostics
 
