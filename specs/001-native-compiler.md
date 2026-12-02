@@ -11,7 +11,7 @@
 - Relative static imports can reference local `.ts` modules using a bare relative path, `.ts`, or its corresponding `.js` specifier. The compiler supports named imports with aliases, namespace-free default function imports, side-effect imports, and type-only imports. Runtime modules initialize once in dependency order. Runtime cycles produce a source diagnostic.
 - The TypeScript checker runs in strict mode with fixed compiler options. The current input contract uses ordinary ESM `.ts` files. Arbitrary package imports, dynamic imports, re-exports, and project config discovery are outside this milestone.
 
-Spec 009 adds [configuration discovery and path aliases](009-project-configuration.md).
+Spec 009 adds [configuration discovery and path aliases](009-project-configuration.md). Spec 015 adds [re-exports and namespace imports](015-module-composition.md).
 - Type-only declarations erase. Runtime declarations are initialized `let` and `const` identifiers, named functions, and named nested functions declared in the body of a function. Names resolve by TypeScript symbol and stay distinct under AHK's case-insensitive matching.
 - Named functions support positional identifier parameters and explicit returns. Captured bindings use AHK's native closures. Inline arrows with an expression or block body can be supplied to the native `Hotkey` and `SetTimer` APIs. Functions used as values support assignment, return and invocation.
 

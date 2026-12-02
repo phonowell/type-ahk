@@ -3,6 +3,9 @@
 try {
     SetTitleMatchMode(3)
     SendLevel(1)
+    CoordMode("Mouse", "Screen")
+    MonitorGetWorkArea(MonitorGetPrimary(), &workLeft, &workTop, &workRight, &workBottom)
+    MouseMove(workLeft + (workRight - workLeft) // 2, workTop + (workBottom - workTop) // 2, 0)
     palette := "Type AHK Workspaces ahk_pid " A_Args[1]
     first := "Type AHK Target left"
     second := "Type AHK Target right"
@@ -29,6 +32,7 @@ try {
     rightHandle := WinWait(second,, 6)
     Assert(leftHandle && rightHandle, "both apps started, left=" leftHandle ", right=" rightHandle)
     WaitFor(() => IsArranged(leftHandle, rightHandle), "left and right positions")
+    Assert(!WinExist("Type AHK Target invalid"), "invalid layout did not launch an app")
 
     WinMove(100, 100, 240, 160, "ahk_id " leftHandle)
     WinMove(130, 130, 240, 160, "ahk_id " rightHandle)
@@ -44,7 +48,7 @@ try {
     FileAppend(failure.Message " at line " failure.Line Chr(10), "**", "UTF-8-RAW")
     exitCode := 1
 } finally {
-    for title in ["Type AHK Target left", "Type AHK Target right"] {
+    for title in ["Type AHK Target left", "Type AHK Target right", "Type AHK Target invalid"] {
         for handle in WinGetList(title) {
             try WinClose("ahk_id " handle)
         }
@@ -63,7 +67,7 @@ ValidateStockWorkspace(palette) {
     first := WinWait("ahk_exe notepad.exe",, 6)
     second := WinWait("ahk_class CabinetWClass",, 6)
     Assert(first && second, "Notepad and File Explorer are present, notepad=" first ", explorer=" second)
-    WaitFor(() => IsArranged(first, second), "arranged Notepad and File Explorer")
+    WaitFor(() => IsArranged(first, second, 0.5), "arranged Notepad and File Explorer")
     FileAppend("stock workspace ok" Chr(10), "*", "UTF-8-RAW")
 }
 
@@ -72,9 +76,9 @@ OpenPalette(palette) {
     Assert(WinWaitActive(palette,, 4), "active palette after global hotkey")
 }
 
-IsArranged(leftHandle, rightHandle) {
+IsArranged(leftHandle, rightHandle, split := 0.333) {
     MonitorGetWorkArea(MonitorGetPrimary(), &left, &top, &right, &bottom)
-    middle := left + (right - left) // 2
+    middle := left + Round((right - left) * split)
     return HasBounds(leftHandle, left, top, middle - left, bottom - top)
         && HasBounds(rightHandle, middle, top, right - middle, bottom - top)
 }

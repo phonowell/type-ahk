@@ -44,6 +44,13 @@ export class Bindings {
     return resolvedSymbol(this.checker, node)
   }
 
+  namespaceMember(node: ts.PropertyAccessExpression): ts.Identifier | undefined {
+    const receiver = node.expression
+    if (!ts.isIdentifier(receiver) || !ts.isIdentifier(node.name)) return
+    const namespace = this.checker.getSymbolAtLocation(receiver)
+    return namespace?.declarations?.some(ts.isNamespaceImport) ? node.name : undefined
+  }
+
   libraryFunction(node: ts.Identifier): string | undefined {
     return this.libraryFunctions.get(this.symbol(node))
   }
@@ -60,7 +67,7 @@ export class Bindings {
   identifier(node: ts.Identifier): string {
     const symbol = this.symbol(node)
     const declaration = symbol.valueDeclaration
-    if (!declaration || declaration.getSourceFile().isDeclarationFile) {
+    if (!declaration || ts.isSourceFile(declaration) || declaration.getSourceFile().isDeclarationFile) {
       return fail(node, `Value ${node.text} has no implementation in this script.`)
     }
     if (capturesLoopBinding(node, declaration)) {

@@ -7,11 +7,22 @@ import type { SourceFiles } from './files.js'
 import { NativeLibraries } from './libraries.js'
 import { nativeModule } from './program.js'
 
-function importTarget(
-  statement: ts.ImportDeclaration, program: ts.Program, resolveModule: ts.ModuleResolutionCache,
+function isTypeOnly(statement: ts.ImportDeclaration | ts.ExportDeclaration): boolean {
+  const clause = ts.isImportDeclaration(statement) ? statement.importClause : statement
+  if (clause?.isTypeOnly) return true
+  const bindings = ts.isImportDeclaration(statement) ? statement.importClause?.namedBindings : statement.exportClause
+  if (ts.isImportDeclaration(statement) && statement.importClause?.name) return false
+  return !!bindings && (ts.isNamedImports(bindings) || ts.isNamedExports(bindings)) &&
+    bindings.elements.length > 0 && bindings.elements.every((member) => member.isTypeOnly)
+}
+
+function moduleTarget(
+  statement: ts.ImportDeclaration | ts.ExportDeclaration,
+  program: ts.Program, resolveModule: ts.ModuleResolutionCache,
   libraries: NativeLibraries, files: SourceFiles,
 ) {
-  const { moduleSpecifier, importClause } = statement
+  const { moduleSpecifier } = statement
+  if (!moduleSpecifier) return
   if (!ts.isStringLiteral(moduleSpecifier)) return unsupported(moduleSpecifier)
   if (statement.attributes) return unsupported(statement.attributes)
   const specifier = moduleSpecifier.text
@@ -20,13 +31,11 @@ function importTarget(
   if (specifier !== nativeModule && !relativeImport && !matchesAlias(options.paths, specifier)) {
     return fail(moduleSpecifier, 'Import a local TypeScript module, a relative AutoHotkey library, or type-ahk/ahk.')
   }
-  if (importClause?.namedBindings && ts.isNamespaceImport(importClause.namedBindings)) {
-    return unsupported(importClause.namedBindings)
-  }
-  if (specifier === nativeModule || importClause?.isTypeOnly) return
+  if (specifier === nativeModule || isTypeOnly(statement)) return
   if (specifier.endsWith('.ahk')) {
     if (!relativeImport) return fail(moduleSpecifier, 'Import handwritten AutoHotkey libraries by relative path.')
-    libraries.add(moduleSpecifier, importClause)
+    if (ts.isExportDeclaration(statement)) return fail(moduleSpecifier, 'Import native functions by name before re-exporting them.')
+    libraries.add(moduleSpecifier, statement.importClause)
     return
   }
   const resolved = ts.resolveModuleName(specifier, statement.getSourceFile().fileName,
@@ -49,8 +58,8 @@ export function loadModules(entry: ts.SourceFile, program: ts.Program, output: s
   function visit(file: ts.SourceFile): void {
     active.push(file)
     for (const statement of file.statements) {
-      if (!ts.isImportDeclaration(statement)) continue
-      const target = importTarget(statement, program, resolutionCache, libraries, files)
+      if ((!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) || !statement.moduleSpecifier) continue
+      const target = moduleTarget(statement, program, resolutionCache, libraries, files)
       if (!target || completed.has(target)) continue
       const cycleStart = active.indexOf(target)
       if (cycleStart >= 0) {

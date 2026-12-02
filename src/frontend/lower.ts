@@ -50,6 +50,10 @@ export class Lowering {
   private lowerStatement(node: ts.Statement, scope: Scope): Statement[] {
     if (ts.isImportDeclaration(node) || ts.isInterfaceDeclaration(node) ||
         ts.isTypeAliasDeclaration(node) || ts.isEmptyStatement(node)) return []
+    if (ts.isExportDeclaration(node)) {
+      if (node.attributes || node.exportClause && ts.isNamespaceExport(node.exportClause)) return unsupported(node)
+      return []
+    }
     if (ts.isBlock(node)) return this.statements(node.statements, scope)
 
     if (ts.isVariableStatement(node)) {
@@ -202,23 +206,14 @@ export class Lowering {
       return this.runtimeCall('arrayGet', this.arrayIndex(node, scope))
     }
     if (ts.isPropertyAccessExpression(node)) {
+      const member = this.bindings.namespaceMember(node)
+      if (member && !node.questionDotToken) return this.reference(member)
       if (this.values.kind(node.expression) === 'record') return this.recordField(node, scope)
       if (node.questionDotToken || node.name.text !== 'length') return unsupported(node)
       this.values.require(node.expression, 'array')
       return call(name('Float'), [{ kind: 'member', object: this.expression(node.expression, scope), property: 'Length' }])
     }
-    if (ts.isIdentifier(node)) {
-      const native = this.bindings.native(node)
-      if (native?.kind === 'value') {
-        const value = name(native.name)
-        return this.values.kind(node) === 'number' ? call(name('Float'), [value]) : value
-      }
-      if (native || this.bindings.libraryFunction(node)) {
-        return fail(node, 'Use native functions in direct calls.')
-      }
-      this.values.requireValue(node)
-      return name(this.bindings.identifier(node))
-    }
+    if (ts.isIdentifier(node)) return this.reference(node)
     if (ts.isCallExpression(node)) return this.call(node, scope)
     if (ts.isPrefixUnaryExpression(node)) {
       const operator = unaryOperator(node, this.values)
@@ -236,10 +231,14 @@ export class Lowering {
 
   private call(node: ts.CallExpression, scope: Scope): Expression {
     if (node.questionDotToken) return unsupported(node)
+    let identifier: ts.Identifier | undefined
     if (ts.isPropertyAccessExpression(node.expression)) {
-      return this.arrayCall(node, node.expression, scope)
+      identifier = this.bindings.namespaceMember(node.expression)
+      if (!identifier) return this.arrayCall(node, node.expression, scope)
+      if (node.expression.questionDotToken) return unsupported(node.expression)
+    } else if (ts.isIdentifier(node.expression)) {
+      identifier = node.expression
     }
-    const identifier = ts.isIdentifier(node.expression) ? node.expression : undefined
     const builtin = identifier && this.bindings.native(identifier)
     const native = builtin?.kind === 'function' ? builtin.name : undefined
     const target = native ?? (identifier && this.bindings.libraryFunction(identifier))
@@ -257,6 +256,17 @@ export class Lowering {
     })
     const result = call(callee, args)
     return this.values.kind(node) === 'number' && native ? call(name('Float'), [result]) : result
+  }
+
+  private reference(node: ts.Identifier): Expression {
+    const native = this.bindings.native(node)
+    if (native?.kind === 'value') {
+      const value = name(native.name)
+      return this.values.kind(node) === 'number' ? call(name('Float'), [value]) : value
+    }
+    if (native || this.bindings.libraryFunction(node)) return fail(node, 'Use native functions in direct calls.')
+    this.values.requireValue(node)
+    return name(this.bindings.identifier(node))
   }
 
   private arrayIndex(node: ts.ElementAccessExpression, scope: Scope): [Expression, Expression] {

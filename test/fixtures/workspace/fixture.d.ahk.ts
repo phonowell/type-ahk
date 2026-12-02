@@ -1,1 +1,1 @@
-export declare function TestAppCommand(side: 'left' | 'right'): string
+export declare function TestAppCommand(side: 'left' | 'right' | 'invalid'): string

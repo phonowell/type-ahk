@@ -1,5 +1,5 @@
-PaletteInit(search, launch) {
-    PaletteController(search, launch)
+PaletteInit(search, launch, chooseMonitor) {
+    PaletteController(search, launch, chooseMonitor)
 }
 
 PaletteShow() {
@@ -19,18 +19,19 @@ PaletteReportError(message) {
     PaletteController().errors.Push(message)
 }
 
-PaletteController(search?, launch?) {
+PaletteController(search?, launch?, chooseMonitor?) {
     static controller
     if IsSet(search) {
-        controller := WorkspacePalette(search, launch)
+        controller := WorkspacePalette(search, launch, chooseMonitor)
     }
     return controller
 }
 
 class WorkspacePalette {
-    __New(search, launch) {
+    __New(search, launch, chooseMonitor) {
         this.search := search
         this.launch := launch
+        this.chooseMonitor := chooseMonitor
         this.ids := []
         this.errors := []
         this.opening := false
@@ -68,7 +69,8 @@ class WorkspacePalette {
         this.Refresh()
         this.panel.Show("AutoSize Hide")
         this.panel.GetPos(,, &width, &height)
-        MonitorGetWorkArea(MonitorGetPrimary(), &left, &top, &right, &bottom)
+        this.monitor := Integer(this.chooseMonitor.Call())
+        MonitorGetWorkArea(this.monitor, &left, &top, &right, &bottom)
         x := left + (right - left - width) // 2
         y := top + (bottom - top - height) // 3
         this.panel.Show("x" x " y" y)
@@ -106,7 +108,7 @@ class WorkspacePalette {
         this.opening := true
         this.errors := []
         try {
-            this.launch.Call(this.ids[selection])
+            this.launch.Call(this.ids[selection], Float(this.monitor))
             if this.errors.Length {
                 message := ""
                 for entry in this.errors {

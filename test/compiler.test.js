@@ -307,3 +307,28 @@ test('V3 native bindings diagnose writes and enforce direct typed calls', (t) =>
   writeFileSync(entry, 'import { WinMove } from "type-ahk/ahk"\nconst move = WinMove\n')
   assert.match(compile({ entry }).diagnostics[0].message, /direct calls/)
 })
+
+test('G1–G3 re-exports share a binding and diagnose cycles and namespace values', (t) => {
+  const code = assertCode(join(fixtures, 'composition/main.ts'))
+  assert.equal(code.match(/initialized once/g)?.length, 1)
+  assert.doesNotMatch(code, /type-only module/)
+  assert.match(code, /FileAppend\(/)
+
+  const root = workspace(t)
+  const entry = join(root, 'entry.ts')
+  const helper = join(root, 'helper.ts')
+  writeFileSync(entry, 'export * from "./helper.js"\n')
+  writeFileSync(helper, 'export * from "./entry.js"\n')
+  const cycle = compile({ entry })
+  assert.equal(cycle.ok, false)
+  assert.equal(cycle.diagnostics[0].code, 'AHK1002')
+  assert.equal(cycle.diagnostics[0].file, helper)
+
+  writeFileSync(helper, 'export const value = 1\n')
+  writeFileSync(entry, 'import * as space from "./helper.js"\nconst unmodeled = space\n')
+  const value = compile({ entry })
+  assert.equal(value.ok, false)
+  assert.match(value.diagnostics[0].code, /^AHK100[13]$/)
+  assert.equal(value.diagnostics[0].line, 2)
+  assert.equal(value.diagnostics[0].column, 19)
+})

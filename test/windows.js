@@ -21,6 +21,7 @@ const cases = [
   ['collections/main', exercise() + '\n' + exerciseRecords() + '\n' + exerciseLoops()],
   ['collections/bounds', /Array index must be a whole number from 0 to length - 1/, 70],
   ['automation/main', 'native API ok\n'],
+  ['composition/main', 'initialized once\nbefore after after\n'],
 ]
 assert.equal(exercise(), 'first second third')
 assert.equal(exerciseRecords(), 'notes/Workspace/terminal/right')
