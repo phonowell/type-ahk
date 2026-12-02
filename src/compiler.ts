@@ -14,7 +14,7 @@ export type CompileResult =
   | { ok: false; diagnostics: readonly Diagnostic[] }
 
 interface ProgramOptions {
-  input?: string
+  input?: ReadonlyMap<string, string>
   project?: string
   sourceMap?: boolean
 }
@@ -22,7 +22,7 @@ interface ProgramOptions {
 export function compileProgram(path: string, outputPath: string, options: ProgramOptions = {}): CompileResult {
   const config = options.input === undefined ? projectPaths(path, options.project) : undefined
   if (config?.errors.length) return { ok: false, diagnostics: config.errors.map(fromTypeScript) }
-  const program = createProgram(path, options.input, config?.paths)
+  const { program, files } = createProgram(path, options.input, config?.paths)
   const errors = ts.getPreEmitDiagnostics(program).filter(({ category }) => category === ts.DiagnosticCategory.Error)
   if (errors.length) return { ok: false, diagnostics: errors.map(fromTypeScript) }
 
@@ -33,7 +33,7 @@ export function compileProgram(path: string, outputPath: string, options: Progra
 
   const checker = program.getTypeChecker()
   try {
-    const { modules, includes, libraryFunctions } = loadModules(source, program, outputPath)
+    const { modules, includes, libraryFunctions } = loadModules(source, program, outputPath, files)
     const lowering = new Lowering(checker, libraryFunctions)
     const statements = modules.flatMap((module) => lowering.module(module))
     const { code, sourceMap } = emit({ includes, statements, runtime: lowering.runtime }, options.sourceMap ?? false)

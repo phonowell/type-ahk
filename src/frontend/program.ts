@@ -1,16 +1,15 @@
-import { basename, dirname, normalize } from 'node:path'
+import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { projectFiles } from './files.js'
+import type { SourceFiles } from './files.js'
 
 export const nativeModule = 'type-ahk/ahk'
 export const nativeDeclarations = fileURLToPath(new URL('../../types/ahk.d.ts', import.meta.url))
 
-export function canonicalPath(path: string): string {
-  const normalized = normalize(path)
-  return ts.sys.useCaseSensitiveFileNames ? normalized : normalized.toLowerCase()
-}
-
-export function createProgram(entry: string, source?: string, paths?: ts.CompilerOptions['paths']): ts.Program {
+export function createProgram(
+  entry: string, input?: ReadonlyMap<string, string>, paths?: ts.CompilerOptions['paths'],
+): { program: ts.Program; files: SourceFiles } {
   const options: ts.CompilerOptions = {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,
@@ -26,22 +25,10 @@ export function createProgram(entry: string, source?: string, paths?: ts.Compile
     noUncheckedSideEffectImports: true,
     paths: { ...paths, [nativeModule]: [nativeDeclarations] },
   }
-  if (source === undefined) return ts.createProgram([entry], options)
+  if (input === undefined) return { program: ts.createProgram([entry], options), files: ts.sys }
 
   const host = ts.createCompilerHost(options)
-  const entryPath = canonicalPath(entry)
-  const declarationsPath = canonicalPath(nativeDeclarations)
-  const libraryDirectory = canonicalPath(dirname(host.getDefaultLibFileName(options)))
-  const isLibrary = (path: string) => path === declarationsPath ||
-    (dirname(path) === libraryDirectory && /^lib\.[\w.]+\.d\.ts$/.test(basename(path)))
-  host.fileExists = (file) => {
-    const path = canonicalPath(file)
-    return path === entryPath || (isLibrary(path) && ts.sys.fileExists(file))
-  }
-  host.readFile = (file) => {
-    const path = canonicalPath(file)
-    if (path === entryPath) return source
-    return isLibrary(path) ? ts.sys.readFile(file) : undefined
-  }
-  return ts.createProgram([entry], options, host)
+  const files = projectFiles(input, dirname(host.getDefaultLibFileName(options)), nativeDeclarations)
+  Object.assign(host, files, { getDirectories: () => [], readDirectory: () => [] })
+  return { program: ts.createProgram([entry], options, host), files }
 }

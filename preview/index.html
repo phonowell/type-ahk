@@ -26,6 +26,15 @@
       letter-spacing: -.045em;
     }
     h1 span { color: #a8b5c9; font-weight: 400; }
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: .75rem;
+      margin-bottom: 1.5rem;
+    }
+    header h1 { margin: 0; }
     main {
       flex: 1;
       display: grid;
@@ -51,7 +60,7 @@
       border-bottom: 1px solid #3a4556;
     }
     label { font-weight: 650; font-size: .95rem; }
-    button {
+    button, select {
       background: #293649;
       border: 1px solid #56647a;
       color: #edf3fc;
@@ -61,6 +70,7 @@
       font-size: .8rem;
       cursor: pointer;
     }
+    select { max-width: 100%; }
     button:disabled { opacity: .5; cursor: default; }
     button:hover:enabled { background: #354864; }
     textarea {
@@ -91,10 +101,19 @@
   </style>
 </head>
 <body>
-  <h1>type-ahk <span>Live preview</span></h1>
+  <header>
+    <h1>type-ahk <span>Live preview</span></h1>
+    <select id="example" aria-label="Example">
+      <option value="hotkey">Hotkey</option>
+      <option value="workspace">Workspace launcher</option>
+    </select>
+  </header>
   <main>
     <section>
-      <div class="toolbar"><label for="source">TypeScript</label></div>
+      <div class="toolbar">
+        <label for="source" id="language">TypeScript</label>
+        <select id="file" aria-label="Project file"></select>
+      </div>
       <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">import { Hotkey, MsgBox } from 'type-ahk/ahk'
 
 const message = 'Hello from TypeScript'
@@ -115,8 +134,14 @@ Hotkey('^!F11', () =&gt; MsgBox(message))
     const output = document.querySelector('#output')
     const copy = document.querySelector('#copy')
     const status = document.querySelector('#status')
+    const examples = document.querySelector('#example')
+    const files = document.querySelector('#file')
+    const language = document.querySelector('#language')
+    let project = { entry: 'preview.ts', files: { 'preview.ts': source.value } }
+    const projects = new Map([['hotkey', project]])
     let timer
     let pending
+    let exampleChange = 0
 
     function showError(message) {
       output.value = message
@@ -133,7 +158,8 @@ Hotkey('^!F11', () =&gt; MsgBox(message))
       try {
         const response = await fetch('/compile', {
           method: 'POST',
-          body: source.value,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(project),
           signal: request.signal,
         })
         if (!response.ok) throw new Error(await response.text())
@@ -163,7 +189,44 @@ Hotkey('^!F11', () =&gt; MsgBox(message))
       timer = setTimeout(() => compile(request), delay)
     }
 
-    source.addEventListener('input', () => queueCompile(250))
+    function showFile(name) {
+      files.value = name
+      source.value = project.files[name]
+      language.textContent = name.endsWith('.ahk') ? 'Handwritten AutoHotkey' : 'TypeScript'
+    }
+
+    function showProject(next) {
+      project = next
+      files.replaceChildren(...Object.keys(project.files).map((name) => new Option(name, name)))
+      showFile(project.entry)
+      queueCompile(0)
+    }
+
+    examples.addEventListener('change', async () => {
+      const selected = examples.value
+      const change = ++exampleChange
+      try {
+        if (!projects.has(selected)) {
+          const response = await fetch('/examples/workspace')
+          if (!response.ok) throw new Error('The workspace example could not be loaded.')
+          const example = await response.json()
+          if (!projects.has(selected)) projects.set(selected, example)
+        }
+        if (change === exampleChange) showProject(projects.get(selected))
+      } catch (error) {
+        if (change === exampleChange) {
+          pending?.abort()
+          copy.disabled = true
+          showError(error.message)
+        }
+      }
+    })
+
+    files.addEventListener('change', () => showFile(files.value))
+    source.addEventListener('input', () => {
+      project.files[files.value] = source.value
+      queueCompile(250)
+    })
     copy.addEventListener('click', async () => {
       const request = pending
       try {
@@ -175,7 +238,7 @@ Hotkey('^!F11', () =&gt; MsgBox(message))
         status.textContent = 'Script selected. Use your copy shortcut.'
       }
     })
-    queueCompile(0)
+    showProject(project)
   </script>
 </body>
 </html>

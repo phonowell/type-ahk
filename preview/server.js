@@ -1,17 +1,40 @@
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { basename, resolve } from 'node:path'
+import { relative, resolve, sep } from 'node:path'
 import { compileProgram } from '../dist/compiler.js'
+import { workspace } from './examples.js'
 
 const address = '127.0.0.1'
-const entry = resolve('preview.ts')
-const output = resolve('preview.ahk')
+const root = resolve('.type-ahk-preview')
 const maxSourceBytes = 256 * 1024
 const page = readFileSync(new URL('./index.html', import.meta.url))
 
 function send(response, status, type, body) {
   response.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' })
   response.end(body)
+}
+
+function isFileName(name) {
+  return typeof name === 'string' && /\.(ts|ahk)$/.test(name) &&
+    name.split('/').every((part) => part && part !== '.' && part !== '..' && !/[\\:*?"<>|\x00-\x1f]/.test(part))
+}
+
+function parseProject(body, contentType) {
+  const project = contentType === 'application/json'
+    ? JSON.parse(body)
+    : { entry: 'preview.ts', files: { 'preview.ts': body } }
+  if (!isFileName(project?.entry) || !project.entry.endsWith('.ts') ||
+      project.entry.endsWith('.d.ts') || !project.files || typeof project.files !== 'object') {
+    throw new Error('Provide a TypeScript entry and project files.')
+  }
+  const files = Object.entries(project.files)
+  if (!Object.hasOwn(project.files, project.entry) || files.length > 100 ||
+      files.some(([name, source]) => !isFileName(name) || typeof source !== 'string')) {
+    throw new Error('Project files must use unique, relative .ts and .ahk paths.')
+  }
+  const entry = resolve(root, project.entry)
+  const sources = new Map(files.map(([name, source]) => [resolve(root, name), source]))
+  return { entry, sources }
 }
 
 export function createPreviewServer() {
@@ -21,6 +44,9 @@ export function createPreviewServer() {
     }
     if (request.method === 'GET' && request.url === '/') {
       return send(response, 200, 'text/html; charset=utf-8', page)
+    }
+    if (request.method === 'GET' && request.url === '/examples/workspace') {
+      return send(response, 200, 'application/json; charset=utf-8', JSON.stringify(workspace))
     }
     if (request.method !== 'POST' || request.url !== '/compile') {
       return send(response, 404, 'text/plain', 'Not found')
@@ -40,10 +66,17 @@ export function createPreviewServer() {
         }
         chunks.push(chunk)
       }
-      const result = compileProgram(entry, output, { input: Buffer.concat(chunks).toString('utf8') })
+      let project
+      try {
+        project = parseProject(Buffer.concat(chunks).toString('utf8'), request.headers['content-type'])
+      } catch (error) {
+        return send(response, 400, 'text/plain', error.message)
+      }
+      const { entry, sources } = project
+      const result = compileProgram(entry, entry.replace(/\.ts$/, '.ahk'), { input: sources })
       if (!result.ok) {
         for (const diagnostic of result.diagnostics) {
-          if (diagnostic.file) diagnostic.file = basename(diagnostic.file)
+          if (diagnostic.file) diagnostic.file = relative(root, diagnostic.file).split(sep).join('/')
         }
       }
       return send(response, 200, 'application/json; charset=utf-8', JSON.stringify(result))

@@ -1,4 +1,4 @@
-import { dirname, resolve } from 'node:path'
+import { dirname, resolve, sep } from 'node:path'
 import ts from 'typescript'
 
 interface ProjectPaths {
@@ -13,7 +13,7 @@ export function projectPaths(entry: string, project?: string): ProjectPaths {
   if (!path) return { errors: [] }
 
   const errors: ts.Diagnostic[] = []
-  const config = ts.getParsedCommandLineOfConfigFile(path, undefined, {
+  const config = ts.getParsedCommandLineOfConfigFile(path.split(sep).join('/'), undefined, {
     ...ts.sys,
     readDirectory: () => [],
     onUnRecoverableConfigFileDiagnostic: (error) => errors.push(error),

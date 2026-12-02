@@ -1,6 +1,7 @@
 import ts from 'typescript'
 import { fail } from './diagnostic.js'
-import { canonicalPath, nativeDeclarations } from './program.js'
+import { canonicalPath } from './files.js'
+import { nativeDeclarations } from './program.js'
 
 const nativeFunctions = {
   ExitApp: [0],

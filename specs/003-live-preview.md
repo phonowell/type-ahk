@@ -7,6 +7,8 @@
 - The preview shows output only for the latest edit. On failure it displays the diagnostic code, message, and the source location when available. Fixing the source restores the output automatically. Successful results can be copied.
 - The local server compiles text without writing or executing the script. The editor and compiler work without an Internet connection after dependencies have been installed.
 
+Spec 010 extends the preview with [multiple project files](010-project-preview.md).
+
 | ID | Expected behavior |
 | --- | --- |
 | P1 | Opening the page compiles the example. Replacing its string immediately updates the AHK preview without a manual build. |

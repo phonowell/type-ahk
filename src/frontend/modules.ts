@@ -2,12 +2,14 @@ import { extname, relative, dirname } from 'node:path'
 import ts from 'typescript'
 import { matchesAlias } from './config.js'
 import { fail, unsupported } from './diagnostic.js'
+import { canonicalPath } from './files.js'
+import type { SourceFiles } from './files.js'
 import { NativeLibraries } from './libraries.js'
-import { canonicalPath, nativeModule } from './program.js'
+import { nativeModule } from './program.js'
 
 function importTarget(
   statement: ts.ImportDeclaration, program: ts.Program, resolveModule: ts.ModuleResolutionCache,
-  libraries: NativeLibraries,
+  libraries: NativeLibraries, files: SourceFiles,
 ) {
   const { moduleSpecifier, importClause } = statement
   if (!ts.isStringLiteral(moduleSpecifier)) return unsupported(moduleSpecifier)
@@ -28,7 +30,7 @@ function importTarget(
     return
   }
   const resolved = ts.resolveModuleName(specifier, statement.getSourceFile().fileName,
-    options, ts.sys, resolveModule).resolvedModule
+    options, files, resolveModule).resolvedModule
   const declaration = resolved && program.getSourceFile(resolved.resolvedFileName)
   if (!declaration || resolved.isExternalLibraryImport || declaration.isDeclarationFile || extname(declaration.fileName) !== '.ts') {
     return fail(moduleSpecifier, 'Runtime imports must resolve to a TypeScript source file.')
@@ -36,10 +38,10 @@ function importTarget(
   return declaration
 }
 
-export function loadModules(entry: ts.SourceFile, program: ts.Program, output: string) {
+export function loadModules(entry: ts.SourceFile, program: ts.Program, output: string, files: SourceFiles) {
   const resolutionCache = ts.createModuleResolutionCache(ts.sys.getCurrentDirectory(),
     canonicalPath, program.getCompilerOptions())
-  const libraries = new NativeLibraries(program.getTypeChecker(), output)
+  const libraries = new NativeLibraries(program.getTypeChecker(), output, files)
   const order: ts.SourceFile[] = []
   const active: ts.SourceFile[] = []
   const completed = new Set<ts.SourceFile>()
@@ -48,7 +50,7 @@ export function loadModules(entry: ts.SourceFile, program: ts.Program, output: s
     active.push(file)
     for (const statement of file.statements) {
       if (!ts.isImportDeclaration(statement)) continue
-      const target = importTarget(statement, program, resolutionCache, libraries)
+      const target = importTarget(statement, program, resolutionCache, libraries, files)
       if (!target || completed.has(target)) continue
       const cycleStart = active.indexOf(target)
       if (cycleStart >= 0) {

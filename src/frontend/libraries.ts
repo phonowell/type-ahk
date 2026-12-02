@@ -2,18 +2,23 @@ import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import ts from 'typescript'
 import { resolvedSymbol } from './bindings.js'
 import { fail } from './diagnostic.js'
-import { canonicalPath } from './program.js'
-
-function fileIdentity(path: string): string {
-  return canonicalPath(ts.sys.realpath?.(path) ?? path)
-}
+import { canonicalPath } from './files.js'
+import type { SourceFiles } from './files.js'
 
 export class NativeLibraries {
   readonly includes = new Map<string, string>()
   readonly functions = new Map<ts.Symbol, string>()
   private readonly owners = new Map<string, string>()
 
-  constructor(private readonly checker: ts.TypeChecker, private readonly output: string) {}
+  constructor(
+    private readonly checker: ts.TypeChecker,
+    private readonly output: string,
+    private readonly files: SourceFiles,
+  ) {}
+
+  private fileIdentity(path: string): string {
+    return canonicalPath(this.files.realpath?.(path) ?? path)
+  }
 
   add(specifier: ts.StringLiteral, clause: ts.ImportClause | undefined): void {
     const bindings = clause?.namedBindings
@@ -24,11 +29,11 @@ export class NativeLibraries {
     if (members.length === 0) return
 
     const path = resolve(dirname(specifier.getSourceFile().fileName), specifier.text)
-    if (!ts.sys.fileExists(path)) {
+    if (!this.files.fileExists(path)) {
       return fail(specifier, `AutoHotkey library not found: ${specifier.text}`, 'AHK1005')
     }
-    const identity = fileIdentity(path)
-    if (identity === fileIdentity(this.output)) {
+    const identity = this.fileIdentity(path)
+    if (identity === this.fileIdentity(this.output)) {
       return fail(specifier, 'The output script would overwrite this AutoHotkey library.', 'AHK1005')
     }
     if (!this.includes.has(identity)) {
@@ -43,13 +48,13 @@ export class NativeLibraries {
       this.includes.set(identity, parts.join('\\'))
     }
 
-    const declarations = fileIdentity(path.replace(/\.ahk$/, '.d.ahk.ts'))
+    const declarations = this.fileIdentity(path.replace(/\.ahk$/, '.d.ahk.ts'))
     for (const member of members) {
       const symbol = resolvedSymbol(this.checker, member.name)
       const name = (member.propertyName ?? member.name).text
       if (symbol.name !== name || !symbol.declarations?.length || symbol.declarations.some(
         (declaration) => !ts.isFunctionDeclaration(declaration) ||
-          fileIdentity(declaration.getSourceFile().fileName) !== declarations,
+          this.fileIdentity(declaration.getSourceFile().fileName) !== declarations,
       )) {
         return fail(member, 'Declare the imported function in the adjacent .d.ahk.ts file using its AutoHotkey name.')
       }
