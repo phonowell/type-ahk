@@ -1,8 +1,20 @@
-import { dirname, normalize } from 'node:path'
-import type ts from 'typescript'
+import { basename, dirname, normalize } from 'node:path'
+import ts from 'typescript'
 
 export type SourceFiles = Pick<ts.System,
-  'fileExists' | 'readFile' | 'directoryExists' | 'realpath' | 'getCurrentDirectory' | 'useCaseSensitiveFileNames'>
+  'fileExists' | 'readFile' | 'readDirectory' | 'directoryExists' | 'realpath' | 'getCurrentDirectory' | 'useCaseSensitiveFileNames'>
+
+interface DirectoryEntries {
+  files: string[]
+  directories: string[]
+}
+
+// TypeScript's own glob matcher is shared by its disk host and our virtual host.
+const { matchFiles } = ts as typeof ts & {
+  matchFiles(root: string, extensions: readonly string[] | undefined, excludes: readonly string[] | undefined,
+    includes: readonly string[] | undefined, caseSensitive: boolean, currentDirectory: string,
+    depth: number | undefined, entries: (path: string) => DirectoryEntries, realpath: (path: string) => string): string[]
+}
 
 export function canonicalPath(path: string, caseSensitive: boolean): string {
   const normalized = normalize(path)
@@ -11,17 +23,27 @@ export function canonicalPath(path: string, caseSensitive: boolean): string {
 
 export function projectFiles(input: ReadonlyMap<string, string>, currentDirectory: string): SourceFiles {
   const files = new Map([...input].map(([path, source]) => [normalize(path), source]))
-  const directories = new Set<string>()
-  for (const path of files.keys()) {
-    let folder = dirname(path)
-    while (!directories.has(folder)) {
-      directories.add(folder)
-      folder = dirname(folder)
-    }
+  const directories = new Map<string, DirectoryEntries>()
+  const addDirectory = (path: string): DirectoryEntries => {
+    const existing = directories.get(path)
+    if (existing) return existing
+    const entries: DirectoryEntries = { files: [], directories: [] }
+    directories.set(path, entries)
+    const parent = dirname(path)
+    if (parent !== path) addDirectory(parent).directories.push(basename(path))
+    return entries
   }
+  for (const path of files.keys()) {
+    addDirectory(dirname(path)).files.push(basename(path))
+  }
+  const empty: DirectoryEntries = { files: [], directories: [] }
   return {
     fileExists: (path) => files.has(normalize(path)),
     readFile: (path) => files.get(normalize(path)),
+    readDirectory: (path, extensions, excludes, includes, depth) => matchFiles(
+      path, extensions, excludes, includes, true, currentDirectory, depth,
+      (folder) => directories.get(normalize(folder)) ?? empty, normalize,
+    ),
     directoryExists: (path) => directories.has(normalize(path)),
     realpath: normalize,
     getCurrentDirectory: () => currentDirectory,
