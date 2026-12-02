@@ -21,6 +21,23 @@
 | 017 | [Readable collection output](017-readable-output.md) |
 | 018 | [Arrow function values](018-function-expressions.md) |
 | 019 | [Project aliases in the playground](019-preview-project-configuration.md) |
+| 020 | [TypeScript editing in the playground](020-typescript-editor.md) |
+| 021 | [Control flow and update operators](021-control-flow-and-operators.md) |
+| 022 | [Branching and exceptions](022-branching-and-exceptions.md) |
+| 023 | [Nullish values and optional access](023-nullish-values.md) |
+| 024 | [Function parameters and spread](024-functions-and-spread.md) |
+| 025 | [Destructuring](025-destructuring.md) |
+| 026 | [Classes and inheritance](026-classes.md) |
+| 027 | [TypeScript runtime declarations](027-typescript-declarations.md) |
+| 028 | [Value operators](028-value-operators.md) |
+| 029 | [Computed record keys and iteration](029-record-operations.md) |
+| 030 | [Async functions and await](030-async-functions.md) |
+| 031 | [Synchronous generators](031-generators.md) |
+| 032 | [Tagged templates and var bindings](032-tagged-templates-and-var.md) |
+| 033 | [Explicit resource management](033-explicit-disposal.md) |
+| 034 | [Object methods and accessors](034-object-methods-and-accessors.md) |
+| 035 | [Sparse array syntax](035-sparse-arrays.md) |
+| 036 | [Regular expression literals](036-regular-expressions.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, handwritten AHK libraries, native window operations, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

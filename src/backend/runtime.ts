@@ -1,4 +1,10 @@
 import type { RuntimeFunction } from '../ahk.js'
+import { asyncRuntime } from './async-runtime.js'
+import { generatorRuntime } from './generator-runtime.js'
+import { disposalRuntime } from './disposal-runtime.js'
+import { regexpRuntime } from './regexp-runtime.js'
+import { primitiveRuntime } from './primitive-runtime.js'
+import { recordRuntime } from './record-runtime.js'
 
 const arrayIndex = `ts_runtime_arrayIndex(items, index) {
     if (index < 0 || index >= items.Length || index != Floor(index)) {
@@ -8,11 +14,19 @@ const arrayIndex = `ts_runtime_arrayIndex(items, index) {
 }`
 
 const definitions: Record<RuntimeFunction, string> = {
+  ...primitiveRuntime,
+  ...recordRuntime,
+  ...generatorRuntime,
+  async: asyncRuntime,
+  dispose: disposalRuntime,
+  regexp: regexpRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
-    return items[ts_runtime_arrayIndex(items, index)]
+    index := ts_runtime_arrayIndex(items, index)
+    return items.Has(index) ? items[index] : ts_runtime_undefined()
 }`,
   arraySet: `ts_runtime_arraySet(items, index, value) {
     items[ts_runtime_arrayIndex(items, index)] := value
+    return value
 }`,
   arrayPush: `ts_runtime_arrayPush(items, values*) {
     items.Push(values*)
@@ -20,19 +34,24 @@ const definitions: Record<RuntimeFunction, string> = {
 }`,
   arrayEach: `ts_runtime_arrayEach(items, callback) {
     Loop items.Length {
-        callback.Call(items[A_Index], Float(A_Index - 1), items)
+        if items.Has(A_Index)
+            callback.Call(items[A_Index], Float(A_Index - 1), items)
     }
 }`,
   arrayMap: `ts_runtime_arrayMap(items, callback) {
     result := []
+    result.Length := items.Length
     Loop items.Length {
-        result.Push(callback.Call(items[A_Index], Float(A_Index - 1), items))
+        if items.Has(A_Index)
+            result[A_Index] := callback.Call(items[A_Index], Float(A_Index - 1), items)
     }
     return result
 }`,
   arrayFilter: `ts_runtime_arrayFilter(items, callback) {
     result := []
     Loop items.Length {
+        if !items.Has(A_Index)
+            continue
         value := items[A_Index]
         if callback.Call(value, Float(A_Index - 1), items) {
             result.Push(value)
@@ -40,11 +59,136 @@ const definitions: Record<RuntimeFunction, string> = {
     }
     return result
 }`,
+  null: `ts_runtime_null() {
+    static value := Object()
+    return value
+}`,
+  undefined: `ts_runtime_undefined() {
+    static value := Object()
+    return value
+}`,
+  isNullish: `ts_runtime_isNullish(value) {
+    return IsObject(value) && (value == ts_runtime_null() || value == ts_runtime_undefined())
+}`,
+  strictEqual: `ts_runtime_strictEqual(left, right) {
+    return Type(left) == Type(right) && left == right
+}`,
+  optionalField: `ts_runtime_optionalField(record, key) {
+    return record.Has(key) ? record[key] : ts_runtime_undefined()
+}`,
+  arrayConcat: `ts_runtime_arrayConcat(parts*) {
+    result := []
+    for part in parts {
+        offset := result.Length
+        result.Length += part.Length
+        Loop part.Length {
+            if part.Has(A_Index)
+                result[offset + A_Index] := part[A_Index]
+        }
+    }
+    return result
+}`,
+  arraySnapshot: `ts_runtime_arraySnapshot(items) {
+    copy := items.Clone()
+    Loop copy.Length {
+        if !copy.Has(A_Index)
+            copy[A_Index] := ts_runtime_undefined()
+    }
+    return copy
+}`,
+  arrayWithHoles: `ts_runtime_arrayWithHoles(items, indices*) {
+    for index in indices
+        items.Delete(Integer(index) + 1)
+    return items
+}`,
+  arrayKey: `ts_runtime_arrayKey(key) {
+    if RegExMatch(key, "^(0|[1-9][0-9]{0,9})$") && Integer(key) < 4294967295
+        return Integer(key) + 1
+    return 0
+}`,
+  arrayHas: `ts_runtime_arrayHas(key, items) {
+    index := ts_runtime_arrayKey(key)
+    return index > 0 && items.Has(index)
+}`,
+  arrayDelete: `ts_runtime_arrayDelete(items, key) {
+    index := ts_runtime_arrayKey(key)
+    if index > 0 && items.Has(index)
+        items.Delete(index)
+    return true
+}`,
+  arrayAt: `ts_runtime_arrayAt(items, index) {
+    return items.Has(Integer(index) + 1) ? items[Integer(index) + 1] : ts_runtime_undefined()
+}`,
+  arrayRest: `ts_runtime_arrayRest(items, start) {
+    result := []
+    Loop Max(items.Length - Integer(start), 0)
+        result.Push(ts_runtime_arrayAt(items, start + A_Index - 1))
+    return result
+}`,
+  objectRest: `ts_runtime_objectRest(record, excluded*) {
+    result := record.Clone()
+    for key in excluded {
+        if result.Has(key)
+            result.Delete(key)
+    }
+    return result
+}`,
+  defineField: `ts_runtime_defineField(receiver, key, value) {
+    receiver.DefineProp(key, {Value: value})
+}`,
+  enumKey: `ts_runtime_enumKey(value) {
+    return IsNumber(value) && value == Floor(value) ? String(Integer(value)) : String(value)
+}`,
+  template: `ts_runtime_template(site, cooked, raw) {
+    static sites := Map()
+    if !sites.Has(site) {
+        cooked.DefineProp("Raw", {Value: raw})
+        sites[site] := cooked
+    }
+    return sites[site]
+}`,
+  stringRaw: `ts_runtime_stringRaw(template, substitutions*) {
+    raw := template.Raw
+    text := raw[1]
+    Loop raw.Length - 1 {
+        if substitutions.Has(A_Index)
+            text .= ts_runtime_toString(substitutions[A_Index])
+        text .= raw[A_Index + 1]
+    }
+    return text
+}`,
+}
+
+const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
+  arrayGet: ['undefined'],
+  arrayWithHoles: ['arrayAt'],
+  arraySnapshot: ['undefined'],
+  arrayHas: ['arrayKey'],
+  arrayDelete: ['arrayKey', 'arrayAt'],
+  arrayAt: ['undefined'],
+  arrayRest: ['arrayAt'],
+  isNullish: ['null', 'undefined'],
+  optionalField: ['undefined'],
+  truthy: ['isNullish'],
+  typeOf: ['undefined'],
+  toString: ['numberString', 'null', 'undefined'],
+  recordKeys: ['recordMap'],
+  recordSpread: ['recordMap'],
+  recordMap: ['undefined'],
+  recordCall: ['undefined'],
+  async: ['undefined', 'isNullish'],
+  generator: ['undefined'],
+  yieldFrom: ['generator', 'arrayAt'],
+  stringRaw: ['toString'],
+  dispose: ['isNullish'],
+  regexp: ['null', 'undefined'],
 }
 
 export function runtimeHelpers(used: ReadonlySet<RuntimeFunction>): string[] {
+  const all = new Set(used)
+  for (const helper of all) for (const dependency of dependencies[helper] ?? []) all.add(dependency)
   const output: string[] = []
-  if (used.has('arrayGet') || used.has('arraySet')) output.push(arrayIndex, '')
-  for (const helper of used) output.push(definitions[helper], '')
+  if (all.has('arrayGet') || all.has('arraySet')) output.push(arrayIndex, '')
+  for (const helper of all) output.push(definitions[helper], '')
   return output
 }
