@@ -1,0 +1,7 @@
+{
+  "include": ["*.ts"],
+  "exclude": ["excluded.ts"],
+  "compilerOptions": {
+    "paths": { "@modules/*": ["./*"] }
+  }
+}

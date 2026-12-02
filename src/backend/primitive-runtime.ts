@@ -6,7 +6,7 @@ export const primitiveRuntime = {
         return !ts_runtime_isNullish(value)
     if Type(value) == "String"
         return StrLen(value) != 0
-    return value != 0
+    return value != 0 && value == value
 }`,
   typeOf: `ts_runtime_typeOf(value) {
     switch Type(value) {
@@ -45,6 +45,10 @@ export const primitiveRuntime = {
   numberString: `ts_runtime_numberString(value) {
     if value == 0
         return "0"
+    if ts_runtime_numberIsNaN(value)
+        return "NaN"
+    if !ts_runtime_numberIsFinite(value)
+        return value < 0 ? "-Infinity" : "Infinity"
     Loop 17 {
         rendered := Format("{:." . A_Index . "g}", value)
         if Float(rendered) == value
@@ -87,6 +91,8 @@ ts_runtime_zeroes(count) {
 }
 
 ts_runtime_int32(value) {
+    if Type(value) == "Float" && !ts_runtime_numberIsFinite(value)
+        return 0
     whole := value < 0 ? Ceil(value) : Floor(value)
     if whole < -2147483648 || whole > 2147483647 {
         whole := Mod(whole, 4294967296)
