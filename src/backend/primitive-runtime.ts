@@ -1,0 +1,94 @@
+export const primitiveRuntime = {
+  truthy: `ts_runtime_truthy(value) {
+    if IsObject(value)
+        return !ts_runtime_isNullish(value)
+    if Type(value) == "String"
+        return StrLen(value) != 0
+    return value != 0
+}`,
+  typeOf: `ts_runtime_typeOf(value) {
+    switch Type(value) {
+    case "Integer":
+        return "boolean"
+    case "Float":
+        return "number"
+    case "String":
+        return "string"
+    case "Func", "Closure", "BoundFunc", "Class", "ts_runtime_RecordMethod":
+        return "function"
+    default:
+        return value == ts_runtime_undefined() ? "undefined" : "object"
+    }
+}`,
+  toString: `ts_runtime_toString(value) {
+    switch Type(value) {
+    case "String":
+        return value
+    case "Integer":
+        return value ? "true" : "false"
+    case "Float":
+        return ts_runtime_numberString(value)
+    default:
+        if value == ts_runtime_undefined()
+            return "undefined"
+        if value == ts_runtime_null()
+            return "null"
+        throw TypeError("Expected a primitive string substitution")
+    }
+}`,
+  numberString: `ts_runtime_numberString(value) {
+    if value == 0
+        return "0"
+    Loop 17 {
+        rendered := Format("{:." . A_Index . "g}", value)
+        if Float(rendered) == value
+            break
+    }
+    if !RegExMatch(rendered, "i)^(-?)([0-9])(?:[.]([0-9]+))?e([+-]?[0-9]+)$", &parts)
+        return rendered
+    exponent := Integer(parts[4])
+    if exponent < -6 || exponent >= 21
+        return SubStr(rendered, 1, InStr(rendered, "e") - 1) . "e" . (exponent >= 0 ? "+" : "") . exponent
+    sign := parts[1]
+    digits := parts[2] . parts[3]
+    point := exponent + 1
+    if point <= 0
+        return sign . "0." . ts_runtime_zeroes(-point) . digits
+    if point >= StrLen(digits)
+        return sign . digits . ts_runtime_zeroes(point - StrLen(digits))
+    return sign . SubStr(digits, 1, point) . "." . SubStr(digits, point + 1)
+}
+
+ts_runtime_zeroes(count) {
+    text := ""
+    Loop count
+        text .= "0"
+    return text
+}`,
+  bitwise: `ts_runtime_bitwise(operator, left, right := 0) {
+    left := ts_runtime_int32(left)
+    right := ts_runtime_int32(right)
+    shift := right & 31
+    switch operator {
+    case "&": return Float(left & right)
+    case "|": return Float(left | right)
+    case "^": return Float(left ^ right)
+    case "~": return Float(~left)
+    case "<<": return Float(ts_runtime_int32(left << shift))
+    case ">>": return Float(left >> shift)
+    case ">>>": return Float((left & 0xffffffff) >> shift)
+    }
+}
+
+ts_runtime_int32(value) {
+    whole := value < 0 ? Ceil(value) : Floor(value)
+    if whole < -2147483648 || whole > 2147483647 {
+        whole := Mod(whole, 4294967296)
+        if whole > 2147483647
+            whole -= 4294967296
+        else if whole < -2147483648
+            whole += 4294967296
+    }
+    return Integer(whole)
+}`,
+}

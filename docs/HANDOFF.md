@@ -19,6 +19,7 @@
 | [014 原生 API](../specs/014-native-automation-api.md) · [015 模块组合](../specs/015-module-composition.md) · [018 箭头函数](../specs/018-function-expressions.md) | 扩充窗口、文本和文件 API，支持命名空间访问、重导出和原生库中的类型化回调。 |
 | [016 窗口布局](../specs/016-workspace-layouts.md) · [017 生成代码排版](../specs/017-readable-output.md) | 布局采用鼠标所在屏幕和相对区域。大数组和记录会换行，并保留行号映射。 |
 | [019 预览项目配置](../specs/019-preview-project-configuration.md) | 浏览器和 CLI 共用路径别名解析。编辑继承的配置后会即时更新 AHK 或报出导入错误。 |
+| [020 TypeScript 编辑器](../specs/020-typescript-editor.md) | 离线预览提供类型补全、悬停类型、项目内定义跳转和源码错误标记。切换文件保留各文件的撤销历史。 |
 
 里程碑验收提交 `67d2511` 的 Ubuntu 与 Windows CI 独立通过两次，两次构建出的 HTML 与 EXE 各自逐字节一致。Windows runner 实际打开并排列了 Notepad、Paint 和 File Explorer，也运行了预览导出的 AHK 及移到新目录的 EXE。 [验收与下载](https://github.com/phonowell/type-ahk/actions/runs/46832841234) · [独立复验](https://github.com/phonowell/type-ahk/actions/runs/46833234746)
 
@@ -57,7 +58,7 @@ node dist/cli.js examples/workspace/main.ts -o examples/workspace/workspace.ahk
 | TypeScript 符号、原生绑定、类型限制和语义转换 | [bindings.ts](../src/frontend/bindings.ts) · [values.ts](../src/frontend/values.ts) · [lower.ts](../src/frontend/lower.ts) |
 | AHK 目标结构与发射 | [ahk.ts](../src/ahk.ts) · [emit.ts](../src/backend/emit.ts) |
 | 诊断源位置与 CLI 输出 | [diagnostic.ts](../src/frontend/diagnostic.ts) · [cli.ts](../src/cli.ts) |
-| 实时预览 | [页面](../preview/index.html) · [编辑器](../preview/editor.js) · [浏览器编译](../preview/worker.js) |
+| 实时预览 | [页面](../preview/index.html) · [代码编辑器](../preview/code-editor.js) · [浏览器编译](../preview/worker.js) · [TypeScript 语言服务](../src/frontend/editor-service.ts) |
 
 - AHK 标识符不分大小写。生成名分配以 TypeScript 符号为准，同一个项目内统一处理大小写碰撞。 [符号分配](../src/frontend/bindings.ts)
 - AHK v2 函数写入模块变量时需要显式 `global`。闭包、回调参数和函数对象的生命周期已在 Windows 上验证，改动时重跑对应夹具。 [转换实现](../src/frontend/lower.ts) · [Windows 夹具](../test/windows.js)

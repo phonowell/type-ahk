@@ -7,10 +7,18 @@ export type Expression =
   | { kind: 'boolean'; value: boolean }
   | { kind: 'unary'; operator: '!' | '+' | '-'; operand: Expression }
   | { kind: 'binary'; operator: BinaryOperator; left: Expression; right: Expression }
+  | { kind: 'conditional'; test: Expression; yes: Expression; no: Expression }
+  | { kind: 'sequence'; first: Expression; last: Expression }
+  | { kind: 'assign-value'; name: string; value: Expression }
+  | { kind: 'indexed-write'; target: IndexedValue; value: Expression }
+  | { kind: 'member-write'; target: MemberValue; value: Expression }
+  | { kind: 'update'; name: string; operator: '++' | '--'; prefix: boolean }
   | { kind: 'call'; callee: Expression; args: readonly Expression[] }
+  | { kind: 'group'; value: Expression }
+  | { kind: 'spread'; value: Expression }
   | { kind: 'array'; elements: readonly Expression[] }
   | { kind: 'record'; fields: readonly { key: string; value: Expression }[] }
-  | { kind: 'member'; object: Expression; property: string }
+  | MemberValue
   | IndexedValue
   | { kind: 'bind'; name: string }
 
@@ -20,18 +28,52 @@ export interface IndexedValue {
   index: Expression
 }
 
+export interface MemberValue {
+  kind: 'member'
+  object: Expression
+  property: string
+}
+
 export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
+  | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'optionalField'
+  | 'arrayConcat' | 'arraySnapshot'
+  | 'arrayAt' | 'arrayRest' | 'objectRest'
+  | 'defineField'
+  | 'enumKey'
+  | 'truthy' | 'typeOf' | 'toString' | 'numberString' | 'bitwise'
+  | 'recordMap' | 'recordKeys' | 'recordSpread' | 'recordDelete' | 'recordHas'
+  | 'async'
+  | 'generator' | 'yieldFrom'
+  | 'template' | 'stringRaw'
+  | 'dispose'
+  | 'recordCall' | 'recordSpreadInto'
 
 export type BinaryOperator =
-  | '+' | '-' | '*' | '.' | '==' | '!==' | '<' | '<=' | '>' | '>=' | '&&' | '||'
+  | '+' | '-' | '*' | '/' | '**' | '.' | '==' | '!==' | '<' | '<=' | '>' | '>=' | '&&' | '||' | 'is'
 
 export interface FunctionDeclaration {
   kind: 'function'
   name: string
-  parameters: readonly string[]
+  parameters: readonly { name: string; optional?: boolean }[]
+  rest?: string
   globals: readonly string[]
   body: readonly Statement[]
   source?: SourcePosition
+}
+
+type ClassMember =
+  | { kind: 'method'; static: boolean; method: FunctionDeclaration }
+  | {
+    kind: 'property'; static: boolean; name: string
+    get?: FunctionDeclaration
+    set?: FunctionDeclaration
+  }
+
+export interface ClassDeclaration {
+  kind: 'class'
+  name: string
+  base?: string
+  members: readonly ClassMember[]
 }
 
 export interface Script {
@@ -42,15 +84,24 @@ export interface Script {
 
 type StatementBody =
   | FunctionDeclaration
+  | ClassDeclaration
   | { kind: 'declaration'; scope: 'local' | 'global'; name: string; value: Expression }
   | { kind: 'assignment'; name: string; value: Expression }
   | { kind: 'indexed-assignment'; target: IndexedValue; value: Expression }
+  | { kind: 'member-assignment'; target: MemberValue; value: Expression }
   | { kind: 'expression'; expression: Expression }
   | { kind: 'return'; value?: Expression }
   | { kind: 'if'; test: Expression; then: readonly Statement[]; otherwise?: readonly Statement[] }
   | { kind: 'while'; test: Expression; body: readonly Statement[] }
-  | { kind: 'break' }
-  | { kind: 'continue' }
+  | { kind: 'once'; body: readonly Statement[] }
+  | { kind: 'break' | 'continue'; depth?: number }
+  | { kind: 'throw'; value: Expression }
+  | {
+    kind: 'try'
+    body: readonly Statement[]
+    catch?: { binding?: string; body: readonly Statement[] }
+    finally?: readonly Statement[]
+  }
   | {
     kind: 'array-loop'
     scope: 'local' | 'global'

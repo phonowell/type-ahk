@@ -1,7 +1,7 @@
 import { exportScript } from './archive.js'
+import { createEditor } from './code-editor.js'
 import { isEntry, readFolder } from './project.js'
 
-const source = document.querySelector('#source')
 const output = document.querySelector('#output')
 const copy = document.querySelector('#copy')
 const download = document.querySelector('#download')
@@ -12,14 +12,37 @@ const language = document.querySelector('#language')
 const folder = document.querySelector('#folder')
 const entryPicker = document.querySelector('#entry-picker')
 const entries = document.querySelector('#entry')
-let project = { entry: 'preview.ts', files: { 'preview.ts': source.value } }
 const embedded = (id) => JSON.parse(document.getElementById(id).textContent)
+let project = embedded('hotkey-example')
 const projects = new Map([['hotkey', project], ['workspace', embedded('workspace-example')]])
 const workerUrl = URL.createObjectURL(new Blob([embedded('worker-source')], { type: 'text/javascript' }))
 const worker = new Worker(workerUrl)
 let timer
 let revision = 0
 let folderRevision = 0
+let requestId = 0
+let diagnostics = []
+const requests = new Map()
+
+const editor = createEditor(document.querySelector('#source'), {
+  change(source) {
+    project.files[files.value] = source
+    queueCompile(250)
+  },
+  query(kind, position) {
+    const currentRevision = revision
+    const file = files.value
+    const id = ++requestId
+    return new Promise((resolve) => {
+      requests.set(id, (result) => resolve(currentRevision === revision && file === files.value ? result : null))
+      worker.postMessage({ requestId: id, revision, project, kind, file, position })
+    })
+  },
+  navigate({ file, from }) {
+    showFile(file)
+    editor.reveal(from)
+  },
+})
 
 function showError(message) {
   output.value = message
@@ -34,7 +57,14 @@ function formatDiagnostic({ file, line, column, code, message }) {
 
 worker.addEventListener('message', ({ data }) => {
   URL.revokeObjectURL(workerUrl)
+  if (data.requestId !== undefined) {
+    requests.get(data.requestId)?.(data.result ?? null)
+    requests.delete(data.requestId)
+    return
+  }
   if (data.revision !== revision) return
+  diagnostics = data.result?.diagnostics ?? []
+  editor.diagnostics(diagnostics)
   if (data.error || !data.result.ok) {
     showError(data.error || data.result.diagnostics.map(formatDiagnostic).join('\n'))
     return
@@ -44,11 +74,19 @@ worker.addEventListener('message', ({ data }) => {
   download.disabled = false
   status.textContent = 'Compiled'
 })
-worker.addEventListener('error', (error) => showError(error.message || 'The compiler worker could not start.'))
+worker.addEventListener('error', (error) => {
+  for (const finish of requests.values()) finish(null)
+  requests.clear()
+  showError(error.message || 'The compiler worker could not start.')
+})
 
 function queueCompile(delay) {
   clearTimeout(timer)
   const nextRevision = ++revision
+  diagnostics = []
+  queueMicrotask(() => {
+    if (nextRevision === revision) editor.diagnostics(diagnostics)
+  })
   output.value = ''
   output.removeAttribute('data-error')
   copy.disabled = true
@@ -59,7 +97,8 @@ function queueCompile(delay) {
 
 function showFile(name) {
   files.value = name
-  source.value = project.files[name]
+  editor.open(project, name)
+  editor.diagnostics(diagnostics)
   if (name.endsWith('.ahk')) {
     language.textContent = 'Handwritten AutoHotkey'
   } else {
@@ -74,6 +113,7 @@ function showProject(next) {
   entries.replaceChildren(...names.filter(isEntry).map((name) => new Option(name, name)))
   entryPicker.hidden = examples.value !== 'folder'
   entries.value = project.entry
+  diagnostics = []
   showFile(project.entry)
   queueCompile(0)
 }
@@ -105,10 +145,6 @@ folder.addEventListener('change', async () => {
   } catch (error) {
     if (load === folderRevision) status.textContent = error.message
   }
-})
-source.addEventListener('input', () => {
-  project.files[files.value] = source.value
-  queueCompile(250)
 })
 copy.addEventListener('click', async () => {
   const copiedRevision = revision
