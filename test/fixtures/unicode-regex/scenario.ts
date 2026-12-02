@@ -1,0 +1,20 @@
+export function unicodeRegex(): string {
+  const pattern = /(?<emoji>\u{1F600})([a-z]+)?()/duy
+  pattern.lastIndex = 1
+  const match = pattern.exec('😀')!
+  const indices = match.indices!
+  const full = indices[0]!
+  const emoji = indices.groups!.emoji!
+  const empty = indices[3]!
+  const samePair = emoji === indices[1]
+  const state = pattern.lastIndex
+  const reset = !pattern.test('😀') && pattern.lastIndex === 0
+  const letter = /^\p{Letter}+$/u.test('Å文')
+  const set = /[\p{ASCII}&&\p{Letter}]+/v
+  const intersection = set.exec('文AB')![0]!
+  const stringSet = /[\q{ab|a}&&\q{ab|c}]/v.test('ab')
+  const noIndices = /x/.exec('x')!.indices === undefined
+  const separator = /./u.test('\u2028')
+  const nonSeparator = /./u.test('\u0085')
+  return `${match[0]}/${full[0]}:${full[1]}/${emoji[0]}:${emoji[1]}/${empty[0]}:${empty[1]}/${indices[2] === undefined}/${samePair}/${state}/${reset}/${letter}/${intersection}/${stringSet}/${noIndices}/${separator}/${nonSeparator}/${pattern.unicode}/${pattern.hasIndices}/${set.unicodeSets}/${pattern.flags}`
+}
