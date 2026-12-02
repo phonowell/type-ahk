@@ -50,6 +50,20 @@
 | 046 | [Suspension in switch and labeled statements](046-suspended-branches.md) |
 | 047 | [Async generators and async iteration](047-async-generators.md) |
 | 048 | [Resource disposal across suspension](048-async-disposal.md) |
+| 049 | [Top-level await and module initialization](049-top-level-await.md) |
+| 050 | [Module namespace values](050-module-namespace-values.md) |
+| 051 | [Dynamic module import](051-dynamic-import.md) |
+| 052 | [Cyclic module evaluation](052-cyclic-modules.md) |
+| 053 | [Closures over loop bindings](053-loop-closures.md) |
+| 054 | [Resource declarations in loop headers](054-loop-resources.md) |
+| 055 | [Optional member calls](055-optional-member-calls.md) |
+| 056 | [BigInt bitwise operations](056-bigint-bitwise.md) |
+| 057 | [User-defined iterator protocols](057-iterator-protocols.md) |
+| 058 | [Iterable spread](058-iterable-spread.md) |
+| 059 | [Iterable destructuring](059-iterable-destructuring.md) |
+| 060 | [Iterator result objects](060-iterator-result-objects.md) |
+| 061 | [Thenable resolution](061-thenable-resolution.md) |
+| 062 | [Computed dynamic imports](062-computed-import.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, handwritten AHK libraries, native window operations, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

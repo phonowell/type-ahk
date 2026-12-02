@@ -37,22 +37,8 @@ export const generatorRuntime = {
     Finish(value) => Map("done", true, "value", value)
 }`,
   yieldFrom: `ts_runtime_yieldFrom(outer, source, resume) {
-    if source is Array {
-        index := 0
-        return arrayStep(outer, 0, ts_runtime_undefined())
-    }
+    source := ts_runtime_syncIterator(source)
     return iteratorStep(outer, 0, ts_runtime_undefined())
-
-    arrayStep(frame, operation, sent) {
-        if operation == 2
-            return resume.Call(frame, operation, TypeError("The iterator does not provide a throw method"))
-        if operation == 1
-            return resume.Call(frame, operation, sent)
-        index += 1
-        if index > source.Length
-            return resume.Call(frame, 0, ts_runtime_undefined())
-        return frame.Yield(arrayStep, ts_runtime_arrayAt(source, index - 1))
-    }
 
     iteratorStep(frame, operation, sent) {
         try {
@@ -65,9 +51,9 @@ export const generatorRuntime = {
         } catch Any as error {
             return resume.Call(frame, 2, error)
         }
-        if result["done"]
-            return resume.Call(frame, operation == 1 ? 1 : 0, result["value"])
-        return frame.Yield(iteratorStep, result["value"])
+        if ts_runtime_iteratorDone(result)
+            return resume.Call(frame, operation == 1 ? 1 : 0, ts_runtime_iteratorValue(result))
+        return frame.Yield(iteratorStep, ts_runtime_iteratorValue(result))
     }
 }`,
 }

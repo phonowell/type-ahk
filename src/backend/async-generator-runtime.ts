@@ -97,9 +97,12 @@ export const asyncGeneratorRuntime = `class ts_runtime_AsyncGenerator {
 ts_runtime_asyncIterator(source) {
     if source is ts_runtime_AsyncGenerator
         return source
-    if Type(source) == "String"
-        source := ts_runtime_stringItems(source)
-    return ts_runtime_AsyncFromSync(source)
+    factory := ts_runtime_iteratorMethod(source, ts_runtime_iteratorSymbol("asyncIterator"), "ts_runtime_symbol_asyncIterator")
+    if !ts_runtime_isNullish(factory) {
+        iterator := factory.Call()
+        return iterator is ts_runtime_AsyncGenerator ? iterator : ts_runtime_AsyncProtocolIterator(iterator)
+    }
+    return ts_runtime_AsyncFromSync(ts_runtime_syncIterator(source))
 }
 
 ts_runtime_iteratorRequest(iterator, operation, value) {
@@ -113,7 +116,6 @@ ts_runtime_iteratorRequest(iterator, operation, value) {
 class ts_runtime_AsyncFromSync {
     __New(source) {
         this.Source := source
-        this.Index := 0
     }
 
     Next(value := unset) => this.Request(0, IsSet(value) ? value : ts_runtime_undefined())
@@ -123,35 +125,54 @@ class ts_runtime_AsyncFromSync {
     Raise(value := unset) => this.Request(2, IsSet(value) ? value : ts_runtime_undefined())
 
     Request(operation, value) {
-        try result := this.Read(operation, value)
-        catch Any as error
+        try {
+            result := ts_runtime_iteratorRequest(this.Source, operation, value)
+            done := ts_runtime_iteratorDone(result)
+            item := ts_runtime_iteratorValue(result)
+        } catch Any as error {
             return ts_runtime_promiseReject(error)
-        done := result["done"]
-        return ts_runtime_promiseThen(ts_runtime_promiseResolve(result["value"]), fulfilled, rejected)
+        }
+        return ts_runtime_promiseThen(ts_runtime_promiseResolve(item), fulfilled, rejected)
 
         fulfilled(value) => Map("done", done, "value", value)
 
         rejected(error) {
             if !done && operation != 1 {
-                try this.Read(1, ts_runtime_undefined())
+                try this.Source.Close()
             }
             throw error
         }
     }
 
-    Read(operation, value) {
-        source := this.Source
-        if !(source is Array)
-            return ts_runtime_iteratorRequest(source, operation, value)
-        if operation == 2
+}
+
+class ts_runtime_AsyncProtocolIterator extends ts_runtime_ProtocolIterator {
+    Next(args*) {
+        try return super.Next(args*)
+        catch Any as error
+            return ts_runtime_promiseReject(error)
+    }
+
+    Close(args*) {
+        try return ts_runtime_promiseResolve(super.Close(args*))
+        catch Any as error
+            return ts_runtime_promiseReject(error)
+    }
+
+    Raise(args*) {
+        try return super.Raise(args*)
+        catch Any as error
+            return ts_runtime_promiseReject(error)
+    }
+
+    Normalize(result) => ts_runtime_promiseThen(ts_runtime_promiseResolve(result), ts_runtime_iteratorResult)
+
+    MissingThrow() {
+        return ts_runtime_promiseThen(this.Close(), missing)
+
+        missing(*) {
             throw TypeError("The iterator does not provide a throw method")
-        if operation == 1
-            return Map("done", true, "value", value)
-        index := this.Index
-        if index >= source.Length
-            return Map("done", true, "value", ts_runtime_undefined())
-        this.Index += 1
-        return Map("done", false, "value", ts_runtime_arrayAt(source, index))
+        }
     }
 }
 
@@ -166,9 +187,9 @@ ts_runtime_asyncYieldFrom(frame, source, resume) {
         deliver(state, result) {
             if state == 2
                 return resume.Call(frame, 2, result)
-            if result["done"]
-                return resume.Call(frame, operation == 1 ? 1 : 0, result["value"])
-            return frame.Publish(step, result["value"])
+            if ts_runtime_iteratorDone(result)
+                return resume.Call(frame, operation == 1 ? 1 : 0, ts_runtime_iteratorValue(result))
+            return frame.Publish(step, ts_runtime_iteratorValue(result))
         }
     }
 }`

@@ -1,6 +1,7 @@
 export const asyncRuntime = `class ts_runtime_Promise {
     __New() {
         this.State := 0
+        this.Resolved := false
         this.Jobs := []
     }
 
@@ -12,25 +13,70 @@ export const asyncRuntime = `class ts_runtime_Promise {
     }
 
     Resolve(value) {
-        if this.State
+        if this.Resolved
             return
+        this.Resolved := true
+        this.Adopt(value)
+    }
+
+    Adopt(value) {
         if value is ts_runtime_Promise {
-            if value == this {
-                this.Reject(TypeError("A promise cannot resolve to itself"))
-                return
-            }
-            value.Subscribe(ObjBindMethod(this, "Settle"))
-        } else
+            if value == this
+                this.Settle(2, TypeError("A promise cannot resolve to itself"))
+            else
+                ts_runtime_asyncQueue(adoptPromise)
+            return
+        }
+        try callback := ts_runtime_getThen(value)
+        catch Any as error {
+            this.Settle(2, error)
+            return
+        }
+        if !IsObject(callback) || !HasMethod(callback, "Call") {
             this.Settle(1, value)
+            return
+        }
+        called := false
+        ts_runtime_asyncQueue(invokeThen)
+
+        adoptPromise() {
+            value.Subscribe(ObjBindMethod(this, "Settle"))
+        }
+
+        invokeThen() {
+            try {
+                if callback is Class
+                    throw TypeError("A class constructor cannot be called as then")
+                callback.Call(accept, decline)
+            } catch Any as error {
+                decline(error)
+            }
+        }
+
+        accept(resolution := unset, *) {
+            if called
+                return
+            called := true
+            this.Adopt(IsSet(resolution) ? resolution : ts_runtime_undefined())
+        }
+
+        decline(reason := unset, *) {
+            if called
+                return
+            called := true
+            this.Settle(2, IsSet(reason) ? reason : ts_runtime_undefined())
+        }
     }
 
     Reject(error) {
-        this.Settle(2, error)
+        if !this.Resolved
+            this.Settle(2, error)
     }
 
     Settle(state, value) {
         if this.State
             return
+        this.Resolved := true
         this.State := state
         this.Value := value
         jobs := this.Jobs
@@ -38,6 +84,24 @@ export const asyncRuntime = `class ts_runtime_Promise {
         for job in jobs
             ts_runtime_asyncQueue(job.Bind(state, value))
     }
+}
+
+ts_runtime_getThen(value) {
+    if value is Map
+        return ts_runtime_bindRecordCall(value, "then", true)
+    if !IsObject(value) || !HasProp(value, "ts_runtime_promiseThenMember")
+        return ts_runtime_undefined()
+    owner := value
+    while !owner.HasOwnProp("ts_runtime_promiseThenMember")
+        owner := ObjGetBase(owner)
+    descriptor := owner.GetOwnPropDesc("ts_runtime_promiseThenMember")
+    if descriptor.HasOwnProp("Value")
+        return descriptor.Value
+    if descriptor.HasOwnProp("Get")
+        return descriptor.Get.Call(value)
+    if descriptor.HasOwnProp("Call")
+        return descriptor.Call.Bind(value)
+    return ts_runtime_undefined()
 }
 
 ts_runtime_asyncQueue(job) {

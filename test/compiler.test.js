@@ -71,6 +71,25 @@ test('D3, D4 compile destructured declarations, assignments and parameters', () 
   assert.match(code, /ts_runtime_objectRest/)
 })
 
+test('DP1–DP3 compile iterable patterns with lazy reads and iterator closure', () => {
+  const code = assertCode(join(fixtures, 'iterable-patterns/main.ts'))
+  assert.match(code, /ts_runtime_PatternIterator\(/)
+  assert.match(code, /ts_runtime_unpackIterable\(/)
+  assert.match(code, /\.Skip\(\)/)
+})
+
+test('IR1, IR2 compile class iterator results and accessors', () => {
+  const code = assertCode(join(fixtures, 'iterator-results/main.ts'))
+  assert.match(code, /ts_runtime_iteratorDoneMember/)
+  assert.match(code, /ts_runtime_iteratorValueMember/)
+})
+
+test('TH1–TH3 compile record and class thenable resolution', () => {
+  const code = assertCode(join(fixtures, 'thenables/main.ts'))
+  assert.match(code, /ts_runtime_promiseThenMember/)
+  assert.match(code, /ts_runtime_getThen\(/)
+})
+
 test('S1, S2 compile classes, fields, accessors and base calls', () => {
   const code = assertCode(join(fixtures, 'classes/main.ts'))
   assert.match(code, /class ts_Derived extends ts_Base/)
@@ -194,6 +213,66 @@ test('AD1, AD2 compile resource registration and disposal continuations', () => 
   assert.match(code, /ts_async_dispose\(\*\)/)
 })
 
+test('TLA1, TLA2 compile a single initializer per module with tracked dependencies', () => {
+  const code = assertCode(join(fixtures, 'top-level-await/main.ts'))
+  assert.match(code, /ts_runtime_evaluateModules\(\[/)
+  assert.match(code, /ts_runtime_Module\("left\.ts", ts_module_initialize.*true/)
+  assert.equal(code.match(/ts_runtime_Module\("state\.ts"/g)?.length, 1)
+  assert.match(assertCode(join(fixtures, 'top-level-await/failure.ts')), /"reject\.ts"/)
+})
+
+test('NS1, NS2 compile read-only namespace views over live bindings', () => {
+  const code = assertCode(join(fixtures, 'module-namespace/main.ts'))
+  assert.match(code, /class ts_runtime_ModuleNamespace extends ts_runtime_RecordMap/)
+  assert.equal(code.match(/"alpha", ts_module_export/g)?.length, 1)
+  assert.doesNotMatch(code, /"Invisible", ts_module_export/)
+})
+
+test('DI1, DI2 bundle literal dynamic modules once', (t) => {
+  const code = assertCode(join(fixtures, 'dynamic-import/main.ts'))
+  assert.match(code, /ts_runtime_importModule\(Float\("\d+"\), ts_module_namespace/)
+  assert.equal(code.match(/ts_runtime_Module\("plugin\.ts"/g)?.length, 1)
+  assert.match(code, /ts_runtime_Module\("unused\.ts"/)
+  const root = workspace(t)
+  const entry = join(root, 'main.ts')
+  writeFileSync(join(root, 'helper.ts'), 'export const value = 1\n')
+  writeFileSync(join(root, 'tsconfig.json'), '{"compilerOptions":{"paths":{"@helper":["./helper.ts"]}}}')
+  writeFileSync(entry, 'export const answer = import("@helper")\n')
+  assert.match(assertCode(entry), /ts_runtime_Module\("helper\.ts"/)
+})
+
+test('CI1–CI3 bundle finite computed imports and diagnose open-ended specifiers', (t) => {
+  const code = assertCode(join(fixtures, 'computed-import/main.ts'))
+  assert.match(code, /ts_runtime_importSpecifier\(ts_choose/)
+  assert.equal(code.match(/ts_runtime_Module\("plugin\.ts"/g)?.length, 1)
+  assert.match(code, /ts_runtime_Module\("nested\.ts"/)
+  const root = workspace(t)
+  const entry = join(root, 'main.ts')
+  const target = join(root, 'helper.ts')
+  writeFileSync(target, 'export const value = 1\n')
+  writeFileSync(join(root, 'tsconfig.json'), '{"compilerOptions":{"paths":{"@helper":["./helper.ts"]}}}')
+  writeFileSync(entry, 'const target = "@helper"\nvoid import(target)\n')
+  assert.match(assertCode(entry), /ts_runtime_Module\("helper\.ts"/)
+  writeFileSync(target, 'export const value: number = "wrong"\n')
+  const invalid = compile({ entry })
+  assert.equal(invalid.ok, false)
+  assert.equal(invalid.diagnostics[0].file, target)
+  assert.equal(invalid.diagnostics[0].code, 'TS2322')
+  writeFileSync(entry, 'const target: string = "./helper.ts"\nvoid import(target)\n')
+  const result = compile({ entry })
+  assert.equal(result.ok, false)
+  assert.equal(result.diagnostics[0].line, 2)
+  assert.match(result.diagnostics[0].message, /finite set of string literals/)
+})
+
+test('CY1–CY3 compile cyclic module components and deferred evaluation', () => {
+  const code = assertCode(join(fixtures, 'cyclic-modules/main.ts'))
+  assert.match(code, /ts_runtime_ModuleComponent/)
+  assert.match(code, /ts_runtime_Module\("async-left\.ts", ts_module_initialize.*true/)
+  assert.match(code, /global ts_hoisted := ts_runtime_undefined\(\)/)
+  assert.match(assertCode(join(fixtures, 'cyclic-modules/failure.ts')), /"failed-b\.ts"/)
+})
+
 test('X1, X2 compile tagged templates and var hoisting', () => {
   const code = assertCode(join(fixtures, 'bindings-and-tags/main.ts'))
   assert.match(code, /ts_runtime_template/)
@@ -226,16 +305,26 @@ test('RE1, RE2 compile regular expression literals, captures and state', () => {
   assert.match(code, /\.LastIndex :=/)
 })
 
-test('BI1, BI2 compile exact BigInt literals and arithmetic', () => {
+test('BI1–BI3 compile exact BigInt literals, arithmetic and signed bitwise operations', () => {
   const code = assertCode(join(fixtures, 'bigint/main.ts'))
   assert.match(code, /class ts_runtime_BigInt/)
   assert.match(code, /"20000000000000000000"/)
+  assert.match(code, /ts_runtime_bigints\("<<",/)
+  assert.match(code, /ts_runtime_bigints\("\^",/)
 })
 
 test('IT1 compiles string traversal and array key iteration', () => {
   const code = assertCode(join(fixtures, 'iteration/main.ts'))
   assert.match(code, /ts_runtime_stringItems/)
   assert.match(code, /ts_runtime_arrayKeys/)
+})
+
+test('IP1–IP3 compile iterator factories, delegation and spread', () => {
+  const code = assertCode(join(fixtures, 'iterator-protocols/main.ts'))
+  assert.match(code, /ts_runtime_symbol_iterator\(/)
+  assert.match(code, /ts_runtime_iteratorSymbol\("asyncIterator"\)/)
+  assert.match(code, /ts_runtime_asyncYieldFrom\(/)
+  assert.match(code, /ts_runtime_iterableToArray\(ts_guarded\)/)
 })
 
 test('N5 diagnoses a construct in the module that contains it', (t) => {
@@ -251,18 +340,13 @@ test('N5 diagnoses a construct in the module that contains it', (t) => {
   ])
 })
 
-test('N5 diagnoses cycles and TypeScript errors', (t) => {
+test('N5 diagnoses TypeScript errors in dependencies', (t) => {
   const root = workspace(t)
   const entry = join(root, 'entry.ts')
   const dependency = join(root, 'dependency.ts')
   writeFileSync(entry, 'import "./dependency.js"\n')
-  writeFileSync(dependency, 'import "./entry.js"\n')
-  let result = compile({ entry })
-  assert.equal(result.ok, false)
-  assert.equal(result.diagnostics[0].code, 'AHK1002')
-  assert.equal(result.diagnostics[0].file, dependency)
   writeFileSync(dependency, 'const text: string = false\n')
-  result = compile({ entry })
+  const result = compile({ entry })
   assert.equal(result.ok, false)
   assert.equal(result.diagnostics[0].code, 'TS2322')
 })
@@ -494,20 +578,42 @@ test('C2, C3 explicit project overrides discovery while preserving compiler sema
   }
 })
 
-test('F2 loop captures and typed template substitutions diagnose their source', (t) => {
-  const entry = join(workspace(t), 'entry.ts')
-  writeFileSync(entry, [
-    'import { Hotkey, MsgBox } from "type-ahk/ahk"',
-    'for (const name of ["note"]) {',
-    '  Hotkey("F11", () => MsgBox(name))',
-    '}',
-  ].join('\n'))
-  const capture = compile({ entry })
-  assert.equal(capture.ok, false)
-  assert.match(capture.diagnostics[0].message, /per-iteration binding/)
-  assert.equal(capture.diagnostics[0].line, 3)
-  assert.equal(capture.diagnostics[0].column, 30)
+test('CL1, CL2 compile loop closures through fresh iteration scopes', () => {
+  const code = assertCode(join(fixtures, 'loop-closures/main.ts'))
+  assert.match(code, /ts_iteration\(ts_first_iteration(?:_\d+)?, ts_i/)
+  assert.match(code, /ts_runtime_Continuation\(ts_iteration\.Bind\(false, ts_i/)
+})
 
+test('LR1, LR2 compile loop headers through resource and iterator cleanup scopes', () => {
+  const code = assertCode(join(fixtures, 'loop-resources/main.ts'))
+  assert.match(code, /ts_runtime_registerResource\(ts_resources/)
+  assert.match(code, /ts_runtime_disposeAsyncStack\(ts_resources/)
+  assert.match(code, /ts_runtime_Continuation\(ts_dispose_resources.*ts_iterator_close/)
+})
+
+test('OC1, OC2 compile guarded member calls and receiver bindings', () => {
+  const code = assertCode(join(fixtures, 'optional-member-calls/main.ts'))
+  assert.match(code, /ts_runtime_bindRecordCall\([^\n]+, true\)/)
+  assert.match(code, /ObjBindMethod\([^\n]+ts_member_show/)
+})
+
+test('switch resource declarations require an explicit block', (t) => {
+  const entry = join(workspace(t), 'entry.ts')
+  for (const prefix of ['', 'await ']) {
+    writeFileSync(entry, 'export async function run(): Promise<void> {\n' +
+      '  switch (1) {\n' +
+      '    case 1: ' + prefix + 'using resource = null; break\n' +
+      '  }\n' +
+      '}\n')
+    const result = compile({ entry })
+    assert.equal(result.ok, false)
+    assert.equal(result.diagnostics[0].line, 3)
+    assert.match(result.diagnostics[0].message, /contained within a block/)
+  }
+})
+
+test('F2 typed template substitutions diagnose their source', (t) => {
+  const entry = join(workspace(t), 'entry.ts')
   writeFileSync(entry, 'const value = `object = ${{}}`\n')
   const template = compile({ entry })
   assert.equal(template.ok, false)
@@ -525,7 +631,7 @@ test('V3 native bindings diagnose writes and enforce direct typed calls', (t) =>
   assert.match(compile({ entry }).diagnostics[0].message, /direct calls/)
 })
 
-test('G1–G3 re-exports share a binding and diagnose cycles and namespace values', (t) => {
+test('G1–G3 re-exports share a binding through cycles and diagnose native namespace values', (t) => {
   const code = assertCode(join(fixtures, 'composition/main.ts'))
   assert.equal(code.match(/initialized once/g)?.length, 1)
   assert.doesNotMatch(code, /type-only module/)
@@ -536,13 +642,9 @@ test('G1–G3 re-exports share a binding and diagnose cycles and namespace value
   const helper = join(root, 'helper.ts')
   writeFileSync(entry, 'export * from "./helper.js"\n')
   writeFileSync(helper, 'export * from "./entry.js"\n')
-  const cycle = compile({ entry })
-  assert.equal(cycle.ok, false)
-  assert.equal(cycle.diagnostics[0].code, 'AHK1002')
-  assert.equal(cycle.diagnostics[0].file, helper)
+  assert.match(assertCode(entry), /ts_runtime_evaluateModules\(/)
 
-  writeFileSync(helper, 'export const value = 1\n')
-  writeFileSync(entry, 'import * as space from "./helper.js"\nconst unmodeled = space\n')
+  writeFileSync(entry, 'import * as space from "type-ahk/ahk"\nconst unmodeled = space\n')
   const value = compile({ entry })
   assert.equal(value.ok, false)
   assert.match(value.diagnostics[0].code, /^AHK100[13]$/)

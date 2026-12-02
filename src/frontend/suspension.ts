@@ -16,11 +16,11 @@ export type SuspensionLoop = ts.ForStatement | ts.WhileStatement | ts.DoStatemen
 export type EnumerationLoop = ts.ForOfStatement | ts.ForInStatement
 
 export function suspendedLoop(
-  statement: ts.Statement, kind: SuspensionKind,
+  statement: ts.Statement, requiresContinuation: (node: ts.Node) => boolean,
 ): SuspensionLoop | EnumerationLoop | undefined {
   while (ts.isLabeledStatement(statement)) statement = statement.statement
   if (ts.isForStatement(statement) || ts.isWhileStatement(statement) || ts.isDoStatement(statement) ||
       ts.isForOfStatement(statement) || ts.isForInStatement(statement)) {
-    return containsSuspension(statement, kind) ? statement : undefined
+    return requiresContinuation(statement) ? statement : undefined
   }
 }

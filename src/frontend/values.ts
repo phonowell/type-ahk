@@ -87,6 +87,16 @@ export class Values {
     return classify(this.checker.getTypeAtLocation(node), this.checker, this.isStandardFile) === 'constructor'
   }
 
+  isIterable(node: ts.Expression, asynchronous = false): boolean {
+    const supportsProtocol = (type: ts.Type): boolean => type.isUnion()
+      ? type.types.every(supportsProtocol)
+      : type.getProperties().some(({ escapedName }) => {
+        const key = String(escapedName)
+        return key.startsWith('__@iterator@') || asynchronous && key.startsWith('__@asyncIterator@')
+      })
+    return supportsProtocol(this.checker.getTypeAtLocation(node))
+  }
+
   kind(node: ts.Node, omitNullish = false): ValueKind {
     const declared = this.checker.getTypeAtLocation(node)
     if (declared.flags & ts.TypeFlags.Any && ts.isPropertyAccessExpression(node) &&

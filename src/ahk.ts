@@ -35,14 +35,15 @@ export interface MemberValue {
 }
 
 export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
+  | 'iterator' | 'patternIterator'
   | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'optionalField'
   | 'arrayConcat' | 'arraySnapshot'
-  | 'arrayAt' | 'arrayRest' | 'objectRest'
+  | 'arrayAt' | 'objectRest'
   | 'defineField'
   | 'enumKey'
   | 'truthy' | 'typeOf' | 'toString' | 'numberString' | 'bitwise'
   | 'recordMap' | 'recordKeys' | 'recordSpread' | 'recordDelete' | 'recordHas'
-  | 'async' | 'continuation'
+  | 'async' | 'continuation' | 'moduleEvaluation' | 'moduleNamespace'
   | 'generator' | 'yieldFrom' | 'asyncGenerator'
   | 'template' | 'stringRaw'
   | 'dispose' | 'asyncDispose'
