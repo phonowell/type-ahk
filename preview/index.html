@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>type-ahk · Live preview</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, system-ui, sans-serif;
+      background: #13171d;
+      color: #e5eaf2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100dvh;
+      max-width: 104rem;
+      margin: auto;
+      padding: clamp(1rem, 4vw, 3.5rem);
+      display: flex;
+      flex-direction: column;
+    }
+    h1 {
+      margin: 0 0 1.5rem;
+      font-size: clamp(1.5rem, 3vw, 2.2rem);
+      letter-spacing: -.045em;
+    }
+    h1 span { color: #a8b5c9; font-weight: 400; }
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: .75rem;
+      margin-bottom: 1.5rem;
+    }
+    header h1 { margin: 0; }
+    .actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    section {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #3a4556;
+      border-radius: .7rem;
+      overflow: hidden;
+      background: #1b212a;
+    }
+    .toolbar {
+      min-height: 3.4rem;
+      padding: .65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      border-bottom: 1px solid #3a4556;
+    }
+    label { font-weight: 650; font-size: .95rem; }
+    button, select {
+      background: #293649;
+      border: 1px solid #56647a;
+      color: #edf3fc;
+      border-radius: .35rem;
+      padding: .4rem .65rem;
+      font: inherit;
+      font-size: .8rem;
+      cursor: pointer;
+    }
+    select { max-width: 100%; }
+    .entry-picker {
+      padding: .5rem 1rem;
+      border-bottom: 1px solid #3a4556;
+    }
+    button:disabled { opacity: .5; cursor: default; }
+    button:hover:enabled { background: #354864; }
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 18rem;
+      flex: 1;
+      resize: none;
+      border: 0;
+      padding: 1.15rem;
+      font: 400 .9rem/1.65 'IBM Plex Mono', ui-monospace, monospace;
+      tab-size: 2;
+      color: #e5eaf2;
+      background: #11171e;
+    }
+    #output { color: #bad8ff; }
+    #output[data-error] { color: #ffb9b1; }
+    :focus-visible { outline: 2px solid #93bafa; outline-offset: -2px; }
+    #status {
+      min-height: 1.3em;
+      margin: .85rem 0 0;
+      color: #b8c7db;
+      font-size: .82rem;
+    }
+    @media (max-width: 48rem) {
+      main { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>type-ahk <span>Live preview</span></h1>
+    <div class="actions">
+      <select id="example" aria-label="Project">
+        <option value="hotkey">Hotkey</option>
+        <option value="workspace">Workspace launcher</option>
+      </select>
+      <button id="open-folder" type="button">Open folder</button>
+      <input id="folder" type="file" webkitdirectory hidden>
+    </div>
+  </header>
+  <main>
+    <section>
+      <div class="toolbar">
+        <label for="source" id="language">TypeScript</label>
+        <select id="file" aria-label="Project file"></select>
+      </div>
+      <div class="entry-picker" id="entry-picker" hidden>
+        <label for="entry">Entry</label>
+        <select id="entry"></select>
+      </div>
+      <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">import { Hotkey, MsgBox } from 'type-ahk/ahk'
+
+const message = 'Hello from TypeScript'
+Hotkey('^!F11', () =&gt; MsgBox(message))
+</textarea>
+    </section>
+    <section>
+      <div class="toolbar">
+        <label for="output">AutoHotkey v2</label>
+        <div class="actions">
+          <button id="copy" type="button" disabled>Copy script</button>
+          <button id="download" type="button" disabled>Download script</button>
+        </div>
+      </div>
+      <textarea id="output" readonly spellcheck="false" wrap="off"></textarea>
+    </section>
+  </main>
+  <p id="status" role="status"></p>
+  <!-- preview data -->
+  <!-- editor code -->
+</body>
+</html>

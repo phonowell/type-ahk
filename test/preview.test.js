@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { test } from 'node:test'
+import { unzipSync } from 'fflate'
+import { exportScript } from '../preview/archive.js'
+import { readFolder } from '../preview/project.js'
+import { openPlayground } from './playground.js'
+
+const buildFile = fileURLToPath(new URL('../preview/build.js', import.meta.url))
+const build = spawnSync(process.execPath, [buildFile], { encoding: 'utf8' })
+assert.equal(build.status, 0, build.stderr)
+const { example: previewExample, compile: compilePreview } = openPlayground()
+
+test('P2, P3 preview returns CLI-equivalent code and source diagnostics', (t) => {
+  const preview = (source) => compilePreview({ entry: 'preview.ts', files: { 'preview.ts': source } })
+  const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const entry = join(root, 'sample.ts')
+  const source = 'import { MsgBox } from "type-ahk/ahk"\nMsgBox("P3 ✓")\n'
+  writeFileSync(entry, source)
+  const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
+  const run = spawnSync(process.execPath, [cli, entry], { encoding: 'utf8' })
+  assert.equal(run.status, 0, run.stderr)
+  assert.deepEqual(preview(source), {
+    ok: true,
+    code: readFileSync(join(root, 'sample.ahk'), 'utf8').slice(1),
+  })
+
+  const failed = preview('\nconst message: string = 42')
+  assert.equal(failed.ok, false)
+  assert.equal(failed.diagnostics[0].code, 'TS2322')
+  assert.equal(failed.diagnostics[0].file, 'preview.ts')
+  assert.equal(failed.diagnostics[0].line, 2)
+  assert.equal(failed.diagnostics[0].column, 7)
+
+  const imported = preview('import ' + JSON.stringify(entry.replaceAll('\\', '/')))
+  assert.equal(imported.ok, false)
+  assert.equal(imported.diagnostics[0].code, 'TS2882')
+  const reference = preview('/// <reference path=' + JSON.stringify(entry.replaceAll('\\', '/')) + ' />')
+  assert.equal(reference.ok, false)
+  assert.equal(reference.diagnostics[0].code, 'TS6053')
+})
+
+test('B1–B3, H2 the bundled worker matches the CLI and reports project-relative paths', (t) => {
+  const example = previewExample()
+  const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-project-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  for (const [name, source] of Object.entries(example.files)) writeFileSync(join(root, name), source)
+  const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
+  const file = join(root, example.entry)
+  const run = spawnSync(process.execPath, [cli, file], { encoding: 'utf8' })
+  assert.equal(run.status, 0, run.stderr)
+  assert.deepEqual(compilePreview(example), { ok: true, code: readFileSync(file.replace(/\.ts$/, '.ahk'), 'utf8').slice(1) })
+
+  example.files['catalog.ts'] = 'const invalid: string = 42\n'
+  const failed = compilePreview(example)
+  assert.equal(failed.ok, false)
+  assert.ok(failed.diagnostics.some(({ file, code, line }) => file === 'catalog.ts' && code === 'TS2322' && line === 1))
+
+  const nested = {
+    entry: 'app/main.ts',
+    files: {
+      'app/main.ts': 'import { write } from "../lib/write.ts"\nwrite()\n',
+      'lib/write.ts': 'import { NativeEcho } from "./native.ahk"\nexport function write() { NativeEcho("in memory") }\n',
+      'lib/native.d.ahk.ts': 'export declare function NativeEcho(input: string): void\n',
+      'lib/native.ahk': 'NativeEcho(input) {\n}\n',
+    },
+  }
+  const nestedOutput = compilePreview(nested)
+  assert.equal(nestedOutput.ok, true, JSON.stringify(nestedOutput))
+  assert.match(nestedOutput.code, /#Include "%A_ScriptDir%\\\.\.\\lib\\native\.ahk"/)
+  delete nested.files['lib/native.ahk']
+  assert.ok(compilePreview(nested).diagnostics.some(({ code }) => code === 'AHK1005'))
+})
+
+test('D1, D2 folder loading and AHK export preserve the relative layout and BOM', async () => {
+  const sources = {
+    'root/src/main.ts': 'import { Notify } from "../lib/native.ahk"\nNotify("works")\n',
+    'root/lib/native.d.ahk.ts': 'export declare function Notify(message: string): void',
+    'root/lib/native.ahk': 'Notify(message) {\n    MsgBox("窗口 " . message)\n}\n',
+    'root/node_modules/ignore.ts': 'throw new Error()',
+    'root/dist/ignore.ahk': 'ExitApp()',
+  }
+  const project = await readFolder(Object.entries(sources).map(([name, source]) => ({
+    webkitRelativePath: name, size: Buffer.byteLength(source), text: async () => source,
+  })))
+  assert.equal(project.entry, 'src/main.ts')
+  assert.deepEqual(Object.keys(project.files), ['lib/native.ahk', 'lib/native.d.ahk.ts', 'src/main.ts'])
+  const compiled = compilePreview(project)
+  assert.equal(compiled.ok, true, JSON.stringify(compiled))
+  const download = exportScript(project, compiled.code)
+  assert.equal(download.filename, 'main-ahk.zip')
+  const contents = unzipSync(download.bytes)
+  assert.deepEqual(Object.keys(contents).sort(), ['lib/native.ahk', 'src/main.ahk'])
+  assert.equal(Buffer.from(contents['src/main.ahk']).toString('utf8'), '\ufeff' + compiled.code)
+  assert.equal(Buffer.from(contents['lib/native.ahk']).toString('utf8'), '\ufeff' + sources['root/lib/native.ahk'])
+
+  const file = exportScript({ entry: 'preview.ts', files: {} }, 'sample')
+  assert.equal(file.filename, 'preview.ahk')
+  assert.equal(Buffer.from(file.bytes).toString('utf8'), '\ufeffsample')
+  for (const name of ['MAIN.ahk', 'main.ahk/helper.ahk']) {
+    assert.throws(() => exportScript({ entry: 'main.ts', files: { [name]: '' } }, 'sample'),
+      /Windows export paths conflict/)
+  }
+})
+
+test('J1, J2 the preview loads and recompiles project alias configuration', (t) => {
+  const project = {
+    entry: 'src/main.ts',
+    files: {
+      'tsconfig.json': '{ "extends": "./config/base.json" }',
+      'config/base.json': '{ "compilerOptions": { "paths": { "@shared": ["../src/shared.ts"] } } }',
+      'src/main.ts': 'import { message } from "@shared"\nimport { MsgBox } from "type-ahk/ahk"\nMsgBox(message)',
+      'src/shared.ts': 'export const message = "aliased"',
+    },
+  }
+  const root = mkdtempSync(join(tmpdir(), 'type-ahk-alias-preview-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  for (const [name, source] of Object.entries(project.files)) {
+    const destination = join(root, name)
+    mkdirSync(dirname(destination), { recursive: true })
+    writeFileSync(destination, source)
+  }
+  const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
+  const run = spawnSync(process.execPath, [cli, join(root, project.entry)], { encoding: 'utf8' })
+  assert.equal(run.status, 0, run.stderr)
+  const expected = readFileSync(join(root, 'src/main.ahk'), 'utf8').slice(1)
+  assert.deepEqual(compilePreview(project), { ok: true, code: expected })
+
+  const config = project.files['config/base.json']
+  project.files['config/base.json'] = '{}'
+  const failed = compilePreview(project)
+  assert.equal(failed.ok, false)
+  assert.equal(failed.diagnostics[0].code, 'TS2307')
+  assert.equal(failed.diagnostics[0].file, 'src/main.ts')
+  project.files['config/base.json'] = '{"compilerOptions":{"paths":{"@shared":null}}}'
+  const malformed = compilePreview(project)
+  assert.equal(malformed.ok, false)
+  assert.equal(malformed.diagnostics[0].code, 'TS5063')
+  assert.equal(malformed.diagnostics[0].file, 'tsconfig.json')
+  project.files['config/base.json'] = config
+  assert.deepEqual(compilePreview(project), { ok: true, code: expected })
+})

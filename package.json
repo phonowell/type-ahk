@@ -28,8 +28,10 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "preview": "pnpm run preview:build && node preview/server.js",
+    "preview:build": "pnpm run build && node preview/build.js",
     "test": "pnpm run build && node --test test/*.test.js",
-    "test:windows": "pnpm run build && node test/windows.js",
+    "test:windows": "pnpm run preview:build && node test/windows.js && node test/preview-windows.js && node test/workspace.js",
     "prepack": "pnpm run build"
   },
   "dependencies": {
