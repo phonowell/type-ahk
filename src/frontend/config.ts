@@ -5,13 +5,19 @@ import type { SourceFiles } from './files.js'
 interface ProjectPaths {
   paths?: Record<string, string[]>
   errors: readonly ts.Diagnostic[]
+  moduleFiles(): readonly string[]
 }
 
 export function projectPaths(entry: string, files: SourceFiles, project?: string): ProjectPaths {
   const path = project
     ? resolve(files.getCurrentDirectory(), project)
     : ts.findConfigFile(dirname(entry), files.fileExists)
-  if (!path) return { errors: [] }
+  const moduleFiles = () => path
+    ? ts.getParsedCommandLineOfConfigFile(path.split(sep).join('/'), { resolveJsonModule: true }, {
+      ...files, onUnRecoverableConfigFileDiagnostic: () => {},
+    })?.fileNames ?? []
+    : files.readDirectory(dirname(entry), ['.ts'], undefined, ['**/*'])
+  if (!path) return { errors: [], moduleFiles }
 
   const errors: ts.Diagnostic[] = []
   const config = ts.getParsedCommandLineOfConfigFile(path.split(sep).join('/'), undefined, {
@@ -19,10 +25,10 @@ export function projectPaths(entry: string, files: SourceFiles, project?: string
     readDirectory: () => [],
     onUnRecoverableConfigFileDiagnostic: (error) => errors.push(error),
   })
-  if (!config) return { errors }
+  if (!config) return { errors, moduleFiles }
   errors.push(...config.errors.filter(({ code }) => code !== 18002 && code !== 18003))
   const { paths, pathsBasePath, baseUrl } = config.options
-  if (!paths || errors.length) return { errors }
+  if (!paths || errors.length) return { errors, moduleFiles }
   if (Object.values(paths).some((values) => !Array.isArray(values) ||
       values.some((value) => typeof value !== 'string'))) {
     const host: ts.CompilerHost = {
@@ -39,13 +45,13 @@ export function projectPaths(entry: string, files: SourceFiles, project?: string
       paths, noLib: true, types: [],
       ...(configFile ? { configFile } : {}),
     }, host).getOptionsDiagnostics()
-    return { errors: diagnostics.map((diagnostic) =>
+    return { moduleFiles, errors: diagnostics.map((diagnostic) =>
       diagnostic.file || !configFile ? diagnostic : { ...diagnostic, file: configFile }) }
   }
 
   const base = baseUrl ?? (typeof pathsBasePath === 'string' ? pathsBasePath : dirname(path))
   return { paths: Object.fromEntries(Object.entries(paths).map(([key, values]) =>
-    [key, values.map((value) => resolve(base, value))])), errors }
+    [key, values.map((value) => resolve(base, value))])), errors, moduleFiles }
 }
 
 export function matchesAlias(paths: ts.CompilerOptions['paths'], specifier: string): boolean {
