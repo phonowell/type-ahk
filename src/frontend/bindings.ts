@@ -48,6 +48,14 @@ export class Bindings {
     return identifier
   }
 
+  isModuleVariable(node: ts.Identifier): boolean {
+    const declaration = this.symbol(node).valueDeclaration
+    if (!declaration || !ts.isVariableDeclaration(declaration)) return false
+    let scope: ts.Node = declaration.parent
+    while (!ts.isSourceFile(scope) && !ts.isFunctionLike(scope)) scope = scope.parent
+    return ts.isSourceFile(scope)
+  }
+
   allocate(label: string): string {
     const encoded = label.replace(/[^a-zA-Z0-9_]/gu, (character) => {
       return `_u${character.codePointAt(0)?.toString(16)}_`

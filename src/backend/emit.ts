@@ -48,11 +48,9 @@ function statements(nodes: readonly Statement[], depth: number): string[] {
         break
       case 'function': {
         const parameters = [...node.parameters, '*'].join(', ')
-        lines.push(
-          `${indent}${node.name}(${parameters}) {`,
-          ...statements(node.body, depth + 1),
-          `${indent}}`,
-        )
+        lines.push(`${indent}${node.name}(${parameters}) {`)
+        if (node.globals.length) lines.push(`${indent}    global ${node.globals.join(', ')}`)
+        lines.push(...statements(node.body, depth + 1), `${indent}}`)
         if (depth === 0) lines.push('')
         break
       }

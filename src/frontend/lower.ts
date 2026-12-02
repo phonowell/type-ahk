@@ -9,6 +9,7 @@ import { Values } from './values.js'
 interface Scope {
   kind: 'global' | 'local'
   callbacks: FunctionDeclaration[]
+  globals: Set<string>
   closureAnchor?: string
 }
 
@@ -22,7 +23,7 @@ export class Lowering {
   }
 
   module(source: ts.SourceFile): Statement[] {
-    const scope: Scope = { kind: 'global', callbacks: [] }
+    const scope: Scope = { kind: 'global', callbacks: [], globals: new Set() }
     const body = this.statements(source.statements, scope)
     return [...scope.callbacks, ...body]
   }
@@ -72,7 +73,9 @@ export class Lowering {
         const value = this.expression(expression.right, scope)
         this.values.requireValue(expression.left)
         this.values.requireValue(expression.right)
-        return [{ kind: 'assignment', name: this.bindings.identifier(expression.left), value }]
+        const name = this.bindings.identifier(expression.left)
+        if (scope.kind === 'local' && this.bindings.isModuleVariable(expression.left)) scope.globals.add(name)
+        return [{ kind: 'assignment', name, value }]
       }
       if (!ts.isCallExpression(expression)) return unsupported(expression)
       return [{ kind: 'expression', expression: this.expression(expression, scope) }]
@@ -105,7 +108,7 @@ export class Lowering {
   private function(
     name: string, node: ts.FunctionDeclaration | ts.ArrowFunction, body: ts.ConciseBody, anchor?: string,
   ): FunctionDeclaration {
-    const scope: Scope = { kind: 'local', callbacks: [] }
+    const scope: Scope = { kind: 'local', callbacks: [], globals: new Set() }
     const parameters = node.parameters.map((parameter) => {
       if (!ts.isIdentifier(parameter.name) || parameter.dotDotDotToken ||
           parameter.questionToken || parameter.initializer || parameter.name.text === 'this') {
@@ -124,7 +127,7 @@ export class Lowering {
     if (scope.closureAnchor) statements.unshift({
       kind: 'declaration', scope: 'local', name: scope.closureAnchor, value: { kind: 'boolean', value: false },
     })
-    return { kind: 'function', name, parameters, body: [...scope.callbacks, ...statements] }
+    return { kind: 'function', name, parameters, globals: [...scope.globals], body: [...scope.callbacks, ...statements] }
   }
 
   private expression(node: ts.Expression, scope: Scope): Expression {

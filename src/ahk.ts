@@ -15,6 +15,7 @@ export interface FunctionDeclaration {
   kind: 'function'
   name: string
   parameters: readonly string[]
+  globals: readonly string[]
   body: readonly Statement[]
 }
 
