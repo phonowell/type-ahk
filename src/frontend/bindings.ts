@@ -55,6 +55,15 @@ export class Bindings {
     return this.libraryFunctions.get(this.symbol(node))
   }
 
+  isCatchBinding(node: ts.Identifier): boolean {
+    const declaration = this.symbol(node).valueDeclaration
+    return !!declaration && ts.isVariableDeclaration(declaration) && ts.isCatchClause(declaration.parent)
+  }
+
+  isUndefined(node: ts.Identifier): boolean {
+    return node.text === 'undefined' && this.symbol(node).valueDeclaration === undefined
+  }
+
   native(node: ts.Identifier): NativeBinding | undefined {
     const symbol = this.symbol(node)
     const declaration = symbol.valueDeclaration
@@ -81,7 +90,8 @@ export class Bindings {
   }
 
   isModuleVariable(node: ts.Identifier): boolean {
-    const declaration = this.symbol(node).valueDeclaration
+    let declaration: ts.Node | undefined = this.symbol(node).valueDeclaration
+    while (declaration && ts.isBindingElement(declaration)) declaration = declaration.parent.parent
     if (!declaration || !ts.isVariableDeclaration(declaration)) return false
     let scope: ts.Node = declaration.parent
     while (!ts.isSourceFile(scope) && !ts.isFunctionLike(scope)) scope = scope.parent

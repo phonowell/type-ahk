@@ -13,6 +13,7 @@ const definitions: Record<RuntimeFunction, string> = {
 }`,
   arraySet: `ts_runtime_arraySet(items, index, value) {
     items[ts_runtime_arrayIndex(items, index)] := value
+    return value
 }`,
   arrayPush: `ts_runtime_arrayPush(items, values*) {
     items.Push(values*)
@@ -37,6 +38,49 @@ const definitions: Record<RuntimeFunction, string> = {
         if callback.Call(value, Float(A_Index - 1), items) {
             result.Push(value)
         }
+    }
+    return result
+}`,
+  null: `ts_runtime_null() {
+    static value := Object()
+    return value
+}`,
+  undefined: `ts_runtime_undefined() {
+    static value := Object()
+    return value
+}`,
+  isNullish: `ts_runtime_isNullish(value) {
+    return IsObject(value) && (value == ts_runtime_null() || value == ts_runtime_undefined())
+}`,
+  strictEqual: `ts_runtime_strictEqual(left, right) {
+    return Type(left) == Type(right) && left == right
+}`,
+  optionalField: `ts_runtime_optionalField(record, key) {
+    return record.Has(key) ? record[key] : ts_runtime_undefined()
+}`,
+  arrayConcat: `ts_runtime_arrayConcat(parts*) {
+    result := []
+    for part in parts
+        result.Push(part*)
+    return result
+}`,
+  arraySnapshot: `ts_runtime_arraySnapshot(items) {
+    return items.Clone()
+}`,
+  arrayAt: `ts_runtime_arrayAt(items, index) {
+    return items.Has(Integer(index) + 1) ? items[Integer(index) + 1] : ts_runtime_undefined()
+}`,
+  arrayRest: `ts_runtime_arrayRest(items, start) {
+    result := []
+    Loop Max(items.Length - Integer(start), 0)
+        result.Push(ts_runtime_arrayAt(items, start + A_Index - 1))
+    return result
+}`,
+  objectRest: `ts_runtime_objectRest(record, excluded*) {
+    result := record.Clone()
+    for key in excluded {
+        if result.Has(key)
+            result.Delete(key)
     }
     return result
 }`,
