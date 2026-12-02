@@ -8,5 +8,5 @@
 | ID | Expected behavior |
 | --- | --- |
 | F1 | A Node and Windows fixture compares nested loops, break, continue, appending during iteration, return from a loop, and string-template escaping. |
-| F2 | Capturing a loop-local variable and substituting a non-string each produce diagnostics at the TypeScript reference. |
+| F2 | Capturing a loop-local variable and substituting a value outside the supported primitive model each produce diagnostics at the TypeScript reference. [Primitive conversions](028-value-operators.md) |
 | F3 | The workspace example uses array iteration to search the catalog and open only the selected workspace. |

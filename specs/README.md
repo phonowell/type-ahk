@@ -21,6 +21,16 @@
 | 017 | [Readable collection output](017-readable-output.md) |
 | 018 | [Arrow function values](018-function-expressions.md) |
 | 019 | [Project aliases in the playground](019-preview-project-configuration.md) |
+| 020 | [TypeScript editing in the playground](020-typescript-editor.md) |
+| 021 | [Control flow and update operators](021-control-flow-and-operators.md) |
+| 022 | [Branching and exceptions](022-branching-and-exceptions.md) |
+| 023 | [Nullish values and optional access](023-nullish-values.md) |
+| 024 | [Function parameters and spread](024-functions-and-spread.md) |
+| 025 | [Destructuring](025-destructuring.md) |
+| 026 | [Classes and inheritance](026-classes.md) |
+| 027 | [TypeScript runtime declarations](027-typescript-declarations.md) |
+| 028 | [Value operators](028-value-operators.md) |
+| 029 | [Computed record keys and iteration](029-record-operations.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, handwritten AHK libraries, native window operations, and EXE packaging together. [Example](../examples/workspace/main.ts)
 
