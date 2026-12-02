@@ -15,6 +15,8 @@ Spec 009 adds [configuration discovery and path aliases](009-project-configurati
 - Type-only declarations erase. Runtime declarations are initialized `let` and `const` identifiers, named functions, and named nested functions declared in the body of a function. Names resolve by TypeScript symbol and stay distinct under AHK's case-insensitive matching.
 - Named functions support positional identifier parameters and explicit returns. Captured bindings use AHK's native closures. Inline arrows with an expression or block body can be supplied to the native `Hotkey` and `SetTimer` APIs. Functions used as values support assignment, return and invocation.
 
+Spec 018 extends [arrow functions](018-function-expressions.md) to ordinary callable positions.
+
 ## Statements and values
 
 - Statements include declarations, calls, assignments, `return`, and `if` with an optional `else`. Module variables are shared with their closures. Each function has its own local bindings and parameters.

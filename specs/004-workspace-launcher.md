@@ -13,4 +13,4 @@ The reference application in `examples/workspace` compiles through the regular t
 | W1 | An external process sends the global hotkey. The native window opens with an active search field and shows the configured workspaces. |
 | W2 | Typing filters the results. Escape hides the palette. Reopening resets the query. Enter launches the workspace represented by the selected result. |
 | W3 | On Windows, a workspace launches two controlled GUI programs and arranges their actual windows in the two halves of the work area. Opening it again reuses both windows. |
-| W4 | The default TypeScript catalog builds through the CLI. A manual smoke test exercises Notepad, Paint and File Explorer on a regular Windows desktop. |
+| W4 | The default TypeScript catalog builds through the CLI. Windows CI opens the stock Notepad and Explorer workspace and exercises the Paint workspace when Paint is installed. |

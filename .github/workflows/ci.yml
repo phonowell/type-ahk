@@ -75,7 +75,7 @@ jobs:
           git archive --format=zip -o "$release/workspace-source.zip" HEAD LICENSE examples/workspace
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Invoke-WebRequest -Uri "https://github.com/AutoHotkey/AutoHotkey/archive/refs/tags/v$env:AHK_VERSION.zip" -OutFile "$release/AutoHotkey-v$env:AHK_VERSION-source.zip"
-      - name: Open the stock Write workspace
+      - name: Open the stock workspaces
         shell: pwsh
         run: node test/workspace.js "$env:RUNNER_TEMP/type-ahk-workspace/workspace.exe"
       - uses: actions/upload-artifact@v4

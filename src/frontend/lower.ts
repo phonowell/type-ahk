@@ -214,6 +214,7 @@ export class Lowering {
       return call(name('Float'), [{ kind: 'member', object: this.expression(node.expression, scope), property: 'Length' }])
     }
     if (ts.isIdentifier(node)) return this.reference(node)
+    if (ts.isArrowFunction(node)) return this.callback(node, scope)
     if (ts.isCallExpression(node)) return this.call(node, scope)
     if (ts.isPrefixUnaryExpression(node)) {
       const operator = unaryOperator(node, this.values)
@@ -245,10 +246,6 @@ export class Lowering {
     const callee = target ? name(target) : this.expression(node.expression, scope)
     if (!native) this.values.require(node.expression, 'callable')
     const args = node.arguments.map((argument, index) => {
-      if (ts.isArrowFunction(argument) &&
-          ((native === 'SetTimer' && index === 0) || (native === 'Hotkey' && index === 1))) {
-        return this.callback(argument, scope)
-      }
       const value = this.expression(argument, scope)
       this.values.requireValue(argument)
       return native && integerParameter(native, index) && this.values.kind(argument) === 'number'

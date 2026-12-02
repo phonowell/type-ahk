@@ -33,7 +33,12 @@ async function exercise(command, args, stock = false) {
     })
     await delay(30)
     assert.equal(drive.status, 0, [drive.error?.message, drive.stdout, drive.stderr, stderr].filter(Boolean).join('\n'))
-    assert.equal(drive.stdout.trim(), stock ? 'stock workspace ok' : 'workspace launcher ok')
+    if (stock) {
+      assert.match(drive.stdout, /stock workspace ok/)
+      console.log(drive.stdout.trim())
+    } else {
+      assert.equal(drive.stdout.trim(), 'workspace launcher ok')
+    }
   } finally {
     launcher.kill()
     await closed

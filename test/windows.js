@@ -22,6 +22,7 @@ const cases = [
   ['collections/bounds', /Array index must be a whole number from 0 to length - 1/, 70],
   ['automation/main', 'native API ok\n'],
   ['composition/main', 'initialized once\nbefore after after\n'],
+  ['function-values/main', 'arrow values ok\n'],
 ]
 assert.equal(exercise(), 'first second third')
 assert.equal(exerciseRecords(), 'notes/Workspace/terminal/right')
@@ -40,7 +41,7 @@ try {
   for (const [name, expected, exitCode = 0] of cases) {
     const entry = fileURLToPath(new URL('./fixtures/' + name + '.ts', import.meta.url))
     let script
-    if (name === 'native/main' || name === 'automation/main') {
+    if (name === 'native/main' || name === 'automation/main' || name === 'function-values/main') {
       const folder = name.split('/')[0]
       const project = join(temp, folder)
       cpSync(fileURLToPath(new URL('./fixtures/' + folder + '/', import.meta.url)), project, { recursive: true })

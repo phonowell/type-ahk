@@ -346,3 +346,15 @@ test('O1, O2 nested collections wrap and retain their source locations', (t) => 
     generatedLine: field, file: 'entry.ts', line: 1, column: 1,
   })
 })
+
+test('K2 handwritten functions type-check inline callback results', (t) => {
+  const root = workspace(t)
+  cpSync(join(fixtures, 'function-values'), root, { recursive: true })
+  const entry = join(root, 'main.ts')
+  assert.match(assertCode(entry), /ApplySteps\(ts_callback/)
+  writeFileSync(entry, 'import { ApplySteps } from "./bridge.ahk"\nApplySteps((step) => "bad return")\n')
+  const bad = compile({ entry })
+  assert.equal(bad.ok, false)
+  assert.equal(bad.diagnostics[0].code, 'TS2322')
+  assert.equal(bad.diagnostics[0].line, 2)
+})

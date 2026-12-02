@@ -68,6 +68,19 @@ ValidateStockWorkspace(palette) {
     second := WinWait("ahk_class CabinetWClass",, 6)
     Assert(first && second, "Notepad and File Explorer are present, notepad=" first ", explorer=" second)
     WaitFor(() => IsArranged(first, second, 0.5), "arranged Notepad and File Explorer")
+    if FileExist(A_WinDir "${"\"}System32${"\"}mspaint.exe") {
+        OpenPalette(palette)
+        SendEvent("paint")
+        WaitFor(() => ControlGetItems("ListBox1", palette).Length = 1, "stock Sketch search")
+        SendEvent("{Enter}")
+        WaitFor(() => !WinExist(palette), "stock Sketch selection")
+        paint := WinWait("ahk_exe mspaint.exe",, 6)
+        Assert(paint, "Paint is present")
+        WaitFor(() => IsArranged(paint, second, 0.5), "arranged Paint and reused File Explorer")
+        FileAppend("stock Sketch ok" Chr(10), "*", "UTF-8-RAW")
+    } else {
+        FileAppend("stock Sketch skipped (Paint unavailable)" Chr(10), "*", "UTF-8-RAW")
+    }
     FileAppend("stock workspace ok" Chr(10), "*", "UTF-8-RAW")
 }
 
