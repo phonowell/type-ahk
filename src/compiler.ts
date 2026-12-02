@@ -35,7 +35,10 @@ export function compileProgram(
   const checker = program.getTypeChecker()
   try {
     const { modules, includes, libraryFunctions } = loadModules(source, program, outputPath, files)
-    const lowering = new Lowering(checker, libraryFunctions, nativeDeclarations, files.useCaseSensitiveFileNames)
+    const lowering = new Lowering(
+      checker, libraryFunctions, nativeDeclarations, files.useCaseSensitiveFileNames,
+      (file) => program.isSourceFileDefaultLibrary(file),
+    )
     const statements = modules.flatMap((module) => lowering.module(module))
     const { code, sourceMap } = emit({ includes, statements, runtime: lowering.runtime }, includeMap)
     if (!sourceMap) return { ok: true, code }

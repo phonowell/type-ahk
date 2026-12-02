@@ -36,6 +36,120 @@ test('N2–N4 compile closure, expression and callback fixtures', () => {
   }
 })
 
+test('T1, T2 compile loop clauses, conditional values and arithmetic updates', () => {
+  const code = assertCode(join(fixtures, 'control-flow/main.ts'))
+  assert.match(code, /while true/)
+  assert.match(code, /\? "a" :/)
+  assert.match(code, /Mod\(/)
+})
+
+test('H3, H4 compile fallthrough, labels and exception unwinding', () => {
+  const code = assertCode(join(fixtures, 'branches/main.ts'))
+  assert.match(code, /Loop 1/)
+  assert.match(code, /continue 2/)
+  assert.match(code, /break 2/)
+  assert.match(code, /catch Any as/)
+  assert.match(code, /finally/)
+})
+
+test('U1, U2 compile nullish values and guarded chains', () => {
+  const code = assertCode(join(fixtures, 'nullish/main.ts'))
+  assert.match(code, /ts_runtime_isNullish/)
+  assert.match(code, /ts_runtime_optionalField/)
+})
+
+test('P4, P5 compile default and rest parameters and ordered spread', () => {
+  const code = assertCode(join(fixtures, 'parameters/main.ts'))
+  assert.match(code, /ts_first := unset/)
+  assert.match(code, /ts_remaining\*/)
+  assert.match(code, /ts_runtime_arrayConcat/)
+})
+
+test('D3, D4 compile destructured declarations, assignments and parameters', () => {
+  const code = assertCode(join(fixtures, 'patterns/main.ts'))
+  assert.match(code, /ts_runtime_arrayAt/)
+  assert.match(code, /ts_runtime_objectRest/)
+})
+
+test('S1, S2 compile classes, fields, accessors and base calls', () => {
+  const code = assertCode(join(fixtures, 'classes/main.ts'))
+  assert.match(code, /class ts_Derived extends ts_Base/)
+  assert.match(code, /super\.__New/)
+  assert.match(code, / is ts_Derived/)
+})
+
+test('V4, V5 compile defaults, enums, namespaces and generic signatures', () => {
+  const code = assertCode(join(fixtures, 'declarations/main.ts'))
+  assert.match(code, /ts_Mode := Map\(/)
+  assert.match(code, /ts_default_export/)
+  assert.match(code, /ts_identity\(/)
+})
+
+test('Y1, Y2 compile truthiness, logical assignments, conversions and bitwise updates', () => {
+  const code = assertCode(join(fixtures, 'value-operators/main.ts'))
+  assert.match(code, /ts_runtime_truthy/)
+  assert.match(code, /ts_runtime_bitwise/)
+  assert.match(code, /ts_runtime_toString/)
+})
+
+test('R3, R4 compile computed records, spread, membership, deletion and iteration', () => {
+  const code = assertCode(join(fixtures, 'record-operations/main.ts'))
+  assert.match(code, /class ts_runtime_RecordMap extends Map/)
+  assert.match(code, /ts_runtime_recordKeys/)
+  assert.match(code, /ts_runtime_recordSpread/)
+})
+
+test('Q1, Q2 compile async continuations and promise handling', () => {
+  const code = assertCode(join(fixtures, 'async-flow/main.ts'))
+  assert.match(code, /ts_runtime_asyncRun/)
+  assert.match(code, /ts_runtime_awaitValue/)
+  assert.match(code, /class ts_runtime_Promise/)
+})
+
+test('Z1, Z2 compile generator suspension, sent values and iteration', () => {
+  const code = assertCode(join(fixtures, 'generators/main.ts'))
+  assert.match(code, /class ts_runtime_Generator/)
+  assert.match(code, /ts_runtime_yieldFrom/)
+})
+
+test('X1, X2 compile tagged templates and var hoisting', () => {
+  const code = assertCode(join(fixtures, 'bindings-and-tags/main.ts'))
+  assert.match(code, /ts_runtime_template/)
+  assert.match(code, /local ts_counter := ts_runtime_undefined/)
+})
+
+test('W1, W2 compile using blocks and Symbol.dispose methods', () => {
+  const code = assertCode(join(fixtures, 'disposal/main.ts'))
+  assert.match(code, /ts_dispose\(/)
+  assert.match(code, /ts_runtime_dispose/)
+})
+
+test('M4, M5 compile object literal methods and accessor descriptors', () => {
+  const code = assertCode(join(fixtures, 'object-methods/main.ts'))
+  assert.match(code, /ts_runtime_RecordMethod/)
+  assert.match(code, /SetAccessor\(/)
+  assert.match(code, /ts_runtime_recordCall/)
+})
+
+test('A4, A5 compile sparse array holes, membership and traversal', () => {
+  const code = assertCode(join(fixtures, 'sparse-arrays/main.ts'))
+  assert.match(code, /ts_runtime_arrayWithHoles/)
+  assert.match(code, /ts_runtime_arrayDelete/)
+  assert.match(code, /ts_runtime_arrayAt/)
+})
+
+test('RE1, RE2 compile regular expression literals, captures and state', () => {
+  const code = assertCode(join(fixtures, 'regex/main.ts'))
+  assert.match(code, /class ts_runtime_RegExp/)
+  assert.match(code, /\.LastIndex :=/)
+})
+
+test('BI1, BI2 compile exact BigInt literals and arithmetic', () => {
+  const code = assertCode(join(fixtures, 'bigint/main.ts'))
+  assert.match(code, /class ts_runtime_BigInt/)
+  assert.match(code, /"20000000000000000000"/)
+})
+
 test('N5 diagnoses a construct in the module that contains it', (t) => {
   const root = workspace(t)
   writeFileSync(join(root, 'entry.ts'), 'import "./unsupported.js"\n')
@@ -181,7 +295,7 @@ test('A3 unsupported array syntax points at the offending source', (t) => {
   assert.equal(method.diagnostics[0].column, 8)
 })
 
-test('R2 records diagnose prototype fields and computed properties', (t) => {
+test('R2 records diagnose prototype fields and prototype mutation', (t) => {
   const entry = join(workspace(t), 'entry.ts')
   writeFileSync(entry, 'const record = { title: "note" }\nconst method = record.toString\n')
   const method = compile({ entry })
@@ -190,7 +304,7 @@ test('R2 records diagnose prototype fields and computed properties', (t) => {
   assert.equal(method.diagnostics[0].line, 2)
   assert.equal(method.diagnostics[0].column, 23)
 
-  writeFileSync(entry, 'const name = "title"\nconst record = { [name]: "note" }\n')
+  writeFileSync(entry, 'const prototype = {}\nconst record = { __proto__: prototype }\n')
   const computed = compile({ entry })
   assert.equal(computed.ok, false)
   assert.equal(computed.diagnostics[0].code, 'AHK1001')
@@ -306,10 +420,10 @@ test('F2 loop captures and typed template substitutions diagnose their source', 
   assert.equal(capture.diagnostics[0].line, 3)
   assert.equal(capture.diagnostics[0].column, 30)
 
-  writeFileSync(entry, 'const value = `number = ${42}`\n')
+  writeFileSync(entry, 'const value = `object = ${{}}`\n')
   const template = compile({ entry })
   assert.equal(template.ok, false)
-  assert.match(template.diagnostics[0].message, /Expected a string/)
+  assert.match(template.diagnostics[0].message, /Expected a primitive string substitution/)
   assert.equal(template.diagnostics[0].column, 27)
 })
 
