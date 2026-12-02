@@ -7,7 +7,7 @@ export function labeledIteration(node: ts.LabeledStatement): ts.IterationStateme
   return ts.isIterationStatement(body, false) ? body : undefined
 }
 
-export function jumpDepth(node: ts.BreakOrContinueStatement): number {
+export function jumpDestination(node: ts.BreakOrContinueStatement): { target: ts.Statement; depth: number } {
   const label = node.label?.text
   const isBreak = ts.isBreakStatement(node)
   let depth = 0
@@ -15,15 +15,16 @@ export function jumpDepth(node: ts.BreakOrContinueStatement): number {
   for (let parent = node.parent; parent && !ts.isFunctionLike(parent); parent = parent.parent) {
     if (ts.isIterationStatement(parent, false)) {
       ++depth
-      if (!label) return depth
+      if (!label) return { target: parent, depth }
       iterationDepth = depth
     } else if (ts.isSwitchStatement(parent)) {
       ++depth
-      if (!label && isBreak) return depth
+      if (!label && isBreak) return { target: parent, depth }
     } else if (ts.isLabeledStatement(parent)) {
       const iteration = labeledIteration(parent)
       if (!iteration) ++depth
-      if (label === parent.label.text) return iteration ? iterationDepth : depth
+      if (label === parent.label.text) return iteration
+        ? { target: iteration, depth: iterationDepth } : { target: parent, depth }
     }
   }
   return fail(node, 'Jump target could not be resolved.')

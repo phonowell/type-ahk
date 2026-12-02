@@ -118,10 +118,14 @@ export const recordRuntime = {
     }
 }
 
-ts_runtime_recordCall(receiver, key, args*) {
+ts_runtime_bindRecordCall(receiver, key) {
     callback := receiver[key]
     if callback is ts_runtime_RecordMethod
-        return callback.Method.Call(receiver, args*)
-    return callback.Call(args*)
+        return callback.Method.Bind(receiver)
+    return callback
+}
+
+ts_runtime_recordCall(receiver, key, args*) {
+    return ts_runtime_bindRecordCall(receiver, key).Call(args*)
 }`,
 }
