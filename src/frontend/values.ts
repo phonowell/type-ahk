@@ -3,7 +3,8 @@ import { fail } from './diagnostic.js'
 
 type Primitive = 'string' | 'number' | 'boolean' | 'bigint'
 type ValueKind = Primitive | 'void' | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
-  | 'instance' | 'constructor' | 'enum' | 'opaque' | 'promise' | 'iterator' | 'regexp'
+  | 'instance' | 'constructor' | 'enum' | 'opaque' | 'promise' | 'iterator' | 'async-iterator' | 'regexp'
+  | 'suppressed-error'
 
 function classify(
   type: ts.Type, checker: ts.TypeChecker, isStandardFile: (file: ts.SourceFile) => boolean,
@@ -26,7 +27,7 @@ function classify(
     if (constraint && constraint !== type) return classify(constraint, checker, isStandardFile, active)
     return 'opaque'
   }
-  if (type.flags & ts.TypeFlags.Unknown) return 'opaque'
+  if (type.flags & (ts.TypeFlags.Unknown | ts.TypeFlags.NonPrimitive)) return 'opaque'
   if (checker.isArrayType(type) || checker.isTupleType(type)) {
     if (active.has(type)) return undefined
     const element = checker.getIndexTypeOfType(type, ts.IndexKind.Number)
@@ -46,6 +47,7 @@ function classify(
     if (symbol?.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) {
       if (symbol.name === 'RegExp') return 'regexp'
       if (symbol.name === 'RegExpExecArray') return 'array'
+      if (symbol.name === 'SuppressedError') return 'suppressed-error'
     }
     if (symbol?.name === 'TemplateStringsArray' && symbol.declarations?.some((declaration) =>
       isStandardFile(declaration.getSourceFile()))) return 'array'
@@ -54,6 +56,8 @@ function classify(
     }
     if (symbol && ['Generator', 'Iterator', 'IterableIterator'].includes(symbol.name) &&
         symbol.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) return 'iterator'
+    if (symbol && ['AsyncGenerator', 'AsyncIterator', 'AsyncIterableIterator'].includes(symbol.name) &&
+        symbol.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) return 'async-iterator'
     if (symbolFlags & ts.SymbolFlags.Class) return 'instance'
     if (symbolFlags & ts.SymbolFlags.RegularEnum) return 'enum'
     if (!checker.isTupleType(type) && !type.getConstructSignatures().length) {
@@ -83,8 +87,21 @@ export class Values {
     return classify(this.checker.getTypeAtLocation(node), this.checker, this.isStandardFile) === 'constructor'
   }
 
+  isIterable(node: ts.Expression, asynchronous = false): boolean {
+    const supportsProtocol = (type: ts.Type): boolean => type.isUnion()
+      ? type.types.every(supportsProtocol)
+      : type.getProperties().some(({ escapedName }) => {
+        const key = String(escapedName)
+        return key.startsWith('__@iterator@') || asynchronous && key.startsWith('__@asyncIterator@')
+      })
+    return supportsProtocol(this.checker.getTypeAtLocation(node))
+  }
+
   kind(node: ts.Node, omitNullish = false): ValueKind {
     const declared = this.checker.getTypeAtLocation(node)
+    if (declared.flags & ts.TypeFlags.Any && ts.isPropertyAccessExpression(node) &&
+        (node.name.text === 'error' || node.name.text === 'suppressed') &&
+        this.kind(node.expression, omitNullish) === 'suppressed-error') return 'opaque'
     const type = omitNullish ? this.checker.getNonNullableType(declared) : declared
     const kind = classify(type, this.checker, this.isStandardFile)
     if (kind) return kind

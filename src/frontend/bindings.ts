@@ -16,6 +16,15 @@ const nativeIntegers: ReadonlyMap<string, readonly number[]> = new Map([
   ['WinWait', [0]],
 ])
 
+const protocolMembers = new Map([
+  ['next', 'ts_runtime_iteratorNext'],
+  ['return', 'ts_runtime_iteratorReturn'],
+  ['throw', 'ts_runtime_iteratorThrow'],
+  ['done', 'ts_runtime_iteratorDoneMember'],
+  ['value', 'ts_runtime_iteratorValueMember'],
+  ['then', 'ts_runtime_promiseThenMember'],
+])
+
 interface NativeBinding {
   name: string
   kind: 'function' | 'value'
@@ -31,6 +40,10 @@ export function resolvedSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts
     ? checker.getShorthandAssignmentValueSymbol(node.parent)
     : checker.getSymbolAtLocation(node)
   if (!symbol) return fail(node, `Unresolved value ${node.text}.`)
+  return aliasTarget(checker, symbol)
+}
+
+function aliasTarget(checker: ts.TypeChecker, symbol: ts.Symbol): ts.Symbol {
   let target = symbol
   const seen = new Set<ts.Symbol>()
   while (target.flags & ts.SymbolFlags.Alias && !expressionExport(target)) {
@@ -44,10 +57,11 @@ export function resolvedSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts
 }
 
 export class Bindings {
+  private readonly iterationScopes = new WeakSet<ts.Node>()
   private readonly allocated = new Set<string>()
   private readonly names = new Map<ts.Symbol, string>()
   private readonly publicMembers = new Map<string, string>()
-  private readonly privateMembers = new Map<ts.Symbol, string>()
+  private readonly privateMembers = new Map<ts.ClassLikeDeclaration, Map<string, string>>()
 
   constructor(
     private readonly checker: ts.TypeChecker,
@@ -80,6 +94,29 @@ export class Bindings {
     return this.bindingName(symbol)
   }
 
+  namespaceExports(module: ts.Symbol): [string, ts.Symbol][] {
+    const exports = this.checker.getExportsOfModule(module)
+    return exports
+      .filter((symbol) => !symbol.declarations?.every((node) =>
+        ts.isExportSpecifier(node) && (node.isTypeOnly || node.parent.parent.isTypeOnly)))
+      .map((symbol): [string, ts.Symbol] => [symbol.name, aliasTarget(this.checker, symbol)])
+      .filter(([, target]) => {
+        const declaration = target.valueDeclaration ?? expressionExport(target)
+        return declaration && !declaration.getSourceFile().isDeclarationFile &&
+          !(ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Ambient) &&
+          !(ts.isEnumDeclaration(declaration) && declaration.modifiers?.some(({ kind }) => kind === ts.SyntaxKind.ConstKeyword))
+      })
+      .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
+  }
+
+  moduleSymbol(file: ts.SourceFile): ts.Symbol | undefined {
+    return this.checker.getSymbolAtLocation(file)
+  }
+
+  exportedValue(symbol: ts.Symbol): string {
+    return this.libraryFunctions.get(symbol) ?? this.bindingName(symbol)
+  }
+
   enumConstant(node: ts.EnumMember | ts.PropertyAccessExpression | ts.ElementAccessExpression): string | number | undefined {
     return this.checker.getConstantValue(node)
   }
@@ -88,21 +125,35 @@ export class Bindings {
     return this.libraryFunctions.get(this.symbol(node))
   }
 
-  classMember(node: ts.Identifier | ts.PrivateIdentifier | ts.StringLiteral | ts.NumericLiteral): string {
+  classMember(node: ts.Identifier | ts.PrivateIdentifier | ts.StringLiteralLike | ts.NumericLiteral): string {
     if (ts.isPrivateIdentifier(node)) {
-      const symbol = this.checker.getSymbolAtLocation(node)
-      if (!symbol) return fail(node, 'Private member could not be resolved.')
-      const current = this.privateMembers.get(symbol) ?? this.allocate('private_' + node.text.slice(1))
-      this.privateMembers.set(symbol, current)
-      return current
+      const owner = this.privateOwner(node)
+      const members = this.privateMembers.get(owner) ?? new Map<string, string>()
+      this.privateMembers.set(owner, members)
+      const name = members.get(node.text) ?? this.allocate('private_' + node.text.slice(1))
+      members.set(node.text, name)
+      return name
     }
+    const protocolMember = protocolMembers.get(node.text)
+    if (protocolMember) return protocolMember
     const current = this.publicMembers.get(node.text) ?? this.allocate('member_' + node.text)
     this.publicMembers.set(node.text, current)
     return current
   }
 
-  isMethod(node: ts.Identifier | ts.PrivateIdentifier | ts.StringLiteral | ts.NumericLiteral): boolean {
+  classKeys(): ReadonlyMap<string, string> {
+    return new Map([...protocolMembers, ...this.publicMembers])
+  }
+
+  isMethod(node: ts.Node): boolean {
     return !!this.checker.getSymbolAtLocation(node)?.declarations?.some(ts.isMethodDeclaration)
+  }
+
+  privateOwner(node: ts.PrivateIdentifier): ts.ClassLikeDeclaration {
+    const declarations = this.checker.getSymbolAtLocation(node)?.declarations
+    const owner = declarations?.[0]?.parent
+    if (!owner || !ts.isClassLike(owner)) return fail(node, 'Private member has no declaring class.')
+    return owner
   }
 
   isCatchBinding(node: ts.Identifier): boolean {
@@ -140,9 +191,6 @@ export class Bindings {
         ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Ambient) {
       return fail(node, `Value ${node.text} has no implementation in this script.`)
     }
-    if (capturesLoopBinding(node, declaration)) {
-      return fail(node, 'A callback cannot capture a per-iteration binding.')
-    }
     if (ts.isParameter(declaration) && ts.isParameterPropertyDeclaration(declaration, declaration.parent)) {
       const variable = this.checker.getSymbolsOfParameterPropertyDeclaration(declaration, symbol.name)
         .find((candidate) => candidate.flags & ts.SymbolFlags.FunctionScopedVariable)
@@ -163,9 +211,38 @@ export class Bindings {
     let declaration: ts.Node | undefined = this.symbol(node).valueDeclaration
     while (declaration && ts.isBindingElement(declaration)) declaration = declaration.parent.parent
     if (!declaration || !ts.isVariableDeclaration(declaration)) return false
+    if (ts.isVariableDeclarationList(declaration.parent) && declaration.parent.flags & ts.NodeFlags.BlockScoped) {
+      const statement = declaration.parent.parent
+      return ts.isVariableStatement(statement) && (ts.isSourceFile(statement.parent) || ts.isModuleBlock(statement.parent))
+    }
     let scope: ts.Node = declaration.parent
     while (!ts.isSourceFile(scope) && !ts.isFunctionLike(scope)) scope = scope.parent
     return ts.isSourceFile(scope)
+  }
+
+  analyzeIterations(file: ts.SourceFile): void {
+    const mark = (loop: ts.IterationStatement) => {
+      for (let owner: ts.Node = loop; !ts.isFunctionLike(owner); owner = owner.parent) {
+        this.iterationScopes.add(owner)
+        if (ts.isSourceFile(owner) || ts.isClassStaticBlockDeclaration(owner)) break
+      }
+    }
+    const visit = (node: ts.Node): void => {
+      if (ts.isTypeNode(node)) return
+      if ((ts.isForStatement(node) || ts.isForOfStatement(node)) && node.initializer &&
+          ts.isVariableDeclarationList(node.initializer) && node.initializer.flags & ts.NodeFlags.Using) mark(node)
+      if (ts.isIdentifier(node)) {
+        const declaration = this.checker.getSymbolAtLocation(node)?.valueDeclaration
+        const loop = declaration && captureOwner(node, declaration)
+        if (loop) mark(loop)
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(file)
+  }
+
+  needsIterationScope(node: ts.Node): boolean {
+    return this.iterationScopes.has(node)
   }
 
   allocate(label: string): string {
@@ -181,21 +258,20 @@ export class Bindings {
   }
 }
 
-function capturesLoopBinding(node: ts.Identifier, declaration: ts.Declaration): boolean {
+function captureOwner(node: ts.Identifier, declaration: ts.Declaration): ts.IterationStatement | undefined {
   let owner: ts.Node = declaration
   while (ts.isBindingElement(owner)) owner = owner.parent.parent
   if (ts.isVariableDeclaration(owner) && ts.isVariableDeclarationList(owner.parent) &&
-      !(owner.parent.flags & ts.NodeFlags.BlockScoped)) return false
+      !(owner.parent.flags & ts.NodeFlags.BlockScoped)) return
   while (!ts.isFunctionLike(owner) && !ts.isSourceFile(owner)) {
     if (ts.isIterationStatement(owner, false)) {
       for (let reference: ts.Node = node; reference !== owner && !ts.isSourceFile(reference); reference = reference.parent) {
-        if (ts.isFunctionLike(reference)) return true
+        if (ts.isFunctionLike(reference) || ts.isClassLike(reference)) return owner
       }
-      return false
+      return
     }
     owner = owner.parent
   }
-  return false
 }
 
 export function integerParameter(native: string, index: number): boolean {
