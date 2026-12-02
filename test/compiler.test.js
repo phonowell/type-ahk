@@ -124,6 +124,13 @@ test('Z1, Z2 compile generator suspension, sent values and iteration', () => {
   assert.match(code, /ts_runtime_yieldFrom/)
 })
 
+test('Q5, Q6 compile loop suspension and continuation jumps', () => {
+  const code = assertCode(join(fixtures, 'async-loop/main.ts'))
+  assert.match(code, /return ts_runtime_awaitValue\(/)
+  assert.match(code, /return ts_runtime_AsyncJump\(ts_async_loop_next/)
+  assert.match(code, /return ts_runtime_AsyncJump\(ts_async_loop_after/)
+})
+
 test('X1, X2 compile tagged templates and var hoisting', () => {
   const code = assertCode(join(fixtures, 'bindings-and-tags/main.ts'))
   assert.match(code, /ts_runtime_template/)

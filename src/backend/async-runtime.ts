@@ -65,9 +65,17 @@ ts_runtime_asyncSuspended() {
     return sentinel
 }
 
+class ts_runtime_AsyncJump {
+    __New(target) {
+        this.Target := target
+    }
+}
+
 ts_runtime_asyncResume(result, resume, value) {
     try {
         completed := resume.Call(value)
+        while completed is ts_runtime_AsyncJump
+            completed := completed.Target.Call()
         if !(completed == ts_runtime_asyncSuspended())
             result.Resolve(completed)
     } catch Any as error {

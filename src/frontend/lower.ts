@@ -1,11 +1,12 @@
 import ts from 'typescript'
 import { call, name } from '../ahk.js'
 import type { ClassDeclaration, Expression, FunctionDeclaration, IndexedValue, MemberValue, RuntimeFunction, Statement } from '../ahk.js'
-import { containsAwait, directAwait, directYield, suspensionStatement } from './async.js'
+import { containsAwait, directAwait, directYield, suspendedLoop, suspensionStatement } from './async.js'
+import type { AsyncLoop } from './async.js'
 import { Bindings, integerParameter } from './bindings.js'
 import { classKey, hasModifier, rejectDecorators } from './classes.js'
 import type { FunctionNode } from './classes.js'
-import { jumpDepth, labeledIteration } from './control.js'
+import { jumpDestination, labeledIteration } from './control.js'
 import { fail, sourcePosition, unsupported } from './diagnostic.js'
 import { varDeclarations } from './hoist.js'
 import { bigintOperators, binaryOperator, compoundOperators, logicalAssignment, unaryOperator } from './operators.js'
@@ -21,6 +22,7 @@ interface Scope {
   receiver?: Expression
   afterSuper?: () => Statement[]
   asyncResult?: string
+  asyncLoops?: ReadonlyMap<ts.Statement, { next: string; after: string }>
   generator?: string
 }
 
@@ -227,7 +229,11 @@ export class Lowering {
     }
     if (ts.isForInStatement(node)) return this.recordLoop(node, scope)
     if (ts.isBreakStatement(node) || ts.isContinueStatement(node)) {
-      return [{ kind: ts.isBreakStatement(node) ? 'break' : 'continue', depth: jumpDepth(node) }]
+      const { target, depth } = jumpDestination(node)
+      const loop = scope.asyncLoops?.get(target)
+      const isBreak = ts.isBreakStatement(node)
+      return loop ? this.asyncJump(isBreak ? loop.after : loop.next)
+        : [{ kind: isBreak ? 'break' : 'continue', depth }]
     }
     if (ts.isLabeledStatement(node)) {
       const body = this.branch(node.statement, scope)
@@ -605,6 +611,17 @@ export class Lowering {
     return [{ kind: 'return', value }]
   }
 
+  private asyncJump(target: string): Statement[] {
+    return this.asyncReturn(call(name('ts_runtime_AsyncJump'), [name(target)]))
+  }
+
+  private asyncBody(scope: Scope, body: readonly Statement[]): Statement[] {
+    const anchor: Statement[] = scope.closureAnchor ? [{
+      kind: 'declaration', scope: 'local', name: scope.closureAnchor, value: { kind: 'boolean', value: false },
+    }] : []
+    return [...scope.callbacks, ...anchor, ...body]
+  }
+
   private asyncStart(outer: Scope, body: ts.ConciseBody, defaults: Statement[]) {
     const asyncResult = this.bindings.allocate('promise')
     const start = this.bindings.allocate('async_start')
@@ -621,7 +638,7 @@ export class Lowering {
     return {
       kind: 'function' as const, name: start, parameters: [{ name: asyncResult }],
       globals: [...new Set([...scope.globals, ...outer.globals])],
-      body: [...scope.callbacks, ...defaults, ...statements],
+      body: this.asyncBody(scope, [...defaults, ...statements]),
     }
   }
 
@@ -629,6 +646,7 @@ export class Lowering {
     return {
       kind: 'local', callbacks: [], globals: new Set(), asyncResult,
       ...(outer.receiver && { receiver: outer.receiver }),
+      ...(outer.asyncLoops && { asyncLoops: outer.asyncLoops }),
     }
   }
 
@@ -638,14 +656,17 @@ export class Lowering {
   ): Statement[] {
     const statements: Statement[] = []
     for (const [index, node] of nodes.entries()) {
+      const loop = suspendedLoop(node)
+      if (loop) {
+        const after = this.bindings.allocate('async_loop_after')
+        this.asyncPhase(after, scope, result, (next) => this.asyncStatements(nodes.slice(index + 1), next, result, finish))
+        return [...statements, ...this.asyncLoop(loop, scope, result, after)]
+      }
       if ((ts.isIfStatement(node) || ts.isBlock(node)) && containsAwait(node)) {
-        const next = this.asyncScope(scope, result)
         const continuation = this.bindings.allocate('after_branch')
-        const body = this.asyncStatements(nodes.slice(index + 1), next, result, finish)
-        scope.callbacks.push({
-          kind: 'function', name: continuation, parameters: [], globals: [...next.globals], body: [...next.callbacks, ...body],
-        })
-        const join = (): Statement[] => [{ kind: 'return', value: call(name(continuation), []) }]
+        this.asyncPhase(continuation, scope, result,
+          (next) => this.asyncStatements(nodes.slice(index + 1), next, result, finish))
+        const join = () => this.asyncJump(continuation)
         if (ts.isBlock(node)) return [...statements, ...this.asyncStatements(node.statements, scope, result, join)]
         const statementsIn = (branch: ts.Statement) => ts.isBlock(branch) ? branch.statements : [branch]
         const choose = (target: Scope, condition: Expression): Statement[] => [{
@@ -675,6 +696,66 @@ export class Lowering {
     }
     const last = statements.at(-1)?.kind
     return last === 'return' || last === 'throw' ? statements : [...statements, ...finish(scope)]
+  }
+
+  private asyncPhase(
+    phase: string, outer: Scope, result: string, lower: (phaseScope: Scope) => Statement[],
+  ): void {
+    const scope = this.asyncScope(outer, result)
+    const body = lower(scope)
+    outer.callbacks.push({
+      kind: 'function', name: phase, parameters: [], globals: [...scope.globals], body: this.asyncBody(scope, body),
+    })
+  }
+
+  private asyncLoop(loop: AsyncLoop, scope: Scope, result: string, after: string): Statement[] {
+    const initializer = ts.isForStatement(loop) ? loop.initializer : undefined
+    const increment = ts.isForStatement(loop) ? loop.incrementor : undefined
+    const condition = ts.isForStatement(loop) ? loop.condition : loop.expression
+    const prepare = (target: Scope): Statement[] => {
+      const check = this.bindings.allocate('async_loop_check')
+      const body = this.bindings.allocate('async_loop_body')
+      const next = increment ? this.bindings.allocate('async_loop_next') : check
+      const loopScope = { ...target, asyncLoops: new Map(target.asyncLoops).set(loop, { next, after }) }
+      const child = loop.statement
+      this.asyncPhase(body, loopScope, result, (iteration) => this.asyncStatements(
+        ts.isBlock(child) ? child.statements : [child], iteration, result, () => this.asyncJump(next),
+      ))
+      this.asyncPhase(check, loopScope, result, (checking) => {
+        if (!condition) return this.asyncJump(body)
+        const choose = (test: Expression): Statement[] => [{
+          kind: 'if', test, then: this.asyncJump(body), otherwise: this.asyncJump(after), source: sourcePosition(condition),
+        }]
+        const awaited = directAwait(condition)
+        return awaited
+          ? this.awaitContinuation(awaited, checking, result, (value) => choose(this.runtimeCall('truthy', [value])))
+          : choose(this.truthy(condition, checking))
+      })
+      if (increment) {
+        this.asyncPhase(next, loopScope, result, (stepping) => {
+          const awaited = directAwait(increment)
+          return awaited ? this.awaitContinuation(awaited, stepping, result, () => this.asyncJump(check))
+            : [this.effect(increment, stepping), ...this.asyncJump(check)]
+        })
+      }
+      return this.asyncJump(ts.isDoStatement(loop) ? body : check)
+    }
+    if (!initializer) return prepare(scope)
+    if (ts.isVariableDeclarationList(initializer)) {
+      const declaration = initializer.declarations[0]
+      const awaited = initializer.declarations.length === 1 && directAwait(declaration?.initializer)
+      if (declaration && awaited) {
+        return this.awaitContinuation(awaited, scope, result, (value, resumed) => {
+          const declarations = initializer.flags & ts.NodeFlags.BlockScoped
+            ? this.unpackBinding(declaration.name, value, resumed) : this.bindVar(declaration.name, value, resumed)
+          return [...declarations, ...prepare(resumed)]
+        })
+      }
+      return [...this.declarations(initializer, scope), ...prepare(scope)]
+    }
+    const awaited = directAwait(initializer)
+    return awaited ? this.awaitContinuation(awaited, scope, result, (_value, resumed) => prepare(resumed))
+      : [this.effect(initializer, scope), ...prepare(scope)]
   }
 
   private resumeBinding(
@@ -750,7 +831,7 @@ export class Lowering {
     const body = then(name(value), resumed)
     scope.callbacks.push({
       kind: 'function', name: callback, parameters: [{ name: value }],
-      globals: [...resumed.globals], body: [...resumed.callbacks, ...body], source: sourcePosition(awaited),
+      globals: [...resumed.globals], body: this.asyncBody(resumed, body), source: sourcePosition(awaited),
     })
     return [{
       kind: 'return', value: call(name('ts_runtime_awaitValue'), [input, name(result), name(callback)]),

@@ -40,6 +40,7 @@
 | 036 | [Regular expression literals](036-regular-expressions.md) |
 | 037 | [BigInt literals and arithmetic](037-bigint.md) |
 | 038 | [String and array iteration forms](038-iteration.md) |
+| 039 | [Await in synchronous loop forms](039-async-loops.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, handwritten AHK libraries, native window operations, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

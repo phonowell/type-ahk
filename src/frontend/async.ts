@@ -36,3 +36,12 @@ export function containsAwait(node: ts.Node): boolean {
   if (ts.isFunctionLike(node) || ts.isClassLike(node)) return false
   return ts.isAwaitExpression(node) || (ts.forEachChild(node, (child) => containsAwait(child) || undefined) ?? false)
 }
+
+export type AsyncLoop = ts.ForStatement | ts.WhileStatement | ts.DoStatement
+
+export function suspendedLoop(statement: ts.Statement): AsyncLoop | undefined {
+  while (ts.isLabeledStatement(statement)) statement = statement.statement
+  if (ts.isForStatement(statement) || ts.isWhileStatement(statement) || ts.isDoStatement(statement)) {
+    return containsAwait(statement) ? statement : undefined
+  }
+}
