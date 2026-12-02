@@ -4,30 +4,35 @@ import { name } from '../ahk.js'
 import { unsupported } from './diagnostic.js'
 
 type Target = ts.Identifier | ts.ElementAccessExpression | ts.PropertyAccessExpression
-type Key = number | ts.PropertyName
-type Pattern = { kind: 'target'; node: Target } | {
-  kind: 'array' | 'record'
-  entries: readonly { key: Key; pattern: Pattern; initializer?: ts.Expression }[]
-  rest?: { start: number; pattern: Pattern }
-}
+type Entry = { pattern: Pattern; initializer?: ts.Expression }
+type Pattern = { kind: 'target'; node: Target }
+  | { kind: 'array'; node: ts.Node; entries: readonly (Entry | undefined)[]; rest?: Pattern }
+  | { kind: 'record'; entries: readonly (Entry & { key: ts.PropertyName })[]; rest?: Pattern }
 
 export function bindingPattern(node: ts.BindingName): Pattern {
   if (ts.isIdentifier(node)) return { kind: 'target', node }
-  const isArray = ts.isArrayBindingPattern(node)
+  if (ts.isArrayBindingPattern(node)) {
+    const entries = []
+    for (const element of node.elements) {
+      if (ts.isOmittedExpression(element)) {
+        entries.push(undefined)
+        continue
+      }
+      const pattern = bindingPattern(element.name)
+      if (element.dotDotDotToken) return { kind: 'array', node, entries, rest: pattern }
+      entries.push({ pattern, ...(element.initializer && { initializer: element.initializer }) })
+    }
+    return { kind: 'array', node, entries }
+  }
   const entries = []
-  for (const [index, element] of node.elements.entries()) {
-    if (ts.isOmittedExpression(element)) continue
+  for (const element of node.elements) {
     const pattern = bindingPattern(element.name)
-    if (element.dotDotDotToken) {
-      return { kind: isArray ? 'array' : 'record', entries, rest: { start: index, pattern } }
-    }
-    const key = isArray ? index : element.propertyName ?? element.name
-    if (typeof key !== 'number' && (ts.isObjectBindingPattern(key) || ts.isArrayBindingPattern(key))) {
-      return unsupported(key)
-    }
+    if (element.dotDotDotToken) return { kind: 'record', entries, rest: pattern }
+    const key = element.propertyName ?? element.name
+    if (ts.isObjectBindingPattern(key) || ts.isArrayBindingPattern(key)) return unsupported(key)
     entries.push({ key, pattern, ...(element.initializer && { initializer: element.initializer }) })
   }
-  return { kind: isArray ? 'array' : 'record', entries }
+  return { kind: 'record', entries }
 }
 
 function assignmentDefault(node: ts.Expression): { pattern: Pattern; initializer?: ts.Expression } {
@@ -44,20 +49,19 @@ export function assignmentPattern(node: ts.Expression): Pattern {
   }
   if (ts.isArrayLiteralExpression(node)) {
     const entries = []
-    for (const [key, element] of node.elements.entries()) {
-      if (ts.isOmittedExpression(element)) continue
+    for (const element of node.elements) {
       if (ts.isSpreadElement(element)) {
-        return { kind: 'array', entries, rest: { start: key, pattern: assignmentPattern(element.expression) } }
+        return { kind: 'array', node, entries, rest: assignmentPattern(element.expression) }
       }
-      entries.push({ key, ...assignmentDefault(element) })
+      entries.push(ts.isOmittedExpression(element) ? undefined : assignmentDefault(element))
     }
-    return { kind: 'array', entries }
+    return { kind: 'array', node, entries }
   }
   if (ts.isObjectLiteralExpression(node)) {
     const entries = []
     for (const property of node.properties) {
       if (ts.isSpreadAssignment(property)) {
-        return { kind: 'record', entries, rest: { start: 0, pattern: assignmentPattern(property.expression) } }
+        return { kind: 'record', entries, rest: assignmentPattern(property.expression) }
       }
       if (ts.isPropertyAssignment(property)) {
         entries.push({ key: property.name, ...assignmentDefault(property.initializer) })
@@ -77,6 +81,8 @@ export function assignmentPattern(node: ts.Expression): Pattern {
 interface Operations {
   cache(value: Expression): string
   write(target: Target, value: Expression): void
+  effect(value: Expression): void
+  iterate(node: ts.Node, value: Expression, consume: (cursor: Expression, use: Operations) => void): void
   key(node: ts.PropertyName): Expression
   runtime(helper: RuntimeFunction, args: Expression[]): Expression
   withDefault(value: Expression, initializer: ts.Expression): Expression
@@ -87,21 +93,34 @@ export function unpack(pattern: Pattern, value: Expression, use: Operations): vo
     use.write(pattern.node, value)
     return
   }
+  if (pattern.kind === 'array') {
+    use.iterate(pattern.node, value, (cursor, inner) => {
+      const read = (property: string): Expression => ({
+        kind: 'call', callee: { kind: 'member', object: cursor, property }, args: [],
+      })
+      for (const entry of pattern.entries) {
+        if (!entry) {
+          inner.effect(read('Skip'))
+          continue
+        }
+        const item = read('Take')
+        unpack(entry.pattern, entry.initializer ? inner.withDefault(item, entry.initializer) : item, inner)
+      }
+      if (pattern.rest) unpack(pattern.rest, read('Rest'), inner)
+    })
+    return
+  }
   const source = name(use.cache(value))
   const excluded: Expression[] = []
   for (const entry of pattern.entries) {
-    const key: Expression = typeof entry.key === 'number'
-      ? { kind: 'number', value: entry.key } : use.key(entry.key)
-    const storedKey = pattern.rest && typeof entry.key !== 'number' && ts.isComputedPropertyName(entry.key)
+    const key = use.key(entry.key)
+    const storedKey = ts.isComputedPropertyName(entry.key)
       ? name(use.cache(key)) : key
     excluded.push(storedKey)
-    const property = use.runtime(pattern.kind === 'array' ? 'arrayAt' : 'optionalField', [source, storedKey])
+    const property = use.runtime('optionalField', [source, storedKey])
     unpack(entry.pattern, entry.initializer ? use.withDefault(property, entry.initializer) : property, use)
   }
   if (pattern.rest) {
-    const tail = pattern.kind === 'array'
-      ? use.runtime('arrayRest', [source, { kind: 'number', value: pattern.rest.start }])
-      : use.runtime('objectRest', [source, ...excluded])
-    unpack(pattern.rest.pattern, tail, use)
+    unpack(pattern.rest, use.runtime('objectRest', [source, ...excluded]), use)
   }
 }
