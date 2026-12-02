@@ -1,0 +1,4 @@
+# Keep actual package files in node_modules on Windows runners.
+packageImportMethod: copy
+allowBuilds:
+  esbuild: true

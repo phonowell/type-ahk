@@ -5,19 +5,40 @@
   "type": "module",
   "license": "MIT",
   "repository": "github:phonowell/type-ahk",
-  "engines": { "node": ">=22" },
-  "bin": { "type-ahk": "./dist/cli.js" },
-  "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
-    "./ahk": { "types": "./types/ahk.d.ts" }
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=22"
   },
-  "files": ["dist", "types"],
+  "bin": {
+    "type-ahk": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./ahk": {
+      "types": "./types/ahk.d.ts"
+    }
+  },
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts",
+    "types"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test test/*.test.js",
-    "test:windows": "npm run build && node test/windows.js",
-    "prepack": "npm run build"
+    "test": "pnpm run build && node --test test/*.test.js",
+    "test:windows": "pnpm run build && node test/windows.js",
+    "prepack": "pnpm run build"
   },
-  "dependencies": { "typescript": "6.0.3" },
-  "devDependencies": { "@types/node": "^22.0.0" }
+  "dependencies": {
+    "typescript": "6.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.3",
+    "path-browserify": "1.0.1"
+  }
 }
