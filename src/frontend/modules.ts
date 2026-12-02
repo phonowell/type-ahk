@@ -52,15 +52,19 @@ export function loadModules(entry: ts.SourceFile, program: ts.Program, output: s
     (path) => canonicalPath(path, files.useCaseSensitiveFileNames), program.getCompilerOptions())
   const libraries = new NativeLibraries(program.getTypeChecker(), output, files)
   const order: ts.SourceFile[] = []
+  const dependencies = new Map<ts.SourceFile, readonly ts.SourceFile[]>()
   const active: ts.SourceFile[] = []
   const completed = new Set<ts.SourceFile>()
 
   function visit(file: ts.SourceFile): void {
     active.push(file)
+    const direct = new Set<ts.SourceFile>()
     for (const statement of file.statements) {
       if ((!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) || !statement.moduleSpecifier) continue
       const target = moduleTarget(statement, program, resolutionCache, libraries, files)
-      if (!target || completed.has(target)) continue
+      if (!target) continue
+      direct.add(target)
+      if (completed.has(target)) continue
       const cycleStart = active.indexOf(target)
       if (cycleStart >= 0) {
         const root = dirname(entry.fileName)
@@ -71,9 +75,10 @@ export function loadModules(entry: ts.SourceFile, program: ts.Program, output: s
     }
     active.pop()
     completed.add(file)
+    dependencies.set(file, [...direct])
     order.push(file)
   }
 
   visit(entry)
-  return { modules: order, includes: [...libraries.includes.values()], libraryFunctions: libraries.functions }
+  return { modules: order, dependencies, includes: [...libraries.includes.values()], libraryFunctions: libraries.functions }
 }
