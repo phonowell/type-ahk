@@ -12,14 +12,44 @@ import { branches } from './fixtures/branches/scenario.ts'
 import { nullish } from './fixtures/nullish/scenario.ts'
 import { parameters } from './fixtures/parameters/scenario.ts'
 import { patterns } from './fixtures/patterns/scenario.ts'
+import { iterablePatterns } from './fixtures/iterable-patterns/scenario.ts'
+import { iteratorResults } from './fixtures/iterator-results/scenario.ts'
+import { thenables } from './fixtures/thenables/scenario.ts'
+import { computedImport } from './fixtures/computed-import/scenario.ts'
+import { runtimeClasses } from './fixtures/runtime-classes/scenario.ts'
+import { privateMembers } from './fixtures/private-members/scenario.ts'
+import { superWrites } from './fixtures/super-writes/scenario.ts'
+import { computedClassKeys } from './fixtures/computed-class-keys/scenario.ts'
+import { suspendedClasses } from './fixtures/suspended-classes/scenario.ts'
 import { valueOperators } from './fixtures/value-operators/scenario.ts'
 import { recordOperations } from './fixtures/record-operations/scenario.ts'
 import { asyncFlow } from './fixtures/async-flow/scenario.ts'
+import { asyncLoops } from './fixtures/async-loop/scenario.ts'
+import { asyncExceptions } from './fixtures/async-exception/scenario.ts'
+import { asyncExpression, yieldExpression } from './fixtures/suspended-expression/scenario.ts'
+import { asyncBranches, generatorBranches } from './fixtures/suspended-branches/scenario.ts'
+import { asyncGenerators } from './fixtures/async-generator/scenario.ts'
+import { result as moduleResult } from './fixtures/top-level-await/scenario.ts'
+import { result as namespaceResult } from './fixtures/module-namespace/scenario.ts'
+import { scenario as dynamicImportScenario } from './fixtures/dynamic-import/scenario.ts'
+import { result as cyclicModuleResult } from './fixtures/cyclic-modules/scenario.ts'
+import { loopClosures } from './fixtures/loop-closures/scenario.ts'
+import { optionalMemberCalls } from './fixtures/optional-member-calls/scenario.ts'
+import { iterationProtocols } from './fixtures/iterator-protocols/scenario.ts'
 import { generators } from './fixtures/generators/scenario.ts'
+import { generatorLoops } from './fixtures/generator-loop/scenario.ts'
+import { generatorExceptions } from './fixtures/generator-exception/scenario.ts'
+import { enumerateAsync, enumerateGenerator } from './fixtures/suspended-enumeration/scenario.ts'
+import { suspendedIterator } from './fixtures/suspended-iterator/scenario.ts'
 import { bindingsAndTags } from './fixtures/bindings-and-tags/scenario.ts'
 import { objectMethods } from './fixtures/object-methods/scenario.ts'
 import { sparseArrays } from './fixtures/sparse-arrays/scenario.ts'
 import { regex } from './fixtures/regex/scenario.ts'
+import { unicodeRegex } from './fixtures/unicode-regex/scenario.ts'
+import { abstractEquality } from './fixtures/abstract-equality/scenario.ts'
+import { relationalComparison } from './fixtures/relational-comparison/scenario.ts'
+import { numberSpecial } from './fixtures/number-special/scenario.ts'
+import { arithmeticCoercion } from './fixtures/arithmetic-coercion/scenario.ts'
 import { bigIntegers } from './fixtures/bigint/scenario.ts'
 import { iteration } from './fixtures/iteration/scenario.ts'
 
@@ -34,6 +64,8 @@ async function loadOracle(path) {
 const { classes } = await loadOracle('./fixtures/classes/scenario.ts')
 const { default: declarations } = await loadOracle('./fixtures/declarations/scenario.ts')
 const { disposal } = await loadOracle('./fixtures/disposal/scenario.ts')
+const { asyncDisposal } = await loadOracle('./fixtures/async-disposal/scenario.ts')
+const { loopResources } = await loadOracle('./fixtures/loop-resources/scenario.ts')
 
 const interpreter = process.env.AHK_EXE
 assert.ok(interpreter, 'Set AHK_EXE to the AutoHotkey v2 executable.')
@@ -56,17 +88,51 @@ const cases = [
   ['nullish/main', nullish(true) + '\n' + nullish(false)],
   ['parameters/main', parameters()],
   ['patterns/main', patterns()],
+  ['iterable-patterns/main', iterablePatterns()],
+  ['iterator-results/main', await iteratorResults()],
+  ['thenables/main', await thenables()],
+  ['computed-import/main', await computedImport()],
+  ['runtime-classes/main', runtimeClasses()],
+  ['private-members/main', privateMembers()],
+  ['super-writes/main', superWrites()],
+  ['computed-class-keys/main', computedClassKeys()],
+  ['suspended-classes/main', await suspendedClasses()],
   ['classes/main', classes()],
   ['declarations/main', declarations() + '/ready/ready/updated'],
   ['value-operators/main', valueOperators(true) + '\n' + valueOperators(false)],
   ['record-operations/main', recordOperations()],
   ['async-flow/main', await asyncFlow()],
+  ['async-loop/main', await asyncLoops()],
+  ['async-exception/main', await asyncExceptions()],
+  ['suspended-expression/main', await asyncExpression() + '/' + yieldExpression()],
+  ['suspended-branches/main', await asyncBranches() + '/' + generatorBranches()],
+  ['async-generator/main', await asyncGenerators()],
+  ['top-level-await/main', moduleResult],
+  ['top-level-await/failure', /Module evaluation failed in reject\.ts: dependency rejected/, 1],
+  ['module-namespace/main', namespaceResult],
+  ['dynamic-import/main', await dynamicImportScenario()],
+  ['cyclic-modules/main', await cyclicModuleResult()],
+  ['loop-closures/main', await loopClosures()],
+  ['loop-resources/main', await loopResources()],
+  ['optional-member-calls/main', await optionalMemberCalls()],
+  ['iterator-protocols/main', await iterationProtocols()],
+  ['cyclic-modules/failure', /Module evaluation failed in failed-b\.ts: .*not been assigned/, 1],
   ['generators/main', generators()],
+  ['generator-loop/main', generatorLoops()],
+  ['generator-exception/main', generatorExceptions()],
+  ['suspended-enumeration/main', enumerateGenerator() + '/' + await enumerateAsync()],
+  ['suspended-iterator/main', await suspendedIterator()],
   ['bindings-and-tags/main', bindingsAndTags()],
   ['disposal/main', disposal()],
+  ['async-disposal/main', await asyncDisposal()],
   ['object-methods/main', objectMethods()],
   ['sparse-arrays/main', sparseArrays()],
   ['regex/main', regex()],
+  ['unicode-regex/main', unicodeRegex()],
+  ['abstract-equality/main', abstractEquality()],
+  ['relational-comparison/main', relationalComparison()],
+  ['number-special/main', numberSpecial()],
+  ['arithmetic-coercion/main', arithmeticCoercion()],
   ['bigint/main', bigIntegers()],
   ['iteration/main', iteration()],
 ]
@@ -116,6 +182,7 @@ try {
     try {
       assert.equal(run.status, exitCode, [run.error?.message, run.stdout, run.stderr].filter(Boolean).join('\n'))
       if (expected instanceof RegExp) {
+        assert.equal(output, '')
         assert.match(run.stderr ?? '', expected)
       } else {
         assert.equal(output, expected.replace(/\r\n/g, '\n'))
