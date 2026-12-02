@@ -3,6 +3,7 @@
 - Module-level class declarations and class expressions used directly as module variable initializers or default exports support constructors, instance and static fields and methods, accessors, static blocks, and inheritance from an earlier compiled class. Construction calls the base constructor before derived initialization. Parameter properties are initialized at construction. Field initializers run in source order.
 - Method overrides and base calls preserve the receiver. Public names retain TypeScript's case sensitivity. TypeScript access modifiers are compile-time only. Private identifiers use distinct stored fields per declaring class.
 - `new` constructs a compiled class. `instanceof` uses its prototype hierarchy.
+- [063 Runtime classes](063-runtime-classes.md) defines local class declarations and repeated class expressions.
 
 | ID | Expected behavior |
 | --- | --- |
