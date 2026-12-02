@@ -6,7 +6,11 @@ export type Expression =
   | { kind: 'unary'; operator: '!' | '+' | '-'; operand: Expression }
   | { kind: 'binary'; operator: BinaryOperator; left: Expression; right: Expression }
   | { kind: 'call'; callee: Expression; args: readonly Expression[] }
+  | { kind: 'array'; elements: readonly Expression[] }
+  | { kind: 'member'; object: Expression; property: string }
   | { kind: 'bind'; name: string }
+
+export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
 
 export type BinaryOperator =
   | '+' | '-' | '*' | '.' | '==' | '!==' | '<' | '<=' | '>' | '>=' | '&&' | '||'
@@ -22,6 +26,7 @@ export interface FunctionDeclaration {
 export interface Script {
   includes: readonly string[]
   statements: readonly Statement[]
+  runtime: ReadonlySet<RuntimeFunction>
 }
 
 export type Statement =

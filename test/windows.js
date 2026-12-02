@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compile } from '../dist/index.js'
+import { exercise } from './fixtures/collections/scenario.ts'
 
 const interpreter = process.env.AHK_EXE
 assert.ok(interpreter, 'Set AHK_EXE to the AutoHotkey v2 executable.')
@@ -16,7 +17,10 @@ const cases = [
   ['callbacks', 'callbacks ok\n'],
   ['callback-lifetime', 'callback identity ok\n'],
   ['native/main', '[editor][terminal]\n'],
+  ['collections/main', exercise() + '\n'],
+  ['collections/bounds', /Array index must be a whole number from 0 to length - 1/, 70],
 ]
+assert.equal(exercise(), 'first second third')
 
 const reportErrors = `
 OnError(type_ahk_test_report)
@@ -28,7 +32,7 @@ type_ahk_test_report(error, *) {
 
 const failures = []
 try {
-  for (const [name, expected] of cases) {
+  for (const [name, expected, exitCode = 0] of cases) {
     const entry = fileURLToPath(new URL('./fixtures/' + name + '.ts', import.meta.url))
     let script
     if (name === 'native/main') {
@@ -55,8 +59,12 @@ try {
     })
     const output = (run.stdout ?? '').replace(/\r\n/g, '\n')
     try {
-      assert.equal(run.status, 0, [run.error?.message, run.stdout, run.stderr].filter(Boolean).join('\n'))
-      assert.equal(output, expected.replace(/\r\n/g, '\n'))
+      assert.equal(run.status, exitCode, [run.error?.message, run.stdout, run.stderr].filter(Boolean).join('\n'))
+      if (expected instanceof RegExp) {
+        assert.match(run.stderr ?? '', expected)
+      } else {
+        assert.equal(output, expected.replace(/\r\n/g, '\n'))
+      }
       console.log('PASS ' + name)
     } catch (error) {
       failures.push(name)

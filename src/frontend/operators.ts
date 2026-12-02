@@ -49,7 +49,7 @@ export function binaryOperator(node: ts.BinaryExpression, values: Values): Binar
     case ts.SyntaxKind.EqualsEqualsEqualsToken:
     case ts.SyntaxKind.ExclamationEqualsEqualsToken: {
       const kind = values.kind(left)
-      if (kind === 'callable' || kind === 'void') {
+      if (kind !== 'number' && kind !== 'string' && kind !== 'boolean') {
         return fail(left, 'Strict equality requires primitive values.', 'AHK1003')
       }
       values.require(right, kind)

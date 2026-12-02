@@ -71,7 +71,7 @@ export class Bindings {
     const encoded = label.replace(/[^a-zA-Z0-9_]/gu, (character) => {
       return `_u${character.codePointAt(0)?.toString(16)}_`
     })
-    const base = `ts_${encoded}`
+    const base = /^runtime_/i.test(encoded) ? `ts_value_${encoded}` : `ts_${encoded}`
     let result = base
     let suffix = 2
     while (this.allocated.has(result.toLowerCase())) result = `${base}_${suffix++}`

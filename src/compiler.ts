@@ -26,7 +26,7 @@ export function compileProgram(path: string, outputPath: string, input?: string)
     const { modules, includes, libraryFunctions } = loadModules(source, program, outputPath)
     const lowering = new Lowering(checker, libraryFunctions)
     const statements = modules.flatMap((module) => lowering.module(module))
-    return { ok: true, code: emit({ includes, statements }) }
+    return { ok: true, code: emit({ includes, statements, runtime: lowering.runtime }) }
   } catch (error) {
     if (error instanceof CompileError) return { ok: false, diagnostics: [error.diagnostic] }
     throw error

@@ -20,6 +20,8 @@
 - Operators accept exact primitive types. Addition supports two numbers or two strings. Strict equality supports operands with the same primitive type. Ordered comparisons require numbers. Conditions and logical operators require booleans.
 - Statements reject unmodeled TS syntax with a source diagnostic. The supported value model covers primitive values and callable functions. Value unions across primitive kinds, `any`, implicit `undefined` values, collections and runtime assertions are outside this milestone. Void calls can be used as statements or in void returns.
 
+Spec 006 extends the value model with [dense arrays](006-arrays.md).
+
 ## AutoHotkey API
 
 TypeScript imports `FileAppend`, `Hotkey`, `SetTimer`, `ExitApp` and `MsgBox` from `type-ahk/ahk`. Each import dispatches to the AHK v2 built-in, including renamed imports. Hotkey and timer registration accept function values or inline callbacks. A hotkey callback may declare the key parameter or ignore it. Integer options are converted to AHK integers when forwarded to functions that require them.

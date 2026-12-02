@@ -41,7 +41,7 @@ test('N5 diagnoses a construct in the module that contains it', (t) => {
   writeFileSync(join(root, 'entry.ts'), 'import "./unsupported.js"\n')
   const entry = join(root, 'entry.ts')
   const dependency = join(root, 'unsupported.ts')
-  writeFileSync(dependency, '\nconst values = [1, 2, 3]\n')
+  writeFileSync(dependency, '\nconst values = `value ${1}`\n')
   const result = compile({ entry })
   assert.equal(result.ok, false)
   assert.deepEqual(result.diagnostics.map(({ code, file, line, column }) => ({ code, file, line, column })), [
@@ -155,4 +155,21 @@ test('E2 packaging usage and missing tool failures preserve the destination', (t
   assert.equal(unavailable.status, 1, unavailable.stderr)
   assert.match(unavailable.stderr, process.platform === 'win32' ? /Set AHK2EXE/ : /requires Windows/)
   assert.equal(readFileSync(output, 'utf8'), 'previous executable')
+})
+
+test('A3 unsupported array syntax points at the offending source', (t) => {
+  const entry = join(workspace(t), 'entry.ts')
+  writeFileSync(entry, 'const values = [1, 2]\nvalues.filter((value) => value)\n')
+  const filter = compile({ entry })
+  assert.equal(filter.ok, false)
+  assert.equal(filter.diagnostics[0].code, 'AHK1003')
+  assert.equal(filter.diagnostics[0].line, 2)
+  assert.equal(filter.diagnostics[0].column, 15)
+
+  writeFileSync(entry, 'const values = [1, 2]\nvalues.pop()\n')
+  const method = compile({ entry })
+  assert.equal(method.ok, false)
+  assert.equal(method.diagnostics[0].code, 'AHK1001')
+  assert.equal(method.diagnostics[0].line, 2)
+  assert.equal(method.diagnostics[0].column, 8)
 })

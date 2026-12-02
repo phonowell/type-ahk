@@ -40,16 +40,16 @@ async function exercise(command, args) {
 try {
   const project = join(temp, 'source workspace')
   mkdirSync(project)
-  for (const name of ['main.ts', 'palette.ahk', 'palette.d.ahk.ts', 'windows.ahk', 'windows.d.ahk.ts']) {
+  for (const name of ['main.ts', 'catalog.ts', 'palette.ahk', 'palette.d.ahk.ts', 'windows.ahk', 'windows.d.ahk.ts']) {
     copyFileSync(join(app, name), join(project, name))
   }
   const script = join(project, 'launch.ahk')
-  const buildDefault = spawnSync(process.execPath, [cli, join(app, 'main.ts'), '-o', script], { encoding: 'utf8' })
+  const entry = join(project, 'main.ts')
+  const buildDefault = spawnSync(process.execPath, [cli, entry, '-o', script], { encoding: 'utf8' })
   assert.equal(buildDefault.status, 0, buildDefault.stderr)
   for (const name of ['catalog.ts', 'fixture.ahk', 'fixture.d.ahk.ts']) {
     copyFileSync(join(fixtures, name), join(project, name))
   }
-  const entry = join(project, 'main.ts')
   const build = spawnSync(process.execPath, [cli, entry, '-o', script], { encoding: 'utf8' })
   assert.equal(build.status, 0, build.stderr)
   await exercise(ahk, [errorOutput, script])

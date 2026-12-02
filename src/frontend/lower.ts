@@ -1,6 +1,6 @@
 import ts from 'typescript'
 import { call, name } from '../ahk.js'
-import type { Expression, FunctionDeclaration, Statement } from '../ahk.js'
+import type { Expression, FunctionDeclaration, RuntimeFunction, Statement } from '../ahk.js'
 import { Bindings, integerParameter } from './bindings.js'
 import { fail, unsupported } from './diagnostic.js'
 import { binaryOperator, isAssignment, unaryOperator } from './operators.js'
@@ -13,7 +13,14 @@ interface Scope {
   closureAnchor?: string
 }
 
+const arrayCallbacks = {
+  forEach: 'arrayEach',
+  map: 'arrayMap',
+  filter: 'arrayFilter',
+} as const
+
 export class Lowering {
+  readonly runtime = new Set<RuntimeFunction>()
   private readonly bindings: Bindings
   private readonly values: Values
 
@@ -69,6 +76,15 @@ export class Lowering {
     if (ts.isExpressionStatement(node)) {
       const expression = node.expression
       if (isAssignment(expression)) {
+        if (ts.isElementAccessExpression(expression.left)) {
+          this.values.requireValue(expression.right)
+          return [{
+            kind: 'expression',
+            expression: this.runtimeCall('arraySet', [
+              ...this.arrayIndex(expression.left, scope), this.expression(expression.right, scope),
+            ]),
+          }]
+        }
         if (!ts.isIdentifier(expression.left)) return unsupported(expression.left)
         const value = this.expression(expression.right, scope)
         this.values.requireValue(expression.left)
@@ -144,6 +160,22 @@ export class Lowering {
     if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword) {
       return { kind: 'boolean', value: node.kind === ts.SyntaxKind.TrueKeyword }
     }
+    if (ts.isArrayLiteralExpression(node)) {
+      this.values.require(node, 'array')
+      return { kind: 'array', elements: node.elements.map((element) => {
+        if (ts.isSpreadElement(element) || ts.isOmittedExpression(element)) return unsupported(element)
+        this.values.requireValue(element)
+        return this.expression(element, scope)
+      }) }
+    }
+    if (ts.isElementAccessExpression(node)) {
+      return this.runtimeCall('arrayGet', this.arrayIndex(node, scope))
+    }
+    if (ts.isPropertyAccessExpression(node)) {
+      if (node.questionDotToken || node.name.text !== 'length') return unsupported(node)
+      this.values.require(node.expression, 'array')
+      return call(name('Float'), [{ kind: 'member', object: this.expression(node.expression, scope), property: 'Length' }])
+    }
     if (ts.isIdentifier(node)) {
       if (this.bindings.native(node) || this.bindings.libraryFunction(node)) {
         return fail(node, 'Use native functions in direct calls.')
@@ -168,6 +200,9 @@ export class Lowering {
 
   private call(node: ts.CallExpression, scope: Scope): Expression {
     if (node.questionDotToken) return unsupported(node)
+    if (ts.isPropertyAccessExpression(node.expression)) {
+      return this.arrayCall(node, node.expression, scope)
+    }
     const identifier = ts.isIdentifier(node.expression) ? node.expression : undefined
     const native = identifier && this.bindings.native(identifier)
     const target = native ?? (identifier && this.bindings.libraryFunction(identifier))
@@ -176,10 +211,7 @@ export class Lowering {
     const args = node.arguments.map((argument, index) => {
       if (ts.isArrowFunction(argument) &&
           ((native === 'SetTimer' && index === 0) || (native === 'Hotkey' && index === 1))) {
-        if (argument.modifiers?.length) return unsupported(argument)
-        const callback = this.bindings.allocate('callback')
-        scope.callbacks.push(this.function(callback, argument, argument.body))
-        return { kind: 'bind', name: callback } satisfies Expression
+        return this.callback(argument, scope)
       }
       const value = this.expression(argument, scope)
       this.values.requireValue(argument)
@@ -187,5 +219,48 @@ export class Lowering {
     })
     this.values.kind(node)
     return call(callee, args)
+  }
+
+  private arrayIndex(node: ts.ElementAccessExpression, scope: Scope): [Expression, Expression] {
+    if (node.questionDotToken) return unsupported(node)
+    this.values.require(node.expression, 'array')
+    this.values.require(node.argumentExpression, 'number')
+    return [this.expression(node.expression, scope), this.expression(node.argumentExpression, scope)]
+  }
+
+  private arrayCall(node: ts.CallExpression, member: ts.PropertyAccessExpression, scope: Scope): Expression {
+    if (member.questionDotToken) return unsupported(member)
+    const method = member.name.text
+    this.values.require(member.expression, 'array')
+    const receiver = this.expression(member.expression, scope)
+    if (method === 'push') {
+      const values = node.arguments.map((argument) => {
+        this.values.requireValue(argument)
+        return this.expression(argument, scope)
+      })
+      return this.runtimeCall('arrayPush', [receiver, ...values])
+    }
+    if (method !== 'forEach' && method !== 'map' && method !== 'filter') return unsupported(member.name)
+    const [callback] = node.arguments
+    if (!callback || node.arguments.length !== 1) {
+      return fail(node, `Array ${method} takes one callback.`)
+    }
+    if (method === 'filter') this.values.requireBooleanCallback(callback)
+    this.values.kind(node)
+    return this.runtimeCall(arrayCallbacks[method], [receiver, this.callback(callback, scope)])
+  }
+
+  private callback(node: ts.Expression, scope: Scope): Expression {
+    this.values.require(node, 'callable')
+    if (!ts.isArrowFunction(node)) return this.expression(node, scope)
+    if (node.modifiers?.length) return unsupported(node)
+    const callback = this.bindings.allocate('callback')
+    scope.callbacks.push(this.function(callback, node, node.body))
+    return { kind: 'bind', name: callback }
+  }
+
+  private runtimeCall(helper: RuntimeFunction, args: readonly Expression[]): Expression {
+    this.runtime.add(helper)
+    return call(name(`ts_runtime_${helper}`), args)
   }
 }

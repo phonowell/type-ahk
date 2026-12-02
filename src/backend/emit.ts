@@ -1,4 +1,5 @@
 import type { Expression, Script, Statement } from '../ahk.js'
+import { runtimeHelpers } from './runtime.js'
 
 const escapes = new Map([
   ['`', '``'], ['"', '`"'], ['\n', '`n'], ['\r', '`r'], ['\t', '`t'],
@@ -18,6 +19,8 @@ function expression(node: Expression): string {
     case 'unary': return `(${node.operator}${expression(node.operand)})`
     case 'binary': return `(${expression(node.left)} ${node.operator} ${expression(node.right)})`
     case 'call': return `${expression(node.callee)}(${node.args.map(expression).join(', ')})`
+    case 'array': return `[${node.elements.map(expression).join(', ')}]`
+    case 'member': return `(${expression(node.object)}).${node.property}`
     case 'bind': return `${node.name}.Bind()`
   }
 }
@@ -61,5 +64,6 @@ function statements(nodes: readonly Statement[], depth: number): string[] {
 
 export function emit(script: Script): string {
   const includes = script.includes.map((path) => `#Include "%A_ScriptDir%\\${path.replaceAll(';', '`;')}"`)
-  return ['#Requires AutoHotkey v2.0', ...includes, '', ...statements(script.statements, 0)].join('\n').trimEnd() + '\n'
+  const lines = ['#Requires AutoHotkey v2.0', ...includes, '', ...runtimeHelpers(script.runtime), ...statements(script.statements, 0)]
+  return lines.join('\n').trimEnd() + '\n'
 }

@@ -1,0 +1,50 @@
+import type { RuntimeFunction } from '../ahk.js'
+
+const arrayIndex = `ts_runtime_arrayIndex(items, index) {
+    if (index < 0 || index >= items.Length || index != Floor(index)) {
+        throw IndexError("Array index must be a whole number from 0 to length - 1", -2, index)
+    }
+    return Integer(index) + 1
+}`
+
+const definitions: Record<RuntimeFunction, string> = {
+  arrayGet: `ts_runtime_arrayGet(items, index) {
+    return items[ts_runtime_arrayIndex(items, index)]
+}`,
+  arraySet: `ts_runtime_arraySet(items, index, value) {
+    items[ts_runtime_arrayIndex(items, index)] := value
+}`,
+  arrayPush: `ts_runtime_arrayPush(items, values*) {
+    items.Push(values*)
+    return Float(items.Length)
+}`,
+  arrayEach: `ts_runtime_arrayEach(items, callback) {
+    Loop items.Length {
+        callback.Call(items[A_Index], Float(A_Index - 1), items)
+    }
+}`,
+  arrayMap: `ts_runtime_arrayMap(items, callback) {
+    result := []
+    Loop items.Length {
+        result.Push(callback.Call(items[A_Index], Float(A_Index - 1), items))
+    }
+    return result
+}`,
+  arrayFilter: `ts_runtime_arrayFilter(items, callback) {
+    result := []
+    Loop items.Length {
+        value := items[A_Index]
+        if callback.Call(value, Float(A_Index - 1), items) {
+            result.Push(value)
+        }
+    }
+    return result
+}`,
+}
+
+export function runtimeHelpers(used: ReadonlySet<RuntimeFunction>): string[] {
+  const output: string[] = []
+  if (used.has('arrayGet') || used.has('arraySet')) output.push(arrayIndex, '')
+  for (const helper of used) output.push(definitions[helper], '')
+  return output
+}

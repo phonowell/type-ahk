@@ -1,0 +1,40 @@
+export function exercise(): string {
+  const items = [1, 2, 3]
+  const alias = items
+  const nested = [alias]
+  const history: string[] = []
+  alias[0] = 9
+  const newLength = items.push(4)
+  let counter = 0
+  const mapped = items.map((value, index, original) => {
+    counter = counter + 1
+    if (index === 0) {
+      original[1] = 7
+      original.push(8)
+    }
+    if (index === 1) {
+      return value * 2
+    }
+    return value + index
+  })
+  const order = mapped.filter((value) => value < 10)
+  order.forEach(record)
+
+  function record(value: number, index: number): void {
+    if (index === 0 && value === 9) {
+      history.push('first')
+    }
+    if (index === 1 && value === 5) {
+      history.push('second')
+    }
+    if (index === 2 && value === 7) {
+      history.push('third')
+    }
+  }
+
+  if (nested[0][0] === 9 && newLength === 4 && items.length === 5 &&
+      mapped.length === 4 && mapped[1] === 14 && counter === 4 && history.length === 3) {
+    return history[0] + ' ' + history[1] + ' ' + history[2]
+  }
+  return 'collection mismatch'
+}
