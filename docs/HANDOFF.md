@@ -1,0 +1,69 @@
+# type-ahk 开发交接
+
+## 项目目标
+
+把 TypeScript 编译成可读、可直接运行的 AutoHotkey v2 脚本，让现有 AHK 项目能逐个模块迁移。长期用一个 Windows 工作区启动器验收完整链路。它通过全局热键唤出原生搜索面板，启动并排列指定应用的窗口，最终能分发为 EXE。优先复用 TypeScript、官方 AHK 工具和社区原生库。仓库采用 MIT 许可证。 [GitHub 仓库](https://github.com/phonowell/type-ahk) · [Spec 索引](../specs/README.md)
+
+## 里程碑
+
+| 里程碑 | 交付 |
+| --- | --- |
+| [001 编译器基础](../specs/001-native-compiler.md) | 多文件模块、闭包、控制流、基本值、类型化调用和源文件诊断。基线 `8c43c86` 通过了 [Ubuntu 和 Windows CI](https://github.com/phonowell/type-ahk/actions/runs/46822958784)。 |
+| [002 手写 AHK 库互操作](../specs/002-native-libraries.md) | 具名导入使用相邻的 `.d.ahk.ts` 签名。生成的 `#Include` 按输出目录定位并去重，支持 CLI `-o`。已通过 [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/46825472496)。 |
+| [003 实时编译预览](../specs/003-live-preview.md) | `pnpm preview` 启动本地 HTML 页面，编辑单文件 TypeScript 时自动显示生成的 AHK 或带行列的诊断。已在 Chromium 验证实时更新、诊断恢复与连续编辑。 |
+| [004 工作区启动器](../specs/004-workspace-launcher.md) · [005 EXE](../specs/005-executable-packaging.md) | Ctrl+Alt+Space 打开原生搜索面板，选中工作区后启动并排列窗口。Windows CI 构建 x64 EXE。 |
+| [006 数组](../specs/006-arrays.md) · [007 记录](../specs/007-records.md) · [011 循环](../specs/011-loops-and-templates.md) | 工作区目录使用 TypeScript 数据定义。Node 和 AutoHotkey 共用差分测试夹具。 |
+| [008 错误定位](../specs/008-runtime-source-locations.md) · [009 项目配置](../specs/009-project-configuration.md) | 支持从 AHK 运行时行号定位 TypeScript，以及读取 `tsconfig.json` 路径别名。 |
+| [010 多文件预览](../specs/010-project-preview.md) · [012 离线 HTML](../specs/012-offline-preview.md) | 浏览器预览包含完整启动器示例。可直接打开 `dist/playground.html`。已在断网的 Chromium 中验收。 |
+| [013 浏览器项目文件](../specs/013-preview-project-files.md) | 在浏览器打开自己的目录，选择编译入口，下载单个 AHK 或带库的 ZIP。 |
+| [014 原生 API](../specs/014-native-automation-api.md) · [015 模块组合](../specs/015-module-composition.md) · [018 箭头函数](../specs/018-function-expressions.md) | 扩充窗口、文本和文件 API，支持命名空间访问、重导出和原生库中的类型化回调。 |
+| [016 窗口布局](../specs/016-workspace-layouts.md) · [017 生成代码排版](../specs/017-readable-output.md) | 布局采用鼠标所在屏幕和相对区域。大数组和记录会换行，并保留行号映射。 |
+| [019 预览项目配置](../specs/019-preview-project-configuration.md) | 浏览器和 CLI 共用路径别名解析。编辑继承的配置后会即时更新 AHK 或报出导入错误。 |
+
+里程碑验收提交 `67d2511` 的 Ubuntu 与 Windows CI 独立通过两次，两次构建出的 HTML 与 EXE 各自逐字节一致。Windows runner 实际打开并排列了 Notepad、Paint 和 File Explorer，也运行了预览导出的 AHK 及移到新目录的 EXE。 [验收与下载](https://github.com/phonowell/type-ahk/actions/runs/46832841234) · [独立复验](https://github.com/phonowell/type-ahk/actions/runs/46833234746)
+
+- 库入口 `compile({ entry, output })` 返回生成的脚本文本或带源位置的诊断。`output` 可省略，默认使用入口旁的同名 `.ahk`。CLI 写入带 BOM 的 UTF-8 文件，编译出错时保留已有输出。 [库入口](../src/index.ts) · [CLI](../src/cli.ts)
+- `type-ahk/ahk` 提供热键、定时器、文本、文件和窗口操作的类型声明，生成代码调用 AHK v2 内置函数。 [类型声明](../types/ahk.d.ts)
+- CLI 使用固定的严格 TypeScript 检查规则。受支持的文件、值与语言语义见各份验收规范。 [Spec 索引](../specs/README.md)
+
+## 启动与验收
+
+在仓库根目录使用 Node.js 22 或更新版本，以及 `package.json` 指定的 pnpm。
+
+```bash
+pnpm install --frozen-lockfile
+pnpm test
+node dist/cli.js examples/workspace/main.ts -o examples/workspace/workspace.ahk
+```
+
+在 Windows 上运行生成的 `workspace.ahk`，按 **Ctrl+Alt+Space**。选择 Write 或 Sketch，应用按配置出现在鼠标所在屏幕。编辑 TypeScript 目录即可加入自己的工作区。 [目录配置](../examples/workspace/catalog.ts)
+
+运行 `pnpm preview` 后，浏览器打开终端打印的地址。也可通过 `pnpm run preview:build` 生成可单独分享的 `dist/playground.html`。页面内的 Web Worker 和 CLI 共用编译器。 [预览入口](../preview/index.html)
+
+| 检查 | 覆盖 |
+| --- | --- |
+| 编译器、CLI 与预览 | 依赖初始化、跨目录确定性、诊断、失败时保留输出、原生库定位和预览与 CLI 输出一致。 [编译测试](../test/compiler.test.js) · [预览测试](../test/preview.test.js) |
+| 原生 Windows 执行 | GitHub Actions 使用 AutoHotkey v2.0.33 x64，验收真实定时器、原生 API、全局热键、搜索和键盘操作、应用窗口位置与 EXE 移动后的运行。 [运行夹具](../test/windows.js) · [工作流](../.github/workflows/ci.yml) |
+| 发布包 | `pnpm pack` 生成 tarball 后在独立目录用 pnpm 安装，再用包内 CLI 编译多文件示例。 [包入口与文件清单](../package.json) |
+
+有 Windows runner 时，设置 `AHK_EXE` 为 AutoHotkey v2 可执行文件路径，再运行 `pnpm run test:windows`。日常可在 macOS 或 Linux 开发，生成代码的行为由 Windows CI 验收。 [工作流](../.github/workflows/ci.yml)
+
+## 修改入口
+
+| 职责 | 起点 |
+| --- | --- |
+| TypeScript Program、模块解析与初始化顺序 | [program.ts](../src/frontend/program.ts) · [modules.ts](../src/frontend/modules.ts) |
+| 手写 AHK 库声明与路径 | [libraries.ts](../src/frontend/libraries.ts) |
+| TypeScript 符号、原生绑定、类型限制和语义转换 | [bindings.ts](../src/frontend/bindings.ts) · [values.ts](../src/frontend/values.ts) · [lower.ts](../src/frontend/lower.ts) |
+| AHK 目标结构与发射 | [ahk.ts](../src/ahk.ts) · [emit.ts](../src/backend/emit.ts) |
+| 诊断源位置与 CLI 输出 | [diagnostic.ts](../src/frontend/diagnostic.ts) · [cli.ts](../src/cli.ts) |
+| 实时预览 | [页面](../preview/index.html) · [编辑器](../preview/editor.js) · [浏览器编译](../preview/worker.js) |
+
+- AHK 标识符不分大小写。生成名分配以 TypeScript 符号为准，同一个项目内统一处理大小写碰撞。 [符号分配](../src/frontend/bindings.ts)
+- AHK v2 函数写入模块变量时需要显式 `global`。闭包、回调参数和函数对象的生命周期已在 Windows 上验证，改动时重跑对应夹具。 [转换实现](../src/frontend/lower.ts) · [Windows 夹具](../test/windows.js)
+- 编译器用 TypeScript 6.0.3 的 JavaScript Compiler API 提供 AST、类型和符号。TypeScript 7.0 未提供程序化 API，7.1 的新 API 需要迁移前端。后端只依赖 AHK 目标结构。 [TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) · [TypeScript 7.1 Beta](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-beta/)
+
+## 接续点
+
+- 类型数据候选为 thqby 的 AHK 声明文件。先验证小范围转换质量，并确认 LGPL-3.0 上游的声明如何分发。 [上游声明](https://github.com/thqby/vscode-autohotkey2-lsp/blob/main/syntaxes/ahk2.d.ahk) · [许可证](https://github.com/thqby/vscode-autohotkey2-lsp/blob/main/LICENSE)
+- 原生库优先复用现有实现，依赖安装参考 `ahkpm`，EXE 打包交给官方 Ahk2Exe。集合兼容性单独用 Node 和 AHK 对照测试，先确定索引、越界和回调语义。 [AHK 社区库](https://github.com/thqby/ahk2_lib) · [ahkpm](https://ahkpm.dev/) · [Ahk2Exe](https://github.com/AutoHotkey/Ahk2Exe)
