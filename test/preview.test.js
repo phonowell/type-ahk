@@ -6,6 +6,9 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
+import { unzipSync } from 'fflate'
+import { exportScript } from '../preview/archive.js'
+import { readFolder } from '../preview/project.js'
 
 const buildFile = fileURLToPath(new URL('../preview/build.js', import.meta.url))
 const build = spawnSync(process.execPath, [buildFile], { encoding: 'utf8' })
@@ -82,4 +85,31 @@ test('B1–B3, H2 the bundled worker matches the CLI and reports project-relativ
   assert.match(nestedOutput.code, /#Include "%A_ScriptDir%\\\.\.\\lib\\native\.ahk"/)
   delete nested.files['lib/native.ahk']
   assert.ok(compilePreview(nested).diagnostics.some(({ code }) => code === 'AHK1005'))
+})
+
+test('D1, D2 folder loading and AHK export preserve the relative layout and BOM', async () => {
+  const sources = {
+    'root/src/main.ts': 'import { Notify } from "../lib/native.ahk"\nNotify("works")\n',
+    'root/lib/native.d.ahk.ts': 'export declare function Notify(message: string): void',
+    'root/lib/native.ahk': 'Notify(message) {\n    MsgBox("窗口 " . message)\n}\n',
+    'root/node_modules/ignore.ts': 'throw new Error()',
+    'root/dist/ignore.ahk': 'ExitApp()',
+  }
+  const project = await readFolder(Object.entries(sources).map(([name, source]) => ({
+    webkitRelativePath: name, size: Buffer.byteLength(source), text: async () => source,
+  })))
+  assert.equal(project.entry, 'src/main.ts')
+  assert.deepEqual(Object.keys(project.files), ['lib/native.ahk', 'lib/native.d.ahk.ts', 'src/main.ts'])
+  const compiled = compilePreview(project)
+  assert.equal(compiled.ok, true, JSON.stringify(compiled))
+  const download = exportScript(project, compiled.code)
+  assert.equal(download.filename, 'main-ahk.zip')
+  const contents = unzipSync(download.bytes)
+  assert.deepEqual(Object.keys(contents).sort(), ['lib/native.ahk', 'src/main.ahk'])
+  assert.equal(Buffer.from(contents['src/main.ahk']).toString('utf8'), '\ufeff' + compiled.code)
+  assert.equal(Buffer.from(contents['lib/native.ahk']).toString('utf8'), '\ufeff' + sources['root/lib/native.ahk'])
+
+  const file = exportScript({ entry: 'preview.ts', files: {} }, 'sample')
+  assert.equal(file.filename, 'preview.ahk')
+  assert.equal(Buffer.from(file.bytes).toString('utf8'), '\ufeffsample')
 })

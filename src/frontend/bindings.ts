@@ -2,15 +2,24 @@ import ts from 'typescript'
 import { fail } from './diagnostic.js'
 import { canonicalPath } from './files.js'
 
-const nativeFunctions = {
-  ExitApp: [0],
-  FileAppend: [],
-  Hotkey: [],
-  MsgBox: [],
-  SetTimer: [1],
-} as const
+const nativeIntegers: ReadonlyMap<string, readonly number[]> = new Map([
+  ['ExitApp', [0]],
+  ['InStr', [3, 4]],
+  ['SetTimer', [1]],
+  ['Sleep', [0]],
+  ['WinActivate', [0]],
+  ['WinExist', [0]],
+  ['WinGetMinMax', [0]],
+  ['WinGetTitle', [0]],
+  ['WinMove', [0, 1, 2, 3, 4]],
+  ['WinRestore', [0]],
+  ['WinWait', [0]],
+])
 
-type NativeFunction = keyof typeof nativeFunctions
+interface NativeBinding {
+  name: string
+  kind: 'function' | 'value'
+}
 
 export function resolvedSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts.Symbol {
   const symbol = ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node
@@ -39,16 +48,13 @@ export class Bindings {
     return this.libraryFunctions.get(this.symbol(node))
   }
 
-  native(node: ts.Identifier): NativeFunction | undefined {
+  native(node: ts.Identifier): NativeBinding | undefined {
     const symbol = this.symbol(node)
-    const declaredByNativeModule = symbol.declarations?.some(
-      (declaration) => canonicalPath(declaration.getSourceFile().fileName, this.caseSensitive) ===
-        canonicalPath(this.nativeDeclarations, this.caseSensitive),
-    )
-    if (declaredByNativeModule && Object.hasOwn(nativeFunctions, symbol.name)) {
-      return symbol.name as NativeFunction
-    }
-    return undefined
+    const declaration = symbol.valueDeclaration
+    if (!declaration || canonicalPath(declaration.getSourceFile().fileName, this.caseSensitive) !==
+        canonicalPath(this.nativeDeclarations, this.caseSensitive)) return
+    if (ts.isFunctionDeclaration(declaration)) return { name: symbol.name, kind: 'function' }
+    if (ts.isVariableDeclaration(declaration)) return { name: symbol.name, kind: 'value' }
   }
 
   identifier(node: ts.Identifier): string {
@@ -102,7 +108,6 @@ function capturesLoopBinding(node: ts.Identifier, declaration: ts.Declaration): 
   return false
 }
 
-export function integerParameter(native: NativeFunction, index: number): boolean {
-  const indices: readonly number[] = nativeFunctions[native]
-  return indices.includes(index)
+export function integerParameter(native: string, index: number): boolean {
+  return nativeIntegers.get(native)?.includes(index) ?? false
 }

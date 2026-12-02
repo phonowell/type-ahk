@@ -297,3 +297,13 @@ test('F2 loop captures and typed template substitutions diagnose their source', 
   assert.match(template.diagnostics[0].message, /Expected a string/)
   assert.equal(template.diagnostics[0].column, 27)
 })
+
+test('V3 native bindings diagnose writes and enforce direct typed calls', (t) => {
+  const entry = join(workspace(t), 'entry.ts')
+  writeFileSync(entry, 'import { A_ScriptDir } from "type-ahk/ahk"\nA_ScriptDir = "different"\n')
+  assert.equal(compile({ entry }).diagnostics[0].code, 'TS2632')
+  writeFileSync(entry, 'import { WinMove } from "type-ahk/ahk"\nWinMove("left", 0, 1, 1)\n')
+  assert.equal(compile({ entry }).diagnostics[0].code, 'TS2345')
+  writeFileSync(entry, 'import { WinMove } from "type-ahk/ahk"\nconst move = WinMove\n')
+  assert.match(compile({ entry }).diagnostics[0].message, /direct calls/)
+})

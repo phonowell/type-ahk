@@ -28,6 +28,8 @@ Spec 006 extends the value model with [dense arrays](006-arrays.md).
 
 TypeScript imports `FileAppend`, `Hotkey`, `SetTimer`, `ExitApp` and `MsgBox` from `type-ahk/ahk`. Each import dispatches to the AHK v2 built-in, including renamed imports. Hotkey and timer registration accept function values or inline callbacks. A hotkey callback may declare the key parameter or ignore it. Integer options are converted to AHK integers when forwarded to functions that require them.
 
+Spec 014 expands the [native automation API](014-native-automation-api.md).
+
 ## Diagnostics
 
 Diagnostics have a stable code, message, file and one-based line and column when a source location exists. TypeScript errors retain their `TS` error code. Target restrictions use `AHK` codes. Compiler failures return no script.

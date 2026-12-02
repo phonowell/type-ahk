@@ -20,6 +20,7 @@ const cases = [
   ['native/main', '[editor][terminal]\n'],
   ['collections/main', exercise() + '\n' + exerciseRecords() + '\n' + exerciseLoops()],
   ['collections/bounds', /Array index must be a whole number from 0 to length - 1/, 70],
+  ['automation/main', 'native API ok\n'],
 ]
 assert.equal(exercise(), 'first second third')
 assert.equal(exerciseRecords(), 'notes/Workspace/terminal/right')
@@ -38,9 +39,10 @@ try {
   for (const [name, expected, exitCode = 0] of cases) {
     const entry = fileURLToPath(new URL('./fixtures/' + name + '.ts', import.meta.url))
     let script
-    if (name === 'native/main') {
-      const project = join(temp, 'native')
-      cpSync(fileURLToPath(new URL('./fixtures/native/', import.meta.url)), project, { recursive: true })
+    if (name === 'native/main' || name === 'automation/main') {
+      const folder = name.split('/')[0]
+      const project = join(temp, folder)
+      cpSync(fileURLToPath(new URL('./fixtures/' + folder + '/', import.meta.url)), project, { recursive: true })
       mkdirSync(join(project, 'out'))
       script = join(project, 'out', 'script.ahk')
       const build = spawnSync(process.execPath, [cli, join(project, 'main.ts'), '-o', script], { encoding: 'utf8' })

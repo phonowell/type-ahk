@@ -29,12 +29,22 @@ const result = await build({
   write: false,
 })
 const source = result.outputFiles[0].text
+const editor = await build({
+  entryPoints: [fileURLToPath(new URL('./editor.js', import.meta.url))],
+  bundle: true,
+  minify: true,
+  format: 'iife',
+  platform: 'browser',
+  target: 'es2022',
+  write: false,
+})
 const page = readFileSync(new URL('./index.html', import.meta.url), 'utf8')
 const notices = [
   readFileSync(new URL('../LICENSE', import.meta.url), 'utf8'),
   readFileSync(join(compilerLibrary, '../LICENSE.txt'), 'utf8'),
   readFileSync(join(compilerLibrary, '../ThirdPartyNoticeText.txt'), 'utf8'),
   readFileSync(join(dirname(require.resolve('path-browserify')), 'LICENSE'), 'utf8'),
+  readFileSync(join(dirname(require.resolve('fflate/package.json')), 'LICENSE'), 'utf8'),
 ].join('\n\n')
 
 function embedded(id, value) {
@@ -46,6 +56,6 @@ const output = page.replace('<!-- preview data -->', () => [
   embedded('workspace-example', workspace),
   embedded('worker-source', source),
   embedded('third-party-notices', notices),
-].join('\n'))
+].join('\n')).replace('<!-- editor code -->', () => '<script>' + editor.outputFiles[0].text + '</script>')
 writeFileSync(new URL('../dist/playground.html', import.meta.url), output, 'utf8')
 console.log('dist/playground.html')

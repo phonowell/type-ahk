@@ -208,7 +208,12 @@ export class Lowering {
       return call(name('Float'), [{ kind: 'member', object: this.expression(node.expression, scope), property: 'Length' }])
     }
     if (ts.isIdentifier(node)) {
-      if (this.bindings.native(node) || this.bindings.libraryFunction(node)) {
+      const native = this.bindings.native(node)
+      if (native?.kind === 'value') {
+        const value = name(native.name)
+        return this.values.kind(node) === 'number' ? call(name('Float'), [value]) : value
+      }
+      if (native || this.bindings.libraryFunction(node)) {
         return fail(node, 'Use native functions in direct calls.')
       }
       this.values.requireValue(node)
@@ -235,7 +240,8 @@ export class Lowering {
       return this.arrayCall(node, node.expression, scope)
     }
     const identifier = ts.isIdentifier(node.expression) ? node.expression : undefined
-    const native = identifier && this.bindings.native(identifier)
+    const builtin = identifier && this.bindings.native(identifier)
+    const native = builtin?.kind === 'function' ? builtin.name : undefined
     const target = native ?? (identifier && this.bindings.libraryFunction(identifier))
     const callee = target ? name(target) : this.expression(node.expression, scope)
     if (!native) this.values.require(node.expression, 'callable')
@@ -246,10 +252,11 @@ export class Lowering {
       }
       const value = this.expression(argument, scope)
       this.values.requireValue(argument)
-      return native && integerParameter(native, index) ? call(name('Integer'), [value]) : value
+      return native && integerParameter(native, index) && this.values.kind(argument) === 'number'
+        ? call(name('Integer'), [value]) : value
     })
-    this.values.kind(node)
-    return call(callee, args)
+    const result = call(callee, args)
+    return this.values.kind(node) === 'number' && native ? call(name('Float'), [result]) : result
   }
 
   private arrayIndex(node: ts.ElementAccessExpression, scope: Scope): [Expression, Expression] {
