@@ -124,6 +124,48 @@ test('Z1, Z2 compile generator suspension, sent values and iteration', () => {
   assert.match(code, /ts_runtime_yieldFrom/)
 })
 
+test('Q5, Q6 compile loop suspension and continuation jumps', () => {
+  const code = assertCode(join(fixtures, 'async-loop/main.ts'))
+  assert.match(code, /return ts_runtime_awaitValue\(/)
+  assert.match(code, /return ts_runtime_Continuation\(ts_suspended_loop_next/)
+  assert.match(code, /return ts_runtime_Continuation\(ts_suspended_loop_after/)
+})
+
+test('Z3, Z4 compile generator loops through the shared continuation runner', () => {
+  const code = assertCode(join(fixtures, 'generator-loop/main.ts'))
+  assert.match(code, /return ts_runtime_Continuation\(ts_suspended_loop_next/)
+  assert.match(code, /return ts_runtime_Continuation\(ts_suspended_loop_after/)
+  assert.match(code, /return ts_runtime_yieldFrom\(/)
+})
+
+test('Q7, Z5 compile suspended collection loops with live value and key checks', () => {
+  const code = assertCode(join(fixtures, 'suspended-enumeration/main.ts'))
+  assert.match(code, /ts_enumeration_items.*\.Length/)
+  assert.match(code, /ts_runtime_recordHas\(ts_enumeration_item/)
+  assert.match(code, /ts_runtime_stringItems\(ts_enumeration_source/)
+})
+
+test('Q8, Q9 compile protected await continuations and pending completions', () => {
+  const code = assertCode(join(fixtures, 'async-exception/main.ts'))
+  assert.match(code, /catch Any as ts_exception/)
+  assert.match(code, /ts_runtime_Continuation\(ts_finally.*\.Bind\(/)
+  assert.match(code, /ts_runtime_Continuation\(ts_catch.*\.Bind\(/)
+})
+
+test('Z6, Z7 compile generator completion and delegated abrupt operations', () => {
+  const code = assertCode(join(fixtures, 'generator-exception/main.ts'))
+  assert.match(code, /ts_runtime_Continuation\(ts_finally.*\.Bind\(/)
+  assert.match(code, /source\.Close\(sent\)/)
+  assert.match(code, /source\.Raise\(sent\)/)
+})
+
+test('Q10, Z8 compile suspended iterator consumption and closure', () => {
+  const code = assertCode(join(fixtures, 'suspended-iterator/main.ts'))
+  assert.match(code, /ts_runtime_Continuation\(ts_iterator_close.*\.Bind\(/)
+  assert.match(code, /ts_iterator.*\.Close\(\)/)
+  assert.match(code, /ts_iterator.*\.Next\(\)/)
+})
+
 test('X1, X2 compile tagged templates and var hoisting', () => {
   const code = assertCode(join(fixtures, 'bindings-and-tags/main.ts'))
   assert.match(code, /ts_runtime_template/)

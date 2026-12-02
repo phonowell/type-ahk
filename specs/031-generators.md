@@ -2,7 +2,7 @@
 
 - Generator functions defer their body until the first `next()`. Each direct `yield` pauses execution and each subsequent `next(value)` supplies the yield result. A generator has independent local state per invocation.
 - Direct yields can stand alone or supply a declaration, assignment or return. `yield*` delegates to dense arrays or compiled generators. A completed generator returns a completed result on later calls.
-- A compiled generator can be consumed by `for…of`. The loop closes it when execution leaves the loop. Suspension inside nested control flow and exception handling across suspension require additional lowering.
+- A compiled generator can be consumed by `for…of`. The loop closes it when execution leaves the loop. [Spec 040](040-generator-loops.md) covers suspension in branches and synchronous loop forms. [Spec 043](043-generator-exception-regions.md) covers suspended exception handlers and generator closure.
 
 | ID | Expected behavior |
 | --- | --- |
