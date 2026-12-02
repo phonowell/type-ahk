@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { copyFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -38,19 +38,40 @@ async function exercise(command, args) {
 }
 
 try {
+  const project = join(temp, 'source workspace')
+  mkdirSync(project)
   for (const name of ['main.ts', 'palette.ahk', 'palette.d.ahk.ts', 'windows.ahk', 'windows.d.ahk.ts']) {
-    copyFileSync(join(app, name), join(temp, name))
+    copyFileSync(join(app, name), join(project, name))
   }
-  const script = join(temp, 'launch.ahk')
+  const script = join(project, 'launch.ahk')
   const buildDefault = spawnSync(process.execPath, [cli, join(app, 'main.ts'), '-o', script], { encoding: 'utf8' })
   assert.equal(buildDefault.status, 0, buildDefault.stderr)
   for (const name of ['catalog.ts', 'fixture.ahk', 'fixture.d.ahk.ts']) {
-    copyFileSync(join(fixtures, name), join(temp, name))
+    copyFileSync(join(fixtures, name), join(project, name))
   }
-  const build = spawnSync(process.execPath, [cli, join(temp, 'main.ts'), '-o', script], { encoding: 'utf8' })
+  const entry = join(project, 'main.ts')
+  const build = spawnSync(process.execPath, [cli, entry, '-o', script], { encoding: 'utf8' })
   assert.equal(build.status, 0, build.stderr)
   await exercise(ahk, [errorOutput, script])
   console.log('PASS workspace launcher GUI and window layout')
+  if (process.env.AHK2EXE) {
+    const executable = join(project, 'workspace test.exe')
+    writeFileSync(executable, 'previous executable')
+    const broken = spawnSync(process.execPath, [cli, entry, '--exe', '-o', executable], {
+      encoding: 'utf8', env: { ...process.env, AHK2EXE: process.execPath, AHK_EXE: ahk },
+    })
+    assert.equal(broken.status, 1, broken.stderr)
+    assert.match(broken.stderr, /Ahk2Exe failed/)
+    assert.equal(readFileSync(executable, 'utf8'), 'previous executable')
+
+    const packed = spawnSync(process.execPath, [cli, entry, '--exe', '-o', executable], { encoding: 'utf8' })
+    assert.equal(packed.status, 0, packed.stderr)
+    const relocated = join(temp, 'relocated workspace.exe')
+    renameSync(executable, relocated)
+    rmSync(project, { recursive: true, force: true })
+    await exercise(relocated, [errorOutput])
+    console.log('PASS relocated standalone workspace executable')
+  }
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }

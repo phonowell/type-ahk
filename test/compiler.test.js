@@ -138,3 +138,21 @@ test('L3 reports native library errors at the TypeScript source', (t) => {
   writeFileSync(entry, imported + 'const echo = NativeEcho\n')
   expectDiagnostic({}, 'AHK1001', 2, 14)
 })
+
+test('E2 packaging usage and missing tool failures preserve the destination', (t) => {
+  const root = workspace(t)
+  const entry = join(root, 'entry.ts')
+  const output = join(root, 'entry.exe')
+  writeFileSync(entry, 'const value = 1\n')
+  writeFileSync(output, 'previous executable')
+  const wrongExtension = spawnSync(process.execPath, [cli, entry, '--exe', '-o', join(root, 'entry.ahk')], {
+    encoding: 'utf8',
+  })
+  assert.equal(wrongExtension.status, 2, wrongExtension.stderr)
+  const unavailable = spawnSync(process.execPath, [cli, entry, '--exe', '-o', output], {
+    encoding: 'utf8', env: { ...process.env, AHK2EXE: '', AHK_EXE: '' },
+  })
+  assert.equal(unavailable.status, 1, unavailable.stderr)
+  assert.match(unavailable.stderr, process.platform === 'win32' ? /Set AHK2EXE/ : /requires Windows/)
+  assert.equal(readFileSync(output, 'utf8'), 'previous executable')
+})

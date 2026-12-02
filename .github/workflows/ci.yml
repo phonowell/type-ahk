@@ -27,6 +27,7 @@ jobs:
     runs-on: windows-2022
     env:
       AHK_VERSION: '2.0.33'
+      AHK2EXE_VERSION: '1.1.37.02a2'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,5 +47,31 @@ jobs:
           $interpreter = Join-Path $directory 'AutoHotkey64.exe'
           if (-not (Test-Path -LiteralPath $interpreter)) { throw 'AutoHotkey v2 x64 executable missing' }
           Add-Content -Path $env:GITHUB_ENV -Value "AHK_EXE=$interpreter"
+      - name: Install Ahk2Exe
+        shell: pwsh
+        run: |
+          $tag = "Ahk2Exe$env:AHK2EXE_VERSION"
+          $archive = Join-Path $env:RUNNER_TEMP 'ahk2exe.zip'
+          $directory = Join-Path $env:RUNNER_TEMP 'ahk2exe'
+          Invoke-WebRequest -Uri "https://github.com/AutoHotkey/Ahk2Exe/releases/download/$tag/$tag.zip" -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $directory
+          $converter = Join-Path $directory 'Ahk2Exe.exe'
+          if (-not (Test-Path -LiteralPath $converter)) { throw 'Ahk2Exe executable missing' }
+          Add-Content -Path $env:GITHUB_ENV -Value "AHK2EXE=$converter"
       - run: pnpm test
       - run: pnpm run test:windows
+      - name: Build workspace launcher
+        shell: pwsh
+        run: |
+          $release = Join-Path $env:RUNNER_TEMP 'type-ahk-workspace'
+          New-Item -ItemType Directory -Path $release | Out-Null
+          node dist/cli.js examples/workspace/main.ts --exe -o "$release/workspace.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git archive --format=zip -o "$release/workspace-source.zip" HEAD LICENSE examples/workspace
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Invoke-WebRequest -Uri "https://github.com/AutoHotkey/AutoHotkey/archive/refs/tags/v$env:AHK_VERSION.zip" -OutFile "$release/AutoHotkey-v$env:AHK_VERSION-source.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: workspace-windows-x64
+          path: ${{ runner.temp }}/type-ahk-workspace/
+          if-no-files-found: error

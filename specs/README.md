@@ -6,6 +6,7 @@
 | 002 | [Handwritten AutoHotkey libraries](002-native-libraries.md) |
 | 003 | [Live compilation preview](003-live-preview.md) |
 | 004 | [Windows workspace launcher](004-workspace-launcher.md) |
+| 005 | [Windows executable packaging](005-executable-packaging.md) |
 
 The project aims to compile multi-file TypeScript applications to readable AutoHotkey v2 and support incremental adoption alongside handwritten AHK. Future specifications will cover collection semantics, runtime source mapping, and executable packaging. A Windows workspace launcher will exercise those features together.
 
