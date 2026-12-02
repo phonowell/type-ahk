@@ -3,7 +3,7 @@ import { fail } from './diagnostic.js'
 
 type Primitive = 'string' | 'number' | 'boolean' | 'bigint'
 type ValueKind = Primitive | 'void' | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
-  | 'instance' | 'constructor' | 'enum' | 'opaque' | 'promise' | 'iterator' | 'regexp'
+  | 'instance' | 'constructor' | 'enum' | 'opaque' | 'promise' | 'iterator' | 'async-iterator' | 'regexp'
 
 function classify(
   type: ts.Type, checker: ts.TypeChecker, isStandardFile: (file: ts.SourceFile) => boolean,
@@ -54,6 +54,8 @@ function classify(
     }
     if (symbol && ['Generator', 'Iterator', 'IterableIterator'].includes(symbol.name) &&
         symbol.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) return 'iterator'
+    if (symbol && ['AsyncGenerator', 'AsyncIterator', 'AsyncIterableIterator'].includes(symbol.name) &&
+        symbol.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) return 'async-iterator'
     if (symbolFlags & ts.SymbolFlags.Class) return 'instance'
     if (symbolFlags & ts.SymbolFlags.RegularEnum) return 'enum'
     if (!checker.isTupleType(type) && !type.getConstructSignatures().length) {

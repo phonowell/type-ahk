@@ -1,5 +1,6 @@
 import type { RuntimeFunction } from '../ahk.js'
 import { asyncRuntime } from './async-runtime.js'
+import { asyncGeneratorRuntime } from './async-generator-runtime.js'
 import { generatorRuntime } from './generator-runtime.js'
 import { disposalRuntime } from './disposal-runtime.js'
 import { regexpRuntime } from './regexp-runtime.js'
@@ -19,6 +20,18 @@ const definitions: Record<RuntimeFunction, string> = {
   ...recordRuntime,
   ...generatorRuntime,
   async: asyncRuntime,
+  asyncGenerator: asyncGeneratorRuntime,
+  continuation: `class ts_runtime_Continuation {
+    __New(target) {
+        this.Target := target
+    }
+}
+
+ts_runtime_runContinuation(result) {
+    while result is ts_runtime_Continuation
+        result := result.Target.Call()
+    return result
+}`,
   dispose: disposalRuntime,
   regexp: regexpRuntime,
   bigint: bigintRuntime,
@@ -208,8 +221,9 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   recordSpread: ['recordMap'],
   recordMap: ['undefined'],
   recordCall: ['undefined'],
-  async: ['undefined', 'isNullish'],
-  generator: ['undefined'],
+  async: ['undefined', 'isNullish', 'continuation'],
+  generator: ['undefined', 'continuation'],
+  asyncGenerator: ['async', 'arrayAt', 'stringItems'],
   yieldFrom: ['generator', 'arrayAt'],
   stringRaw: ['toString'],
   dispose: ['isNullish'],

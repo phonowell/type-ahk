@@ -190,12 +190,16 @@ test('E2, E3 the offline worker resolves native declarations and aliased project
   assert.ok(!updated.options.some(({ label }) => label === 'title'))
 })
 
-test('Q1, W1, M4 and RE1 the offline compiler matches the CLI for newer syntax', (t) => {
+test('the offline compiler matches the CLI for newer syntax, including suspended loops', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-syntax-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const fixtures = new URL('./fixtures/', import.meta.url)
   const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
-  for (const folder of ['async-flow', 'disposal', 'object-methods', 'regex']) {
+  for (const folder of [
+    'async-flow', 'disposal', 'object-methods', 'regex', 'generator-loop', 'suspended-enumeration',
+    'async-exception', 'generator-exception', 'suspended-iterator', 'suspended-expression', 'suspended-branches',
+    'async-generator',
+  ]) {
     const files = Object.fromEntries(['main.ts', 'scenario.ts'].map((name) =>
       [name, readFileSync(new URL(folder + '/' + name, fixtures), 'utf8')]))
     const entry = 'main.ts'
