@@ -37,9 +37,6 @@ function expression(node: Expression, depth: number, recordConstructor: string):
     case 'assign-value': return `(${node.name} := ${render(node.value)})`
     case 'indexed-write': return `(${render(node.target)} := ${render(node.value)})`
     case 'member-write': return `(${render(node.target)} := ${render(node.value)})`
-    case 'update': return node.prefix
-      ? `(${node.operator}${node.name})`
-      : `(${node.name}${node.operator})`
     case 'call': return `${render(node.callee)}(${node.args.map(render).join(', ')})`
     case 'group': return `(${render(node.value)})`
     case 'spread': return `${render(node.value)}*`
