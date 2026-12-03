@@ -151,6 +151,24 @@ const errorConstructors: Readonly<Record<string, string>> = {
   SyntaxError: 'ts_runtime_SyntaxError', EvalError: 'ts_runtime_EvalError', URIError: 'ts_runtime_URIError',
 }
 
+const intlConstructors = {
+  Locale: 'intlLocale', Segmenter: 'intlSegmenter', ListFormat: 'intlListFormat', NumberFormat: 'intlNumberFormat',
+  DateTimeFormat: 'intlDateFormat',
+  Collator: 'intlCollator', PluralRules: 'intlPluralRules', RelativeTimeFormat: 'intlRelativeTime',
+} as const
+
+const intlMethods: ReadonlyMap<ReturnType<Values['kind']>, ReadonlyMap<string, string>> = new Map([
+  ['intl-locale', new Map([['toString', 'ToString']])],
+  ['intl-segmenter', new Map([['segment', 'Segment'], ['resolvedOptions', 'ResolvedOptions']])],
+  ['intl-list-format', new Map([['format', 'Format'], ['formatToParts', 'FormatToParts'], ['resolvedOptions', 'ResolvedOptions']])],
+  ['intl-number-format', new Map([['format', 'Format'], ['resolvedOptions', 'ResolvedOptions']])],
+  ['intl-date-format', new Map([['format', 'Format'], ['formatToParts', 'FormatToParts'],
+    ['formatRange', 'FormatRange'], ['formatRangeToParts', 'FormatRangeToParts'], ['resolvedOptions', 'ResolvedOptions']])],
+  ['intl-collator', new Map([['compare', 'Compare'], ['resolvedOptions', 'ResolvedOptions']])],
+  ['intl-plural-rules', new Map([['select', 'Select']])],
+  ['intl-relative-time', new Map([['format', 'Format']])],
+])
+
 export class Lowering {
   readonly runtime = new Set<RuntimeFunction>()
   private readonly bindings: Bindings
@@ -2115,6 +2133,14 @@ export class Lowering {
     if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return this.callback(node, scope)
     if (ts.isCallExpression(node)) return this.call(node, scope)
     if (ts.isNewExpression(node)) {
+      const intl = this.intlConstructor(node.expression)
+      if (intl) {
+        if (intl === 'Locale' && (node.arguments?.length !== 1 || node.arguments.some(ts.isSpreadElement))) {
+          return fail(node, 'Intl.Locale accepts a single language tag.')
+        }
+        this.runtime.add(intlConstructors[intl])
+        return call(name('ts_runtime_Intl' + intl), this.arguments(node, scope))
+      }
       const errorClass = this.errorClass(node.expression)
       if (errorClass) return this.errorOperation('createError', [errorClass, ...this.arguments(node, scope)])
       if (ts.isIdentifier(node.expression) && this.bindings.isStandard(node.expression, 'Date')) {
@@ -2474,6 +2500,13 @@ export class Lowering {
   ): Expression {
     if (ts.isPropertyAccessExpression(node) && ts.isPrivateIdentifier(node.name)) return this.classAccess(node, receiver)
     const kind = this.values.kind(node.expression, ts.isOptionalChain(node))
+    if (kind === 'intl-locale') {
+      const key = ts.isPropertyAccessExpression(node) ? node.name.text
+        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
+      const properties = new Map([['language', 'Language'], ['script', 'Script'], ['region', 'Region'], ['baseName', 'BaseName']])
+      const property = key && properties.get(key)
+      return property ? this.member(receiver, property) : unsupported(node)
+    }
     if (kind === 'number') {
       const key = ts.isPropertyAccessExpression(node) ? node.name.text
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
@@ -3023,6 +3056,22 @@ export class Lowering {
     let identifier: ts.Identifier | undefined
     if (ts.isPropertyAccessExpression(calleeNode)) {
       const member = calleeNode
+      const intl = this.intlConstructor(member)
+      if (intl === 'NumberFormat' || intl === 'DateTimeFormat' || intl === 'Collator') {
+        this.runtime.add(intlConstructors[intl])
+        return call(name('ts_runtime_Intl' + intl), this.arguments(node, scope))
+      }
+      if (member.name.text === 'supportedValuesOf' && ts.isIdentifier(member.expression) &&
+          this.bindings.isStandard(member.expression, 'Intl')) {
+        return this.runtimeCall('intlSupportedValues', this.arguments(node, scope))
+      }
+      if (member.name.text === 'supportedLocalesOf') {
+        const constructor = this.intlConstructor(member.expression)
+        if (constructor && constructor !== 'Locale') {
+          this.runtime.add(intlConstructors[constructor])
+          return call(name('ts_runtime_intl' + constructor + 'SupportedLocales'), this.arguments(node, scope))
+        }
+      }
       if (ts.isIdentifier(member.expression) && this.bindings.isStandard(member.expression, 'Date')) {
         const helper = new Map([
           ['UTC', 'ts_runtime_dateUTC'], ['now', 'ts_runtime_dateNow'], ['parse', 'ts_runtime_dateParse'],
@@ -3094,6 +3143,12 @@ export class Lowering {
       if (!identifier) {
         const member = calleeNode
         const receiver = ts.isPrivateIdentifier(member.name) ? 'instance' : this.values.kind(member.expression)
+        const methods = intlMethods.get(receiver)
+        if (methods) {
+          const method = methods.get(member.name.text)
+          if (!method) return unsupported(member)
+          return call(this.member(this.expression(member.expression, scope), method), this.arguments(node, scope))
+        }
         if (receiver === 'date') return this.dateCall(node, member.name.text, member.expression, scope)
         if (receiver === 'shared-buffer' && member.name.text === 'slice') {
           return call(this.member(this.expression(member.expression, scope), 'Slice'), this.arguments(node, scope))
@@ -3264,6 +3319,16 @@ export class Lowering {
     const receiver = this.expression(member.expression, scope)
     if (!node.arguments.length && key === 'toString') return this.runtimeCall('toString', [receiver])
     if (!node.arguments.length && key === 'valueOf') return receiver
+    if (kind !== 'boolean' && key === 'toLocaleString') {
+      this.runtime.add('intlNumberFormat')
+      const args = this.arguments(node, scope)
+      if (receiver.kind !== 'name' || !args.length) return call(name('ts_runtime_intlNumericString'), [receiver, ...args])
+      const saved = this.bindings.allocate('locale_number')
+      return {
+        kind: 'sequence', first: { kind: 'assign-value', name: saved, value: receiver },
+        last: call(name('ts_runtime_intlNumericString'), [name(saved), ...args]),
+      }
+    }
     if (key === 'hasOwnProperty') {
       return this.runtimeCall('primitiveOwn', [receiver, ...this.arguments(node, scope)])
     }
@@ -3294,14 +3359,24 @@ export class Lowering {
         receiver, { kind: 'boolean', value: key.text === 'toUpperCase' }, ...this.arguments(node, scope),
       ])
     }
+    const localizedCase = key.text === 'toLocaleLowerCase' || key.text === 'toLocaleUpperCase'
+    const compare = key.text === 'localeCompare'
+    if (localizedCase) this.runtime.add('intlCase')
+    if (compare) this.runtime.add('intlCollator')
     const regexpMatch = key.text === 'match'
     if (regexpMatch) {
       const pattern = node.arguments[0]
       if (!pattern || ts.isSpreadElement(pattern) || this.values.kind(pattern) !== 'regexp') return unsupported(node)
-    } else if (!stringMethods.has(key.text)) return unsupported(key)
+    } else if (!localizedCase && !compare && !stringMethods.has(key.text)) return unsupported(key)
     const args = this.arguments(node, scope)
-    const invoke = (value: Expression) => regexpMatch ? this.runtimeCall('regexpMatch', [value, ...args])
-      : this.stringOperation('stringMethod', [{ kind: 'string', value: key.text }, value, ...args])
+    const invoke = (value: Expression) => {
+      if (regexpMatch) return this.runtimeCall('regexpMatch', [value, ...args])
+      if (localizedCase) return call(name('ts_runtime_intlCase'), [
+        { kind: 'boolean', value: key.text === 'toLocaleUpperCase' }, value, ...args,
+      ])
+      if (compare) return call(name('ts_runtime_intlCompare'), [value, ...args])
+      return this.stringOperation('stringMethod', [{ kind: 'string', value: key.text }, value, ...args])
+    }
     if (receiver.kind === 'name' && args.length > 0) {
       const saved = this.bindings.allocate('string_receiver')
       return {
@@ -3358,6 +3433,12 @@ export class Lowering {
       return native && integerParameter(native, index) && this.values.kind(argument) === 'number'
         ? call(name('Integer'), [value]) : value
     })
+  }
+
+  private intlConstructor(node: ts.Expression): keyof typeof intlConstructors | undefined {
+    if (!ts.isPropertyAccessExpression(node) || !ts.isIdentifier(node.expression) ||
+        !this.bindings.isStandard(node.expression, 'Intl')) return
+    if (Object.hasOwn(intlConstructors, node.name.text)) return node.name.text as keyof typeof intlConstructors
   }
 
   private arrayElements(nodes: readonly ts.Expression[], scope: Scope): Expression {
@@ -3618,6 +3699,17 @@ export class Lowering {
     this.runtime.add('date')
     const value = this.expression(receiver, scope)
     const args = this.arguments(node, scope)
+    const defaults = { toLocaleString: 'all', toLocaleDateString: 'date', toLocaleTimeString: 'time' } as const
+    if (Object.hasOwn(defaults, method)) {
+      this.runtime.add('intlDateFormat')
+      const mode = { kind: 'string', value: defaults[method as keyof typeof defaults] } as const
+      if (value.kind !== 'name' || !args.length) return call(name('ts_runtime_intlDateString'), [mode, value, ...args])
+      const saved = this.bindings.allocate('locale_date')
+      return {
+        kind: 'sequence', first: { kind: 'assign-value', name: saved, value },
+        last: call(name('ts_runtime_intlDateString'), [mode, name(saved), ...args]),
+      }
+    }
     const field = dateFields.get(method)
     if (field !== undefined) return call(this.member(value, 'UTCField'), [{ kind: 'number', value: field }, ...args])
     if (method === 'getTime' || method === 'valueOf') return call(this.member(value, 'GetTime'), args)

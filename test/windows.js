@@ -64,6 +64,7 @@ import { classPrototypeMutation } from './fixtures/class-prototype-mutation/scen
 import { regexpBackreferences } from './fixtures/regexp-backreferences/scenario.ts'
 import { bigIntegers } from './fixtures/bigint/scenario.ts'
 import { iteration } from './fixtures/iteration/scenario.ts'
+import { internationalization } from './fixtures/intl/scenario.ts'
 
 async function loadOracle(path) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -177,6 +178,7 @@ const cases = [
   ['regexp-backreferences/main', regexpBackreferences()],
   ['bigint/main', bigIntegers()],
   ['iteration/main', iteration()],
+  ['intl/main', internationalization()],
 ]
 assert.equal(exercise(), 'first second third')
 assert.equal(exerciseRecords(), 'notes/Workspace/terminal/right')

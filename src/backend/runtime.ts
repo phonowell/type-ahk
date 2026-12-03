@@ -20,6 +20,13 @@ import { keyedCollectionsRuntime } from './keyed-runtime.js'
 import { errorRuntime } from './error-runtime.js'
 import { sharedBufferRuntime } from './shared-buffer-runtime.js'
 import { dateRuntime } from './date-runtime.js'
+import {
+  intlLocaleRuntime, intlLocalesRuntime, intlSegmenterRuntime, intlListFormatRuntime,
+} from './intl-runtime.js'
+import { intlNumberFormatRuntime } from './intl-number-runtime.js'
+import { intlDateFormatRuntime } from './intl-date-runtime.js'
+import { intlSupportedValuesRuntime, intlUnitsRuntime } from './intl-values-runtime.js'
+import { intlCaseRuntime, intlCollatorRuntime, intlPluralRulesRuntime, intlRelativeTimeRuntime } from './intl-text-runtime.js'
 import { unicodeCaseRuntime } from './unicode-case-runtime.js'
 import { functionSourceRuntime } from './function-source-runtime.js'
 import { stringCoercionRuntime, stringOperationsRuntime } from './string-runtime.js'
@@ -61,6 +68,18 @@ const definitions: Record<RuntimeFunction, string> = {
   errors: errorRuntime,
   sharedBuffer: sharedBufferRuntime,
   date: dateRuntime,
+  intlLocale: intlLocaleRuntime,
+  intlLocales: intlLocalesRuntime,
+  intlSegmenter: intlSegmenterRuntime,
+  intlListFormat: intlListFormatRuntime,
+  intlNumberFormat: intlNumberFormatRuntime,
+  intlDateFormat: intlDateFormatRuntime,
+  intlSupportedValues: intlSupportedValuesRuntime,
+  intlUnits: intlUnitsRuntime,
+  intlCase: intlCaseRuntime,
+  intlCollator: intlCollatorRuntime,
+  intlPluralRules: intlPluralRulesRuntime,
+  intlRelativeTime: intlRelativeTimeRuntime,
   unicodeCase: unicodeCaseRuntime,
   functionSource: functionSourceRuntime,
   stringCoerce: stringCoercionRuntime,
@@ -314,6 +333,17 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   errors: ['looseEqual', 'optionalField'],
   sharedBuffer: ['errors'],
   date: ['errors', 'stringCoerce'],
+  intlLocale: ['errors'],
+  intlLocales: ['intlLocale', 'stringCoerce'],
+  intlSegmenter: ['intlLocales', 'recordMap', 'iterator'],
+  intlListFormat: ['intlLocales', 'recordMap', 'iterator'],
+  intlNumberFormat: ['intlLocales', 'intlUnits', 'recordMap'],
+  intlDateFormat: ['intlLocales', 'recordMap', 'date'],
+  intlSupportedValues: ['intlLocales', 'intlUnits'],
+  intlCase: ['intlLocales'],
+  intlCollator: ['intlLocales', 'recordMap'],
+  intlPluralRules: ['intlLocales'],
+  intlRelativeTime: ['intlLocales'],
   unicodeCase: ['stringOperations'],
   dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'stringOperations'],
   dynamicEnumeration: ['recordKeys', 'arrayKeys', 'arrayHas', 'stringOperations'],

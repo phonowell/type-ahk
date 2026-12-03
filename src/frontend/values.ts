@@ -5,6 +5,8 @@ type Primitive = 'string' | 'number' | 'boolean' | 'bigint'
 type ValueKind = Primitive | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
   | 'instance' | 'constructor' | 'enum' | 'opaque' | 'promise' | 'iterator' | 'async-iterator' | 'regexp'
   | 'suppressed-error' | 'symbol' | 'keyed-collection' | 'error' | 'boxed-string' | 'shared-buffer' | 'date'
+  | 'intl-locale' | 'intl-segmenter' | 'intl-list-format' | 'intl-number-format' | 'intl-date-format'
+  | 'intl-collator' | 'intl-plural-rules' | 'intl-relative-time'
 
 function classify(
   type: ts.Type, checker: ts.TypeChecker, isStandardFile: (file: ts.SourceFile) => boolean,
@@ -52,6 +54,14 @@ function classify(
       if (symbol.name === 'String') return 'boxed-string'
       if (symbol.name === 'SharedArrayBuffer') return 'shared-buffer'
       if (symbol.name === 'Date') return 'date'
+      if (symbol.name === 'Locale') return 'intl-locale'
+      if (symbol.name === 'Segmenter') return 'intl-segmenter'
+      if (symbol.name === 'ListFormat') return 'intl-list-format'
+      if (symbol.name === 'NumberFormat') return 'intl-number-format'
+      if (symbol.name === 'DateTimeFormat') return 'intl-date-format'
+      if (symbol.name === 'Collator') return 'intl-collator'
+      if (symbol.name === 'PluralRules') return 'intl-plural-rules'
+      if (symbol.name === 'RelativeTimeFormat') return 'intl-relative-time'
       if (symbol.name === 'Map' || symbol.name === 'Set' ||
           symbol.name === 'ReadonlyMap' || symbol.name === 'ReadonlySet') return 'keyed-collection'
       if (['RegExpExecArray', 'RegExpMatchArray', 'RegExpIndicesArray'].includes(symbol.name)) return 'array'
