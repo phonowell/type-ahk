@@ -48,6 +48,18 @@ export async function loopClosures(): Promise<string> {
   const first = generator.next().value
   const second = generator.next().value
   generator.next()
+  const declared: (() => number)[] = []
+  for (let index = 5; index < 7; index++) {
+    declared.push(read)
+    await Promise.resolve()
+    function read() { return index }
+  }
+  const independent: (() => number)[] = []
+  for (let index = 0; index < 2; index++) {
+    independent.push(same)
+    function same() { return 1 }
+  }
   return synchronous() + '/' + top[0]!() + top[1]!() + '/' +
-    callbacks[0]!() + callbacks[1]!() + '/' + first() + second()
+    callbacks[0]!() + callbacks[1]!() + '/' + first() + second() + '/' +
+    declared[0]!() + declared[1]!() + '/' + (independent[0] !== independent[1])
 }
