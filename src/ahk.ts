@@ -42,6 +42,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'intlCase' | 'intlCollator' | 'intlPluralRules' | 'intlRelativeTime'
   | 'dynamicDispatch' | 'instanceOf'
   | 'dynamicEnumeration'
+  | 'functionClassBase'
   | 'numberFormat' | 'numberToStringMethod' | 'math' | 'primitiveOwn' | 'symbolRegistry' | 'symbolProperties'
   | 'iterator' | 'patternIterator'
   | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'looseEqual' | 'relational' | 'optionalField' | 'unboundName'

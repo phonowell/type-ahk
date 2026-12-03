@@ -13,7 +13,7 @@ import { bigintRuntime } from './bigint-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
 import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
-import { classKeyRuntime, classRuntime, constructionRuntime, privateMemberRuntime } from './class-runtime.js'
+import { classKeyRuntime, classRuntime, constructionRuntime, functionClassBaseRuntime, privateMemberRuntime } from './class-runtime.js'
 import { decoratorRuntime, receiverFunctionRuntime } from './decorator-runtime.js'
 import { symbolRuntime, symbolRegistryRuntime, symbolPropertiesRuntime } from './symbol-runtime.js'
 import { objectConvertRuntime, prototypeRuntime } from './prototype-runtime.js'
@@ -96,6 +96,7 @@ const definitions: Record<RuntimeFunction, string> = {
   asyncGenerator: asyncGeneratorRuntime,
   iterator: iteratorRuntime,
   runtimeClass: classRuntime,
+  functionClassBase: functionClassBaseRuntime,
   builtinClass: builtinClassRuntime,
   builtinArrayClass: builtinArrayClassRuntime,
   builtinRegExpClass: builtinRegExpClassRuntime,
@@ -238,8 +239,8 @@ ts_runtime_runContinuation(result) {
     return 0
 }`,
   arrayHas: `ts_runtime_arrayHas(key, items) {
-    index := ts_runtime_arrayKey(key)
-    return index > 0 && items.Has(index)
+    index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
+    return index ? items.Has(index) : HasProp(items, ts_runtime_classKey(key))
 }`,
   arrayKeys: `ts_runtime_arrayKeys(items) {
     result := []
@@ -247,6 +248,7 @@ ts_runtime_runContinuation(result) {
         if items.Has(A_Index)
             result.Push(String(A_Index - 1))
     }
+    result.Push(ts_runtime_ownRecordKeys(ts_runtime_classOwnKeys(items), false)*)
     return result
 }`,
   stringItems: `ts_runtime_stringItems(text) {
@@ -357,11 +359,13 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   instanceOf: ['looseEqual', 'recordMap', 'recordCall', 'truthy'],
   arrayWithHoles: ['arrayAt'],
   arraySnapshot: ['undefined'],
-  arrayHas: ['arrayKey'],
+  arrayHas: ['arrayKey', 'classKey'],
+  arrayKeys: ['recordSpreadInto'],
   arrayDelete: ['arrayKey', 'arrayAt'],
   arrayAt: ['undefined'],
   isNullish: ['null', 'undefined'],
-  runtimeClass: ['undefined'],
+  runtimeClass: ['undefined', 'null'],
+  functionClassBase: ['runtimeClass', 'receiverFunction'],
   builtinClass: ['classKey', 'numberToStringMethod', 'stringCoerce', 'arithmetic'],
   builtinArrayClass: ['builtinClass', 'arrayFactory', 'arrayAt'],
   builtinRegExpClass: ['builtinClass', 'regexp'],
