@@ -4,6 +4,7 @@
 - `for (const item of items)` and `for (let item of items)` iterate dense arrays. The compiler evaluates the iterable once and observes its current length at each step. Appends to that array can be visited in the same loop.
 - Loop-local variables can be read and written in their own iteration. [Spec 053](053-loop-closures.md) covers closure capture.
 - Untagged template literals support string substitutions and use TypeScript's cooked text. Number and boolean coercion, tagged templates, labels, generators and destructuring loop bindings are outside this milestone.
+- Untagged templates stringify the actual primitive value. An array hole therefore interpolates as `undefined` even when the checker supplies the array's element type.
 
 | ID | Expected behavior |
 | --- | --- |

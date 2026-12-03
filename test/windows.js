@@ -8,6 +8,7 @@ import ts from 'typescript'
 import { compile } from '../dist/index.js'
 import { exercise, exerciseLoops, exerciseRecords } from './fixtures/collections/scenario.ts'
 import { controlFlow } from './fixtures/control-flow/scenario.ts'
+import { memberUpdates } from './fixtures/member-updates/scenario.ts'
 import { branches } from './fixtures/branches/scenario.ts'
 import { nullish } from './fixtures/nullish/scenario.ts'
 import { parameters } from './fixtures/parameters/scenario.ts'
@@ -44,6 +45,7 @@ import { suspendedIterator } from './fixtures/suspended-iterator/scenario.ts'
 import { bindingsAndTags } from './fixtures/bindings-and-tags/scenario.ts'
 import { objectMethods } from './fixtures/object-methods/scenario.ts'
 import { sparseArrays } from './fixtures/sparse-arrays/scenario.ts'
+import { keyedCollections } from './fixtures/keyed-collections/scenario.ts'
 import { regex } from './fixtures/regex/scenario.ts'
 import { unicodeRegex } from './fixtures/unicode-regex/scenario.ts'
 import { abstractEquality } from './fixtures/abstract-equality/scenario.ts'
@@ -107,6 +109,7 @@ const cases = [
   ['composition/main', 'initialized once\nbefore after after\n'],
   ['function-values/main', 'arrow values ok\n'],
   ['control-flow/main', controlFlow()],
+  ['member-updates/main', await memberUpdates()],
   ['branches/main', branches()],
   ['nullish/main', nullish(true) + '\n' + nullish(false)],
   ['parameters/main', parameters()],
@@ -150,6 +153,7 @@ const cases = [
   ['async-disposal/main', await asyncDisposal()],
   ['object-methods/main', objectMethods()],
   ['sparse-arrays/main', sparseArrays()],
+  ['keyed-collections/main', keyedCollections()],
   ['regex/main', regex()],
   ['unicode-regex/main', unicodeRegex()],
   ['abstract-equality/main', abstractEquality()],
