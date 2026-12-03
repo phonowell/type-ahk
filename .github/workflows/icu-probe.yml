@@ -1,0 +1,29 @@
+name: ICU exports
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: windows-2022
+    steps:
+      - name: Read Windows ICU exports
+        shell: pwsh
+        run: |
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class Native {
+            [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)]
+            public static extern IntPtr LoadLibraryEx(string name, IntPtr handle, uint flags);
+            [DllImport("kernel32", ExactSpelling = true, CharSet = CharSet.Ansi)]
+            public static extern IntPtr GetProcAddress(IntPtr library, string name);
+          }
+          '@
+          foreach ($library in "icu.dll","icuin.dll","icuuc.dll") {
+            $file = Join-Path "$env:SystemRoot/System32" $library
+            $icu = [Native]::LoadLibraryEx($file, [IntPtr]::Zero, 0x800)
+            (Get-Item $file).VersionInfo | Format-List ProductVersion, FileVersion
+            $results = @{}
+            foreach ($name in "ulistfmt_open","ulistfmt_openForType","ulistfmt_formatStringsToResult","ulistfmt_openResult","ufmtval_getString","unumf_openForSkeletonAndLocale","unumf_resultAsValue","unumf_formatDouble","unumsys_open","ures_open","ures_getByKey","uloc_countAvailable","uplrules_openForType","ureldatefmt_open","ucol_open","udtitvfmt_open","udtitvfmt_formatToResult","udat_open","udatpg_open") {
+              $results[$name] = [Native]::GetProcAddress($icu,$name) -ne [IntPtr]::Zero
+            }
+            Write-Host $library
+            $results | Format-Table -AutoSize
