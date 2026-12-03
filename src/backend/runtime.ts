@@ -10,14 +10,21 @@ import { bigintRuntime } from './bigint-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
 import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
-import { classKeyRuntime, classRuntime, privateMemberRuntime } from './class-runtime.js'
+import { classKeyRuntime, classRuntime, constructionRuntime, privateMemberRuntime } from './class-runtime.js'
 import { decoratorRuntime, receiverFunctionRuntime } from './decorator-runtime.js'
-import { symbolRuntime } from './symbol-runtime.js'
-import { prototypeRuntime } from './prototype-runtime.js'
+import { symbolRuntime, symbolRegistryRuntime } from './symbol-runtime.js'
+import { objectConvertRuntime, prototypeRuntime } from './prototype-runtime.js'
 import { descriptorRuntime } from './descriptor-runtime.js'
 import { recordRuntime } from './record-runtime.js'
 import { keyedCollectionsRuntime } from './keyed-runtime.js'
 import { errorRuntime } from './error-runtime.js'
+import { sharedBufferRuntime } from './shared-buffer-runtime.js'
+import { dateRuntime } from './date-runtime.js'
+import { unicodeCaseRuntime } from './unicode-case-runtime.js'
+import { stringCoercionRuntime, stringOperationsRuntime } from './string-runtime.js'
+import { dynamicEnumerationRuntime, dynamicRuntime, instanceofRuntime } from './dynamic-runtime.js'
+import { numberFormatRuntime } from './number-format-runtime.js'
+import { mathRuntime } from './math-runtime.js'
 import { arrayFactoryRuntime, arrayFromRuntime, arrayMethodsRuntime, objectEnumerableRuntime } from './collection-runtime.js'
 
 const arrayIndex = `ts_runtime_arrayIndex(items, index) {
@@ -34,6 +41,14 @@ const definitions: Record<RuntimeFunction, string> = {
   numericUpdate: numericUpdateRuntime,
   relational: relationalRuntime,
   numberSpecial: numberRuntime,
+  numberFormat: numberFormatRuntime,
+  math: mathRuntime,
+  symbolRegistry: symbolRegistryRuntime,
+  primitiveOwn: `ts_runtime_primitiveOwn(value, key := unset, extra*) {
+    if IsSet(key)
+        ts_runtime_propertyKey(key)
+    return false
+  }`,
   ...recordRuntime,
   arrayFactory: arrayFactoryRuntime,
   arrayFrom: arrayFromRuntime,
@@ -41,17 +56,27 @@ const definitions: Record<RuntimeFunction, string> = {
   objectEnumerable: objectEnumerableRuntime,
   keyedCollections: keyedCollectionsRuntime,
   errors: errorRuntime,
+  sharedBuffer: sharedBufferRuntime,
+  date: dateRuntime,
+  unicodeCase: unicodeCaseRuntime,
+  stringCoerce: stringCoercionRuntime,
+  stringOperations: stringOperationsRuntime,
+  dynamicDispatch: dynamicRuntime,
+  dynamicEnumeration: dynamicEnumerationRuntime,
+  instanceOf: instanceofRuntime,
   ...generatorRuntime,
   async: asyncRuntime,
   promiseMethods: promiseMethodsRuntime,
   asyncGenerator: asyncGeneratorRuntime,
   iterator: iteratorRuntime,
   runtimeClass: classRuntime,
+  construct: constructionRuntime,
   receiverFunction: receiverFunctionRuntime,
   callWithReceiver: '',
   decorators: decoratorRuntime,
   wellKnownSymbol: symbolRuntime,
   objectPrototype: prototypeRuntime,
+  objectConvert: objectConvertRuntime,
   propertyDescriptors: descriptorRuntime,
   symbol: '',
   classKey: classKeyRuntime,
@@ -173,8 +198,8 @@ ts_runtime_runContinuation(result) {
         items.Delete(Integer(index) + 1)
     return items
 }`,
-  arrayKey: `ts_runtime_arrayKey(key) {
-    if RegExMatch(key, "^(0|[1-9][0-9]{0,9})$") && Integer(key) < 4294967295
+  arrayKey: String.raw`ts_runtime_arrayKey(key) {
+    if RegExMatch(key, "\A(0|[1-9][0-9]{0,9})\z") && Integer(key) < 4294967295
         return Integer(key) + 1
     return 0
 }`,
@@ -263,11 +288,17 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayGet: ['undefined'],
   arrayFactory: ['looseEqual'],
   arrayFrom: ['looseEqual', 'callWithReceiver', 'optionalField'],
-  arrayMethods: ['arrayAt', 'arrayConcat', 'callWithReceiver', 'truthy'],
+  arrayMethods: ['arrayAt', 'arrayConcat', 'callWithReceiver', 'looseEqual', 'truthy'],
   arrayFilter: ['truthy'],
   objectEnumerable: ['recordKeys', 'looseEqual'],
   keyedCollections: ['iterator', 'optionalField', 'callWithReceiver', 'numberString'],
   errors: ['looseEqual', 'optionalField'],
+  sharedBuffer: ['errors'],
+  date: ['errors', 'stringCoerce'],
+  unicodeCase: ['stringOperations'],
+  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'stringOperations'],
+  dynamicEnumeration: ['recordKeys', 'arrayKeys', 'arrayHas', 'stringOperations'],
+  instanceOf: ['looseEqual', 'recordMap', 'recordCall', 'truthy'],
   arrayWithHoles: ['arrayAt'],
   arraySnapshot: ['undefined'],
   arrayHas: ['arrayKey'],
@@ -275,33 +306,42 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayAt: ['undefined'],
   isNullish: ['null', 'undefined'],
   runtimeClass: ['undefined'],
+  construct: ['undefined'],
   receiverFunction: ['undefined'],
   callWithReceiver: ['receiverFunction'],
   decorators: ['receiverFunction', 'runtimeClass', 'privateMember', 'optionalField', 'recordMap', 'wellKnownSymbol'],
   wellKnownSymbol: ['toString'],
   symbol: ['wellKnownSymbol'],
-  propertyKey: ['toString'],
-  classKey: ['runtimeClass', 'toString'],
+  propertyKey: ['looseEqual'],
+  classKey: ['runtimeClass', 'propertyKey'],
   looseEqual: ['strictEqual', 'isNullish', 'iterator', 'runtimeClass', 'toString', 'bigint', 'numberSpecial'],
   arithmetic: ['looseEqual', 'bitwise'],
   numericUpdate: ['looseEqual'],
   relational: ['looseEqual'],
   sameValue: ['strictEqual', 'numberSpecial'],
   numberString: ['numberSpecial'],
+  numberFormat: ['errors', 'looseEqual'],
+  math: ['looseEqual'],
+  primitiveOwn: ['propertyKey'],
+  symbolRegistry: ['symbol', 'stringCoerce'],
   bitwise: ['numberSpecial'],
   privateMember: ['isNullish'],
   optionalField: ['undefined'],
   truthy: ['isNullish'],
   typeOf: ['undefined'],
   toString: ['numberString', 'null', 'undefined'],
+  stringCoerce: ['looseEqual'],
+  stringOperations: ['stringCoerce', 'propertyKey'],
   recordKeys: ['recordMap'],
-  recordSpread: ['recordMap'],
+  recordSpread: ['recordSpreadInto'],
+  recordSpreadInto: ['recordMap', 'looseEqual'],
   recordMap: ['undefined', 'null', 'receiverFunction'],
   objectPrototype: ['recordMap', 'propertyKey', 'classKey', 'isNullish', 'arrayKey'],
+  objectConvert: ['recordMap', 'stringOperations'],
   propertyDescriptors: ['objectPrototype', 'truthy', 'sameValue'],
-  recordCall: ['undefined'],
+  recordCall: ['receiverFunction'],
   async: ['undefined', 'isNullish', 'continuation', 'recordCall'],
-  promiseMethods: ['async', 'iterator'],
+  promiseMethods: ['async', 'iterator', 'recordMap'],
   moduleEvaluation: ['async', 'toString'],
   importAttributes: ['moduleEvaluation', 'optionalField', 'recordKeys'],
   importProject: ['importAttributes'],

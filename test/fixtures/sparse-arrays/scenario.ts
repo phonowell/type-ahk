@@ -8,7 +8,20 @@ export function sparseArrays(): string {
   const selected = source.filter((value) => value !== undefined)
   let iterated = ''
   for (const value of source) iterated += value ?? '.'
-  return `${source.length}/${0 in source}/${1 in source}/${2 in source}/${1 in copy}/${6 in copy}/${0 in mapped}/${mapped[2]}/${visits}/${selected[0]}/${iterated}/${collectionMethods()}`
+  return `${source.length}/${0 in source}/${1 in source}/${2 in source}/${1 in copy}/${6 in copy}/${0 in mapped}/${mapped[2]}/${visits}/${selected[0]}/${iterated}/${collectionMethods()}/${sharedBuffers()}`
+}
+
+function sharedBuffers(): string {
+  const original = new SharedArrayBuffer(12.9)
+  const middle = original.slice(2, -2)
+  const copy = original.slice()
+  const empty = original.slice(Infinity)
+  let range = false
+  try { new SharedArrayBuffer(-1) } catch (error) { range = error instanceof RangeError }
+  const Species = SharedArrayBuffer[Symbol.species]
+  const other: SharedArrayBuffer = new Species(2)
+  return `${original.byteLength}|${middle.byteLength}|${copy.byteLength}|${copy === original}|${empty.byteLength}|` +
+    `${original[Symbol.toStringTag]}|${other.byteLength}|${other instanceof SharedArrayBuffer}|${range}`
 }
 
 function collectionMethods(): string {
@@ -38,5 +51,25 @@ function collectionMethods(): string {
   const sparseKeys = Object.keys(holes)
   let invalid = false
   try { holes.length = 1.5 } catch { invalid = true }
-  return `${first?.[0]},${third?.[1]},${keys[2]},${dense[1]},${arrayLike[0]},${arrayLike[1]},${visits},${filtered[0]},${0 in merged},${merged[3]},${filled.length},${values[0]},${entries[1]?.[0]},${sparseKeys[0]},${invalid && Array.isArray(holes)}`
+  return `${first?.[0]},${third?.[1]},${keys[2]},${dense[1]},${arrayLike[0]},${arrayLike[1]},${visits},${filtered[0]},${0 in merged},${merged[3]},${filled.length},${values[0]},${entries[1]?.[0]},${sparseKeys[0]},${invalid && Array.isArray(holes)},${dynamicIteration()}`
+}
+
+function dynamicIteration(): string {
+  let source = ['first', , 'last', 'excluded']
+  const sliced = source.slice((source = ['replacement'], -3), -1)
+  const input: any = sliced
+  const copied = [...input]
+  let visited = ''
+  for (const value of input) visited += value ?? '-'
+  const selected = input.find((item: string | undefined) => item !== undefined)
+  const dynamicSlice = input.slice(1)
+  const text: any = 'z😀'
+  let errors = 0
+  try { for (const item of (0 as any)) visited += item } catch (error) {
+    if (error instanceof TypeError) errors++
+  }
+  const popHole = [, 'end', ,]
+  const empty = popHole.pop()
+  const last = popHole.pop()
+  return `${visited}|${0 in sliced}|${0 in copied}|${selected}|${dynamicSlice[0]}|${[...text].length}|${errors}|${empty}|${last}|${popHole.length}|${0 in popHole}`
 }

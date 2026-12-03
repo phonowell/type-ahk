@@ -2,9 +2,9 @@ import ts from 'typescript'
 import { fail } from './diagnostic.js'
 
 type Primitive = 'string' | 'number' | 'boolean' | 'bigint'
-type ValueKind = Primitive | 'void' | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
+type ValueKind = Primitive | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
   | 'instance' | 'constructor' | 'enum' | 'opaque' | 'promise' | 'iterator' | 'async-iterator' | 'regexp'
-  | 'suppressed-error' | 'symbol' | 'keyed-collection' | 'error'
+  | 'suppressed-error' | 'symbol' | 'keyed-collection' | 'error' | 'boxed-string' | 'shared-buffer' | 'date'
 
 function classify(
   type: ts.Type, checker: ts.TypeChecker, isStandardFile: (file: ts.SourceFile) => boolean,
@@ -17,13 +17,14 @@ function classify(
   if (type.flags & ts.TypeFlags.Null) return 'null'
   if (type.flags & ts.TypeFlags.Undefined) return 'undefined'
   if (type.flags & ts.TypeFlags.Never) return 'undefined'
-  if (type.flags & ts.TypeFlags.Void) return 'void'
+  if (type.flags & ts.TypeFlags.Void) return 'opaque'
   if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.NonPrimitive)) return 'opaque'
   const symbol = type.getSymbol()
   const symbolFlags = symbol?.flags ?? 0
   if (type.getCallSignatures().length > 0) return 'callable'
-  if (type.getConstructSignatures().length > 0 && (symbolFlags & ts.SymbolFlags.Class)) return 'constructor'
-  if (type.flags & ts.TypeFlags.TypeParameter) {
+  if (type.getConstructSignatures().length > 0) return 'constructor'
+  if (type.flags & (ts.TypeFlags.TypeParameter | ts.TypeFlags.IndexedAccess | ts.TypeFlags.Index |
+      ts.TypeFlags.Conditional | ts.TypeFlags.Substitution)) {
     const constraint = checker.getBaseConstraintOfType(type)
     if (constraint && constraint !== type) return classify(constraint, checker, isStandardFile)
     return 'opaque'
@@ -31,14 +32,26 @@ function classify(
   if (type.aliasSymbol?.name === 'DecoratorMetadataObject' && type.aliasSymbol.declarations?.some((declaration) =>
     isStandardFile(declaration.getSourceFile()))) return 'record'
   if (checker.isArrayType(type) || checker.isTupleType(type)) return 'array'
+  if (type.flags & ts.TypeFlags.Object && (type as ts.ObjectType).objectFlags & ts.ObjectFlags.Mapped &&
+      checker.isArrayLikeType(type)) return 'array'
   if (type.isUnion()) {
     const kinds = new Set(type.types.map((part) => classify(part, checker, isStandardFile)))
     if (kinds.size === 1) return kinds.values().next().value
-    if (!kinds.has(undefined) && !kinds.has('void')) return 'union'
+    if (!kinds.has(undefined)) return 'union'
+  }
+  if (type.isIntersection()) {
+    const kinds = new Set(type.types.map((part) => classify(part, checker, isStandardFile)))
+    kinds.delete('opaque')
+    if (kinds.size === 0) return 'opaque'
+    if (kinds.size === 1) return kinds.values().next().value
+    if (kinds.size === 2 && kinds.has('instance') && kinds.has('record')) return 'instance'
   }
   if (type.flags & ts.TypeFlags.Object) {
     if (symbol?.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) {
       if (symbol.name === 'RegExp') return 'regexp'
+      if (symbol.name === 'String') return 'boxed-string'
+      if (symbol.name === 'SharedArrayBuffer') return 'shared-buffer'
+      if (symbol.name === 'Date') return 'date'
       if (symbol.name === 'Map' || symbol.name === 'Set' ||
           symbol.name === 'ReadonlyMap' || symbol.name === 'ReadonlySet') return 'keyed-collection'
       if (symbol.name === 'RegExpExecArray' || symbol.name === 'RegExpIndicesArray') return 'array'
@@ -74,6 +87,10 @@ export class Values {
 
   canConstruct(node: ts.Expression): boolean {
     return classify(this.checker.getTypeAtLocation(node), this.checker, this.isStandardFile) === 'constructor'
+  }
+
+  isNever(node: ts.Node): boolean {
+    return !!(this.typeAt(node).flags & ts.TypeFlags.Never)
   }
 
   isIterable(node: ts.Expression, asynchronous = false): boolean {
@@ -128,22 +145,6 @@ export class Values {
 
   require(node: ts.Node, expected: ValueKind): void {
     if (this.kind(node) !== expected) fail(node, `Expected a ${expected} value.`, 'AHK1003')
-  }
-
-  requireValue(node: ts.Node): void {
-    if (this.typeAt(node).flags & ts.TypeFlags.Void) fail(node, 'A void expression cannot supply a value.', 'AHK1003')
-  }
-
-  requirePrimitive(node: ts.Node): void {
-    const type = this.checker.getTypeAtLocation(node)
-    const parts = type.isUnion() ? type.types : [type]
-    if (parts.some((part) => !['string', 'number', 'boolean', 'bigint', 'null', 'undefined']
-      .includes(classify(part, this.checker, this.isStandardFile) ?? ''))) fail(node, 'Expected a primitive string substitution.', 'AHK1003')
-  }
-
-  returnsVoid(node: ts.SignatureDeclaration): boolean {
-    const signature = this.checker.getSignatureFromDeclaration(node)
-    return !!signature && !!(signature.getReturnType().flags & (ts.TypeFlags.Void | ts.TypeFlags.Undefined))
   }
 
   admitsUndefined(node: ts.Node): boolean {

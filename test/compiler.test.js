@@ -94,7 +94,7 @@ test('S1, S2 compile classes, fields, accessors and base calls', () => {
   const code = assertCode(join(fixtures, 'classes/main.ts'))
   assert.match(code, /class ts_Derived extends ts_Base/)
   assert.match(code, /super\.__New/)
-  assert.match(code, / is ts_Derived/)
+  assert.match(code, /ts_runtime_instanceOf\([^\r\n]*, ts_Derived\)/)
 })
 
 test('RC1–RC3 compile runtime classes, inheritance and lexical captures', () => {
@@ -129,7 +129,7 @@ test('SC1–SC3 compile suspended heritage and computed class keys', () => {
 
 test('V4, V5 compile defaults, enums, namespaces and generic signatures', () => {
   const code = assertCode(join(fixtures, 'declarations/main.ts'))
-  assert.match(code, /ts_Mode := Map\(/)
+  assert.match(code, /ts_Mode := (?:Map|ts_runtime_RecordMap)\(/)
   assert.match(code, /ts_default_export/)
   assert.match(code, /ts_identity\(/)
   assert.match(code, /FileAppend\([^\r\n]*ts_default_export_2[^\r\n]*ts_default_export_2[^\r\n]*ts_message/)
@@ -404,11 +404,11 @@ test('N5 diagnoses a construct in the module that contains it', (t) => {
   writeFileSync(join(root, 'entry.ts'), 'import "./unsupported.js"\n')
   const entry = join(root, 'entry.ts')
   const dependency = join(root, 'unsupported.ts')
-  writeFileSync(dependency, '\nconst values = new Date()\n')
+  writeFileSync(dependency, '\nconst values = new WeakMap()\n')
   const result = compile({ entry })
   assert.equal(result.ok, false)
   assert.deepEqual(result.diagnostics.map(({ code, file, line, column }) => ({ code, file, line, column })), [
-    { code: 'AHK1001', file: dependency, line: 2, column: 16 },
+    { code: 'AHK1001', file: dependency, line: 2, column: 20 },
   ])
 })
 
@@ -428,10 +428,10 @@ test('N5 CLI handles errors and writes BOM only on successful compilation', (t) 
   const entry = join(root, 'entry.ts')
   const output = join(root, 'entry.ahk')
   writeFileSync(output, 'previous output')
-  writeFileSync(entry, 'const x = new Date()\n')
+  writeFileSync(entry, 'const x = new WeakMap()\n')
   const failed = spawnSync(process.execPath, [cli, entry], { encoding: 'utf8' })
   assert.equal(failed.status, 1)
-  assert.match(failed.stderr, /entry\.ts:1:11.*AHK1001/)
+  assert.match(failed.stderr, /entry\.ts:1:15.*AHK1001/)
   assert.equal(readFileSync(output, 'utf8'), 'previous output')
   assert.equal(spawnSync(process.execPath, [cli, entry, '-o']).status, 2)
   writeFileSync(entry, 'const x = 1\n')
@@ -527,7 +527,7 @@ test('A3 unsupported array syntax points at the offending source', (t) => {
   writeFileSync(entry, 'const values = [1, 2]\nvalues.filter((value) => value)\n')
   assert.match(assertCode(entry), /ts_runtime_arrayFilter\(ts_values,/)
 
-  writeFileSync(entry, 'const values = [1, 2]\nvalues.pop()\n')
+  writeFileSync(entry, 'const values = [1, 2]\nvalues.reduce((sum, value) => sum + value, 0)\n')
   const method = compile({ entry })
   assert.equal(method.ok, false)
   assert.equal(method.diagnostics[0].code, 'AHK1001')
@@ -679,12 +679,13 @@ test('switch resource declarations require an explicit block', (t) => {
   }
 })
 
-test('F2 typed template substitutions diagnose their source', (t) => {
+test('F2 template substitutions diagnose unavailable function source text', (t) => {
   const entry = join(workspace(t), 'entry.ts')
-  writeFileSync(entry, 'const value = `object = ${{}}`\n')
+  writeFileSync(entry, 'const callback = () => 0\nconst value = `object = ${callback}`\n')
   const template = compile({ entry })
   assert.equal(template.ok, false)
-  assert.match(template.diagnostics[0].message, /Expected a primitive string substitution/)
+  assert.match(template.diagnostics[0].message, /Function source text is unavailable/)
+  assert.equal(template.diagnostics[0].line, 2)
   assert.equal(template.diagnostics[0].column, 27)
 })
 

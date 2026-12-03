@@ -22,7 +22,7 @@ import { privateMembers } from './fixtures/private-members/scenario.ts'
 import { superWrites } from './fixtures/super-writes/scenario.ts'
 import { computedClassKeys } from './fixtures/computed-class-keys/scenario.ts'
 import { suspendedClasses } from './fixtures/suspended-classes/scenario.ts'
-import { valueOperators } from './fixtures/value-operators/scenario.ts'
+import { dateOperations, stringOperations, unicodeCaseOperations, valueOperators } from './fixtures/value-operators/scenario.ts'
 import { recordOperations } from './fixtures/record-operations/scenario.ts'
 import { asyncFlow } from './fixtures/async-flow/scenario.ts'
 import { asyncLoops } from './fixtures/async-loop/scenario.ts'
@@ -125,7 +125,10 @@ const cases = [
   ['suspended-classes/main', await suspendedClasses()],
   ['classes/main', classes()],
   ['declarations/main', declarations() + '/ready/ready/updated'],
-  ['value-operators/main', valueOperators(true) + '\n' + valueOperators(false)],
+  ['value-operators/main', [
+    valueOperators(true), valueOperators(false), stringOperations(true), stringOperations(false), dateOperations(),
+    unicodeCaseOperations(),
+  ].join('\n')],
   ['record-operations/main', recordOperations()],
   ['async-flow/main', await asyncFlow()],
   ['async-loop/main', await asyncLoops()],

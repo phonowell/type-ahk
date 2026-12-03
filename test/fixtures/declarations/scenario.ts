@@ -29,6 +29,10 @@ namespace Local {
   }
 }
 
+namespace Alias {
+  export import Inner = Local.Inner
+}
+
 function identity<T>(value: T): T
 function identity<T>(value: T): T {
   return value
@@ -45,6 +49,19 @@ function retain<T>(value: Recursive<T>): Recursive<T> {
 
 function carry(value: any): any {
   return [value][0]
+}
+
+function voidValues(): boolean {
+  function implicit(): void {}
+  function explicit(): void { return }
+  const callback: () => void = () => 7
+  const values = [implicit(), explicit(), callback()]
+  const object = {
+    get constructor() { return },
+    set constructor(value) {},
+  }
+  return values[0] === undefined && values[1] === undefined &&
+    (values[2] as unknown) === 7 && object.constructor === undefined
 }
 
 class Indexed {
@@ -69,11 +86,13 @@ function ambientReferences(): boolean {
 
 export default function (): string {
   Local.count += 1
-  const next = Local.Inner.inc()
+  const next = Alias.Inner.inc()
   const recursive: Recursive<number> = { value: 12, child: { value: { value: 13 } } }
   const copied: Recursive<number> = carry(retain(recursive))
   const key: string = identity('total')
   const preserved = copied === recursive && copied.child?.value.value === 13 && new Indexed()[key] === 9
+  const asserted = (42 as never) === 42
   return identity(Local.label()) + '/' +
-    (next === 11 && Mode.Dynamic === 6 && Mode[0] === 'First' && preserved && ambientReferences() ? 'yes' : 'no')
+    (next === 11 && Mode.Dynamic === 6 && Mode[0] === 'First' && preserved && asserted &&
+      ambientReferences() && voidValues() ? 'yes' : 'no')
 }

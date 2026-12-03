@@ -154,14 +154,26 @@ export class Bindings {
   }
 
   isMethod(node: ts.Node): boolean {
+    if (ts.isPrivateIdentifier(node)) return this.privateDeclarations(node).some(ts.isMethodDeclaration)
     return !!this.checker.getSymbolAtLocation(node)?.declarations?.some(ts.isMethodDeclaration)
   }
 
   privateOwner(node: ts.PrivateIdentifier): ts.ClassLikeDeclaration {
-    const declarations = this.checker.getSymbolAtLocation(node)?.declarations
-    const owner = declarations?.[0]?.parent
+    const owner = this.privateDeclarations(node)[0]?.parent
     if (!owner || !ts.isClassLike(owner)) return fail(node, 'Private member has no declaring class.')
     return owner
+  }
+
+  private privateDeclarations(node: ts.PrivateIdentifier): readonly ts.Declaration[] {
+    const declarations = this.checker.getSymbolAtLocation(node)?.declarations
+    if (declarations?.length) return declarations
+    // An any-typed receiver can leave the property symbol unresolved. Private names remain lexical.
+    for (let owner: ts.Node | undefined = node.parent; owner; owner = owner.parent) {
+      if (!ts.isClassLike(owner)) continue
+      const members = owner.members.filter(({ name }) => name && ts.isPrivateIdentifier(name) && name.text === node.text)
+      if (members.length) return members
+    }
+    return []
   }
 
   isCatchBinding(node: ts.Identifier): boolean {

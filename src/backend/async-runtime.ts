@@ -15,7 +15,15 @@ export const promiseMethodsRuntime = `ts_runtime_newPromise(executor) {
     }
 }
 
-ts_runtime_promiseAll(source) {
+ts_runtime_promiseAll(source := unset, extra*) {
+    return ts_runtime_collectPromises(IsSet(source) ? source : ts_runtime_undefined(), false)
+}
+
+ts_runtime_promiseAllSettled(source := unset, extra*) {
+    return ts_runtime_collectPromises(IsSet(source) ? source : ts_runtime_undefined(), true)
+}
+
+ts_runtime_collectPromises(source, collectSettled) {
     promise := ts_runtime_Promise()
     values := []
     remaining := 1
@@ -38,11 +46,14 @@ ts_runtime_promiseAll(source) {
     return promise
 
     settle(index, state, value) {
-        if state == 2 {
+        if state == 2 && !collectSettled {
             promise.Reject(value)
             return
         }
-        values[index] := value
+        values[index] := collectSettled
+            ? state == 2 ? ts_runtime_RecordMap("status", "rejected", "reason", value)
+                : ts_runtime_RecordMap("status", "fulfilled", "value", value)
+            : value
         remaining -= 1
         if !remaining
             promise.Resolve(values)

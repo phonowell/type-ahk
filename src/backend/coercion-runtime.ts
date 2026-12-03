@@ -130,6 +130,21 @@ ts_runtime_toNumeric(value) {
     return ts_runtime_primitiveToNumeric(ts_runtime_toPrimitive(value, "number"))
 }
 
+ts_runtime_toInteger(value) {
+    number := ts_runtime_toNumeric(value)
+    if Type(number) != "Float"
+        throw TypeError("Cannot convert BigInt to Number")
+    if ts_runtime_numberIsNaN(number)
+        return 0
+    if !ts_runtime_numberIsFinite(number) || Abs(number) >= 4503599627370496
+        return number
+    return number < 0 ? Ceil(number) : Floor(number)
+}
+
+ts_runtime_relativeIndex(index, length) {
+    return index < 0 ? Max(length + index, 0) : Min(index, length)
+}
+
 ts_runtime_integerText(text) {
     if text == ""
         return "0"

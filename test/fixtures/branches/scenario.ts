@@ -1,4 +1,5 @@
 export function branches(): string {
+  debugger
   let trace = ''
   function key(letter: string): string {
     trace += letter
@@ -55,7 +56,18 @@ export function branches(): string {
       trace += 'i'
     }
   }
-  return trace + result + '/' + errors()
+  return trace + result + '/' + errors() + '/' + match(0) + match(false) + match('0') + match(NaN) + match(null)
+}
+
+function match(value: string | number | boolean | null): string {
+  switch (value) {
+    case false: return 'b'
+    case '0': return 's'
+    case 0: return 'n'
+    case null: return 'l'
+    case NaN: return 'unexpected'
+    default: return '?'
+  }
 }
 
 function errors(): string {
