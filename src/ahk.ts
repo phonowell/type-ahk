@@ -12,7 +12,6 @@ export type Expression =
   | { kind: 'assign-value'; name: string; value: Expression }
   | { kind: 'indexed-write'; target: IndexedValue; value: Expression }
   | { kind: 'member-write'; target: MemberValue; value: Expression }
-  | { kind: 'update'; name: string; operator: '++' | '--'; prefix: boolean }
   | { kind: 'call'; callee: Expression; args: readonly Expression[] }
   | { kind: 'group'; value: Expression }
   | { kind: 'spread'; value: Expression }
@@ -35,22 +34,34 @@ export interface MemberValue {
 }
 
 export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
+  | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'objectEnumerable'
+  | 'keyedCollections' | 'errors'
+  | 'sharedBuffer' | 'date' | 'unicodeCase' | 'functionSource'
+  | 'intlLocale' | 'intlLocales' | 'intlSegmenter' | 'intlListFormat' | 'intlNumberFormat'
+  | 'intlDateFormat' | 'intlSupportedValues' | 'intlUnits'
+  | 'intlCase' | 'intlCollator' | 'intlPluralRules' | 'intlRelativeTime'
+  | 'dynamicDispatch' | 'instanceOf'
+  | 'dynamicEnumeration'
+  | 'numberFormat' | 'numberToStringMethod' | 'math' | 'primitiveOwn' | 'symbolRegistry' | 'symbolProperties'
   | 'iterator' | 'patternIterator'
-  | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'looseEqual' | 'relational' | 'optionalField'
+  | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'looseEqual' | 'relational' | 'optionalField' | 'unboundName'
   | 'arrayConcat' | 'arraySnapshot'
   | 'arrayAt' | 'objectRest'
-  | 'defineField' | 'runtimeClass' | 'privateMember' | 'classKey'
+  | 'defineField' | 'runtimeClass' | 'privateMember' | 'classKey' | 'construct'
+  | 'builtinClass' | 'builtinArrayClass' | 'builtinRegExpClass' | 'builtinErrorClass'
   | 'receiverFunction' | 'callWithReceiver' | 'decorators' | 'wellKnownSymbol' | 'symbol' | 'propertyKey'
   | 'enumKey'
-  | 'truthy' | 'typeOf' | 'toString' | 'numberString' | 'bitwise' | 'numberSpecial' | 'sameValue' | 'arithmetic'
-  | 'recordMap' | 'recordKeys' | 'recordSpread' | 'recordDelete' | 'recordHas' | 'objectPrototype' | 'propertyDescriptors'
-  | 'async' | 'continuation' | 'moduleEvaluation' | 'moduleNamespace' | 'importAttributes' | 'importProject'
+  | 'truthy' | 'typeOf' | 'toString' | 'numberString' | 'bitwise' | 'numberSpecial' | 'sameValue' | 'arithmetic' | 'numericUpdate'
+  | 'recordMap' | 'recordKeys' | 'recordSpread' | 'recordDelete' | 'recordHas' | 'objectPrototype' | 'objectConvert' | 'propertyDescriptors'
+  | 'async' | 'promiseMethods' | 'continuation' | 'moduleEvaluation' | 'moduleNamespace' | 'importAttributes' | 'importProject'
+  | 'importMeta'
   | 'generator' | 'yieldFrom' | 'asyncGenerator'
-  | 'template' | 'stringRaw'
+  | 'template' | 'stringRaw' | 'stringCoerce' | 'stringOperations'
   | 'dispose' | 'asyncDispose'
   | 'recordCall' | 'recordSpreadInto'
   | 'arrayWithHoles' | 'arrayDelete' | 'arrayHas' | 'arrayKey'
   | 'regexp'
+  | 'regexpMatch'
   | 'bigint'
   | 'stringItems' | 'arrayKeys'
 

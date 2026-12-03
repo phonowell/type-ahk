@@ -1,0 +1,84 @@
+export function internationalization(): string {
+  const locale = new Intl.Locale('zH-hAnt-tw')
+  const english = new Intl.Locale('en-US')
+  const supported = Intl.Segmenter.supportedLocalesOf([english, 'xx-YY', 'en-US', 'de-DE'])
+  let invalid = false
+  try { new Intl.Locale('en_US') } catch (error) { invalid = error instanceof RangeError }
+  const word = new Intl.Segmenter([english], { granularity: 'word' })
+  const grapheme = new Intl.Segmenter(english)
+  const segments = word.segment('Hi 👋!')
+  let parts = ''
+  for (const part of segments) parts += `/${part.segment}:${part.index}:${part.isWordLike}`
+  const cluster = grapheme.segment('a\u0301😀')
+  const options = word.resolvedOptions()
+  const list = new Intl.ListFormat([english], { type: 'disjunction' })
+  const listParts = list.formatToParts(['A', 'B'])
+  const accepted = Intl.ListFormat.supportedLocalesOf([english, 'xx-YY', 'ja-JP'])
+  return `${new Intl.Locale(locale).toString()}|${locale.language}|${locale.script}|${locale.region}|${locale.baseName}|${supported}|${invalid}|` +
+    `${options.granularity}|${parts}|${segments.containing(4)?.segment}|${cluster.containing(1)?.segment}|${cluster.containing(4)}|` +
+    `${list.format(['A', 'B', 'C'])}|${listParts[1].type}|${listParts[1].value}|${list.format([])}|${list.resolvedOptions().type}|${accepted}|${numbers(english)}|${dates(english)}|${intlValues()}|${localeMethods(english)}`
+}
+
+function dates(locale: Intl.Locale): string {
+  const formatter = new Intl.DateTimeFormat(locale, { timeZone: 'UTC' })
+  const start = new Date(Date.UTC(2024, 0, 1))
+  const finish = Date.UTC(2024, 0, 3)
+  const parts = formatter.formatRangeToParts(start, finish)
+  let replay = ''
+  let fields = ''
+  for (const part of parts) {
+    replay += part.value
+    if (part.type === 'day') fields += part.source + '=' + part.value + '/'
+  }
+  const zone = new Intl.DateTimeFormat(locale, {
+    timeZone: 'America/Los_Angeles', timeZoneName: 'shortOffset', hour: 'numeric',
+  })
+  const zoneOptions = zone.resolvedOptions()
+  return `${formatter.format(start)}|${replay === formatter.formatRange(start, finish)}|${fields}|${zoneOptions.timeZone}|${zoneOptions.timeZoneName}`
+}
+
+function intlValues(): string {
+  const keys = ['calendar', 'collation', 'currency', 'numberingSystem', 'timeZone', 'unit'] as const
+  const expected = ['gregory', 'phonebk', 'USD', 'latn', 'America/New_York', 'kilogram']
+  let trace = ''
+  for (let index = 0; index < keys.length; index++) {
+    const values = Intl.supportedValuesOf(keys[index])
+    let found = false
+    let sorted = true
+    let previous = ''
+    for (const value of values) {
+      if (value === expected[index]) found = true
+      if (value <= previous) sorted = false
+      previous = value
+    }
+    trace += '/' + found + ':' + sorted
+  }
+  return trace
+}
+
+function localeMethods(english: Intl.Locale): string {
+  const turkish = new Intl.Locale('tr-TR')
+  const british = new Intl.Locale('en-GB')
+  const date = new Date(Date.UTC(2024, 0, 2, 15, 4, 5))
+  const plural = new Intl.PluralRules([english])
+  const ordinal = new Intl.PluralRules(english, { type: 'ordinal' })
+  const relative = new Intl.RelativeTimeFormat([english], { numeric: 'auto' })
+  const collator = new Intl.Collator([english], { numeric: true, sensitivity: 'base' })
+  return `${'I'.toLocaleLowerCase([turkish])}|${'i'.toLocaleUpperCase(turkish)}|${'a'.localeCompare('B', [english])}|` +
+    `${date.toLocaleDateString([british], { timeZone: 'UTC' })}|${date.toLocaleTimeString(british, { timeZone: 'UTC' })}|` +
+    `${plural.select(1)}|${plural.select(2)}|${ordinal.select(2)}|${relative.format(-1, 'day')}|${relative.format(2, 'week')}|` +
+    `${collator.compare('File 2', 'file 10')}|${Intl.PluralRules.supportedLocalesOf([turkish])}|` +
+    `${Intl.RelativeTimeFormat.supportedLocalesOf([british])}|${Intl.Collator.supportedLocalesOf([english])}`
+}
+
+function numbers(locale: Intl.Locale): string {
+  const currency = new Intl.NumberFormat(locale, { currency: 'USD', style: 'currency', currencySign: 'accounting' })
+  const unit = Intl.NumberFormat([locale], { style: 'unit', unit: 'kilogram', unitDisplay: 'narrow' })
+  const compact = new Intl.NumberFormat(locale, { notation: 'compact', compactDisplay: 'long' })
+  const plus = new Intl.NumberFormat(locale, { signDisplay: 'always', minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  const system = new Intl.NumberFormat(locale, { numberingSystem: 'arab' })
+  const parts = currency.resolvedOptions()
+  return `${currency.format(-12.34)}|${parts.currencySign}|${parts.currency}|${unit.format(3)}|${compact.format(2000)}|` +
+    `${plus.format(12.25)}|${system.resolvedOptions().numberingSystem}|${system.format(1234)}|${(12.5).toLocaleString(locale)}|` +
+    `${9007199254740995n.toLocaleString([locale])}|${Intl.NumberFormat.supportedLocalesOf(['xx-YY', locale])}`
+}
