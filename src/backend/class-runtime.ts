@@ -15,7 +15,13 @@ ts_runtime_newTarget() {
     return targets.Length ? targets[targets.Length] : ts_runtime_undefined()
 }`
 
-export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false) {
+export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false, nameKey := "", className := "") {
+    if base == ts_runtime_null() {
+        base := Object
+        nullPrototype := true
+    }
+    if !IsObject(base) || !HasMethod(base, "Call") || !HasProp(base, "Prototype") || !IsObject(base.Prototype)
+        throw TypeError("The superclass is not a constructor")
     classValue := Object()
     prototype := ts_runtime_allocateClassObject(base.Prototype)
     ObjSetBase(classValue, base)
@@ -24,8 +30,12 @@ export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false
         prototype.DefineProp("ts_runtime_nullClassPrototype", {Value: true})
     classValue.DefineProp("Prototype", {Value: prototype})
     classValue.DefineProp("Call", {Call: ts_runtime_constructClass})
+    if nameKey != ""
+        classValue.DefineProp(nameKey, {Get: ts_runtime_className.Bind(className)})
     return classValue
 }
+
+ts_runtime_className(value, *) => value
 
 ts_runtime_constructClass(classValue, args*) {
     instance := ts_runtime_allocateClassObject(classValue.Prototype)
@@ -129,6 +139,16 @@ ts_runtime_classCallTarget(receiver, key) {
     if descriptor && descriptor.HasOwnProp("Call")
         return descriptor.Call.Bind(receiver)
     return ts_runtime_classRead(receiver, key)
+}`
+
+export const functionClassBaseRuntime = `ts_runtime_functionClassBase(callback, nameKey, functionName) {
+    base := ts_runtime_createClass(Object, false, nameKey, functionName)
+    ts_runtime_defineClassMethod(base.Prototype, "__New", ts_runtime_initializeFunctionBase.Bind(callback))
+    return base
+}
+
+ts_runtime_initializeFunctionBase(callback, receiver, args*) {
+    ts_runtime_callWithReceiver(callback, receiver, args*)
 }`
 
 export const classKeyRuntime = `ts_runtime_classNameTable() {

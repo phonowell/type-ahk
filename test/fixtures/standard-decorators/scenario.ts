@@ -101,8 +101,76 @@ export function standardDecorators(): string {
   const baseLayer = Base[Symbol.metadata]?.['layer'] === 'base'
   const ownLayer = Widget[Symbol.metadata]?.['layer'] === 'widget'
   const inheritedLayer = Widget[Symbol.metadata]?.[storedKey] === 'original'
-  return trace + new Decorated().label + '/' + instance[key]('hello') + '/' + initial + '/' + instance.level +
+  const original = trace + new Decorated().label + '/' + instance[key]('hello') + '/' + initial + '/' + instance.level +
     '/' + instance[symbolKey]() + '/' + instance.scaled + '/' + baseLayer + '/' + ownLayer + '/' + inheritedLayer
+  return original + '/' + lexicalDecorators.call('outer') + '/' + decoratedHeritage()
+}
+
+function lexicalDecorators(this: string): string {
+  let events = ''
+  let readSecret: (instance: Result) => number = () => -1
+  function field(receiver: string, read: (instance: Result) => number) {
+    events += 'member ' + receiver + '/'
+    readSecret = read
+    return (value: undefined, context: ClassFieldDecoratorContext<Result, number>): void => {}
+  }
+  function key(receiver: string, part: string): string {
+    events += part + ' ' + receiver + '/'
+    return part
+  }
+  function generic<T>(value: T): void { events += typeof value + '/' }
+  function reference(): typeof generic {
+    events += 'reference/'
+    return generic
+  }
+  @(generic<unknown>)
+  @(reference()<unknown>)
+  class Result {
+    #secret = 42;
+    // @ts-expect-error The key is computed at runtime, and this refers to the enclosing function.
+    [key(this, 'before')] = 1;
+    @field(this as unknown as string, (instance: Result) => instance.#secret)
+    decorated = 2;
+    // @ts-expect-error The key is computed at runtime, and this refers to the enclosing function.
+    [key(this, 'after')] = 3;
+  }
+  return events + readSecret(new Result())
+}
+
+function decoratedHeritage(): string {
+  let events = ''
+  function markClass(label: string) {
+    events += label + '/'
+    return (value: unknown): void => {
+      events += 'applied/'
+    }
+  }
+  function anonymousBase() {
+    events += 'base/'
+    return class {}
+  }
+  // An anonymous class returned directly and an anonymous function in a heritage clause have empty names.
+  @markClass('declaration')
+  class Declared extends anonymousBase() {
+    static baseName = super.name
+  }
+  const Expression = (@markClass('expression') class extends (function (this: any, value = 2) {
+    this.input = value + 1
+  } as any) {
+    static baseName = super.name
+  })
+  try {
+    @markClass('invalid')
+    class Invalid extends ((() => {}) as any) {
+      @markClass('must not evaluate')
+      field = 1
+    }
+  } catch (error) {
+    events += (error instanceof TypeError ? 'TypeError' : 'other error') + '/'
+  }
+  const direct = (@markClass('anonymous') class extends class {} { static baseName = super.name })
+  const input = new Expression().input
+  return events + '[' + Declared.baseName + '][' + Expression.baseName + '][' + direct.baseName + ']' + input
 }
 
 @decorateClass('outer')

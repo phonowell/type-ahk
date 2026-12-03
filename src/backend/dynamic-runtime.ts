@@ -3,15 +3,12 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         throw TypeError("Cannot read a property of null or undefined")
     if receiver is ts_runtime_RecordMap
         return receiver[key]
-    if receiver is Array {
-        if Type(key) != "String"
-            return ts_runtime_undefined()
+    if receiver is Array && Type(key) == "String" {
         if key == "length"
             return Float(receiver.Length)
-        if key == "find" || key == "slice"
-            return ts_runtime_arrayMethod(key)
         index := ts_runtime_arrayKey(key)
-        return index && receiver.Has(index) ? receiver[index] : ts_runtime_undefined()
+        if index
+            return receiver.Has(index) ? receiver[index] : ts_runtime_undefined()
     }
     if Type(receiver) == "String" || receiver is ts_runtime_BoxedString
         return ts_runtime_stringGet(receiver, key)
@@ -21,6 +18,8 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
     descriptor := ts_runtime_classDescriptor(receiver, member)
     if descriptor && descriptor.HasOwnProp("Call")
         return ts_runtime_receiverFunction(descriptor.Call)
+    if !descriptor && receiver is Array && Type(key) == "String" && (key == "find" || key == "slice")
+        return ts_runtime_arrayMethod(key)
     if !descriptor && Type(key) == "String" && key == "toString" && ts_runtime_canStringifyFunction(receiver) {
         static toString := ts_runtime_receiverFunction(ts_runtime_functionToString)
         return toString
@@ -41,19 +40,16 @@ ts_runtime_dynamicWrite(receiver, key, value) {
         receiver[key] := value
         return value
     }
-    if receiver is Array {
-        if Type(key) == "String" {
-            if key == "length"
-                return ts_runtime_setArrayLength(receiver, value)
-            index := ts_runtime_arrayKey(key)
-            if index {
-                if index > receiver.Length
-                    receiver.Length := index
-                receiver[index] := value
-                return value
-            }
+    if receiver is Array && Type(key) == "String" {
+        if key == "length"
+            return ts_runtime_setArrayLength(receiver, value)
+        index := ts_runtime_arrayKey(key)
+        if index {
+            if index > receiver.Length
+                receiver.Length := index
+            receiver[index] := value
+            return value
         }
-        throw TypeError("Array properties must be indices or length")
     }
     return ts_runtime_classWrite(receiver, ts_runtime_classKey(key), value)
 }
@@ -64,8 +60,10 @@ ts_runtime_dynamicHas(key, receiver) {
     key := ts_runtime_propertyKey(key)
     if receiver is ts_runtime_RecordMap
         return receiver.Has(key)
+    if receiver is Array && Type(key) == "String" && (key == "length" || key == "find" || key == "slice")
+        return true
     if receiver is Array
-        return Type(key) == "String" && (key == "length" || ts_runtime_arrayHas(key, receiver))
+        return ts_runtime_arrayHas(key, receiver)
     if receiver is ts_runtime_BoxedString
         return ts_runtime_stringGet(receiver, key) != ts_runtime_undefined()
     return HasProp(receiver, ts_runtime_classKey(key))

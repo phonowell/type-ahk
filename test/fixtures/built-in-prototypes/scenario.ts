@@ -39,7 +39,10 @@ function builtInSubclasses(): string {
   }
   class Pattern extends RegExp {}
   class Problem extends Error {}
-  class Items<T> extends Array<T> { label = 'array' }
+  class Items<T> extends Array<T> {
+    label = 'array'
+    describe(): string { return this.label }
+  }
   class Digits extends Items<number> {}
 
   const object = new RecordValue()
@@ -67,11 +70,23 @@ function builtInSubclasses(): string {
     `${amount.valueOf()}:${amount.toString()}:${amount instanceof Number}/${stamp.getTime()}:${stamp instanceof Date}/` +
     `${pattern.source}:${pattern.test('ba')}:${pattern.lastIndex}:${pattern instanceof RegExp}/` +
     `${error}:${issue.message}:${issue.cause}:${issue.toString()}:${issue instanceof Error}/` +
-    `${after}:${old}:${last}:${list.length}:${list[0]}:${list[1]}:${list.label}:${identity}:${bases}`
+    `${after}:${old}:${last}:${list.length}:${list[0]}:${list[1]}:${list.label}:${identity}:${bases}/${dynamicArray(list)}`
 }
 
 function describeError(error: Error): string {
   const description = `${error.message}:${error.cause}:${error.toString()}`
   error.message = 'updated'
   return description
+}
+
+function dynamicArray(value: any): string {
+  const previous = value.label
+  value.label += '!'
+  value[2] = 8
+  const has = 'label' in value && 'describe' in value && !('missing' in value) && !(1 in value) && 2 in value
+  const own = Object.hasOwn(value, 'label') && !Object.hasOwn(value, 'describe')
+  let keys = ''
+  for (const key in value) keys += key + ','
+  const copy = { ...value }
+  return previous + ':' + value.describe() + ':' + value.length + ':' + has + ':' + own + ':' + keys + ':' + copy.label
 }
