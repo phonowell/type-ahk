@@ -22,5 +22,27 @@ export function numberSpecial(): string {
     equal(positive, '+Infinity') && equal(negative, '-Infinity') && equal(positive, '1e500') &&
     !equal(nan, 'NaN') && !equal(positive, 99n)
   const huge = 1e308 * 1e308
-  return `${positive}/${negative}/${nan}/${negativeZero}/${huge}/${zeros}/${invalid}/${power}/${facts}/${conversions}`
+  return `${positive}/${negative}/${nan}/${negativeZero}/${huge}/${zeros}/${invalid}/${power}/${facts}/${conversions}/${numberMethods()}`
+}
+
+function numberMethods(): string {
+  const value = 1.005
+  const tiny = 0.00000125
+  let change = 6.25
+  const saved = change.toFixed((change = 3, 1))
+  const random = Math.random()
+  const key = Symbol.for('runtime-test')
+  const registry = key === Symbol.for('runtime-test') && Symbol.keyFor(key) === 'runtime-test' &&
+    Symbol.keyFor(Symbol('runtime-test')) === undefined
+  const math = Math.floor(-2.5) === -3 && Object.is(Math.ceil(-0.4), -0) &&
+    Object.is(Math.trunc(-0.5), -0) && Math.round(1.5) === 2 && Object.is(Math.round(-0.5), -0) &&
+    Math.sqrt(9) === 3 && Math.sin(0) === 0 && Math.cos(0) === 1 && Math.tan(0) === 0 &&
+    Object.is(Math.abs(-0), 0) && random >= 0 && random < 1
+  let invalid = false
+  try { value.toFixed(101) } catch (error) { invalid = error instanceof RangeError }
+  return `${saved}|${value.toFixed(2)}|${(1.25).toFixed(1)}|${(-0.005).toFixed(1)}|${(1e21).toFixed(2)}|` +
+    `${tiny.toExponential()}|${(120).toExponential()}|${(9.99)['toExponential'](0)}|${(-0).toExponential(3)}|` +
+    `${Number.POSITIVE_INFINITY.toExponential(101)}|${Number.MIN_VALUE.toExponential(4)}|${(1).toFixed(100)}|` +
+    `${Number.MAX_VALUE.toExponential(3)}|${false['toString']()}|${'abc'.hasOwnProperty('length')}|` +
+    `${'abc'.hasOwnProperty(1)}|${(1).hasOwnProperty('toFixed')}|${invalid}|${registry}|${math}`
 }

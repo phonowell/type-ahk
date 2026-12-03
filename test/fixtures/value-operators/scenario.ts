@@ -22,3 +22,53 @@ export function valueOperators(flag: boolean): string {
   return trace + '/' + right + '/' + text + '/' +
     `${left}|${bits}|${shifted}|${typeof opaque}|${true}|${null}|${'😀'.length}|${0.1 + 0.2}`
 }
+
+export function stringOperations(missing: boolean): string {
+  const boxed = new String('abc')
+  const maybe = missing ? undefined : boxed
+  const text = ' A😀ba '
+  const end = Number.POSITIVE_INFINITY
+  const coercible = {
+    label: 'custom',
+    toString() { return this.label },
+  }
+  let changing = 'apple'
+  const starts = changing.startsWith((changing = 'pear', 'a'))
+  const readable: string | String = missing ? 'x' : boxed
+  let symbolError = ''
+  const opaque: unknown = Symbol('implicit')
+  try {
+    symbolError = `${opaque}`
+  } catch (error) {
+    symbolError = error instanceof TypeError ? 'TypeError' : 'other'
+  }
+  return `${typeof boxed}|${boxed instanceof String}|${typeof readable}|${boxed.length}|${boxed[1]}|` +
+    `${boxed.valueOf()}|${maybe?.slice(-2)}|${String()}|${String(undefined)}|${String(boxed)}|` +
+    `${String(Symbol('explicit'))}|${symbolError}|${coercible}|${[1, null, ['x']]}|${{}}|` +
+    `${text['length']}|${text[50]}|${text.at(-2)}|${text.charAt(end)}|${text.charCodeAt(2)}|` +
+    `${text.codePointAt(2)}|${text.codePointAt(3)}|${text.charCodeAt(-1)}|` +
+    `${text.slice(2, -2)}|${text.substring(5, 1)}|${text.substring(-end, end)}|` +
+    `${text.indexOf('😀')}|${text.indexOf('', end)}|${text.indexOf('a', 6)}|${text.includes('a')}|` +
+    `${text.startsWith('a', 1)}|${text.endsWith('a', 6)}|${text.trim()}|${starts}|${(12).toString()}|${false.toString()}`
+}
+
+export function dateOperations(): string {
+  const earlier = Date.now()
+  const clock = new Date()
+  const later = Date.now()
+  const leap = new Date('2024-02-29T12:34:56.789+05:30')
+  const beforeEpoch = new Date(-1)
+  const expanded = new Date(-8640000000000000)
+  const invalid = new Date(8640000000000001)
+  let rejected = false
+  try { invalid.toISOString() } catch (error) { rejected = error instanceof RangeError }
+  const local = new Date(2000, 0, 2, 3, 4, 5, 6)
+  const parsedLocal = new Date('2000-01-02T03:04:05.006')
+  return `${clock instanceof Date}|${clock.getTime() >= earlier && clock.getTime() <= later}|` +
+    `${Date.UTC(2017)}|${new Date(Date.UTC(99, 13, 0)).toISOString()}|${leap.toISOString()}|` +
+    `${leap.getUTCFullYear()}|${leap.getUTCMonth()}|${leap.getUTCDate()}|${leap.getUTCHours()}|` +
+    `${leap.getUTCMinutes()}|${leap.getUTCSeconds()}|${leap.getUTCMilliseconds()}|${leap.getUTCDay()}|` +
+    `${new Date(leap).getTime() === leap.getTime()}|${beforeEpoch.toISOString()}|${expanded.toISOString()}|` +
+    `${new Date('0000-01-01').toISOString()}|${new Date(Date.parse('2024-02-29')).toISOString()}|` +
+    `${Number.isNaN(invalid.getTime())}|${invalid.toJSON()}|${rejected}|${local.valueOf() === parsedLocal.valueOf()}`
+}
