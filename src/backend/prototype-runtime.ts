@@ -105,13 +105,12 @@ ts_runtime_objectHasOwn(value, key) {
     key := ts_runtime_propertyKey(key)
     if value is ts_runtime_RecordMap
         return value.HasOwnKey(key)
-    if value is Array || Type(value) == "String" {
-        if Type(key) != "String"
-            return false
+    if (value is Array || Type(value) == "String") && Type(key) == "String" {
         if key == "length"
             return true
         index := ts_runtime_arrayKey(key)
-        return index > 0 && (value is Array ? value.Has(index) : index <= StrLen(value))
+        if index
+            return value is Array ? value.Has(index) : index <= StrLen(value)
     }
     if !IsObject(value) || Type(value) == "ts_runtime_BigInt" || Type(value) == "ts_runtime_SymbolValue"
         return false

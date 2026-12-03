@@ -20,7 +20,7 @@ The baseline uses the [TypeScript 6.0.3 conformance corpus](https://github.com/m
 
 The initial baseline passed **721 of 1,208 eligible files (59.7%)**. Of the 5,908 corpus files, 1,161 explicitly relaxed a strictness option, 1,007 used virtual files or links, 249 used other file formats, and 2,283 produced TypeScript diagnostics under the current profile.
 
-The current compiler passes **1,204 of 1,208 cases (99.7%)** on the same corpus. With the two decorator directories deferred, **1,147 of 1,147 cases (100%)** pass. The full corpus has four compiler diagnostics in the deferred decorator directories.
+The current compiler passes **1,208 of 1,208 eligible cases (100%)** on the same corpus. The two decorator directories contribute 61 passing cases.
 
 | Upstream directory | Initial | Current |
 | --- | ---: | ---: |
@@ -31,6 +31,7 @@ The current compiler passes **1,204 of 1,208 cases (99.7%)** on the same corpus.
 | Async | 18 / 68 | 68 / 68 |
 | Generators | 6 / 8 | 8 / 8 |
 | Type system | 69 / 167 | 167 / 167 |
+| Decorators | | 61 / 61 |
 
 ```sh
 git clone --depth 1 --branch v6.0.3 https://github.com/microsoft/TypeScript.git /tmp/typescript-v6.0.3

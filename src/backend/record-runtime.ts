@@ -244,17 +244,22 @@ ts_runtime_recordSnapshot(value) {
             if source.Has(A_Index)
                 target.SetData(String(A_Index - 1), source[A_Index])
         }
+        ts_runtime_copyClassFields(target, source)
     } else if Type(source) == "String" {
         Loop StrLen(source)
             target.SetData(String(A_Index - 1), SubStr(source, A_Index, 1))
     } else if ts_runtime_isObjectValue(source) {
-        members := ts_runtime_classOwnKeys(source)
-        for key in ts_runtime_ownRecordKeys(members, true) {
-            member := members[key]
-            target.SetData(key, source.%member%)
-        }
+        ts_runtime_copyClassFields(target, source)
     }
     return target
+}
+
+ts_runtime_copyClassFields(target, source) {
+    members := ts_runtime_classOwnKeys(source)
+    for key in ts_runtime_ownRecordKeys(members, true) {
+        member := members[key]
+        target.SetData(key, source.%member%)
+    }
 }
 
 ts_runtime_classOwnKeys(source) {

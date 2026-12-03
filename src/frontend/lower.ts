@@ -140,7 +140,13 @@ function needsReceiver(node: ts.FunctionDeclaration | ts.FunctionExpression): bo
   if (first && ts.isIdentifier(first) && first.text === 'this') return true
   const visitsThis = (child: ts.Node): true | undefined => {
     if (child.kind === ts.SyntaxKind.ThisKeyword) return true
-    if (ts.isTypeNode(child) || ts.isFunctionLike(child) && !ts.isArrowFunction(child) || ts.isClassLike(child)) return
+    if (ts.isClassLike(child)) {
+      const parent = classHeritage(child)
+      return decoratorsOf(child).some(visitsThis) || (parent && visitsThis(parent)) ||
+        child.members.some((member) => decoratorsOf(member).some(visitsThis) ||
+          member.name && ts.isComputedPropertyName(member.name) && visitsThis(member.name)) ? true : undefined
+    }
+    if (ts.isTypeNode(child) || ts.isFunctionLike(child) && !ts.isArrowFunction(child)) return
     return ts.forEachChild(child, visitsThis)
   }
   return !!node.body && !!visitsThis(node.body)
@@ -235,6 +241,7 @@ export class Lowering {
   private classKeyTable(): Statement[] {
     if (!this.runtime.has('classKey') && !this.runtime.has('objectPrototype') &&
         !this.runtime.has('propertyDescriptors') && !this.runtime.has('dynamicDispatch') &&
+        !this.runtime.has('arrayKeys') && !this.runtime.has('arrayHas') && !this.runtime.has('dynamicEnumeration') &&
         !this.runtime.has('recordSpread') && !this.runtime.has('recordSpreadInto')) return []
     const keys: Expression[] = []
     for (const [source, target] of this.bindings.classKeys()) {
@@ -765,23 +772,34 @@ export class Lowering {
       args.push(value)
       return name(temporary)
     }
-    const evaluateDecorators = (list: readonly ts.Decorator[]): Expression | undefined => list.length
-      ? pass('decorators', { kind: 'array', elements: list.map(({ expression }) => this.expression(expression, scope)) })
-      : undefined
-    const classDecorators = evaluateDecorators(decoratorsOf(node))
+    const decoratorValues = (list: readonly ts.Decorator[], evaluation: Scope): Expression => ({
+      kind: 'array', elements: list.map(({ expression }) => this.expression(expression, evaluation)),
+    })
+    const decorators = decoratorsOf(node)
+    const classDecorators = decorators.length ? pass('decorators', decoratorValues(decorators, scope)) : undefined
     const original = classDecorators ? this.bindings.allocate('original_class') : className
-    this.privateOwners.set(node, original)
     const parent = classHeritage(node)
     const parentValue = parent && this.unwrapAssignmentTarget(parent)
     const nullPrototype = parentValue?.kind === ts.SyntaxKind.NullKeyword
     const builtin = parentValue && this.classBuiltinBase(parentValue)
-    if (parent && !builtin && !nullPrototype) this.values.require(parent, 'constructor')
+    const base = builtin ?? (!parentValue || nullPrototype ? name('Object') : this.classBase(parentValue, scope))
     const classValue = name(className)
+    const suspensionKind = this.suspensionKind(scope)
+    const hasSuspendedElements = scope.suspensionSites && node.members.some((member) => {
+      return decoratorsOf(member).some(({ expression }) => containsSuspension(expression, suspensionKind)) ||
+        !!member.name && ts.isComputedPropertyName(member.name) && containsSuspension(member.name.expression, suspensionKind)
+    })
+    // Suspended element expressions run as factory arguments in the enclosing continuation.
+    const evaluationOwner = hasSuspendedElements ? this.bindings.allocate('class_before_elements') : original
+    this.privateOwners.set(node, evaluationOwner)
     parameters.push({ name: original })
-    args.push(call(name('ts_runtime_createClass'), [
-      builtin ?? (!parent || nullPrototype ? name('Object') : this.expression(parent, scope)),
+    const createClass = call(name('ts_runtime_createClass'), [
+      base,
       { kind: 'boolean', value: nullPrototype },
-    ]))
+      { kind: 'string', value: this.bindings.namedClassMember('name') },
+      { kind: 'string', value: node.name?.text ?? (ts.isClassDeclaration(node) ? 'default' : '') },
+    ])
+    args.push(hasSuspendedElements ? { kind: 'assign-value', name: evaluationOwner, value: createClass } : createClass)
     const homeClass = name(original)
     const prototype = this.member(homeClass, 'Prototype')
     const receiver = this.bindings.allocate('receiver')
@@ -802,12 +820,21 @@ export class Lowering {
     const extras = hasDecorators ? {
       instance: list('instance_initializers'), static: list('static_initializers'), class: list('class_initializers'),
     } : undefined
-    const metadata = extras && local('decorator_metadata', call(name('ts_runtime_newDecoratorMetadata'), [homeClass]))
+    const evaluation: Scope = hasSuspendedElements ? scope : {
+      kind: 'local', callbacks: target.callbacks, globals: target.globals,
+      ...(scope.receiver && { receiver: scope.receiver }),
+      ...(scope.superHome && { superHome: scope.superHome }),
+      ...(scope.newTarget && { newTarget: scope.newTarget }),
+    }
+    const evaluateElement = hasSuspendedElements ? pass : local
     if (extras) {
       this.runtime.add('decorators')
     }
     for (const member of node.members) {
-      const callbacks = evaluateDecorators(decoratorsOf(member))
+      const memberDecorators = decoratorsOf(member)
+      const callbacks = memberDecorators.length
+        ? evaluateElement('decorators', decoratorValues(memberDecorators, evaluation))
+        : undefined
       const key = member.name
       if (!key) {
         if (callbacks) return unsupported(decoratorsOf(member)[0]!)
@@ -821,9 +848,11 @@ export class Lowering {
       let displayName: Expression | undefined
       if (ts.isComputedPropertyName(key) && this.isDynamicClassKey(key.expression)) {
         if (callbacks) {
-          displayName = pass('decorated_key', this.runtimeCall('propertyKey', [this.expression(key.expression, scope)]))
+          displayName = evaluateElement('decorated_key', this.runtimeCall('propertyKey', [this.expression(key.expression, evaluation)]))
           this.runtime.add('classKey')
           keys.set(member, local('class_key', call(name('ts_runtime_classKey'), [displayName])))
+        } else if (hasDecorators) {
+          keys.set(member, evaluateElement('class_key', this.classKeyValue(key.expression, evaluation)))
         } else {
           keys.set(member, pass('class_key', this.classKeyValue(key.expression, scope)))
         }
@@ -841,6 +870,8 @@ export class Lowering {
         ...(field && { initializers: list('field_initializers') }),
       })
     }
+    this.privateOwners.set(node, original)
+    const metadata = extras && local('decorator_metadata', call(name('ts_runtime_newDecoratorMetadata'), [homeClass]))
     const methods: Statement[] = []
     const staticBody = this.installPrivateMethods(node, homeClass, true)
     const applications: Statement[][] = [[], [], [], []]
@@ -925,6 +956,17 @@ export class Lowering {
       source: sourcePosition(node),
     })
     return call(name(factory), args)
+  }
+
+  private classBase(node: ts.Expression, scope: Scope): Expression {
+    const value = this.expression(node, scope)
+    if (ts.isFunctionExpression(node) && !node.asteriskToken && !hasModifier(node, ts.SyntaxKind.AsyncKeyword)) {
+      return this.runtimeCall('functionClassBase', [
+        value, { kind: 'string', value: this.bindings.namedClassMember('name') },
+        { kind: 'string', value: node.name?.text ?? '' },
+      ])
+    }
+    return value
   }
 
   private classBuiltinBase(node: ts.Expression): Expression | undefined {
@@ -2105,7 +2147,7 @@ export class Lowering {
       if (to !== from && from !== 'opaque' && to !== 'opaque') return unsupported(node)
       return this.expression(inner, scope)
     }
-    if (ts.isSatisfiesExpression(node)) return this.expression(node.expression, scope)
+    if (ts.isSatisfiesExpression(node) || ts.isExpressionWithTypeArguments(node)) return this.expression(node.expression, scope)
     if (ts.isMetaProperty(node)) {
       if (node.keywordToken === ts.SyntaxKind.NewKeyword) return scope.newTarget ?? this.runtimeCall('undefined', [])
       const index = this.moduleIndices.get(node.getSourceFile())
@@ -2113,10 +2155,8 @@ export class Lowering {
       return this.runtimeCall('importMeta', [{ kind: 'number', value: index }])
     }
     if (ts.isOptionalChain(node)) return this.chain(node, scope, (value) => value)
-    if (node.kind === ts.SyntaxKind.ThisKeyword || node.kind === ts.SyntaxKind.SuperKeyword) {
-      if (!scope.receiver) return unsupported(node)
-      return node.kind === ts.SyntaxKind.ThisKeyword ? scope.receiver : name('super')
-    }
+    if (node.kind === ts.SyntaxKind.ThisKeyword) return scope.receiver ?? this.runtimeCall('undefined', [])
+    if (node.kind === ts.SyntaxKind.SuperKeyword) return scope.receiver ? name('super') : unsupported(node)
     if (node.kind === ts.SyntaxKind.NullKeyword) return this.runtimeCall('null', [])
     if (ts.isRegularExpressionLiteral(node)) {
       const { source, flags, chunks, surrogate } = prepareRegExp(node)
