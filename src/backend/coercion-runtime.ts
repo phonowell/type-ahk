@@ -126,6 +126,25 @@ ts_runtime_primitiveToNumeric(value) {
     return value
 }
 
+ts_runtime_toNumeric(value) {
+    return ts_runtime_primitiveToNumeric(ts_runtime_toPrimitive(value, "number"))
+}
+
+ts_runtime_toInteger(value) {
+    number := ts_runtime_toNumeric(value)
+    if Type(number) != "Float"
+        throw TypeError("Cannot convert BigInt to Number")
+    if ts_runtime_numberIsNaN(number)
+        return 0
+    if !ts_runtime_numberIsFinite(number) || Abs(number) >= 4503599627370496
+        return number
+    return number < 0 ? Ceil(number) : Floor(number)
+}
+
+ts_runtime_relativeIndex(index, length) {
+    return index < 0 ? Max(length + index, 0) : Min(index, length)
+}
+
 ts_runtime_integerText(text) {
     if text == ""
         return "0"
@@ -173,6 +192,12 @@ ts_runtime_bigNumberOrder(digits, number) {
         integer := "-" . integer
     order := ts_runtime_bigDigitsOrder(digits, integer)
     return !order && hasFraction ? negative ? 1 : -1 : order
+}`
+
+export const numericUpdateRuntime = `ts_runtime_stepNumeric(value, increment) {
+    if value is ts_runtime_BigInt
+        return ts_runtime_bigints(increment ? "+" : "-", value, ts_runtime_BigInt("1"))
+    return increment ? value + Float(1) : value - Float(1)
 }`
 
 export const relationalRuntime = `ts_runtime_relational(operator, left, right) {
@@ -257,7 +282,7 @@ export const arithmeticRuntime = `ts_runtime_arithmetic(operator, left, right) {
 }
 
 ts_runtime_numericUnary(operator, value) {
-    value := ts_runtime_primitiveToNumeric(ts_runtime_toPrimitive(value, "number"))
+    value := ts_runtime_toNumeric(value)
     if value is ts_runtime_BigInt {
         if operator == "+"
             throw TypeError("Cannot convert BigInt with unary plus")
@@ -273,6 +298,6 @@ ts_runtime_numericUnary(operator, value) {
 ts_runtime_numberConvert(value := unset) {
     if !IsSet(value)
         return Float(0)
-    value := ts_runtime_primitiveToNumeric(ts_runtime_toPrimitive(value, "number"))
+    value := ts_runtime_toNumeric(value)
     return value is ts_runtime_BigInt ? Float(value.Digits) : value
 }`
