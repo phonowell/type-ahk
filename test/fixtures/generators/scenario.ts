@@ -10,6 +10,14 @@ export function generators(): string {
     const result = yield* steps('z')
     return 'wrapped:' + result
   }
+  function* computed(): Generator<string, string, string> {
+    const record = {
+      [yield 'method key']() { return 'method' },
+      get [yield 'getter key']() { return 'getter' },
+    } as Record<string, string | (() => string)>
+    const run = record.run
+    return (typeof run === 'function' ? run() : 'missing') + '/' + record.value
+  }
   const a = steps('a')
   const b = steps('b')
   const initial = trace
@@ -25,6 +33,8 @@ export function generators(): string {
     iterated += item
     if (item === '2') break
   }
+  const keys = computed()
   return initial + '/' + trace + '/' + first.value + second.value + middle.value + '/' +
-    last.value + '/' + (completed.done && delegated.next().done ? 'done' : 'wrong') + '/' + iterated
+    last.value + '/' + (completed.done && delegated.next().done ? 'done' : 'wrong') + '/' + iterated +
+    '/' + keys.next('unused').value + '/' + keys.next('run').value + '/' + keys.next('value').value
 }

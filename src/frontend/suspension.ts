@@ -11,7 +11,10 @@ export function containsSuspension(node: ts.Node, kind: SuspensionKind): boolean
     return suspends(node) || !!parent && containsSuspension(parent, kind) || node.members.some((member) =>
       suspends(member) || !!member.name && ts.isComputedPropertyName(member.name) && containsSuspension(member.name.expression, kind))
   }
-  if (ts.isFunctionLike(node)) return false
+  if (ts.isFunctionLike(node)) {
+    const name = node.name
+    return !!name && ts.isComputedPropertyName(name) && containsSuspension(name.expression, kind)
+  }
   if (kind === 'both' && ts.isReturnStatement(node) && node.expression) return true
   if (kind !== 'await' && ts.isYieldExpression(node)) return true
   if (kind !== 'yield' && (ts.isAwaitExpression(node) || ts.isForOfStatement(node) && node.awaitModifier ||
