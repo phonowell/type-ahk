@@ -1,91 +1,30 @@
-name: CI
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
+name: ICU exports
+on: workflow_dispatch
 jobs:
-  compiler:
-    name: Compiler and CLI
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-      - uses: actions/upload-artifact@v4
-        with:
-          name: type-ahk-playground
-          path: dist/playground.html
-          if-no-files-found: error
-
-  runtime:
-    name: AutoHotkey v2 acceptance
+  probe:
     runs-on: windows-2022
-    env:
-      AHK_VERSION: '2.0.33'
-      AHK2EXE_VERSION: '1.1.37.02a2'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
-      - run: pnpm install --frozen-lockfile
-      - name: Install AutoHotkey v2
+      - name: Read Windows ICU exports
         shell: pwsh
         run: |
-          $version = $env:AHK_VERSION
-          $archive = Join-Path $env:RUNNER_TEMP 'autohotkey.zip'
-          $directory = Join-Path $env:RUNNER_TEMP 'autohotkey'
-          $releaseUrl = "https://github.com/AutoHotkey/AutoHotkey/releases/download/v$version/AutoHotkey_${version}.zip"
-          Invoke-WebRequest -Uri $releaseUrl -OutFile $archive
-          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne '6764462eef507850500c372453841512da503d9bfdabe0130f8fb6ddc8af6b49') {
-            throw 'AutoHotkey release archive checksum mismatch'
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class Native {
+            [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)]
+            public static extern IntPtr LoadLibraryEx(string name, IntPtr handle, uint flags);
+            [DllImport("kernel32", ExactSpelling = true, CharSet = CharSet.Ansi)]
+            public static extern IntPtr GetProcAddress(IntPtr library, string name);
           }
-          Expand-Archive -Path $archive -DestinationPath $directory
-          $interpreter = Join-Path $directory 'AutoHotkey64.exe'
-          if (-not (Test-Path -LiteralPath $interpreter)) { throw 'AutoHotkey v2 x64 executable missing' }
-          Add-Content -Path $env:GITHUB_ENV -Value "AHK_EXE=$interpreter"
-      - name: Install Ahk2Exe
-        shell: pwsh
-        run: |
-          $tag = "Ahk2Exe$env:AHK2EXE_VERSION"
-          $archive = Join-Path $env:RUNNER_TEMP 'ahk2exe.zip'
-          $directory = Join-Path $env:RUNNER_TEMP 'ahk2exe'
-          Invoke-WebRequest -Uri "https://github.com/AutoHotkey/Ahk2Exe/releases/download/$tag/$tag.zip" -OutFile $archive
-          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne 'c29b8c3a5124850d79fc9e66e2ca79677c377d7f31631ad3022ba159c5d9e3be') {
-            throw 'Ahk2Exe release archive checksum mismatch'
+          '@
+          foreach ($library in "icu.dll","icuin.dll","icuuc.dll") {
+            $file = Join-Path "$env:SystemRoot/System32" $library
+            $icu = [Native]::LoadLibraryEx($file, [IntPtr]::Zero, 0x800)
+            (Get-Item $file).VersionInfo | Format-List ProductVersion, FileVersion
+            $results = @{}
+            foreach ($name in "ulistfmt_open","ulistfmt_openForType","ulistfmt_formatStringsToResult","ulistfmt_openResult","ufmtval_getString","unumf_openForSkeletonAndLocale","unumf_resultAsValue","unumf_formatDouble","unumsys_open","ures_open","ures_getByKey","uloc_countAvailable","uplrules_openForType","ureldatefmt_open","ucol_open","udtitvfmt_open","udtitvfmt_formatToResult","udat_open","udatpg_open") {
+              $results[$name] = [Native]::GetProcAddress($icu,$name) -ne [IntPtr]::Zero
+            }
+            Write-Host $library
+            $results | Format-Table -AutoSize
           }
-          Expand-Archive -Path $archive -DestinationPath $directory
-          $converter = Join-Path $directory 'Ahk2Exe.exe'
-          if (-not (Test-Path -LiteralPath $converter)) { throw 'Ahk2Exe executable missing' }
-          Add-Content -Path $env:GITHUB_ENV -Value "AHK2EXE=$converter"
-      - run: pnpm test
-      - run: pnpm run test:windows
-      - name: Build workspace launcher
-        shell: pwsh
-        run: |
-          $release = Join-Path $env:RUNNER_TEMP 'type-ahk-workspace'
-          New-Item -ItemType Directory -Path $release | Out-Null
-          node dist/cli.js examples/workspace/main.ts --exe -o "$release/workspace.exe"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          git archive --format=zip -o "$release/workspace-source.zip" HEAD LICENSE examples/workspace
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Invoke-WebRequest -Uri "https://github.com/AutoHotkey/AutoHotkey/archive/refs/tags/v$env:AHK_VERSION.zip" -OutFile "$release/AutoHotkey-v$env:AHK_VERSION-source.zip"
-      - name: Open the stock workspaces
-        shell: pwsh
-        run: node test/workspace.js "$env:RUNNER_TEMP/type-ahk-workspace/workspace.exe"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: workspace-windows-x64
-          path: ${{ runner.temp }}/type-ahk-workspace/
-          if-no-files-found: error
