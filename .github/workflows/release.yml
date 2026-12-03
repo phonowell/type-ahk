@@ -1,0 +1,94 @@
+name: Release
+
+on:
+  push:
+    tags: ['v0.0.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'push' && 'npm-release' || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  acceptance:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      - id: version
+        name: Set package version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=$(node tools/release.mjs prepare "$GITHUB_REF_NAME")
+          else
+            version=$(node tools/release.mjs prepare)
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: pnpm install --frozen-lockfile
+      - name: Pack and test the installed CLI
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release" "$RUNNER_TEMP/consumer"
+          pnpm pack --pack-destination "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/consumer"
+          printf '{"private":true,"name":"type-ahk-release-check"}\n' > package.json
+          pnpm add --ignore-scripts "$RUNNER_TEMP/release/type-ahk-$VERSION.tgz"
+          printf 'import { MsgBox } from "type-ahk/ahk"\nMsgBox("release check")\n' > main.ts
+          pnpm exec type-ahk main.ts
+          grep -F 'MsgBox("release check")' main.ahk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/release/type-ahk-*.tgz
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push'
+    needs: [acceptance, package]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+          path: release
+      - name: Publish and verify the public npm package
+        run: |
+          tarball="release/type-ahk-$VERSION.tgz"
+          status=$(node tools/release.mjs check "$VERSION" "$tarball")
+          if [[ "$status" == publish ]]; then
+            pnpm publish "./$tarball" --registry https://registry.npmjs.org --access public --provenance --no-git-checks
+            node tools/release.mjs verify "$VERSION" "$tarball"
+          fi
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "release/type-ahk-$VERSION.tgz" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "release/type-ahk-$VERSION.tgz" --verify-tag --generate-notes
+          fi

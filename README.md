@@ -63,4 +63,6 @@ The compiler separates module resolution and type-aware lowering from its AutoHo
 
 Start with the [specifications](specs/README.md). Use `pnpm test` for compiler and CLI checks. On Windows set `AHK_EXE` and run `pnpm run test:windows` for native acceptance. Setting `AHK2EXE` also exercises EXE packaging.
 
+Release tags start at `v0.0.1` and increment by one patch. Push the next tag to run acceptance, publish to npm and create a GitHub Release. [Release workflow and npm setup](docs/release.md)
+
 The frontend uses TypeScript 6.0.3's JavaScript Compiler API for AST traversal, diagnostics, and symbol resolution. TypeScript 7.0 ships without a programmatic API. The new API in TypeScript 7.1 requires a frontend migration. [TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) · [TypeScript 7.1 Beta](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-beta/)

@@ -1,10 +1,13 @@
 {
   "name": "type-ahk",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "description": "A TypeScript toolchain for AutoHotkey v2.",
   "type": "module",
   "license": "MIT",
-  "repository": "github:phonowell/type-ahk",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/phonowell/type-ahk.git"
+  },
   "packageManager": "pnpm@12.25.1",
   "engines": {
     "node": ">=22"
