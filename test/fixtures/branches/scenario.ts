@@ -55,5 +55,25 @@ export function branches(): string {
       trace += 'i'
     }
   }
-  return trace + result
+  return trace + result + '/' + errors()
+}
+
+function errors(): string {
+  const inner = new Error('cause')
+  const outer = new TypeError('bad input', { cause: inner })
+  let result = ''
+  try {
+    throw outer
+  } catch (error) {
+    if (error instanceof TypeError && error instanceof Error) {
+      const cause = error.cause
+      const same = error === outer && cause === inner
+      error.message += '!'
+      result = `${same}/${error.name}/${error.toString()}`
+    }
+  }
+  const range = RangeError('bounds')
+  range.name = 'Limit'
+  const structural: Error = { name: 'metadata', message: 'value' }
+  return `${result}/${range instanceof RangeError}/${new SyntaxError().name}/${range.toString()}/${structural.message}`
 }

@@ -16,6 +16,14 @@ class ModuleDerived extends moduleBase() {
 }
 class ModuleLeaf extends ModuleDerived {}
 
+function withLabel<T extends new (...args: any[]) => Base>(Parent: T) {
+  return class Labeled extends Parent {
+    suffix = '!'
+    constructor(...args: any[]) { super(...args) }
+    read(): string { return this.value + this.suffix }
+  }
+}
+
 function make(label: string) {
   let count = 0
   function getBase(): typeof Base {
@@ -60,5 +68,10 @@ export function runtimeClasses(): string {
   }
   log(new Declaration().read())
   log(new ModuleLeaf('leaf').read())
+  const Labeled = withLabel(Base)
+  class Final extends Labeled {}
+  const labeled = new Final('mixin')
+  log(labeled.read() + ':' + labeled.label)
+  log(labeled instanceof Labeled && labeled instanceof Base ? 'mixin-identity' : 'mixin-wrong')
   return trace
 }
