@@ -4,9 +4,9 @@ import { virtualEnvironment } from './virtual-program.js'
 
 export function editorService(
   entry: string, root: string, input: ReadonlyMap<string, string>,
-  libraryDirectory: string, nativeDeclarations: string,
+  libraryDirectory: string, nativeDeclarations: string, links?: ReadonlyMap<string, string>, configPath?: string,
 ) {
-  const { files, options, host } = virtualEnvironment(entry, root, input, libraryDirectory, nativeDeclarations)
+  const { files, options, host } = virtualEnvironment(entry, root, input, libraryDirectory, nativeDeclarations, links, configPath)
   const jsonViews = new Map<string, ReturnType<typeof jsonEditorView>>()
   const json = (file: string) => {
     if (!file.endsWith('.json')) return

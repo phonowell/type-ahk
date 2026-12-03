@@ -2,7 +2,7 @@ import { relative, resolve } from 'node:path'
 import { compileProgram } from '../dist/compiler.js'
 import { editorService } from '../dist/frontend/editor-service.js'
 import { virtualProgram } from '../dist/frontend/virtual-program.js'
-import { isEntry, isProjectFile } from './project.js'
+import { validateProject } from './project.js'
 
 const root = '/project'
 const libraryDirectory = '/typescript/lib'
@@ -10,16 +10,14 @@ const nativeDeclarations = '/type-ahk/ahk.d.ts'
 const stdlib = new Map(Object.entries(PREVIEW_DECLARATIONS))
 
 function projectPaths(project) {
-  const { entry, files } = project
-  if (!isEntry(entry) || !Object.hasOwn(files, entry)) {
-    throw new Error('Provide an entry TypeScript file.')
-  }
+  validateProject(project)
+  const { entry, files, links, config } = project
   const paths = new Map(stdlib)
   for (const [name, content] of Object.entries(files)) {
-    if (!isProjectFile(name) || typeof content !== 'string') throw new Error('Invalid project file.')
     paths.set(resolve(root, name), content)
   }
-  return [resolve(root, entry), root, paths, libraryDirectory, nativeDeclarations]
+  const aliases = new Map(Object.entries(links ?? {}).map(([name, target]) => [resolve(root, name), resolve(root, target)]))
+  return [resolve(root, entry), root, paths, libraryDirectory, nativeDeclarations, aliases, config && resolve(root, config)]
 }
 
 function compile(project) {
@@ -38,7 +36,7 @@ let editor
 let editorRevision
 
 function queryEditor({ revision, project, kind, file, position }) {
-  if (!isProjectFile(file) || !file.endsWith('.ts') || !Object.hasOwn(project.files, file)) return null
+  if (typeof file !== 'string' || !file.endsWith('.ts') || !Object.hasOwn(project.files, file)) return null
   if (editorRevision !== revision) {
     editor?.dispose()
     editor = editorService(...projectPaths(project))

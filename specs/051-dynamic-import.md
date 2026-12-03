@@ -1,6 +1,6 @@
 # 051 · Dynamic module import
 
-- A dynamic import with a literal local TypeScript specifier uses the same resolution rules as a static import, including project aliases. The CLI and offline preview bundle the reachable module and its dependencies.
+- A dynamic import with a literal TypeScript specifier uses the same resolution rules as a static import, including project aliases and [installed source packages](090-source-packages.md). The CLI and offline preview bundle the reachable module and its dependencies.
 - Calling `import()` schedules evaluation if needed and returns a promise for the module namespace. Static and dynamic imports share module identity, live exports and the result of initialization.
 - Concurrent or later imports reuse the original evaluation. A failure rejects the import promise with the original reason, including on later imports.
 - The generated script resolves dynamic imports from the compiled module graph. [062 Computed dynamic imports](062-computed-import.md) defines finite computed specifiers, [075 Project-based dynamic imports](075-project-dynamic-imports.md) defines unrestricted strings, and [074 JSON module import attributes](074-json-import-attributes.md) defines import attributes.

@@ -1,6 +1,6 @@
 import { exportScript } from './archive.js'
 import { createEditor } from './code-editor.js'
-import { isEntry, readFolder } from './project.js'
+import { isEntry, readFolder, readProjectSnapshot } from './project.js'
 
 const output = document.querySelector('#output')
 const copy = document.querySelector('#copy')
@@ -10,6 +10,7 @@ const examples = document.querySelector('#example')
 const files = document.querySelector('#file')
 const language = document.querySelector('#language')
 const folder = document.querySelector('#folder')
+const snapshot = document.querySelector('#snapshot')
 const entryPicker = document.querySelector('#entry-picker')
 const entries = document.querySelector('#entry')
 const embedded = (id) => JSON.parse(document.getElementById(id).textContent)
@@ -110,7 +111,9 @@ function showProject(next) {
   project = next
   const names = Object.keys(project.files)
   files.replaceChildren(...names.map((name) => new Option(name, name)))
-  entries.replaceChildren(...names.filter(isEntry).map((name) => new Option(name, name)))
+  entries.replaceChildren(...names.filter((name) =>
+    isEntry(name) && (name === project.entry || !name.split('/').includes('node_modules')),
+  ).map((name) => new Option(name, name)))
   entryPicker.hidden = examples.value !== 'folder'
   entries.value = project.entry
   diagnostics = []
@@ -127,15 +130,13 @@ entries.addEventListener('change', () => {
   queueCompile(0)
 })
 document.querySelector('#open-folder').addEventListener('click', () => folder.click())
-folder.addEventListener('change', async () => {
-  const selected = [...folder.files]
-  folder.value = ''
-  if (!selected.length) return
+document.querySelector('#open-project').addEventListener('click', () => snapshot.click())
+
+async function openProject(title, read) {
   const load = ++folderRevision
   try {
-    const opened = await readFolder(selected)
+    const opened = await read()
     if (load !== folderRevision) return
-    const title = selected[0].webkitRelativePath.split('/')[0]
     let option = examples.querySelector('option[value="folder"]')
     if (option) option.textContent = title
     else examples.add(new Option(title, 'folder'))
@@ -145,6 +146,18 @@ folder.addEventListener('change', async () => {
   } catch (error) {
     if (load === folderRevision) status.textContent = error.message
   }
+}
+
+folder.addEventListener('change', async () => {
+  const selected = [...folder.files]
+  folder.value = ''
+  if (!selected.length) return
+  await openProject(selected[0].webkitRelativePath.split('/')[0], () => readFolder(selected))
+})
+snapshot.addEventListener('change', async () => {
+  const file = snapshot.files[0]
+  snapshot.value = ''
+  if (file) await openProject(file.name, () => readProjectSnapshot(file))
 })
 copy.addEventListener('click', async () => {
   const copiedRevision = revision

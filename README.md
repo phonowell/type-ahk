@@ -43,6 +43,12 @@ if (result.ok) {
 
 The CLI supports `-o path/to/output.ahk` and writes UTF-8 with BOM. The API returns the generated text to its caller. TypeScript and compiler diagnostics report their original source positions.
 
+## Source packages
+
+Install a type-ahk source package with `pnpm add <package>` and import it by name or an exported subpath. Publish strict ESM `.ts` implementations through `package.json` `exports`. Include any relative `.ahk` files and their adjacent declarations in the package. The application build follows the package's dependencies and generates one AHK script with its native includes. [Source package spec](specs/090-source-packages.md)
+
+To open an installed project offline, run `type-ahk src/main.ts --preview-project` in the project and select the resulting `main.preview.json` using **Open project snapshot**. The snapshot contains the source files and dependencies read by the build.
+
 To call a function from a handwritten library, import it from a relative `.ahk` path and declare its signature in the adjacent `.d.ahk.ts` file. When writing API output outside the entry's directory, pass the destination as `compile({ entry, output })` so the generated include can locate the library. See [the native library specification](specs/002-native-libraries.md).
 
 ## Language and diagnostics

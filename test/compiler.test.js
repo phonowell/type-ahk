@@ -30,6 +30,30 @@ test('N1 emits shared dependencies once before their importers', () => {
   assert.match(code, /ts_format\("left"\)|ts_left\("left"\)/)
 })
 
+test('PK2 locates package imports without a supported runtime implementation', (t) => {
+  const root = workspace(t)
+  const pkg = join(root, 'node_modules', 'declarations')
+  mkdirSync(pkg, { recursive: true })
+  writeFileSync(join(pkg, 'package.json'), JSON.stringify({
+    name: 'declarations', exports: { '.': './index.d.ts', './js': { types: './index.d.ts', default: './index.js' } },
+  }))
+  writeFileSync(join(pkg, 'index.d.ts'), 'export declare const value: string')
+  writeFileSync(join(pkg, 'index.js'), 'export const value = "js"')
+  const entry = join(root, 'entry.ts')
+  for (const [specifier, code] of [
+    ['declarations', 'AHK1001'], ['declarations/js', 'AHK1001'], ['declarations/private', 'TS2307'],
+    ['missing-source-package', 'TS2307'],
+  ]) {
+    writeFileSync(entry, `\nimport { value } from '${specifier}'\nvalue\n`)
+    const result = compile({ entry })
+    assert.equal(result.ok, false)
+    assert.equal(result.diagnostics[0].code, code)
+    assert.equal(result.diagnostics[0].line, 2)
+  }
+  writeFileSync(entry, "import type * as Types from 'declarations'\nconst value: typeof Types.value = 'types only'")
+  assert.ok(assertCode(entry).includes('types only'))
+})
+
 test('N2–N4 compile closure, expression and callback fixtures', () => {
   for (const name of ['closures', 'expressions', 'callbacks', 'callback-lifetime']) {
     assert.ok(assertCode(join(fixtures, name + '.ts')).length > 100)
