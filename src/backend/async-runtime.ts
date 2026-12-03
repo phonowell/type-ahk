@@ -1,3 +1,84 @@
+export const promiseMethodsRuntime = `ts_runtime_newPromise(executor) {
+    if !IsObject(executor) || !HasMethod(executor, "Call") || executor is Class
+        throw TypeError("Promise executor must be callable")
+    promise := ts_runtime_Promise()
+    try executor.Call(resolve, reject)
+    catch Any as error
+        promise.Reject(error)
+    return promise
+
+    resolve(value := unset, *) {
+        promise.Resolve(IsSet(value) ? value : ts_runtime_undefined())
+    }
+    reject(value := unset, *) {
+        promise.Reject(IsSet(value) ? value : ts_runtime_undefined())
+    }
+}
+
+ts_runtime_promiseAll(source := unset, extra*) {
+    return ts_runtime_collectPromises(IsSet(source) ? source : ts_runtime_undefined(), false)
+}
+
+ts_runtime_promiseAllSettled(source := unset, extra*) {
+    return ts_runtime_collectPromises(IsSet(source) ? source : ts_runtime_undefined(), true)
+}
+
+ts_runtime_collectPromises(source, collectSettled) {
+    promise := ts_runtime_Promise()
+    values := []
+    remaining := 1
+    try {
+        iterator := ts_runtime_syncIterator(source)
+        Loop {
+            item := iterator.Next()
+            if ts_runtime_iteratorDone(item)
+                break
+            candidate := ts_runtime_iteratorValue(item)
+            values.Push(ts_runtime_undefined())
+            remaining += 1
+            ts_runtime_promiseResolve(candidate).Subscribe(settle.Bind(values.Length))
+        }
+        remaining -= 1
+        if !remaining
+            promise.Resolve(values)
+    } catch Any as error
+        promise.Reject(error)
+    return promise
+
+    settle(index, state, value) {
+        if state == 2 && !collectSettled {
+            promise.Reject(value)
+            return
+        }
+        values[index] := collectSettled
+            ? state == 2 ? ts_runtime_RecordMap("status", "rejected", "reason", value)
+                : ts_runtime_RecordMap("status", "fulfilled", "value", value)
+            : value
+        remaining -= 1
+        if !remaining
+            promise.Resolve(values)
+    }
+}
+
+ts_runtime_promiseFinally(input, callback := unset) {
+    if !IsSet(callback) || !IsObject(callback) || !HasMethod(callback, "Call")
+        return ts_runtime_promiseThen(input)
+    return ts_runtime_promiseThen(input, finish.Bind(false), finish.Bind(true))
+
+    finish(rejected, value) {
+        if callback is Class
+            throw TypeError("A class constructor cannot be called as finally")
+        cleanup := ts_runtime_promiseResolve(callback.Call())
+        return ts_runtime_promiseThen(cleanup, preserve)
+
+        preserve(*) {
+            if rejected
+                throw value
+            return value
+        }
+    }
+}`
+
 export const asyncRuntime = `class ts_runtime_Promise {
     __New() {
         this.State := 0
