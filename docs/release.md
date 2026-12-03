@@ -11,14 +11,23 @@ The release workflow runs the compiler and Windows acceptance jobs and installs 
 
 ## First publication
 
-The npm package must exist before configuring a trusted publisher. Dispatch the Release workflow and download the `npm-package` artifact from its successful run. Publish its `type-ahk-0.0.1.tgz` once with your npm account. Use the npm CLI to share that login with the trust configuration command.
+The npm package must exist before configuring a trusted publisher. Dispatch the Release workflow and download the `npm-package` artifact from its successful run. Publish its `type-ahk-0.0.1.tgz` once with your npm account.
 
 ```sh
 npm login --registry=https://registry.npmjs.org
 npm publish ./type-ahk-0.0.1.tgz --access public --registry=https://registry.npmjs.org
+```
+
+Push `v0.0.1` on the commit used for the first tarball. The release workflow verifies the registry's tarball integrity before creating the GitHub Release.
+
+## First automated publication
+
+Configure the trusted publisher when `0.0.2` is ready. npm requires the first successful publish from the workflow within two days of creating the connection. If the connection expires, delete it in npm and create it again before retrying the release job. [npm trusted publisher expiry](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry)
+
+```sh
 npm trust github type-ahk --repo phonowell/type-ahk --file release.yml --allow-publish
 ```
 
 The trust can also be configured in the package's [npm settings](https://www.npmjs.com/package/type-ahk/access) under Trusted publishing. Select GitHub Actions and enter owner `phonowell`, repository `type-ahk` and workflow `release.yml`. Enable direct publishing.
 
-Push `v0.0.1` on the commit used for the first tarball. The release workflow verifies the registry's tarball integrity before creating a GitHub Release for an already published version. Later tags publish through GitHub Actions using npm trusted publishing. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
+Push `v0.0.2` after saving the connection and verify that npm lists the new version. Later tags use the same connection.

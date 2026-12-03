@@ -5,9 +5,10 @@ import { setTimeout } from 'node:timers/promises'
 const manifestPath = new URL('../package.json', import.meta.url)
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
 const registry = new URL(encodeURIComponent(manifest.name), 'https://registry.npmjs.org/')
+const releaseVersion = /^0\.0\.([1-9]\d*)$/
 
 function patch(version) {
-  const match = /^0\.0\.([1-9]\d*)$/.exec(version)
+  const match = releaseVersion.exec(version)
   const number = Number(match?.[1])
   if (!Number.isSafeInteger(number)) throw new Error(`Expected a 0.0.N release version, got ${version}.`)
   return number
@@ -47,7 +48,7 @@ if (command === 'prepare') {
   if (publishedVersion(metadata, input, integrity)) {
     console.log('published')
   } else if (command === 'check') {
-    const versions = Object.keys(metadata.versions).map(patch)
+    const versions = Object.keys(metadata.versions).filter((version) => releaseVersion.test(version)).map(patch)
     const next = Math.max(0, ...versions) + 1
     if (number !== next) throw new Error(`The next release must be 0.0.${next}.`)
     console.log('publish')
