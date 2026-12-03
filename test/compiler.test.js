@@ -135,15 +135,12 @@ test('V4, V5 compile defaults, enums, namespaces and generic signatures', () => 
   assert.match(code, /FileAppend\([^\r\n]*ts_default_export_2[^\r\n]*ts_default_export_2[^\r\n]*ts_message/)
 })
 
-test('V4 erases ambient var declarations and rejects their runtime references', (t) => {
+test('V7 erases ambient declarations and checks unbound names when evaluated', (t) => {
   const entry = join(workspace(t), 'ambient.ts')
   writeFileSync(entry, 'declare var external: string\nconst text = "local"\n')
   assert.doesNotMatch(assertCode(entry), /ts_external/)
   writeFileSync(entry, 'declare var external: string\nconst text = external\n')
-  const result = compile({ entry })
-  assert.equal(result.ok, false)
-  assert.equal(result.diagnostics[0].line, 2)
-  assert.match(result.diagnostics[0].message, /has no implementation/)
+  assert.match(assertCode(entry), /ts_runtime_unboundName\("external"\)/)
 })
 
 test('Y1, Y2 compile truthiness, logical assignments, conversions and bitwise updates', () => {

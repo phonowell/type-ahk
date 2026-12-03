@@ -8,7 +8,7 @@ import { asyncDisposalRuntime, disposalRuntime } from './disposal-runtime.js'
 import { regexpRuntime } from './regexp-runtime.js'
 import { bigintRuntime } from './bigint-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
-import { arithmeticRuntime, coercionRuntime, relationalRuntime } from './coercion-runtime.js'
+import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
 import { classKeyRuntime, classRuntime, privateMemberRuntime } from './class-runtime.js'
 import { decoratorRuntime, receiverFunctionRuntime } from './decorator-runtime.js'
@@ -28,6 +28,7 @@ const definitions: Record<RuntimeFunction, string> = {
   ...primitiveRuntime,
   looseEqual: coercionRuntime,
   arithmetic: arithmeticRuntime,
+  numericUpdate: numericUpdateRuntime,
   relational: relationalRuntime,
   numberSpecial: numberRuntime,
   ...recordRuntime,
@@ -111,6 +112,9 @@ ts_runtime_runContinuation(result) {
   undefined: `ts_runtime_undefined() {
     static value := Object()
     return value
+}`,
+  unboundName: `ts_runtime_unboundName(identifier, *) {
+    throw UnsetError(identifier . " is not defined", -1)
 }`,
   isNullish: `ts_runtime_isNullish(value) {
     return IsObject(value) && (value == ts_runtime_null() || value == ts_runtime_undefined())
@@ -263,6 +267,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   classKey: ['runtimeClass', 'toString'],
   looseEqual: ['strictEqual', 'isNullish', 'iterator', 'runtimeClass', 'toString', 'bigint', 'numberSpecial'],
   arithmetic: ['looseEqual', 'bitwise'],
+  numericUpdate: ['looseEqual'],
   relational: ['looseEqual'],
   sameValue: ['strictEqual', 'numberSpecial'],
   numberString: ['numberSpecial'],
