@@ -4,8 +4,10 @@
 - Direct yields can stand alone or supply a declaration, assignment or return. `yield*` delegates to dense arrays or compiled generators. A completed generator returns a completed result on later calls.
 - A compiled generator can be consumed by `for…of`. The loop closes it when execution leaves the loop. [Spec 040](040-generator-loops.md) covers suspension in branches and synchronous loop forms. [Spec 043](043-generator-exception-regions.md) covers suspended exception handlers and generator closure.
 - [Spec 047](047-async-generators.md) covers async generators and for-await iteration.
+- Computed names of object literal methods and accessors can suspend in the enclosing generator. The supplied key is evaluated before the method or accessor is installed.
 
 | ID | Expected behavior |
 | --- | --- |
 | Z1 | A Node and Windows fixture compares deferred execution, independent instances, sent values and results after completion. |
 | Z2 | The same fixture compares delegated yields and closing a generator when a loop breaks. |
+| Z11 | The same fixture supplies keys to an object method and getter across consecutive yields. |

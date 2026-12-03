@@ -1,3 +1,13 @@
+export const importMetaRuntime = `ts_runtime_importMeta(moduleIndex) {
+    static modules := Map()
+    if !modules.Has(moduleIndex) {
+        metadata := ts_runtime_RecordMap()
+        metadata.PrototypeLink := ts_runtime_null()
+        modules[moduleIndex] := metadata
+    }
+    return modules[moduleIndex]
+}`
+
 export const moduleRuntime = `class ts_runtime_Module {
     __New(path, initialize, asynchronous, dependencies, component) {
         this.Path := path

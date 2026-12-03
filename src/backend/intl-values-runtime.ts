@@ -1,0 +1,79 @@
+export const intlUnitsRuntime = String.raw`ts_runtime_intlUnits() {
+    static units := Map("acre", "area", "hectare", "area",
+        "bit", "digital", "byte", "digital", "gigabit", "digital", "gigabyte", "digital",
+        "kilobit", "digital", "kilobyte", "digital", "megabit", "digital", "megabyte", "digital",
+        "petabyte", "digital", "terabit", "digital", "terabyte", "digital",
+        "day", "duration", "hour", "duration", "microsecond", "duration", "millisecond", "duration",
+        "minute", "duration", "month", "duration", "nanosecond", "duration", "second", "duration",
+        "week", "duration", "year", "duration", "centimeter", "length", "foot", "length",
+        "inch", "length", "kilometer", "length", "meter", "length", "mile", "length",
+        "mile-scandinavian", "length", "millimeter", "length", "yard", "length",
+        "gram", "mass", "kilogram", "mass", "ounce", "mass", "pound", "mass", "stone", "mass",
+        "percent", "concentr", "degree", "angle", "celsius", "temperature", "fahrenheit", "temperature",
+        "fluid-ounce", "volume", "gallon", "volume", "liter", "volume", "milliliter", "volume")
+    return units
+}`
+
+export const intlSupportedValuesRuntime = String.raw`ts_runtime_intlSupportedValues(value := unset, extra*) {
+    ts_runtime_loadIcu()
+    key := ts_runtime_stringCoerce(value ?? ts_runtime_undefined())
+    values := Map()
+    if key == "unit" {
+        values := ts_runtime_intlUnits()
+    } else {
+        status := 0
+        switch key {
+        case "calendar":
+            list := DllCall("icu\ucal_getKeywordValuesForLocale", "AStr", "calendar", "AStr", "root",
+                "Char", 0, "Int*", &status, "CDecl Ptr")
+        case "collation":
+            list := DllCall("icu\ucol_getKeywordValues", "AStr", "collation", "Int*", &status, "CDecl Ptr")
+        case "currency":
+            list := DllCall("icu\ucurr_openISOCurrencies", "UInt", 9, "Int*", &status, "CDecl Ptr")
+        case "numberingSystem":
+            list := DllCall("icu\unumsys_openAvailableNames", "Int*", &status, "CDecl Ptr")
+        case "timeZone":
+            list := DllCall("icu\ucal_openTimeZoneIDEnumeration", "Int", 2, "Ptr", 0, "Ptr", 0,
+                "Int*", &status, "CDecl Ptr")
+        default:
+            throw ts_runtime_RangeError("Invalid Intl supportedValuesOf key")
+        }
+        try {
+            ts_runtime_intlCheck(status, "open an Intl value enumeration")
+            while address := DllCall("icu\uenum_next", "Ptr", list, "Ptr", 0, "Int*", &status, "CDecl Ptr") {
+                item := ts_runtime_intlCanonicalValue(key, StrGet(address, "UTF-8"))
+                if item != ""
+                    values[item] := true
+            }
+            ts_runtime_intlCheck(status, "read an Intl value enumeration")
+        } finally {
+            if list
+                DllCall("icu\uenum_close", "Ptr", list, "CDecl")
+        }
+    }
+    keys := ""
+    for item in values
+        keys .= item . Chr(10)
+    return keys == "" ? [] : StrSplit(Sort(RTrim(keys, Chr(10)), "C"), Chr(10))
+}
+
+ts_runtime_intlCanonicalValue(key, value) {
+    if key == "calendar" || key == "collation" {
+        if key == "collation" && (value == "standard" || value == "search")
+            return ""
+        address := DllCall("icu\uloc_toUnicodeLocaleType", "AStr", key, "AStr", value, "CDecl Ptr")
+        return address ? StrGet(address, "UTF-8") : ""
+    }
+    if key == "numberingSystem" {
+        status := 0
+        system := DllCall("icu\unumsys_openByName", "AStr", value, "Int*", &status, "CDecl Ptr")
+        try {
+            ts_runtime_intlCheck(status, "inspect a numbering system")
+            return DllCall("icu\unumsys_isAlgorithmic", "Ptr", system, "CDecl Char") ? "" : value
+        } finally {
+            if system
+                DllCall("icu\unumsys_close", "Ptr", system, "CDecl")
+        }
+    }
+    return value
+}`
