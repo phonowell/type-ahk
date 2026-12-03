@@ -198,6 +198,10 @@ ts_runtime_recordEnumeration(record) {
             result.SetData(key, record[key])
     }
     return result
+}
+
+ts_runtime_recordSnapshot(value) {
+    return ts_runtime_recordSpreadInto(ts_runtime_RecordMap(), value)
 }`,
   recordDelete: `ts_runtime_recordDelete(record, key) {
     if HasMethod(record, "HasOwnKey") ? record.HasOwnKey(key) : record.Has(key)
@@ -208,8 +212,21 @@ ts_runtime_recordEnumeration(record) {
     return record.Has(key)
 }`,
   recordSpreadInto: `ts_runtime_recordSpreadInto(target, source) {
-    for key in source.Order
-        target.SetData(key, source[key])
+    if source is ts_runtime_RecordMap {
+        for key in ts_runtime_ownRecordKeys(source, true) {
+            if source.HasOwnKey(key) && source.IsEnumerable(key)
+                target.SetData(key, source.ReadOwn(key, source))
+        }
+    } else if source is Array {
+        Loop source.Length {
+            if source.Has(A_Index)
+                target.SetData(String(A_Index - 1), source[A_Index])
+        }
+    } else if Type(source) == "String" {
+        Loop StrLen(source)
+            target.SetData(String(A_Index - 1), SubStr(source, A_Index, 1))
+    } else if ts_runtime_isObjectValue(source) && !HasMethod(source, "Call")
+        throw TypeError("Object spread requires a record, array, callable or primitive")
     return target
 }`,
   recordCall: `class ts_runtime_RecordMethod {
@@ -225,10 +242,7 @@ ts_runtime_recordEnumeration(record) {
 ts_runtime_bindRecordCall(receiver, key, optional := false) {
     if optional && !receiver.Has(key)
         return ts_runtime_undefined()
-    callback := receiver[key]
-    if callback is ts_runtime_RecordMethod
-        return callback.Method.Bind(receiver)
-    return callback
+    return ts_runtime_bindReceiver(receiver[key], receiver)
 }
 
 ts_runtime_recordCall(receiver, key, args*) {
