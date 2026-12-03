@@ -1,6 +1,5 @@
 import { extname } from 'node:path'
 import ts from 'typescript'
-import { matchesAlias } from './config.js'
 import { fail, unsupported } from './diagnostic.js'
 import { canonicalPath } from './files.js'
 import type { SourceFiles } from './files.js'
@@ -49,10 +48,6 @@ function moduleTarget(
   if (!ts.isStringLiteral(moduleSpecifier)) return unsupported(moduleSpecifier)
   const specifier = moduleSpecifier.text
   const relativeImport = /^\.\.?\//.test(specifier)
-  const options = program.getCompilerOptions()
-  if (specifier !== nativeModule && !relativeImport && !matchesAlias(options.paths, specifier)) {
-    return fail(moduleSpecifier, 'Import a local TypeScript module, a relative AutoHotkey library, or type-ahk/ahk.')
-  }
   if (specifier === nativeModule || isTypeOnly(statement)) {
     checkImportAttributes(moduleSpecifier, statement.attributes, false)
     return
@@ -64,27 +59,27 @@ function moduleTarget(
     libraries.add(moduleSpecifier, statement.importClause)
     return
   }
-  const target = localModule(moduleSpecifier, program, resolveModule, files)
+  const target = sourceModule(moduleSpecifier, program, resolveModule, files)
   const json = target.fileName.endsWith('.json')
   checkImportAttributes(moduleSpecifier, statement.attributes, json)
   return target
 }
 
-function localModule(
+function sourceModule(
   specifier: ts.StringLiteralLike, program: ts.Program, resolveModule: ts.ModuleResolutionCache, files: SourceFiles,
 ): ts.SourceFile {
-  const path = localModulePath(specifier.text, specifier.getSourceFile(), program, resolveModule, files)
+  const path = sourceModulePath(specifier.text, specifier.getSourceFile(), program, resolveModule, files)
   const source = path && program.getSourceFile(path)
-  return source || fail(specifier, 'Runtime imports must resolve to a TypeScript or JSON source file.')
+  return source || fail(specifier, 'Runtime imports require a supported .ts or .json implementation. For packages, check package.json exports.')
 }
 
-function localModulePath(
+function sourceModulePath(
   specifier: string, from: ts.SourceFile, program: ts.Program, cache: ts.ModuleResolutionCache, files: SourceFiles,
 ): string | undefined {
   const resolved = ts.resolveModuleName(specifier, from.fileName,
     program.getCompilerOptions(), files, cache).resolvedModule
   const path = resolved?.resolvedFileName
-  if (!path || resolved.isExternalLibraryImport || path.endsWith('.d.ts') ||
+  if (!path || path.endsWith('.d.ts') ||
       !['.ts', '.json'].includes(extname(path))) return undefined
   return path
 }
@@ -126,11 +121,9 @@ export function loadModules(
     if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
       const [specifier] = node.arguments
       if (!specifier) return unsupported(node)
-      const isLocal = (text: string) => /^\.\.?\//.test(text) || matchesAlias(program.getCompilerOptions().paths, text)
       const targets: DynamicTarget[] = []
       if (ts.isStringLiteralLike(specifier)) {
-        if (!isLocal(specifier.text)) return fail(specifier, 'Dynamic imports must reference a local TypeScript or JSON module.')
-        const target = localModule(specifier, program, resolutionCache, files)
+        const target = sourceModule(specifier, program, resolutionCache, files)
         targets.push({ specifier: specifier.text, file: target })
         visit(target)
       } else {
@@ -152,8 +145,7 @@ export function loadModules(
           return ts.forEachChild(node, discoverImports)
         }
         for (const text of candidates.map((candidate) => candidate.value).sort()) {
-          if (!isLocal(text)) continue
-          const path = localModulePath(text, node.getSourceFile(), program, resolutionCache, files)
+          const path = sourceModulePath(text, node.getSourceFile(), program, resolutionCache, files)
           if (!path) continue
           const target = program.getSourceFile(path)
           if (target) {
@@ -216,7 +208,7 @@ export function loadModules(
         const candidates = new Set([...projectSpecifiers(importer.fileName, bundled, paths), ...projectAliases.exact])
         for (const specifier of [...candidates].sort()) {
           if (specifier === nativeModule) continue
-          const path = localModulePath(specifier, importer, program, resolutionCache, files)
+          const path = sourceModulePath(specifier, importer, program, resolutionCache, files)
           const file = path && known.get(canonicalPath(path, files.useCaseSensitiveFileNames))
           if (file) targets.push({ specifier, file })
         }

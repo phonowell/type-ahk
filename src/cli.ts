@@ -5,11 +5,13 @@ import { parseArgs } from 'node:util'
 import { compile } from './index.js'
 import type { Diagnostic } from './index.js'
 import { packageExe, windowsPackager } from './package-exe.js'
+import { capturePreviewProject } from './preview-project.js'
 import { appendSourceMap, findSourcePosition } from './source-map.js'
 
 const usage = [
   'Usage: type-ahk <entry.ts> [-p <tsconfig.json>] [--source-map] [-o <path.ahk>]',
   '       type-ahk <entry.ts> [-p <tsconfig.json>] --exe [-o <path.exe>]',
+  '       type-ahk <entry.ts> [-p <tsconfig.json>] --preview-project [-o <file.json>]',
   '       type-ahk --locate <path.ahk> <line>',
 ].join('\n')
 
@@ -64,6 +66,7 @@ function main(args: string[]): number {
         help: { type: 'boolean', short: 'h' },
         exe: { type: 'boolean' },
         'source-map': { type: 'boolean' },
+        'preview-project': { type: 'boolean' },
         locate: { type: 'boolean' },
       },
     })
@@ -74,22 +77,34 @@ function main(args: string[]): number {
     const [entry, lineText] = positionals
     const map = values['source-map'] ?? false
     const project = values.project
+    const preview = values['preview-project'] ?? false
     if (values.locate) {
       const line = Number(lineText)
       if (positionals.length !== 2 || !entry?.endsWith('.ahk') || !/^[1-9]\d*$/.test(lineText ?? '') ||
-          !Number.isSafeInteger(line) || values.output !== undefined || project !== undefined || values.exe || map) {
+          !Number.isSafeInteger(line) || values.output !== undefined || project !== undefined || values.exe || map || preview) {
         return incorrectUsage()
       }
       return locate(entry, line)
     }
-    const extension = values.exe ? '.exe' : '.ahk'
-    const output = values.output ?? entry?.replace(/\.ts$/, extension)
+    const extension = preview ? '.json' : values.exe ? '.exe' : '.ahk'
+    const output = values.output ?? entry?.replace(/\.ts$/, preview ? '.preview.json' : extension)
     if (positionals.length !== 1 || !entry?.endsWith('.ts') || !output?.endsWith(extension) ||
-        (values.exe && map) || project === '') {
+        (values.exe && map) || (preview && (map || values.exe)) || project === '') {
       return incorrectUsage()
     }
     const packager = values.exe ? windowsPackager() : undefined
     return stage(output, (directory) => {
+      if (preview) {
+        const captured = capturePreviewProject({ entry, ...(project === undefined ? {} : { project }) })
+        if (!captured.ok) {
+          for (const diagnostic of captured.diagnostics) console.error(describe(diagnostic))
+          return 1
+        }
+        const snapshot = join(directory, 'project.json')
+        writeFileSync(snapshot, JSON.stringify(captured.snapshot) + '\n')
+        renameSync(snapshot, output)
+        return 0
+      }
       const script = join(directory, 'script.ahk')
       if (!compileToFile(script, { entry, output: packager ? script : output, sourceMap: map,
         ...(project === undefined ? {} : { project }),

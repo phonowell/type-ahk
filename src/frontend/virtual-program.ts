@@ -8,16 +8,17 @@ import { compilerOptions } from './program.js'
 
 export function virtualEnvironment(
   entry: string, root: string, input: ReadonlyMap<string, string>,
-  libraryDirectory: string, nativeDeclarations: string,
+  libraryDirectory: string, nativeDeclarations: string, links?: ReadonlyMap<string, string>, configPath?: string,
 ) {
-  const files = projectFiles(input, root)
-  const config = projectPaths(entry, files)
+  const files = projectFiles(input, root, links)
+  const config = projectPaths(entry, files, configPath)
   const options = compilerOptions(nativeDeclarations, config.paths)
   const host = {
     fileExists: files.fileExists,
     readFile: files.readFile,
     directoryExists: files.directoryExists,
     getCurrentDirectory: files.getCurrentDirectory,
+    ...(files.realpath && { realpath: files.realpath }),
     getDefaultLibFileName: (options: ts.CompilerOptions) => join(libraryDirectory, ts.getDefaultLibFileName(options)),
     getNewLine: () => '\n',
     useCaseSensitiveFileNames: () => files.useCaseSensitiveFileNames,
@@ -27,10 +28,10 @@ export function virtualEnvironment(
 
 export function virtualProgram(
   entry: string, root: string, input: ReadonlyMap<string, string>,
-  libraryDirectory: string, nativeDeclarations: string,
+  libraryDirectory: string, nativeDeclarations: string, links?: ReadonlyMap<string, string>, configPath?: string,
 ): CompilerSession {
   const { files, options, host, configErrors, moduleFiles } =
-    virtualEnvironment(entry, root, input, libraryDirectory, nativeDeclarations)
+    virtualEnvironment(entry, root, input, libraryDirectory, nativeDeclarations, links, configPath)
   const compilerHost = withJsonModules({
     ...host,
     getCanonicalFileName: normalize,

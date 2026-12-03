@@ -9,6 +9,33 @@ export function isEntry(name) {
 }
 
 const excludedDirectories = new Set(['node_modules', 'dist', '.git'])
+const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+
+export function validateProject(project) {
+  if (!object(project) || !object(project.files) || !isEntry(project.entry) || !Object.hasOwn(project.files, project.entry)) {
+    throw new Error('Provide an entry TypeScript file.')
+  }
+  for (const [name, content] of Object.entries(project.files)) {
+    if (!isProjectFile(name) || typeof content !== 'string') throw new Error('Invalid project file.')
+  }
+  if (project.config !== undefined &&
+      (!isProjectFile(project.config) || !project.config.endsWith('.json') || !Object.hasOwn(project.files, project.config))) {
+    throw new Error('Invalid TypeScript configuration file.')
+  }
+  if (project.links === undefined) return
+  if (!object(project.links)) throw new Error('Invalid project file links.')
+  for (const [name, target] of Object.entries(project.links)) {
+    if (!isProjectFile(name) || Object.hasOwn(project.files, name) ||
+        !isProjectFile(target) || !Object.hasOwn(project.files, target)) throw new Error('Invalid project file link.')
+  }
+}
+
+export async function readProjectSnapshot(file) {
+  if (file.size > 4 * 1024 * 1024) throw new Error('The project snapshot exceeds 4 MiB.')
+  const project = JSON.parse(await file.text())
+  validateProject(project)
+  return project
+}
 
 export async function readFolder(files) {
   const items = [...files].flatMap((file) => {

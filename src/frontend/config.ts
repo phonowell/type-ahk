@@ -7,7 +7,6 @@ interface ProjectPaths {
   errors: readonly ts.Diagnostic[]
   moduleFiles(): readonly string[]
 }
-
 export function projectPaths(entry: string, files: SourceFiles, project?: string): ProjectPaths {
   const path = project
     ? resolve(files.getCurrentDirectory(), project)
@@ -16,7 +15,7 @@ export function projectPaths(entry: string, files: SourceFiles, project?: string
     ? ts.getParsedCommandLineOfConfigFile(path.split(sep).join('/'), { resolveJsonModule: true }, {
       ...files, onUnRecoverableConfigFileDiagnostic: () => {},
     })?.fileNames ?? []
-    : files.readDirectory(dirname(entry), ['.ts'], undefined, ['**/*'])
+    : files.readDirectory(dirname(entry), ['.ts'], ['**/node_modules/**'], ['**/*'])
   if (!path) return { errors: [], moduleFiles }
 
   const errors: ts.Diagnostic[] = []
@@ -52,13 +51,4 @@ export function projectPaths(entry: string, files: SourceFiles, project?: string
   const base = baseUrl ?? (typeof pathsBasePath === 'string' ? pathsBasePath : dirname(path))
   return { paths: Object.fromEntries(Object.entries(paths).map(([key, values]) =>
     [key, values.map((value) => resolve(base, value))])), errors, moduleFiles }
-}
-
-export function matchesAlias(paths: ts.CompilerOptions['paths'], specifier: string): boolean {
-  return Object.keys(paths ?? {}).some((pattern) => {
-    const wildcard = pattern.indexOf('*')
-    if (wildcard === -1) return pattern === specifier
-    return specifier.length >= pattern.length - 1 &&
-      specifier.startsWith(pattern.slice(0, wildcard)) && specifier.endsWith(pattern.slice(wildcard + 1))
-  })
 }

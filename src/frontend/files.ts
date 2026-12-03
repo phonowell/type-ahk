@@ -21,8 +21,14 @@ export function canonicalPath(path: string, caseSensitive: boolean): string {
   return caseSensitive ? normalized : normalized.toLowerCase()
 }
 
-export function projectFiles(input: ReadonlyMap<string, string>, currentDirectory: string): SourceFiles {
+export function projectFiles(
+  input: ReadonlyMap<string, string>, currentDirectory: string, links?: ReadonlyMap<string, string>,
+): SourceFiles {
   const files = new Map([...input].map(([path, source]) => [normalize(path), source]))
+  const realpath = (path: string): string => {
+    const normalized = normalize(path)
+    return links?.get(normalized) ?? normalized
+  }
   const directories = new Map<string, DirectoryEntries>()
   const addDirectory = (path: string): DirectoryEntries => {
     const existing = directories.get(path)
@@ -36,16 +42,19 @@ export function projectFiles(input: ReadonlyMap<string, string>, currentDirector
   for (const path of files.keys()) {
     addDirectory(dirname(path)).files.push(basename(path))
   }
+  for (const path of links?.keys() ?? []) {
+    addDirectory(dirname(path)).files.push(basename(path))
+  }
   const empty: DirectoryEntries = { files: [], directories: [] }
   return {
-    fileExists: (path) => files.has(normalize(path)),
-    readFile: (path) => files.get(normalize(path)),
+    fileExists: (path) => files.has(realpath(path)),
+    readFile: (path) => files.get(realpath(path)),
     readDirectory: (path, extensions, excludes, includes, depth) => matchFiles(
       path, extensions, excludes, includes, true, currentDirectory, depth,
       (folder) => directories.get(normalize(folder)) ?? empty, normalize,
     ),
     directoryExists: (path) => directories.has(normalize(path)),
-    realpath: normalize,
+    realpath,
     getCurrentDirectory: () => currentDirectory,
     useCaseSensitiveFileNames: true,
   }

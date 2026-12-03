@@ -1,6 +1,6 @@
 # 062 · Computed dynamic imports
 
-A dynamic import accepts a specifier expression whose TypeScript type is a string literal or a finite union of string literals. The CLI and offline preview resolve those candidates relative to the importing file or through its configured path aliases. They bundle the resolved TypeScript sources and their transitive runtime dependencies.
+A dynamic import accepts a specifier expression whose TypeScript type is a string literal or a finite union of string literals. The CLI and offline preview resolve those candidates through relative paths, configured path aliases and [installed source packages](090-source-packages.md). They bundle the resolved TypeScript sources and their transitive runtime dependencies.
 
 The specifier expression runs once per import. The selected module evaluates lazily and shares its namespace, live bindings and prior result with other imports of that module. A value without a bundled target rejects the import promise. See [075 Project-based dynamic imports](075-project-dynamic-imports.md) for unrestricted strings and [074 JSON module import attributes](074-json-import-attributes.md) for import options.
 

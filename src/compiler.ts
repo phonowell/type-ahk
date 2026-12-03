@@ -56,8 +56,9 @@ export function compileProgram(
       program.getTypeChecker(), libraryFunctions, nativeDeclarations, files.useCaseSensitiveFileNames,
       (file) => program.isSourceFileDefaultLibrary(file),
     )
-    const root = dirname(path)
-    const statements = lowering.modules(graph, (file) => relative(root, file).split(sep).join('/'))
+    const root = files.realpath?.(dirname(path)) ?? dirname(path)
+    const statements = lowering.modules(graph, (file) =>
+      relative(root, files.realpath?.(file) ?? file).split(sep).join('/'))
     const { code, sourceMap } = emit({ includes, statements, runtime: lowering.runtime }, includeMap)
     if (!sourceMap) return { ok: true, code }
     const base = dirname(outputPath)
