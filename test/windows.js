@@ -8,6 +8,7 @@ import ts from 'typescript'
 import { compile } from '../dist/index.js'
 import { exercise, exerciseLoops, exerciseRecords } from './fixtures/collections/scenario.ts'
 import { controlFlow } from './fixtures/control-flow/scenario.ts'
+import { memberUpdates } from './fixtures/member-updates/scenario.ts'
 import { branches } from './fixtures/branches/scenario.ts'
 import { nullish } from './fixtures/nullish/scenario.ts'
 import { parameters } from './fixtures/parameters/scenario.ts'
@@ -107,6 +108,7 @@ const cases = [
   ['composition/main', 'initialized once\nbefore after after\n'],
   ['function-values/main', 'arrow values ok\n'],
   ['control-flow/main', controlFlow()],
+  ['member-updates/main', await memberUpdates()],
   ['branches/main', branches()],
   ['nullish/main', nullish(true) + '\n' + nullish(false)],
   ['parameters/main', parameters()],
