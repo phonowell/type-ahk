@@ -5,6 +5,13 @@ export const iteratorRuntime = `ts_runtime_iteratorMethod(receiver, key, member)
 }
 
 ts_runtime_syncIterator(source) {
+    iterator := ts_runtime_trySyncIterator(source)
+    if !IsObject(iterator)
+        throw TypeError("Expected a synchronous iterable")
+    return iterator
+}
+
+ts_runtime_trySyncIterator(source) {
     if HasMethod(source, "Next")
         return source
     if Type(source) == "String"
@@ -13,7 +20,7 @@ ts_runtime_syncIterator(source) {
         return ts_runtime_ArrayIterator(source)
     factory := ts_runtime_iteratorMethod(source, ts_runtime_wellKnownSymbol("iterator"), "ts_runtime_symbol_iterator")
     if ts_runtime_isNullish(factory)
-        throw TypeError("Expected a synchronous iterable")
+        return false
     return ts_runtime_ProtocolIterator(factory.Call())
 }
 
@@ -47,16 +54,24 @@ ts_runtime_iterableToArray(source) {
 }
 
 class ts_runtime_ArrayIterator {
-    __New(source) {
+    __New(source, mode := "values") {
         this.Source := source
         this.Index := 0
+        this.Mode := mode
     }
 
     Next(*) {
         if this.Index >= this.Source.Length
             return this.Close()
-        value := ts_runtime_arrayAt(this.Source, this.Index)
+        index := this.Index
         this.Index += 1
+        if this.Mode == "keys"
+            value := Float(index)
+        else {
+            value := ts_runtime_arrayAt(this.Source, index)
+            if this.Mode == "entries"
+                value := [Float(index), value]
+        }
         return Map("done", false, "value", value)
     }
 

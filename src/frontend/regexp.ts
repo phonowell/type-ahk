@@ -42,6 +42,11 @@ export function prepareRegExp(node: ts.RegularExpressionLiteral) {
   const flags = [...node.text.slice(close + 1)].sort().join('')
   if (/[^dgimsuvy]/.test(flags)) return fail(node, 'This regular expression uses an unsupported flag.')
   const unicode = /[uv]/.test(flags)
+  const literal = unicode && /^\\u(?:\{([\da-fA-F]+)\}|([\da-fA-F]{4}))$/.exec(source)
+  if (literal) {
+    const unit = Number.parseInt((literal[1] ?? literal[2])!, 16)
+    if (unit >= 0xd800 && unit <= 0xdfff) return { source, flags, surrogate: unit }
+  }
   let rewritten: string
   try {
     rewritten = unicode ? rewritePattern(source, flags, {
