@@ -24,7 +24,8 @@
   "files": [
     "dist/**/*.js",
     "dist/**/*.d.ts",
-    "types"
+    "types",
+    "src/backend/UNICODE-LICENSE.txt"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
