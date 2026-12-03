@@ -1,0 +1,125 @@
+export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
+    if ts_runtime_isNullish(receiver)
+        throw TypeError("Cannot read a property of null or undefined")
+    if receiver is ts_runtime_RecordMap
+        return receiver[key]
+    if receiver is Array {
+        if Type(key) != "String"
+            return ts_runtime_undefined()
+        if key == "length"
+            return Float(receiver.Length)
+        if key == "find" || key == "slice"
+            return ts_runtime_arrayMethod(key)
+        index := ts_runtime_arrayKey(key)
+        return index && receiver.Has(index) ? receiver[index] : ts_runtime_undefined()
+    }
+    if Type(receiver) == "String" || receiver is ts_runtime_BoxedString
+        return ts_runtime_stringGet(receiver, key)
+    if !ts_runtime_isObjectValue(receiver)
+        return ts_runtime_undefined()
+    member := ts_runtime_classKey(key)
+    descriptor := ts_runtime_classDescriptor(receiver, member)
+    if descriptor && descriptor.HasOwnProp("Call")
+        return ts_runtime_receiverFunction(descriptor.Call)
+    if !descriptor && Type(key) == "String" && key == "toString" && ts_runtime_canStringifyFunction(receiver) {
+        static toString := ts_runtime_receiverFunction(ts_runtime_functionToString)
+        return toString
+    }
+    return ts_runtime_classRead(receiver, member)
+}
+
+ts_runtime_arrayMethod(key) {
+    static find := ts_runtime_receiverFunction(ts_runtime_arrayFind)
+    static slice := ts_runtime_receiverFunction(ts_runtime_arraySlice)
+    return key == "find" ? find : slice
+}
+
+ts_runtime_dynamicWrite(receiver, key, value) {
+    if !ts_runtime_isObjectValue(receiver) || receiver is ts_runtime_BoxedString
+        throw TypeError("Cannot assign to a property of this value")
+    if receiver is ts_runtime_RecordMap {
+        receiver[key] := value
+        return value
+    }
+    if receiver is Array {
+        if Type(key) == "String" {
+            if key == "length"
+                return ts_runtime_setArrayLength(receiver, value)
+            index := ts_runtime_arrayKey(key)
+            if index {
+                if index > receiver.Length
+                    receiver.Length := index
+                receiver[index] := value
+                return value
+            }
+        }
+        throw TypeError("Array properties must be indices or length")
+    }
+    return ts_runtime_classWrite(receiver, ts_runtime_classKey(key), value)
+}
+
+ts_runtime_dynamicHas(key, receiver) {
+    if !ts_runtime_isObjectValue(receiver)
+        throw TypeError("The right operand of in must be an object")
+    key := ts_runtime_propertyKey(key)
+    if receiver is ts_runtime_RecordMap
+        return receiver.Has(key)
+    if receiver is Array
+        return Type(key) == "String" && (key == "length" || ts_runtime_arrayHas(key, receiver))
+    if receiver is ts_runtime_BoxedString
+        return ts_runtime_stringGet(receiver, key) != ts_runtime_undefined()
+    return HasProp(receiver, ts_runtime_classKey(key))
+}
+
+ts_runtime_dynamicInvoke(callback, receiver, args*) {
+    if !IsObject(callback) || !HasMethod(callback, "Call") || HasProp(callback, "Prototype")
+        throw TypeError("Value is not callable")
+    return ts_runtime_callWithReceiver(callback, receiver, args*)
+}`
+
+export const instanceofRuntime = `ts_runtime_instanceOf(value, target) {
+    if !ts_runtime_isObjectValue(target)
+        throw TypeError("The right operand of instanceof must be an object")
+    key := ts_runtime_wellKnownSymbol("hasInstance")
+    if target is ts_runtime_RecordMap
+        test := ts_runtime_bindRecordCall(target, key, true)
+    else
+        test := ts_runtime_classCallTarget(target, key.Member)
+    if !ts_runtime_isNullish(test) {
+        if !IsObject(test) || !HasMethod(test, "Call") || HasProp(test, "Prototype")
+            throw TypeError("Symbol.hasInstance must be callable")
+        return ts_runtime_truthy(test.Call(value))
+    }
+    if !HasMethod(target, "Call")
+        throw TypeError("The right operand of instanceof must be callable")
+    if !ts_runtime_isObjectValue(value)
+        return false
+    if !HasProp(target, "Prototype") || !IsObject(target.Prototype)
+        throw TypeError("Constructor prototype must be an object")
+    return value is target
+}`
+
+export const dynamicEnumerationRuntime = `ts_runtime_dynamicEnumeration(value) {
+    if value is ts_runtime_RecordMap
+        return ts_runtime_recordEnumeration(value)
+    if value is Array
+        return ts_runtime_arrayKeys(value)
+    keys := []
+    if Type(value) == "String" || value is ts_runtime_BoxedString {
+        text := ts_runtime_stringSource(value)
+        Loop StrLen(text)
+            keys.Push(String(A_Index - 1))
+    } else if ts_runtime_isObjectValue(value)
+        throw TypeError("Property enumeration requires a record or an array")
+    return keys
+}
+
+ts_runtime_enumerationHas(key, value) {
+    if value is ts_runtime_RecordMap
+        return value.Has(key)
+    if value is Array
+        return ts_runtime_arrayHas(key, value)
+    if Type(value) == "String" || value is ts_runtime_BoxedString
+        return ts_runtime_stringGet(value, key) != ts_runtime_undefined()
+    return false
+}`
