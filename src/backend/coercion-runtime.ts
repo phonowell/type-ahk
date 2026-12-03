@@ -126,6 +126,16 @@ ts_runtime_primitiveToNumeric(value) {
     return value
 }
 
+ts_runtime_toNumeric(value) {
+    return ts_runtime_primitiveToNumeric(ts_runtime_toPrimitive(value, "number"))
+}
+
+ts_runtime_stepNumeric(value, increment) {
+    if value is ts_runtime_BigInt
+        return ts_runtime_bigints(increment ? "+" : "-", value, ts_runtime_BigInt("1"))
+    return increment ? value + Float(1) : value - Float(1)
+}
+
 ts_runtime_integerText(text) {
     if text == ""
         return "0"
@@ -257,7 +267,7 @@ export const arithmeticRuntime = `ts_runtime_arithmetic(operator, left, right) {
 }
 
 ts_runtime_numericUnary(operator, value) {
-    value := ts_runtime_primitiveToNumeric(ts_runtime_toPrimitive(value, "number"))
+    value := ts_runtime_toNumeric(value)
     if value is ts_runtime_BigInt {
         if operator == "+"
             throw TypeError("Cannot convert BigInt with unary plus")
@@ -273,6 +283,6 @@ ts_runtime_numericUnary(operator, value) {
 ts_runtime_numberConvert(value := unset) {
     if !IsSet(value)
         return Float(0)
-    value := ts_runtime_primitiveToNumeric(ts_runtime_toPrimitive(value, "number"))
+    value := ts_runtime_toNumeric(value)
     return value is ts_runtime_BigInt ? Float(value.Digits) : value
 }`

@@ -1945,26 +1945,7 @@ export class Lowering {
     }
     if ((ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
         (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken)) {
-      const property = this.runtimeSuperKey(node.operand, scope)
-      if (property !== undefined) {
-        this.values.require(node.operand, 'number')
-        const old = this.bindings.allocate('previous')
-        const operator = node.operator === ts.SyntaxKind.PlusPlusToken ? '+' : '-'
-        const key = this.bindings.allocate('class_key')
-        const write = this.runtimeSuperWrite(scope, name(key), this.binary(operator, name(old), { kind: 'number', value: 1 }))
-        const update: Expression = {
-          kind: 'sequence', first: { kind: 'assign-value', name: old, value: this.runtimeSuper(scope, name(key)) },
-          last: ts.isPrefixUnaryExpression(node) ? write : { kind: 'sequence', first: write, last: name(old) },
-        }
-        return { kind: 'sequence', first: { kind: 'assign-value', name: key, value: property }, last: update }
-      }
-      if (!ts.isIdentifier(node.operand)) return unsupported(node.operand)
-      this.values.require(node.operand, 'number')
-      return {
-        kind: 'update', name: this.assignmentTarget(node.operand, scope),
-        operator: node.operator === ts.SyntaxKind.PlusPlusToken ? '++' : '--',
-        prefix: ts.isPrefixUnaryExpression(node),
-      }
+      return this.updateValue(node, scope)
     }
     if (ts.isPrefixUnaryExpression(node)) {
       if (node.operator === ts.SyntaxKind.ExclamationToken) {
@@ -2310,8 +2291,38 @@ export class Lowering {
     return target
   }
 
+  private unwrapAssignmentTarget(node: ts.Expression): ts.Expression {
+    while (ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node) ||
+        ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isSatisfiesExpression(node)) {
+      node = node.expression
+    }
+    return node
+  }
+
+  private updateValue(node: ts.PrefixUnaryExpression | ts.PostfixUnaryExpression, scope: Scope): Expression {
+    const target = this.unwrapAssignmentTarget(node.operand)
+    const increment = node.operator === ts.SyntaxKind.PlusPlusToken
+    const prefix = ts.isPrefixUnaryExpression(node)
+    if (ts.isIdentifier(target) && this.values.kind(node.operand) === 'number') {
+      return { kind: 'update', name: this.assignmentTarget(target, scope), operator: increment ? '++' : '--', prefix }
+    }
+    this.values.requireValue(node.operand)
+    this.runtime.add('looseEqual')
+    return this.modifyTarget(target, scope, (previous, write) => {
+      const numeric = this.bindings.allocate('numeric')
+      const next = call(name('ts_runtime_stepNumeric'), [name(numeric), { kind: 'boolean', value: increment }])
+      const assign = write(next)
+      return {
+        kind: 'sequence',
+        first: { kind: 'assign-value', name: numeric, value: call(name('ts_runtime_toNumeric'), [previous]) },
+        last: prefix ? assign : { kind: 'sequence', first: assign, last: name(numeric) },
+      }
+    })
+  }
+
   private assignValue(node: ts.BinaryExpression, scope: Scope, compound?: ts.SyntaxKind): Expression {
-    const { left, right } = node
+    const { right } = node
+    const left = this.unwrapAssignmentTarget(node.left)
     const value = this.expression(right, scope)
     this.values.requireValue(right)
     if (compound === undefined) {
@@ -2320,8 +2331,30 @@ export class Lowering {
       }
       return this.writeTarget(left, value, scope)
     }
-    this.values.requireValue(left)
+    this.values.requireValue(node.left)
     const logical = logicalAssignment.get(compound)
+    return this.modifyTarget(left, scope, (previous, write) => {
+      if (logical) {
+        const check = logical === '??=' ? this.isNullish(previous) : this.runtimeCall('truthy', [previous])
+        const updated = write(value)
+        return {
+          kind: 'conditional', test: check,
+          yes: logical === '||=' ? previous : updated,
+          no: logical === '||=' ? updated : previous,
+        }
+      }
+      const operator = arithmeticOperators.get(compound)
+      if (!operator) return unsupported(node.operatorToken)
+      const updated = ts.isIdentifier(left) ? this.arithmetic(node, operator, previous, value)
+        : this.runtimeCall('arithmetic', [{ kind: 'string', value: operator }, previous, value])
+      return write(updated)
+    })
+  }
+
+  private modifyTarget(
+    left: ts.Expression, scope: Scope,
+    modify: (current: Expression, write: (value: Expression) => Expression) => Expression,
+  ): Expression {
     const prepare: Expression[] = []
     const cache = (value: Expression) => {
       const temporary = this.bindings.allocate('assignment')
@@ -2352,7 +2385,9 @@ export class Lowering {
           target = call(name('ts_runtime_classRead'), [receiver, key])
           update = (value) => call(name('ts_runtime_classWrite'), [receiver, key, value])
         } else {
-          const member = this.classAccess(left, receiver)
+          const access = this.classAccess(left, receiver)
+          const member = ts.isPropertyAccessExpression(left) && ts.isPrivateIdentifier(left.name)
+            ? this.member(cache(access.object), access.property) : access
           target = member
           update = (value) => ({ kind: 'member-write', target: member, value })
         }
@@ -2367,26 +2402,16 @@ export class Lowering {
         const index = cache(this.expression(left.argumentExpression, scope))
         target = this.runtimeCall('arrayGet', [receiver, index])
         update = (value) => this.runtimeCall('arraySet', [receiver, index, value])
+      } else if (kind === 'regexp' && ts.isPropertyAccessExpression(left) && left.name.text === 'lastIndex') {
+        const member = this.member(receiver, 'LastIndex')
+        target = member
+        update = (value) => ({ kind: 'member-write', target: member, value })
       } else return unsupported(left)
     } else return unsupported(left)
     const old = this.bindings.allocate('previous')
-    const previous = name(old)
-    let resultValue: Expression
-    if (logical) {
-      const check = logical === '??=' ? this.isNullish(previous) : this.runtimeCall('truthy', [previous])
-      resultValue = {
-        kind: 'conditional', test: check,
-        yes: logical === '||=' ? previous : update(value),
-        no: logical === '||=' ? update(value) : previous,
-      }
-    } else {
-      const operator = arithmeticOperators.get(compound)
-      if (!operator) return unsupported(node.operatorToken)
-      resultValue = update(this.arithmetic(node, operator, previous, value))
-    }
     const result: Expression = {
       kind: 'sequence', first: { kind: 'assign-value', name: old, value: target },
-      last: resultValue,
+      last: modify(name(old), update),
     }
     return prepare.reduceRight<Expression>((last, first) => ({ kind: 'sequence', first, last }), result)
   }
@@ -2394,6 +2419,7 @@ export class Lowering {
   private writeTarget(
     node: ts.Expression, value: Expression, scope: Scope, prepare = (value: Expression) => value,
   ): Expression {
+    node = this.unwrapAssignmentTarget(node)
     const property = this.runtimeSuperKey(node, scope)
     if (property !== undefined) return this.runtimeSuperWrite(scope, prepare(property), value)
     if (ts.isPropertyAccessExpression(node)) {
