@@ -9,5 +9,13 @@ export function regex(): string {
   const success = sticky.test('abx')
   const failure = !sticky.test('x') && sticky.lastIndex === 0
   const dot = /a.b/s.test('a\nb')
-  return `${first[0]}/${first.groups!.head}/${first[2]}/${second[2]}/${second.index}/${matchIndex}/${reset}/${success}/${failure}/${dot}/${pattern.flags}`
+  const search = /\/ver=([^/]+)/
+  const version = 'path/ver=42/end'.match(search)!
+  const absent = 'path'.match(search) === null
+  const letters = /(a)/g
+  letters.lastIndex = 50
+  const all = 'a-a'.match(letters)!
+  const empty = '😃'.match(/(?:)/gu)!
+  return `${first[0]}/${first.groups!.head}/${first[2]}/${second[2]}/${second.index}/${matchIndex}/${reset}/${success}/${failure}/${dot}/${pattern.flags}/` +
+    `${version[1]}/${version.index}/${absent}/${all}/${all.index}/${letters.lastIndex}/${empty.length}`
 }
