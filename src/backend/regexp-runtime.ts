@@ -76,3 +76,33 @@ export const regexpRuntime = `class ts_runtime_RegExp {
         return !(this.Exec(input) == ts_runtime_null())
     }
 }`
+
+export const regexpMatchRuntime = `ts_runtime_regexpMatch(receiver, pattern, extra*) {
+    input := ts_runtime_stringSource(receiver)
+    if !pattern.Global
+        return pattern.Exec(input)
+    matches := []
+    pattern.LastIndex := Float(0)
+    while (result := pattern.Exec(input)) != ts_runtime_null() {
+        matched := result[1]
+        matches.Push(matched)
+        if matched != ""
+            continue
+        next := Integer(pattern.LastIndex)
+        if (pattern.Unicode || pattern.UnicodeSets) && next + 1 < StrLen(input) {
+            first := NumGet(StrPtr(input), next * 2, "UShort")
+            second := NumGet(StrPtr(input), (next + 1) * 2, "UShort")
+            if first >= 0xD800 && first <= 0xDBFF && second >= 0xDC00 && second <= 0xDFFF
+                next += 1
+        }
+        pattern.LastIndex := Float(next + 1)
+    }
+    if !matches.Length
+        return ts_runtime_null()
+    undefined := ts_runtime_undefined()
+    matches.DefineProp("MatchIndex", {Value: undefined})
+    matches.DefineProp("Input", {Value: undefined})
+    matches.DefineProp("Groups", {Value: undefined})
+    matches.DefineProp("Indices", {Value: undefined})
+    return matches
+}`
