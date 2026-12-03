@@ -1,5 +1,8 @@
 # 034 · Object methods and accessors
 
+- A TypeScript `this` parameter declares the receiver type and is erased from the argument list. Receiver-aware function declarations and expressions preserve their identity, and member calls and `Function.prototype.call` supply the receiver.
+- Parentheses and non-null assertions around a member preserve its receiver when the member is called. Tagged calls to class methods also preserve their receiver.
+
 - Object literals can define methods and getter or setter pairs, including computed names. A method call passes the original object as its receiver. An arrow stored in a field keeps its lexical receiver and parameters.
 - A property read invokes a getter and a write invokes a setter. Object spread evaluates getters and stores their current values as data properties.
 
