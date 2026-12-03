@@ -1,5 +1,5 @@
 import type { RuntimeFunction } from '../ahk.js'
-import { asyncRuntime } from './async-runtime.js'
+import { asyncRuntime, promiseMethodsRuntime } from './async-runtime.js'
 import { asyncGeneratorRuntime } from './async-generator-runtime.js'
 import { iteratorRuntime, patternIteratorRuntime } from './iterator-runtime.js'
 import { importAttributesRuntime, importProjectRuntime, moduleNamespaceRuntime, moduleRuntime } from './module-runtime.js'
@@ -16,6 +16,9 @@ import { symbolRuntime } from './symbol-runtime.js'
 import { prototypeRuntime } from './prototype-runtime.js'
 import { descriptorRuntime } from './descriptor-runtime.js'
 import { recordRuntime } from './record-runtime.js'
+import { keyedCollectionsRuntime } from './keyed-runtime.js'
+import { errorRuntime } from './error-runtime.js'
+import { arrayFactoryRuntime, arrayFromRuntime, arrayMethodsRuntime, objectEnumerableRuntime } from './collection-runtime.js'
 
 const arrayIndex = `ts_runtime_arrayIndex(items, index) {
     if (index < 0 || index >= items.Length || index != Floor(index)) {
@@ -32,8 +35,15 @@ const definitions: Record<RuntimeFunction, string> = {
   relational: relationalRuntime,
   numberSpecial: numberRuntime,
   ...recordRuntime,
+  arrayFactory: arrayFactoryRuntime,
+  arrayFrom: arrayFromRuntime,
+  arrayMethods: arrayMethodsRuntime,
+  objectEnumerable: objectEnumerableRuntime,
+  keyedCollections: keyedCollectionsRuntime,
+  errors: errorRuntime,
   ...generatorRuntime,
   async: asyncRuntime,
+  promiseMethods: promiseMethodsRuntime,
   asyncGenerator: asyncGeneratorRuntime,
   iterator: iteratorRuntime,
   runtimeClass: classRuntime,
@@ -99,7 +109,7 @@ ts_runtime_runContinuation(result) {
         if !items.Has(A_Index)
             continue
         value := items[A_Index]
-        if callback.Call(value, Float(A_Index - 1), items) {
+        if ts_runtime_truthy(callback.Call(value, Float(A_Index - 1), items)) {
             result.Push(value)
         }
     }
@@ -112,6 +122,9 @@ ts_runtime_runContinuation(result) {
   undefined: `ts_runtime_undefined() {
     static value := Object()
     return value
+}`,
+  unboundName: `ts_runtime_unboundName(identifier, *) {
+    throw UnsetError(identifier . " is not defined", -1)
 }`,
   isNullish: `ts_runtime_isNullish(value) {
     return IsObject(value) && (value == ts_runtime_null() || value == ts_runtime_undefined())
@@ -248,6 +261,13 @@ ts_runtime_runContinuation(result) {
 
 const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayGet: ['undefined'],
+  arrayFactory: ['looseEqual'],
+  arrayFrom: ['looseEqual', 'callWithReceiver', 'optionalField'],
+  arrayMethods: ['arrayAt', 'arrayConcat', 'callWithReceiver', 'truthy'],
+  arrayFilter: ['truthy'],
+  objectEnumerable: ['recordKeys', 'looseEqual'],
+  keyedCollections: ['iterator', 'optionalField', 'callWithReceiver', 'numberString'],
+  errors: ['looseEqual', 'optionalField'],
   arrayWithHoles: ['arrayAt'],
   arraySnapshot: ['undefined'],
   arrayHas: ['arrayKey'],
@@ -281,6 +301,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   propertyDescriptors: ['objectPrototype', 'truthy', 'sameValue'],
   recordCall: ['undefined'],
   async: ['undefined', 'isNullish', 'continuation', 'recordCall'],
+  promiseMethods: ['async', 'iterator'],
   moduleEvaluation: ['async', 'toString'],
   importAttributes: ['moduleEvaluation', 'optionalField', 'recordKeys'],
   importProject: ['importAttributes'],

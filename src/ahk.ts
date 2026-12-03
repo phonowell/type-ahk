@@ -34,8 +34,10 @@ export interface MemberValue {
 }
 
 export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
+  | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'objectEnumerable'
+  | 'keyedCollections' | 'errors'
   | 'iterator' | 'patternIterator'
-  | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'looseEqual' | 'relational' | 'optionalField'
+  | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'looseEqual' | 'relational' | 'optionalField' | 'unboundName'
   | 'arrayConcat' | 'arraySnapshot'
   | 'arrayAt' | 'objectRest'
   | 'defineField' | 'runtimeClass' | 'privateMember' | 'classKey'
@@ -43,7 +45,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'enumKey'
   | 'truthy' | 'typeOf' | 'toString' | 'numberString' | 'bitwise' | 'numberSpecial' | 'sameValue' | 'arithmetic' | 'numericUpdate'
   | 'recordMap' | 'recordKeys' | 'recordSpread' | 'recordDelete' | 'recordHas' | 'objectPrototype' | 'propertyDescriptors'
-  | 'async' | 'continuation' | 'moduleEvaluation' | 'moduleNamespace' | 'importAttributes' | 'importProject'
+  | 'async' | 'promiseMethods' | 'continuation' | 'moduleEvaluation' | 'moduleNamespace' | 'importAttributes' | 'importProject'
   | 'generator' | 'yieldFrom' | 'asyncGenerator'
   | 'template' | 'stringRaw'
   | 'dispose' | 'asyncDispose'
