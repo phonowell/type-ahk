@@ -25,6 +25,11 @@ function stringExpression(value: string): string {
   return parts.length === 1 ? parts[0]! : '(' + parts.join(' . ') + ')'
 }
 
+function numberExpression(value: number): string {
+  if (Number.isInteger(value) && Math.abs(value) <= 0x7fffffff && !Object.is(value, -0)) return `${value}.0`
+  return `Float(${quote(String(value))})`
+}
+
 const indentation = (depth: number) => '    '.repeat(depth)
 
 function collection(open: string, entries: readonly string[], close: string, depth: number): string {
@@ -42,7 +47,7 @@ function expression(node: Expression, depth: number, recordConstructor: string):
   switch (node.kind) {
     case 'name': return node.text
     case 'string': return stringExpression(node.value)
-    case 'number': return `Float(${quote(String(node.value))})`
+    case 'number': return numberExpression(node.value)
     case 'boolean': return node.value ? 'true' : 'false'
     case 'unary': return `(${node.operator}${render(node.operand)})`
     case 'binary': return `(${render(node.left)} ${node.operator} ${render(node.right)})`

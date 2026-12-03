@@ -12,6 +12,7 @@ import { jumpDestination, labeledIteration } from './control.js'
 import { fail, sourcePosition, unsupported } from './diagnostic.js'
 import { bindingIdentifiers, varDeclarations } from './hoist.js'
 import { originalJsonFile, type JsonValue } from './json-modules.js'
+import { ModuleNamespaces, type IndexedModuleTarget } from './module-namespaces.js'
 import type { ModuleGraph } from './modules.js'
 import {
   arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators,
@@ -180,12 +181,10 @@ export class Lowering {
   private readonly bindings: Bindings
   private readonly values: Values
   private readonly emittedEnums = new Set<string>()
-  private readonly namespaceFunctions: FunctionDeclaration[] = []
-  private readonly namespaceAccessors = new Map<ts.Symbol, string>()
-  private readonly projectLookups = new Map<ts.SourceFile, string>()
+  private readonly namespaces: ModuleNamespaces
   private readonly privateOwners = new Map<ts.ClassLikeDeclaration, string>()
   private moduleFiles = new Set<ts.SourceFile>()
-  private dynamicImports = new Map<ts.CallExpression, readonly { specifier: string; file: ts.SourceFile; index: number }[]>()
+  private dynamicImports = new Map<ts.CallExpression, readonly IndexedModuleTarget[]>()
   private projectImports: ReadonlySet<ts.CallExpression> = new Set()
   private projectAliases!: ModuleGraph['projectAliases']
   private moduleIndices: ReadonlyMap<ts.SourceFile, number> = new Map()
@@ -196,6 +195,11 @@ export class Lowering {
   ) {
     this.bindings = new Bindings(checker, libraryFunctions, nativeDeclarations, caseSensitive, isStandardFile)
     this.values = new Values(checker, isStandardFile)
+    this.namespaces = new ModuleNamespaces(this.bindings, this.runtime, (target) => {
+      const source = target.valueDeclaration
+      return source && ts.isSourceFile(source) && this.moduleFiles.has(source)
+        ? this.namespaces.value(target) : this.callableReference(target, this.bindings.exportedValue(target))
+    })
   }
 
   modules(graph: ModuleGraph, displayPath: (file: string) => string): Statement[] {
@@ -217,7 +221,7 @@ export class Lowering {
           value: this.jsonValue(json, original), source: sourcePosition(original.statements[0] ?? original),
         }]
       })
-      return [...this.classKeyTable(), ...this.namespaceFunctions, ...statements]
+      return [...this.classKeyTable(), ...this.namespaces.declarations, ...statements]
     }
     this.runtime.add('moduleEvaluation')
     this.dynamicImports = new Map([...dynamicImports].map(([call, targets]) =>
@@ -232,7 +236,7 @@ export class Lowering {
         { kind: 'number', value: components.get(file) ?? 0 },
       ])
     })
-    return [...this.classKeyTable(), ...this.namespaceFunctions, ...declarations,
+    return [...this.classKeyTable(), ...this.namespaces.declarations, ...declarations,
       { kind: 'expression', expression: call(name('ts_runtime_evaluateModules'), [
         { kind: 'array', elements }, { kind: 'number', value: index.get(entry)! },
       ]) }]
@@ -3155,7 +3159,7 @@ export class Lowering {
       const [specifier, options] = node.arguments
       if (!targets || !specifier) return unsupported(node)
       if (this.projectImports.has(node)) {
-        const lookup = this.projectImportLookup(node.getSourceFile(), targets)
+        const lookup = this.namespaces.projectLookup(node.getSourceFile(), targets, this.projectAliases, this.moduleIndices)
         const source = call(name('ts_runtime_normalizeImportSpecifier'), [this.expression(specifier, scope)])
         return this.runtimeCall('importProject', [
           source, options ? this.expression(options, scope) : this.runtimeCall('undefined', []), name(lookup),
@@ -3164,7 +3168,7 @@ export class Lowering {
       const namespaces = targets.map((target) => {
         const symbol = this.bindings.moduleSymbol(target.file)
         if (!symbol) return unsupported(specifier)
-        const entry: Expression[] = [{ kind: 'number', value: target.index }, name(this.namespaceAccessor(symbol))]
+        const entry: Expression[] = [{ kind: 'number', value: target.index }, name(this.namespaces.accessor(symbol))]
         return entry
       })
       const hasJson = targets.some(({ file }) => file.fileName.endsWith('.json'))
@@ -3627,7 +3631,7 @@ export class Lowering {
     if (this.bindings.isUnboundAmbient(node)) return this.unboundName(node)
     const symbol = this.bindings.symbol(node)
     const member = symbol.valueDeclaration
-    if (member && ts.isSourceFile(member) && this.moduleFiles.has(member)) return this.namespaceValue(symbol)
+    if (member && ts.isSourceFile(member) && this.moduleFiles.has(member)) return this.namespaces.value(symbol)
     if (member && ts.isEnumMember(member)) {
       const constant = this.bindings.enumConstant(member)
       if (constant !== undefined) return this.literalValue(constant, member)
@@ -3675,86 +3679,6 @@ export class Lowering {
   private numberConstant(kind: 'nan' | 'positiveInfinity' | 'negativeInfinity' | 'negativeZero'): Expression {
     this.runtime.add('numberSpecial')
     return call(name('ts_runtime_numberConstant'), [{ kind: 'string', value: kind }])
-  }
-
-  private namespaceValue(symbol: ts.Symbol): Expression {
-    return call(name(this.namespaceAccessor(symbol)), [])
-  }
-
-  private projectImportLookup(
-    importer: ts.SourceFile, targets: readonly { specifier: string; file: ts.SourceFile; index: number }[],
-  ): string {
-    const known = this.projectLookups.get(importer)
-    if (known) return known
-    const accessor = this.bindings.allocate('project_imports')
-    const table = this.bindings.allocate('import_targets')
-    const tableName = name(table)
-    const rules = this.member(tableName, 'AliasPatterns')
-    const entries: Statement[] = [{ kind: 'assignment', name: table, value: call(name('Map'), []) }]
-    const falseValue: Expression = { kind: 'boolean', value: false }
-    const setTarget = (key: Expression, value: Expression) => {
-      entries.push({
-        kind: 'indexed-assignment', target: { kind: 'indexed', object: tableName, index: key }, value,
-      })
-    }
-    const string = (value: string): Expression => ({ kind: 'string', value })
-    const targetValue = (specifier: Expression, file: ts.SourceFile, index: number): Expression => {
-      const module = this.bindings.moduleSymbol(file)
-      if (!module) return fail(file, 'Module namespace could not be resolved.')
-      return { kind: 'array', elements: [
-        specifier, { kind: 'number', value: index }, name(this.namespaceAccessor(module)),
-        { kind: 'boolean', value: file.fileName.endsWith('.json') },
-      ] }
-    }
-    const found = new Set(targets.map(({ specifier }) => specifier))
-    for (const alias of this.projectAliases.exact) {
-      if (!found.has(alias)) setTarget(string(alias), falseValue)
-    }
-    for (const { specifier, file, index } of targets) {
-      const key = string(specifier)
-      setTarget(key, targetValue(key, file, index))
-    }
-    entries.push({ kind: 'member-assignment', target: rules, value: { kind: 'array', elements: [] } })
-    for (const { prefix, suffix, file } of this.projectAliases.wildcards) {
-      const value = file ? targetValue(string(prefix + '*' + suffix), file, this.moduleIndices.get(file)!) : falseValue
-      entries.push({ kind: 'expression', expression: call(this.member(rules, 'Push'), [{
-        kind: 'array', elements: [string(prefix), string(suffix), value],
-      }]) })
-    }
-    this.namespaceFunctions.push({
-      kind: 'function', name: accessor, parameters: [], globals: [], body: [
-        { kind: 'declaration', scope: 'static', name: table },
-        { kind: 'if', test: { kind: 'unary', operator: '!', operand: call(name('IsSet'), [name(table)]) }, then: entries },
-        { kind: 'return', value: name(table) },
-      ],
-    })
-    this.projectLookups.set(importer, accessor)
-    return accessor
-  }
-
-  private namespaceAccessor(symbol: ts.Symbol): string {
-    const existing = this.namespaceAccessors.get(symbol)
-    if (existing) return existing
-    this.runtime.add('recordMap')
-    this.runtime.add('moduleNamespace')
-    const accessor = this.bindings.allocate('module_namespace')
-    this.namespaceAccessors.set(symbol, accessor)
-    const arguments_: Expression[] = [{ kind: 'string', value: accessor }]
-    for (const [key, target] of this.bindings.namespaceExports(symbol)) {
-      const getter = this.bindings.allocate('module_export')
-      const source = target.valueDeclaration
-      const value = source && ts.isSourceFile(source) && this.moduleFiles.has(source)
-        ? this.namespaceValue(target) : this.callableReference(target, this.bindings.exportedValue(target))
-      this.namespaceFunctions.push({
-        kind: 'function', name: getter, parameters: [], globals: [], body: [{ kind: 'return', value }],
-      })
-      arguments_.push({ kind: 'string', value: key }, name(getter))
-    }
-    this.namespaceFunctions.push({
-      kind: 'function', name: accessor, parameters: [], globals: [],
-      body: [{ kind: 'return', value: call(name('ts_runtime_getModuleNamespace'), arguments_) }],
-    })
-    return accessor
   }
 
   private arrayIndex(node: ts.ElementAccessExpression, scope: Scope): [Expression, Expression] {

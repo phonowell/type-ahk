@@ -36,7 +36,7 @@ export interface MemberValue {
 export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
   | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'objectEnumerable'
   | 'keyedCollections' | 'errors'
-  | 'sharedBuffer' | 'date' | 'unicodeCase' | 'functionSource'
+  | 'sharedBuffer' | 'date' | 'unicodeCase' | 'functionSource' | 'functionToString'
   | 'intlLocale' | 'intlLocales' | 'intlSegmenter' | 'intlListFormat' | 'intlNumberFormat'
   | 'intlDateFormat' | 'intlSupportedValues' | 'intlUnits'
   | 'intlCase' | 'intlCollator' | 'intlPluralRules' | 'intlRelativeTime'
