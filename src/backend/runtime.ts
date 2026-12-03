@@ -8,7 +8,7 @@ import { asyncDisposalRuntime, disposalRuntime } from './disposal-runtime.js'
 import { regexpRuntime } from './regexp-runtime.js'
 import { bigintRuntime } from './bigint-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
-import { arithmeticRuntime, coercionRuntime, relationalRuntime } from './coercion-runtime.js'
+import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
 import { classKeyRuntime, classRuntime, privateMemberRuntime } from './class-runtime.js'
 import { decoratorRuntime, receiverFunctionRuntime } from './decorator-runtime.js'
@@ -16,6 +16,7 @@ import { symbolRuntime } from './symbol-runtime.js'
 import { prototypeRuntime } from './prototype-runtime.js'
 import { descriptorRuntime } from './descriptor-runtime.js'
 import { recordRuntime } from './record-runtime.js'
+import { arrayFactoryRuntime, arrayFromRuntime, arrayMethodsRuntime, objectEnumerableRuntime } from './collection-runtime.js'
 
 const arrayIndex = `ts_runtime_arrayIndex(items, index) {
     if (index < 0 || index >= items.Length || index != Floor(index)) {
@@ -28,9 +29,14 @@ const definitions: Record<RuntimeFunction, string> = {
   ...primitiveRuntime,
   looseEqual: coercionRuntime,
   arithmetic: arithmeticRuntime,
+  numericUpdate: numericUpdateRuntime,
   relational: relationalRuntime,
   numberSpecial: numberRuntime,
   ...recordRuntime,
+  arrayFactory: arrayFactoryRuntime,
+  arrayFrom: arrayFromRuntime,
+  arrayMethods: arrayMethodsRuntime,
+  objectEnumerable: objectEnumerableRuntime,
   ...generatorRuntime,
   async: asyncRuntime,
   asyncGenerator: asyncGeneratorRuntime,
@@ -98,7 +104,7 @@ ts_runtime_runContinuation(result) {
         if !items.Has(A_Index)
             continue
         value := items[A_Index]
-        if callback.Call(value, Float(A_Index - 1), items) {
+        if ts_runtime_truthy(callback.Call(value, Float(A_Index - 1), items)) {
             result.Push(value)
         }
     }
@@ -111,6 +117,9 @@ ts_runtime_runContinuation(result) {
   undefined: `ts_runtime_undefined() {
     static value := Object()
     return value
+}`,
+  unboundName: `ts_runtime_unboundName(identifier, *) {
+    throw UnsetError(identifier . " is not defined", -1)
 }`,
   isNullish: `ts_runtime_isNullish(value) {
     return IsObject(value) && (value == ts_runtime_null() || value == ts_runtime_undefined())
@@ -247,6 +256,11 @@ ts_runtime_runContinuation(result) {
 
 const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayGet: ['undefined'],
+  arrayFactory: ['looseEqual'],
+  arrayFrom: ['looseEqual', 'callWithReceiver', 'optionalField'],
+  arrayMethods: ['arrayAt', 'arrayConcat', 'callWithReceiver', 'truthy'],
+  arrayFilter: ['truthy'],
+  objectEnumerable: ['recordKeys', 'looseEqual'],
   arrayWithHoles: ['arrayAt'],
   arraySnapshot: ['undefined'],
   arrayHas: ['arrayKey'],
@@ -263,6 +277,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   classKey: ['runtimeClass', 'toString'],
   looseEqual: ['strictEqual', 'isNullish', 'iterator', 'runtimeClass', 'toString', 'bigint', 'numberSpecial'],
   arithmetic: ['looseEqual', 'bitwise'],
+  numericUpdate: ['looseEqual'],
   relational: ['looseEqual'],
   sameValue: ['strictEqual', 'numberSpecial'],
   numberString: ['numberSpecial'],

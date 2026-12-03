@@ -192,6 +192,16 @@ export class Bindings {
     if (ts.isVariableDeclaration(declaration)) return { name: symbol.name, kind: 'value' }
   }
 
+  isUnboundAmbient(node: ts.Identifier): boolean {
+    const symbol = this.symbol(node)
+    const declaration = symbol.valueDeclaration
+    if (!declaration || this.libraryFunctions.has(symbol)) return false
+    const file = declaration.getSourceFile()
+    return !this.isStandardFile(file) &&
+      canonicalPath(file.fileName, this.caseSensitive) !== canonicalPath(this.nativeDeclarations, this.caseSensitive) &&
+      !!(file.isDeclarationFile || ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Ambient)
+  }
+
   identifier(node: ts.Identifier): string {
     const symbol = this.symbol(node)
     const declaration = symbol.valueDeclaration ?? expressionExport(symbol)
