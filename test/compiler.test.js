@@ -135,15 +135,12 @@ test('V4, V5 compile defaults, enums, namespaces and generic signatures', () => 
   assert.match(code, /FileAppend\([^\r\n]*ts_default_export_2[^\r\n]*ts_default_export_2[^\r\n]*ts_message/)
 })
 
-test('V4 erases ambient var declarations and rejects their runtime references', (t) => {
+test('V7 erases ambient declarations and checks unbound names when evaluated', (t) => {
   const entry = join(workspace(t), 'ambient.ts')
   writeFileSync(entry, 'declare var external: string\nconst text = "local"\n')
   assert.doesNotMatch(assertCode(entry), /ts_external/)
   writeFileSync(entry, 'declare var external: string\nconst text = external\n')
-  const result = compile({ entry })
-  assert.equal(result.ok, false)
-  assert.equal(result.diagnostics[0].line, 2)
-  assert.match(result.diagnostics[0].message, /has no implementation/)
+  assert.match(assertCode(entry), /ts_runtime_unboundName\("external"\)/)
 })
 
 test('Y1, Y2 compile truthiness, logical assignments, conversions and bitwise updates', () => {
@@ -528,11 +525,7 @@ test('E2 packaging usage and missing tool failures preserve the destination', (t
 test('A3 unsupported array syntax points at the offending source', (t) => {
   const entry = join(workspace(t), 'entry.ts')
   writeFileSync(entry, 'const values = [1, 2]\nvalues.filter((value) => value)\n')
-  const filter = compile({ entry })
-  assert.equal(filter.ok, false)
-  assert.equal(filter.diagnostics[0].code, 'AHK1003')
-  assert.equal(filter.diagnostics[0].line, 2)
-  assert.equal(filter.diagnostics[0].column, 15)
+  assert.match(assertCode(entry), /ts_runtime_arrayFilter\(ts_values,/)
 
   writeFileSync(entry, 'const values = [1, 2]\nvalues.pop()\n')
   const method = compile({ entry })
@@ -686,12 +679,13 @@ test('switch resource declarations require an explicit block', (t) => {
   }
 })
 
-test('F2 typed template substitutions diagnose their source', (t) => {
+test('F2 template substitutions diagnose unavailable function source text', (t) => {
   const entry = join(workspace(t), 'entry.ts')
-  writeFileSync(entry, 'const value = `object = ${{}}`\n')
+  writeFileSync(entry, 'const callback = () => 0\nconst value = `object = ${callback}`\n')
   const template = compile({ entry })
   assert.equal(template.ok, false)
-  assert.match(template.diagnostics[0].message, /Expected a primitive string substitution/)
+  assert.match(template.diagnostics[0].message, /Function source text is unavailable/)
+  assert.equal(template.diagnostics[0].line, 2)
   assert.equal(template.diagnostics[0].column, 27)
 })
 
