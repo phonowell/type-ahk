@@ -1,4 +1,5 @@
 export function branches(): string {
+  debugger
   let trace = ''
   function key(letter: string): string {
     trace += letter
@@ -55,5 +56,36 @@ export function branches(): string {
       trace += 'i'
     }
   }
-  return trace + result
+  return trace + result + '/' + errors() + '/' + match(0) + match(false) + match('0') + match(NaN) + match(null)
+}
+
+function match(value: string | number | boolean | null): string {
+  switch (value) {
+    case false: return 'b'
+    case '0': return 's'
+    case 0: return 'n'
+    case null: return 'l'
+    case NaN: return 'unexpected'
+    default: return '?'
+  }
+}
+
+function errors(): string {
+  const inner = new Error('cause')
+  const outer = new TypeError('bad input', { cause: inner })
+  let result = ''
+  try {
+    throw outer
+  } catch (error) {
+    if (error instanceof TypeError && error instanceof Error) {
+      const cause = error.cause
+      const same = error === outer && cause === inner
+      error.message += '!'
+      result = `${same}/${error.name}/${error.toString()}`
+    }
+  }
+  const range = RangeError('bounds')
+  range.name = 'Limit'
+  const structural: Error = { name: 'metadata', message: 'value' }
+  return `${result}/${range instanceof RangeError}/${new SyntaxError().name}/${range.toString()}/${structural.message}`
 }
