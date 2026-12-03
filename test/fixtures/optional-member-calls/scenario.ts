@@ -53,6 +53,13 @@ export async function optionalMemberCalls(): Promise<string> {
   const widget = (): Widget | undefined => new Widget('C')
   const classResult = widget()?.show?.(await argument())
   const mapped = ['x'].map?.((item) => item + 'y')[0]
+  const numberSource = (enabled: boolean): { value(): number } | undefined =>
+    enabled ? { value() { trace += 'n'; return 1 } } : undefined
+  const skippedNumber = numberSource(false)?.value()!.toString
+  const numberMethod = numberSource(true)?.value()!.toString
+  const uniqueMethod = numberMethod === (0).toString
+  const renderedNumber = numberMethod!.call(12, 10)
   return trace + '/' + (computed ?? '') + (parentheses ?? '') + (classResult ?? '') + (mapped ?? '') +
-    '/' + (missing ?? '-') + (skipped ?? '-') + (absent ?? '-') + (getterResult ?? '-')
+    '/' + (missing ?? '-') + (skipped ?? '-') + (absent ?? '-') + (getterResult ?? '-') +
+    '/' + (skippedNumber === undefined) + '/' + uniqueMethod + '/' + renderedNumber
 }
