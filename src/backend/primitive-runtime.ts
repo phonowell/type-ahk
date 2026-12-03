@@ -45,6 +45,7 @@ export const primitiveRuntime = {
     }
 }`,
   propertyKey: `ts_runtime_propertyKey(value) {
+    value := ts_runtime_toPrimitive(value, "string")
     return Type(value) == "ts_runtime_SymbolValue" ? value : ts_runtime_toString(value)
 }`,
   numberString: `ts_runtime_numberString(value) {
