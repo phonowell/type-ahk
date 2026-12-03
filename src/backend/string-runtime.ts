@@ -94,11 +94,35 @@ ts_runtime_stringMethod(method, value, first := unset, second := unset, extra*) 
         position := Max(0, Min(position, length))
         needleLength := StrLen(needle)
         if method == "startsWith"
-            return needleLength == 0 || needleLength <= length - position && SubStr(text, position + 1, needleLength) == needle
+            return needleLength <= length - position && ts_runtime_stringMatchesAt(text, needle, position)
         if endSearch
-            return needleLength == 0 || needleLength <= position && SubStr(text, position - needleLength + 1, needleLength) == needle
-        index := needleLength == 0 ? position + 1 : position < length ? InStr(text, needle, true, position + 1) : 0
+            return needleLength <= position && ts_runtime_stringMatchesAt(text, needle, position - needleLength)
+        index := ts_runtime_stringIndexOf(text, needle, position)
         return method == "includes" ? index != 0 : Float(index - 1)
     }
     throw Error("Unsupported String method", -1, method)
+}
+
+ts_runtime_stringMatchesAt(text, needle, position) {
+    length := StrLen(needle)
+    return !length || DllCall("msvcrt\memcmp", "Ptr", StrPtr(text) + position * 2,
+        "Ptr", StrPtr(needle), "UPtr", length * 2, "CDecl Int") == 0
+}
+
+ts_runtime_stringIndexOf(text, needle, position) {
+    length := StrLen(text)
+    count := StrLen(needle)
+    if !count
+        return position + 1
+    if count > length - position
+        return 0
+    if DllCall("msvcrt\wcslen", "Ptr", StrPtr(text), "CDecl UPtr") == length
+        && DllCall("msvcrt\wcslen", "Ptr", StrPtr(needle), "CDecl UPtr") == count
+        return InStr(text, needle, true, position + 1)
+    Loop length - count - position + 1 {
+        offset := position + A_Index - 1
+        if ts_runtime_stringMatchesAt(text, needle, offset)
+            return offset + 1
+    }
+    return 0
 }`

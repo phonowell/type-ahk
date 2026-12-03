@@ -21,6 +21,11 @@ ts_runtime_wellKnownSymbol(kind) {
     return symbols[kind]
 }`
 
+export const symbolPropertiesRuntime = `ts_runtime_symbolProperties() {
+    static properties := ts_runtime_RecordMap()
+    return properties
+}`
+
 export const symbolRegistryRuntime = `ts_runtime_symbolRegistry(method, value := unset, extra*) {
     static symbols := Map(), keys := Map()
     if method == "for" {

@@ -679,14 +679,11 @@ test('switch resource declarations require an explicit block', (t) => {
   }
 })
 
-test('F2 template substitutions diagnose unavailable function source text', (t) => {
+test('F2 template substitutions preserve function source text', (t) => {
   const entry = join(workspace(t), 'entry.ts')
   writeFileSync(entry, 'const callback = () => 0\nconst value = `object = ${callback}`\n')
-  const template = compile({ entry })
-  assert.equal(template.ok, false)
-  assert.match(template.diagnostics[0].message, /Function source text is unavailable/)
-  assert.equal(template.diagnostics[0].line, 2)
-  assert.equal(template.diagnostics[0].column, 27)
+  const code = assertCode(entry)
+  assert.match(code, /ts_runtime_functionSource\(ts_callback(?:_\d+)?\.Bind\(\), "\(\) => 0"\)/)
 })
 
 test('V3 native bindings diagnose writes and enforce direct typed calls', (t) => {
@@ -738,7 +735,7 @@ test('K2 handwritten functions type-check inline callback results', (t) => {
   const root = workspace(t)
   cpSync(join(fixtures, 'function-values'), root, { recursive: true })
   const entry = join(root, 'main.ts')
-  assert.match(assertCode(entry), /ApplySteps\(ts_callback/)
+  assert.match(assertCode(entry), /ApplySteps\(ts_runtime_functionSource\(ts_callback/)
   writeFileSync(entry, 'import { ApplySteps } from "./bridge.ahk"\nApplySteps((step) => "bad return")\n')
   const bad = compile({ entry })
   assert.equal(bad.ok, false)

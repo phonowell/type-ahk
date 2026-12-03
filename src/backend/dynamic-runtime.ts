@@ -21,6 +21,10 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
     descriptor := ts_runtime_classDescriptor(receiver, member)
     if descriptor && descriptor.HasOwnProp("Call")
         return ts_runtime_receiverFunction(descriptor.Call)
+    if !descriptor && Type(key) == "String" && key == "toString" && ts_runtime_canStringifyFunction(receiver) {
+        static toString := ts_runtime_receiverFunction(ts_runtime_functionToString)
+        return toString
+    }
     return ts_runtime_classRead(receiver, member)
 }
 

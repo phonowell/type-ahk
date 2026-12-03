@@ -1,5 +1,7 @@
 # 027 · TypeScript runtime declarations
 
+- `import.meta` exposes a mutable object with a null prototype. Each compiled module has its own object and observes the same identity on successive reads. The AutoHotkey host starts it with no predefined properties.
+
 - Numeric and string enums expose their members. A numeric member also records its reverse name. Explicit enum initializers run in declaration order. Const enum members inline the checked constant.
 - Internal namespaces can nest and merge across declarations. Statically resolved qualified member access uses the same live binding as the declaration, including exported variables.
 - Qualified namespace members resolve through TypeScript's internal `import =` aliases, including exported aliases. External `import = require(...)` remains outside the ES module entry profile.

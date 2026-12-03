@@ -8,9 +8,12 @@
 - `toUpperCase` and `toLowerCase` use Unicode 16.0.0 default casing, including expansions and Greek final sigma. They apply the same mapping regardless of the Windows locale.
 - On string primitives, `hasOwnProperty` checks the UTF-16 indices and `length`. Numbers, booleans and bigints have no own properties.
 - `Symbol.for` interns a string key in the script's symbol registry. `Symbol.keyFor` returns that key or `undefined` for a symbol created outside the registry.
-- Source string literals containing a NUL or an unpaired surrogate still produce a diagnostic. Function source text and mutation of the built-in string prototype remain outside the supported runtime model.
+- Ambient additions to `SymbolConstructor` give literal property reads and writes on `Symbol` a shared slot. A declaration alone leaves its slot undefined. Calls through a symbol key use the runtime receiver, including when a class instance implements a structural record type.
+- String and template literals can contain NUL and unpaired surrogate code units. The compiler reconstructs those units at runtime. Length, indexing, concatenation, equality, and string searches preserve the units. Literal record keys containing these units still produce a diagnostic. Native AutoHotkey operations may interpret NUL as a terminator.
 
 | ID | Expected behavior |
 | --- | --- |
 | ST1 | The value-operators fixture compares boxed and primitive strings, object and array substitutions, explicit symbol conversion, and the implicit symbol conversion error with Node on Windows. |
 | ST2 | The same fixture compares UTF-16 indexing and code points, clamped and relative positions, case-sensitive search, whitespace removal, optional calls and receiver evaluation order. |
+| ST3 | The same fixture compares NUL and unpaired surrogates in string and template literals, including equality and substring searches across NUL. |
+| ST4 | The same fixture initializes an augmented Symbol property and calls symbol-keyed methods on a record and a class instance. |

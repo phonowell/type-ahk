@@ -137,9 +137,31 @@ export const recordRuntime = {
 }
 
 ts_runtime_objectPrototype() {
-    static root := ts_runtime_RecordMap()
-    root.PrototypeLink := ts_runtime_null()
+    static root := ts_runtime_createObjectPrototype()
     return root
+}
+
+ts_runtime_createObjectPrototype() {
+    root := ts_runtime_RecordMap()
+    root.PrototypeLink := ts_runtime_null()
+    root.StoreDescriptor("hasOwnProperty", Map("value", ts_runtime_receiverFunction(ts_runtime_recordHasOwnProperty),
+        "writable", true, "enumerable", false, "configurable", true))
+    return root
+}
+
+ts_runtime_recordHasOwnProperty(receiver, key := unset, extra*) {
+    key := ts_runtime_propertyKey(key ?? ts_runtime_undefined())
+    if ts_runtime_isNullish(receiver)
+        throw TypeError("Cannot inspect the properties of null or undefined")
+    if receiver is ts_runtime_RecordMap
+        return receiver.HasOwnKey(key)
+    if (receiver is Array || Type(receiver) == "String") && Type(key) == "String" {
+        if key == "length"
+            return true
+        index := ts_runtime_arrayKey(key)
+        return index > 0 && (receiver is Array ? receiver.Has(index) : index <= StrLen(receiver))
+    }
+    return false
 }
 
 ts_runtime_ownRecordKeys(record, symbols := false) {
@@ -225,9 +247,53 @@ ts_runtime_recordSnapshot(value) {
     } else if Type(source) == "String" {
         Loop StrLen(source)
             target.SetData(String(A_Index - 1), SubStr(source, A_Index, 1))
-    } else if ts_runtime_isObjectValue(source) && !HasMethod(source, "Call")
-        throw TypeError("Object spread requires a record, array, callable or primitive")
+    } else if ts_runtime_isObjectValue(source) {
+        members := ts_runtime_classOwnKeys(source)
+        for key in ts_runtime_ownRecordKeys(members, true) {
+            member := members[key]
+            target.SetData(key, source.%member%)
+        }
+    }
     return target
+}
+
+ts_runtime_classOwnKeys(source) {
+    static names := ts_runtime_classStaticNames()
+    dynamic := ts_runtime_classNameTable()
+    order := []
+    tracked := Map()
+    if ObjHasOwnProp(source, "ts_runtime_fieldOrder") {
+        order := source.ts_runtime_fieldOrder.Order.Clone()
+        tracked := source.ts_runtime_fieldOrder.Keys
+    }
+    for member in ObjOwnProps(source) {
+        if !tracked.Has(member)
+            order.Push(member)
+    }
+    keys := ts_runtime_RecordMap()
+    for member in order {
+        if !ObjHasOwnProp(source, member)
+            continue
+        descriptor := source.GetOwnPropDesc(member)
+        if !descriptor.HasOwnProp("Value")
+            continue
+        if names.Has(member)
+            keys.SetData(names[member], member)
+        else if dynamic.Has(member)
+            keys.SetData(dynamic[member], member)
+        else if SubStr(member, 1, 18) == "ts_runtime_symbol_"
+            keys.SetData(ts_runtime_wellKnownSymbol(SubStr(member, 19)), member)
+        else if member == "ts_dispose" || member == "ts_async_dispose"
+            keys.SetData(ts_runtime_wellKnownSymbol(member == "ts_dispose" ? "dispose" : "asyncDispose"), member)
+    }
+    return keys
+}
+
+ts_runtime_classStaticNames() {
+    names := Map()
+    for key, member in ts_runtime_classKeys()
+        names[member] := key
+    return names
 }`,
   recordCall: `class ts_runtime_RecordMethod {
     __New(callback) {

@@ -11,6 +11,20 @@ function quote(value: string): string {
   return '"' + value.replace(/[`"\n\r\t\b\v\f]/g, (character) => escapes.get(character) ?? character) + '"'
 }
 
+function stringExpression(value: string): string {
+  const exceptional = /[\u0000\p{Surrogate}]/gu
+  const parts: string[] = []
+  let start = 0
+  for (const { 0: unit, index } of value.matchAll(exceptional)) {
+    if (index > start) parts.push(quote(value.slice(start, index)))
+    parts.push('Chr(' + unit.charCodeAt(0) + ')')
+    start = index + 1
+  }
+  if (!parts.length) return quote(value)
+  if (start < value.length) parts.push(quote(value.slice(start)))
+  return parts.length === 1 ? parts[0]! : '(' + parts.join(' . ') + ')'
+}
+
 const indentation = (depth: number) => '    '.repeat(depth)
 
 function collection(open: string, entries: readonly string[], close: string, depth: number): string {
@@ -27,7 +41,7 @@ function expression(node: Expression, depth: number, recordConstructor: string):
   const nested = (child: Expression) => expression(child, depth + 1, recordConstructor)
   switch (node.kind) {
     case 'name': return node.text
-    case 'string': return quote(node.value)
+    case 'string': return stringExpression(node.value)
     case 'number': return `Float(${quote(String(node.value))})`
     case 'boolean': return node.value ? 'true' : 'false'
     case 'unary': return `(${node.operator}${render(node.operand)})`

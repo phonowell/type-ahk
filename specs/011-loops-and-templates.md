@@ -9,5 +9,5 @@
 | ID | Expected behavior |
 | --- | --- |
 | F1 | A Node and Windows fixture compares nested loops, break, continue, appending during iteration, return from a loop, and string-template escaping. |
-| F2 | Substituting a statically known function produces a diagnostic at the TypeScript reference because function source text is unavailable. |
+| F2 | Function declaration, expression, arrow, and object method values preserve their source text through ordinary string coercion. The stored text retains TypeScript annotations and excludes module export prefixes. |
 | F3 | The workspace example uses array iteration to search the catalog and open only the selected workspace. |

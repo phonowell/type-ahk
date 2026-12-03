@@ -54,8 +54,13 @@ ts_runtime_toPrimitive(value, hint := "default", active := unset) {
         property := method == "valueOf" ? "ts_runtime_valueOfMember" : "ts_runtime_toStringMember"
         present := value is Map ? value.Has(method) : HasProp(value, property)
         if !present {
-            if method == "toString"
-                return value is Array ? ts_runtime_arrayPrimitive(value, IsSet(active) ? active : Map()) : "[object Object]"
+            if method == "toString" {
+                if value is Array
+                    return ts_runtime_arrayPrimitive(value, IsSet(active) ? active : Map())
+                if ts_runtime_canStringifyFunction(value)
+                    return ts_runtime_functionToString(value)
+                return "[object Object]"
+            }
             continue
         }
         callback := ts_runtime_conversionMethod(value, method, property)

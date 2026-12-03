@@ -195,6 +195,12 @@ export class Bindings {
     return this.symbol(node).declarations?.some((declaration) => this.isStandardFile(declaration.getSourceFile())) ?? false
   }
 
+  isAddedProperty(receiver: ts.Expression, name: string): boolean {
+    const type = this.checker.getTypeAtLocation(receiver)
+    const declarations = this.checker.getPropertyOfType(type, name)?.declarations
+    return !!declarations?.length && declarations.every((declaration) => !this.isStandardFile(declaration.getSourceFile()))
+  }
+
   native(node: ts.Identifier): NativeBinding | undefined {
     const symbol = this.symbol(node)
     const declaration = symbol.valueDeclaration
@@ -259,6 +265,11 @@ export class Bindings {
     }
     const visit = (node: ts.Node): void => {
       if (ts.isTypeNode(node)) return
+      if (ts.isFunctionDeclaration(node) && node.body) {
+        for (let owner = node.parent; !ts.isSourceFile(owner) && !ts.isFunctionLike(owner); owner = owner.parent) {
+          if (ts.isIterationStatement(owner, false)) mark(owner)
+        }
+      }
       if ((ts.isForStatement(node) || ts.isForOfStatement(node)) && node.initializer &&
           ts.isVariableDeclarationList(node.initializer) && node.initializer.flags & ts.NodeFlags.Using) mark(node)
       if (ts.isIdentifier(node)) {

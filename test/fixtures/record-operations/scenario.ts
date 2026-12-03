@@ -21,7 +21,36 @@ export function recordOperations(): string {
   return trace + '/' + mixed.b + '/' + copy.b + '/' +
     ('A' in mixed ? 'bad' : 'gone') + '/' + (mixed.A ?? 'missing') + '/' + spreadAndKeys() + '/' +
     dynamicMembers() + '/' + enumerate({ a: 1, b: 2 }) + '/' + enumerate([, 'x']) + '/' +
-    enumerate(null) + '/' + enumerate('😃') + '/' + enumerate(2)
+    enumerate(null) + '/' + enumerate('😃') + '/' + enumerate(2) + '/' + spreadClassFields()
+}
+
+function spreadClassFields(): string {
+  const symbol = Symbol('field')
+  const computed: any = 'computed'
+  class Base {
+    base = 'base'
+    #secret = 'secret'
+    get accessor() { return this.#secret }
+  }
+  class Example extends Base {
+    field = 'field';
+    [computed] = 'computed';
+    [symbol] = 'symbol';
+    [6] = 'six'
+    static field = 'static'
+    static check() { return this.field }
+    constructor(public parameter: string) { super() }
+  }
+  const fromClass = { ...new Example('parameter') }
+  const statics = { ...Example }
+  const indexed: Record<number, boolean> = { 0x6: true }
+  const inherited = { ...fromClass }
+  const child = Object.create(inherited) as typeof inherited
+  const own = fromClass.hasOwnProperty
+  const shadowed = { hasOwnProperty: () => 'shadowed' }
+  return String([Object.keys(fromClass), fromClass[symbol], Object.keys(statics), statics.field,
+    indexed[0x6], indexed['6'], indexed[7], fromClass.hasOwnProperty('base'), own.call(child, 'base'),
+    fromClass.hasOwnProperty('accessor'), fromClass.hasOwnProperty(symbol), shadowed.hasOwnProperty()])
 }
 
 function enumerate<T>(value: T): string {

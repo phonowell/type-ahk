@@ -1,3 +1,18 @@
+export const numberToStringMethodRuntime = `ts_runtime_numberToStringMethod(receiver) {
+    if ts_runtime_isNullish(receiver)
+        throw TypeError("Cannot read toString from null or undefined")
+    static method := ts_runtime_receiverFunction(ts_runtime_numberToString)
+    return method
+}
+
+ts_runtime_numberToString(receiver, radix := unset, extra*) {
+    if Type(receiver) != "Float"
+        throw TypeError("Number.toString requires a numeric receiver")
+    if IsSet(radix) && radix != ts_runtime_undefined() && ts_runtime_toInteger(radix) != 10
+        throw ts_runtime_RangeError("Only radix 10 is supported")
+    return ts_runtime_numberString(receiver)
+}`
+
 export const numberFormatRuntime = String.raw`ts_runtime_numberFormat(method, value, fraction := unset, extra*) {
     specified := IsSet(fraction) && fraction != ts_runtime_undefined()
     count := specified ? ts_runtime_toInteger(fraction) : 0

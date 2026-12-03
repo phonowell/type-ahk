@@ -22,8 +22,7 @@ import { privateMembers } from './fixtures/private-members/scenario.ts'
 import { superWrites } from './fixtures/super-writes/scenario.ts'
 import { computedClassKeys } from './fixtures/computed-class-keys/scenario.ts'
 import { suspendedClasses } from './fixtures/suspended-classes/scenario.ts'
-import { dateOperations, stringOperations, unicodeCaseOperations, valueOperators } from './fixtures/value-operators/scenario.ts'
-import { recordOperations } from './fixtures/record-operations/scenario.ts'
+import { dateOperations, sourceTextOperations, stringOperations, unicodeCaseOperations, valueOperators } from './fixtures/value-operators/scenario.ts'
 import { asyncFlow } from './fixtures/async-flow/scenario.ts'
 import { asyncLoops } from './fixtures/async-loop/scenario.ts'
 import { asyncExceptions } from './fixtures/async-exception/scenario.ts'
@@ -75,6 +74,7 @@ async function loadOracle(path) {
 }
 
 const { classes } = await loadOracle('./fixtures/classes/scenario.ts')
+const { recordOperations } = await loadOracle('./fixtures/record-operations/scenario.ts')
 const { default: declarations } = await loadOracle('./fixtures/declarations/scenario.ts')
 const { disposal } = await loadOracle('./fixtures/disposal/scenario.ts')
 const { asyncDisposal } = await loadOracle('./fixtures/async-disposal/scenario.ts')
@@ -106,7 +106,7 @@ const cases = [
   ['collections/main', exercise() + '\n' + exerciseRecords() + '\n' + exerciseLoops()],
   ['collections/bounds', /Array index must be a whole number from 0 to length - 1/, 70],
   ['automation/main', 'native API ok\n'],
-  ['composition/main', 'initialized once\nbefore after after\n'],
+  ['composition/main', 'initialized once\nbefore after after\ntrue|true|true|true|entry|undefined\n'],
   ['function-values/main', 'arrow values ok\n'],
   ['control-flow/main', controlFlow()],
   ['member-updates/main', await memberUpdates()],
@@ -127,7 +127,7 @@ const cases = [
   ['declarations/main', declarations() + '/ready/ready/updated'],
   ['value-operators/main', [
     valueOperators(true), valueOperators(false), stringOperations(true), stringOperations(false), dateOperations(),
-    unicodeCaseOperations(),
+    unicodeCaseOperations(), sourceTextOperations(),
   ].join('\n')],
   ['record-operations/main', recordOperations()],
   ['async-flow/main', await asyncFlow()],

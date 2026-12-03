@@ -54,7 +54,7 @@ function classify(
       if (symbol.name === 'Date') return 'date'
       if (symbol.name === 'Map' || symbol.name === 'Set' ||
           symbol.name === 'ReadonlyMap' || symbol.name === 'ReadonlySet') return 'keyed-collection'
-      if (symbol.name === 'RegExpExecArray' || symbol.name === 'RegExpIndicesArray') return 'array'
+      if (['RegExpExecArray', 'RegExpMatchArray', 'RegExpIndicesArray'].includes(symbol.name)) return 'array'
       if (symbol.name === 'SuppressedError') return 'suppressed-error'
       if (['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'EvalError', 'URIError'].includes(symbol.name)) {
         return 'error'
@@ -159,7 +159,7 @@ export class Values {
   }
 
   isRegExpMatch(node: ts.Node): boolean {
-    return this.isStandardType(node, 'RegExpExecArray')
+    return this.isStandardType(node, 'RegExpExecArray') || this.isStandardType(node, 'RegExpMatchArray')
   }
 
   isRegExpIndices(node: ts.Node): boolean {
@@ -176,7 +176,9 @@ export class Values {
     const type = this.checker.getNonNullableType(this.checker.getTypeAtLocation(receiver))
     const field = type.getProperties().find((property) => property.name === key)
     if (!field) {
+      if (key === 'hasOwnProperty' && type.getProperty(key)) return true
       if (this.checker.getIndexTypeOfType(type, ts.IndexKind.String)) return true
+      if (String(Number(key)) === key && this.checker.getIndexTypeOfType(type, ts.IndexKind.Number)) return true
       return fail(node, 'Record access requires a declared data field.', 'AHK1003')
     }
     return !!(field.flags & ts.SymbolFlags.Optional)

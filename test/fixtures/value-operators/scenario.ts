@@ -23,6 +23,29 @@ export function valueOperators(flag: boolean): string {
     `${left}|${bits}|${shifted}|${typeof opaque}|${true}|${null}|${'😀'.length}|${0.1 + 0.2}`
 }
 
+declare global {
+  interface SymbolConstructor {
+    scenarioProperty: symbol
+  }
+}
+
+function augmentedSymbol(): string {
+  const prior = Symbol.scenarioProperty
+  const key = Symbol('interop')
+  Symbol['scenarioProperty'] = key
+  class Interop {
+    [key]() { return this.marker }
+    marker = 'class'
+  }
+  function read(record: Record<symbol, () => string>) {
+    return record[Symbol.scenarioProperty]()
+  }
+  const trace = String([prior === undefined, Symbol.scenarioProperty === key, read(new Interop() as unknown as Record<symbol, () => string>),
+    read({ [key]() { return 'record' } })])
+  Symbol.scenarioProperty = prior
+  return trace
+}
+
 export function stringOperations(missing: boolean): string {
   const boxed = new String('abc')
   const maybe = missing ? undefined : boxed
@@ -35,6 +58,12 @@ export function stringOperations(missing: boolean): string {
   let changing = 'apple'
   const starts = changing.startsWith((changing = 'pear', 'a'))
   const readable: string | String = missing ? 'x' : boxed
+  const binary: string = 'A\0B'
+  const hi = '\u{D800}'
+  const lo = `\u{DC00}`
+  const interpolated = `before${binary}after`
+  const otherBinary: string = 'A\0C'
+  const equalBinary: unknown = binary
   let symbolError = ''
   const opaque: unknown = Symbol('implicit')
   try {
@@ -49,7 +78,9 @@ export function stringOperations(missing: boolean): string {
     `${text.codePointAt(2)}|${text.codePointAt(3)}|${text.charCodeAt(-1)}|` +
     `${text.slice(2, -2)}|${text.substring(5, 1)}|${text.substring(-end, end)}|` +
     `${text.indexOf('😀')}|${text.indexOf('', end)}|${text.indexOf('a', 6)}|${text.includes('a')}|` +
-    `${text.startsWith('a', 1)}|${text.endsWith('a', 6)}|${text.trim()}|${starts}|${(12).toString()}|${false.toString()}`
+    `${text.startsWith('a', 1)}|${text.endsWith('a', 6)}|${text.trim()}|${starts}|${(12).toString()}|${false.toString()}|` +
+    `${binary.length}|${binary.charCodeAt(1)}|${binary[2]}|${interpolated.length}|${hi.charCodeAt(0)}|${lo.charCodeAt(0)}|${(hi + lo).codePointAt(0)}|` +
+    `${binary !== otherBinary}|${equalBinary === otherBinary}|${binary.indexOf('\0B')}|${binary.includes('B')}|${binary.startsWith('A\0')}|${binary.endsWith('\0C')}|${augmentedSymbol()}`
 }
 
 export function dateOperations(): string {
@@ -76,4 +107,14 @@ export function dateOperations(): string {
 export function unicodeCaseOperations(): string {
   return `${'Straße ﬃ 𐐨'.toUpperCase()}|${'İ 𐐀'.toLowerCase()}|${'Σ ΟΣ ΟΣΑ'.toLowerCase()}|` +
     `${'AΣ\u0301'.toLowerCase()}|${'AΣ\u0301B'['toLowerCase']()}|${new String('ß')['toUpperCase']()}`
+}
+
+export function sourceTextOperations() {
+  function declared() { return 1 }
+  const f = function named() { /* keep */ return  2 }
+  const arrow = () => 3
+  const record = { method() { return 4 } }
+  const box = [declared, f, arrow, record.method]
+  const identical = box[0] === declared
+  return `${identical}|${declared}|${String(f)}|${arrow['toString']()}|${box[3]}|${box[1].toString()}`
 }

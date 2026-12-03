@@ -125,19 +125,30 @@ ts_runtime_classCallTarget(receiver, key) {
     return ts_runtime_classRead(receiver, key)
 }`
 
-export const classKeyRuntime = `ts_runtime_classKey(value) {
+export const classKeyRuntime = `ts_runtime_classNameTable() {
+    static names := Map()
+    return names
+}
+
+ts_runtime_classKey(value) {
     static keys := ts_runtime_classKeys()
     static nextKey := 0
     key := ts_runtime_propertyKey(value)
-    if Type(key) == "ts_runtime_SymbolValue"
+    if Type(key) == "ts_runtime_SymbolValue" {
+        ts_runtime_classNameTable()[key.Member] := key
         return key.Member
-    if !keys.Has(key)
+    }
+    if !keys.Has(key) {
         keys[key] := "ts_computed_" . ++nextKey
+        ts_runtime_classNameTable()[keys[key]] := key
+    }
     return keys[key]
 }
 
 ts_runtime_classWrite(receiver, key, value) {
     receiver.%key% := value
+    if ObjHasOwnProp(receiver, key)
+        ts_runtime_trackClassField(receiver, key)
     return value
 }`
 
