@@ -1,5 +1,7 @@
 # 053 · Closures over loop bindings
 
+- A function declaration immediately inside a loop body block is available throughout that block. Each iteration creates a distinct function value, including declarations with no captured JavaScript variables. An async loop preserves the current iteration's function across suspension.
+
 - Closures capture a separate binding for each iteration of a block-scoped loop. Closures created in the same iteration share updates to that binding.
 - A C-style let loop copies the head bindings before its first test and before each increment. Closures created by the initializer retain the initializer's bindings. A function-scoped var binding remains shared.
 - The same rules apply across await or yield and to for-of, for-in, while and do-while bodies. Break and continue keep their existing targets.
