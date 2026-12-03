@@ -8,5 +8,35 @@ export function sparseArrays(): string {
   const selected = source.filter((value) => value !== undefined)
   let iterated = ''
   for (const value of source) iterated += value ?? '.'
-  return `${source.length}/${0 in source}/${1 in source}/${2 in source}/${1 in copy}/${6 in copy}/${0 in mapped}/${mapped[2]}/${visits}/${selected[0]}/${iterated}`
+  return `${source.length}/${0 in source}/${1 in source}/${2 in source}/${1 in copy}/${6 in copy}/${0 in mapped}/${mapped[2]}/${visits}/${selected[0]}/${iterated}/${collectionMethods()}`
+}
+
+function collectionMethods(): string {
+  const holes = new Array<number>(2)
+  const iterator = holes.entries()
+  const first = iterator.next().value
+  holes['length']++
+  holes[2] = 5
+  iterator.next()
+  const third = iterator.next().value
+  const keys = Array.from(holes.keys())
+  const dense = Array.from(holes[Symbol.iterator](), (item, index) => item ?? index)
+  const arrayLike = Array.from({ 0: 'x', length: 2 })
+  let visits = ''
+  holes.find((item, index) => {
+    visits += `${index}`
+    return item
+  })
+  const filtered = Array(0, 5).filter((value) => value)
+  const merged = holes.concat([6])
+  const filled = [0, 2]
+  ++filled.length
+  filled.length = 1
+  const record = { b: 2, 4: 4, a: 1, [Symbol('ignore')]: 9 }
+  const values = Object.values(record)
+  const entries = Object.entries(record)
+  const sparseKeys = Object.keys(holes)
+  let invalid = false
+  try { holes.length = 1.5 } catch { invalid = true }
+  return `${first?.[0]},${third?.[1]},${keys[2]},${dense[1]},${arrayLike[0]},${arrayLike[1]},${visits},${filtered[0]},${0 in merged},${merged[3]},${filled.length},${values[0]},${entries[1]?.[0]},${sparseKeys[0]},${invalid && Array.isArray(holes)}`
 }
