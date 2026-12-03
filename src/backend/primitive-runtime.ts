@@ -23,6 +23,8 @@ export const primitiveRuntime = {
     case "Func", "Closure", "BoundFunc", "Class", "ts_runtime_RecordMethod", "ts_runtime_ReceiverCallable":
         return "function"
     default:
+        if IsObject(value) && HasMethod(value, "Call")
+            return "function"
         return value == ts_runtime_undefined() ? "undefined" : "object"
     }
 }`,
@@ -45,6 +47,7 @@ export const primitiveRuntime = {
     }
 }`,
   propertyKey: `ts_runtime_propertyKey(value) {
+    value := ts_runtime_toPrimitive(value, "string")
     return Type(value) == "ts_runtime_SymbolValue" ? value : ts_runtime_toString(value)
 }`,
   numberString: `ts_runtime_numberString(value) {

@@ -1,5 +1,5 @@
 export const regexpRuntime = `class ts_runtime_RegExp {
-    __New(source, flags, chunks := unset) {
+    __New(source, flags, chunks := unset, surrogate := 0) {
         this.Source := source
         this.Flags := flags
         this.LastIndex := Float(0)
@@ -11,6 +11,7 @@ export const regexpRuntime = `class ts_runtime_RegExp {
         this.Unicode := InStr(flags, "u") > 0
         this.UnicodeSets := InStr(flags, "v") > 0
         this.HasIndices := InStr(flags, "d") > 0
+        this.Surrogate := surrogate
         options := (this.IgnoreCase ? "i" : "") . (this.Multiline ? "m" : "D") . (this.DotAll ? "s" : "")
         options .= this.Sticky ? "A" : ""
         this.Pattern := options . ")"
@@ -31,18 +32,25 @@ export const regexpRuntime = `class ts_runtime_RegExp {
             if low >= 0xDC00 && low <= 0xDFFF && high >= 0xD800 && high <= 0xDBFF
                 start -= 1
         }
-        position := start <= length + 1 ? RegExMatch(input, this.Pattern, &match, start) : 0
+        position := this.Surrogate ? this.FindSurrogate(input, start)
+            : start <= length + 1 ? RegExMatch(input, this.Pattern, &match, start) : 0
         if !position {
             if stateful
                 this.LastIndex := Float(0)
             return ts_runtime_null()
         }
         if stateful
-            this.LastIndex := Float(position - 1 + match.Len)
+            this.LastIndex := Float(position - 1 + (this.Surrogate ? 1 : match.Len))
         captures := []
         groups := ts_runtime_undefined()
         indices := this.HasIndices ? [] : ts_runtime_undefined()
         namedIndices := ts_runtime_undefined()
+        if this.Surrogate {
+            captures.Push(SubStr(input, position, 1))
+            if this.HasIndices
+                indices.Push([Float(position - 1), Float(position)])
+            return this.Result(captures, input, position, groups, indices, namedIndices)
+        }
         Loop match.Count + 1 {
             index := A_Index - 1
             offset := match.Pos(index)
@@ -63,6 +71,10 @@ export const regexpRuntime = `class ts_runtime_RegExp {
                 }
             }
         }
+        return this.Result(captures, input, position, groups, indices, namedIndices)
+    }
+
+    Result(captures, input, position, groups, indices, namedIndices) {
         captures.DefineProp("MatchIndex", {Value: Float(position - 1)})
         captures.DefineProp("Input", {Value: input})
         captures.DefineProp("Groups", {Value: groups})
@@ -72,7 +84,58 @@ export const regexpRuntime = `class ts_runtime_RegExp {
         return captures
     }
 
+    FindSurrogate(input, start) {
+        length := StrLen(input)
+        high := this.Surrogate <= 0xDBFF
+        Loop Max(0, this.Sticky ? Min(1, length - start + 1) : length - start + 1) {
+            index := start + A_Index - 1
+            if NumGet(StrPtr(input), (index - 1) * 2, "UShort") != this.Surrogate
+                continue
+            if high && index < length {
+                next := NumGet(StrPtr(input), index * 2, "UShort")
+                if next >= 0xDC00 && next <= 0xDFFF
+                    continue
+            } else if !high && index > 1 {
+                previous := NumGet(StrPtr(input), (index - 2) * 2, "UShort")
+                if previous >= 0xD800 && previous <= 0xDBFF
+                    continue
+            }
+            return index
+        }
+        return 0
+    }
+
     Test(input) {
         return !(this.Exec(input) == ts_runtime_null())
     }
+}`
+
+export const regexpMatchRuntime = `ts_runtime_regexpMatch(receiver, pattern, extra*) {
+    input := ts_runtime_stringSource(receiver)
+    if !pattern.Global
+        return pattern.Exec(input)
+    matches := []
+    pattern.LastIndex := Float(0)
+    while (result := pattern.Exec(input)) != ts_runtime_null() {
+        matched := result[1]
+        matches.Push(matched)
+        if StrLen(matched)
+            continue
+        next := Integer(pattern.LastIndex)
+        if (pattern.Unicode || pattern.UnicodeSets) && next + 1 < StrLen(input) {
+            first := NumGet(StrPtr(input), next * 2, "UShort")
+            second := NumGet(StrPtr(input), (next + 1) * 2, "UShort")
+            if first >= 0xD800 && first <= 0xDBFF && second >= 0xDC00 && second <= 0xDFFF
+                next += 1
+        }
+        pattern.LastIndex := Float(next + 1)
+    }
+    if !matches.Length
+        return ts_runtime_null()
+    undefined := ts_runtime_undefined()
+    matches.DefineProp("MatchIndex", {Value: undefined})
+    matches.DefineProp("Input", {Value: undefined})
+    matches.DefineProp("Groups", {Value: undefined})
+    matches.DefineProp("Indices", {Value: undefined})
+    return matches
 }`

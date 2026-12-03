@@ -25,5 +25,53 @@ export function builtInPrototypes(): string {
   let rejected = ''
   try { Object.getPrototypeOf(null) } catch { rejected += 'null' }
   try { Object.getPrototypeOf(undefined) } catch { rejected += '/undefined' }
-  return `${primitive}/${reference}/${roots}/${array}/${string}/${rejected}`
+  return `${primitive}/${reference}/${roots}/${array}/${string}/${rejected}/${builtInSubclasses()}`
+}
+
+function builtInSubclasses(): string {
+  class RecordValue extends Object { field = 'object' }
+  class EmptyFunction extends Function { label = 'empty' }
+  class Text extends String {}
+  class Flag extends Boolean {}
+  class Amount extends Number {}
+  class Stamp extends Date {
+    getTime(): number { return super.getTime() + 1 }
+  }
+  class Pattern extends RegExp {}
+  class Problem extends Error {}
+  class Items<T> extends Array<T> { label = 'array' }
+  class Digits extends Items<number> {}
+
+  const object = new RecordValue()
+  const empty = new EmptyFunction()
+  const invoke = empty as unknown as () => undefined
+  const text = new Text('hello')
+  const flag = new Flag(1)
+  const amount = new Amount('4')
+  const stamp = new Stamp(100)
+  const pattern = new Pattern(/a/g)
+  const issue = new Problem('bad', { cause: 42 })
+  const error = describeError(issue)
+  const list = new Digits(2)
+  list[0] = 4
+  const after = list.push(6)
+  const old = list[0]++
+  const last = list.pop()
+  const identity = list instanceof Digits && list instanceof Items && list instanceof Array
+  const bases = Object.getPrototypeOf(list) === Digits.prototype &&
+    Object.getPrototypeOf(Digits.prototype) === Items.prototype &&
+    Object.getPrototypeOf(Items.prototype) === Array.prototype &&
+    Object.getPrototypeOf(Text.prototype) === String.prototype
+  return `${object.field}/${object instanceof Object}/${empty.label}/${typeof empty}/${invoke()}/${empty instanceof Function}/` +
+    `${text.valueOf()}:${text.length}:${text instanceof String}/${flag.valueOf()}:${flag instanceof Boolean}/` +
+    `${amount.valueOf()}:${amount.toString()}:${amount instanceof Number}/${stamp.getTime()}:${stamp instanceof Date}/` +
+    `${pattern.source}:${pattern.test('ba')}:${pattern.lastIndex}:${pattern instanceof RegExp}/` +
+    `${error}:${issue.message}:${issue.cause}:${issue.toString()}:${issue instanceof Error}/` +
+    `${after}:${old}:${last}:${list.length}:${list[0]}:${list[1]}:${list.label}:${identity}:${bases}`
+}
+
+function describeError(error: Error): string {
+  const description = `${error.message}:${error.cause}:${error.toString()}`
+  error.message = 'updated'
+  return description
 }
