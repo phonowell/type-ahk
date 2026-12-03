@@ -51,6 +51,7 @@ function builtInSubclasses(): string {
   const stamp = new Stamp(100)
   const pattern = new Pattern(/a/g)
   const issue = new Problem('bad', { cause: 42 })
+  const error = describeError(issue)
   const list = new Digits(2)
   list[0] = 4
   const after = list.push(6)
@@ -65,6 +66,12 @@ function builtInSubclasses(): string {
     `${text.valueOf()}:${text.length}:${text instanceof String}/${flag.valueOf()}:${flag instanceof Boolean}/` +
     `${amount.valueOf()}:${amount.toString()}:${amount instanceof Number}/${stamp.getTime()}:${stamp instanceof Date}/` +
     `${pattern.source}:${pattern.test('ba')}:${pattern.lastIndex}:${pattern instanceof RegExp}/` +
-    `${issue.message}:${issue.cause}:${issue.toString()}:${issue instanceof Error}/` +
+    `${error}:${issue.message}:${issue.cause}:${issue.toString()}:${issue instanceof Error}/` +
     `${after}:${old}:${last}:${list.length}:${list[0]}:${list[1]}:${list.label}:${identity}:${bases}`
+}
+
+function describeError(error: Error): string {
+  const description = `${error.message}:${error.cause}:${error.toString()}`
+  error.message = 'updated'
+  return description
 }

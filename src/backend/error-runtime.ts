@@ -19,6 +19,10 @@ ts_runtime_createError(kind, message := unset, options := unset) {
 ts_runtime_errorProperty(error, key) {
     if error is Map
         return ts_runtime_optionalField(error, key)
+    if HasProp(error, "ts_runtime_errorFields") {
+        member := error.ts_runtime_errorFields[key]
+        return HasProp(error, member) ? error.%member% : ts_runtime_undefined()
+    }
     if key == "name" {
         if ObjHasOwnProp(error, "JsName")
             return error.JsName
@@ -41,7 +45,10 @@ ts_runtime_errorSet(error, key, value) {
         error[key] := value
         return value
     }
-    member := key == "name" ? "JsName" : key == "message" ? "Message" : key == "cause" ? "Cause" : "Stack"
+    if HasProp(error, "ts_runtime_errorFields")
+        member := error.ts_runtime_errorFields[key]
+    else
+        member := key == "name" ? "JsName" : key == "message" ? "Message" : key == "cause" ? "Cause" : "Stack"
     error.%member% := value
     return value
 }

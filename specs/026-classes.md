@@ -20,4 +20,4 @@
 | S3 | The fixture constructs an instance of a class expression and verifies its distinct local name and inherited constructor. |
 | S4 | The runtime-classes fixture compares constructor argument forwarding, inherited fields and accessors, and instance checks through a generic mixin. |
 | S5 | The fixture compares lexical `new.target`, `super()` expression values, repeated base calls, and Object construction. |
-| S6 | The built-in-prototypes fixture compares derived construction, method overrides, built-in values and sparse array storage with Node.js. |
+| S6 | The built-in-prototypes fixture compares derived construction, method overrides, inherited Error fields through a base-typed reference and sparse array storage with Node.js. |

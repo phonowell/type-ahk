@@ -25,8 +25,12 @@ export const builtinClassRuntime = String.raw`ts_runtime_builtinClass(kind, base
         prototype.DefineProp(target, descriptor)
     }
     if kind == "Error" {
-        prototype.DefineProp(ts_runtime_classKey("name"), {Value: "Error"})
-        prototype.DefineProp(ts_runtime_classKey("message"), {Value: ""})
+        errorFields := Map()
+        for field in ["name", "message", "cause", "stack"]
+            errorFields[field] := ts_runtime_classKey(field)
+        prototype.DefineProp("ts_runtime_errorFields", {Value: errorFields})
+        prototype.DefineProp(errorFields["name"], {Value: "Error"})
+        prototype.DefineProp(errorFields["message"], {Value: ""})
     }
     classes[kind] := adapter
     return adapter
