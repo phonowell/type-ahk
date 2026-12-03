@@ -16,6 +16,14 @@ class ModuleDerived extends moduleBase() {
 }
 class ModuleLeaf extends ModuleDerived {}
 
+function withLabel<T extends new (...args: any[]) => Base>(Parent: T) {
+  return class Labeled extends Parent {
+    suffix = '!'
+    constructor(...args: any[]) { super(...args) }
+    read(): string { return this.value + this.suffix }
+  }
+}
+
 function make(label: string) {
   let count = 0
   function getBase(): typeof Base {
@@ -60,5 +68,48 @@ export function runtimeClasses(): string {
   }
   log(new Declaration().read())
   log(new ModuleLeaf('leaf').read())
+  const Labeled = withLabel(Base)
+  class Final extends Labeled {}
+  const labeled = new Final('mixin')
+  log(labeled.read() + ':' + labeled.label)
+  log(labeled instanceof Labeled && labeled instanceof Base ? 'mixin-identity' : 'mixin-wrong')
+  log(construction())
   return trace
+}
+
+function construction(): string {
+  let events = ''
+  class Root {
+    reader: () => boolean
+    constructor(value: string) {
+      events += value
+      this.reader = () => new.target === Leaf
+    }
+  }
+  class Leaf extends Root {
+    own = 'own'
+    same: boolean
+    constructor() {
+      const receiver = super('first/') as unknown as Root
+      this.same = receiver === this
+      try {
+        const methods = { [(super('again/'), 'repeat')]() {} }
+        methods.repeat()
+      } catch (error) {
+        events += error instanceof ReferenceError ? 'reference/' : 'unexpected/'
+      }
+    }
+  }
+  const leaf = new Leaf()
+  const root = new Root('root/')
+  function called() { return new.target }
+  class FromObject extends Object { value = 7 }
+  class Detached extends (null) {}
+  let nullConstructor = false
+  try { new Detached() } catch (error) { nullConstructor = error instanceof TypeError }
+  const plain = { name: 'plain' }
+  const inherited = new FromObject()
+  return `${events}|${leaf.reader()}|${root.reader()}|${leaf.same}|${leaf.own}|${called() === undefined}|${inherited.value}|` +
+    `${Object.getPrototypeOf(Detached.prototype) === null}|${nullConstructor}|${new Object(plain) === plain}|` +
+    `${Object.getPrototypeOf(new Object()) === Object.prototype}|${Object.getPrototypeOf(Object(3)) === Number.prototype}`
 }
