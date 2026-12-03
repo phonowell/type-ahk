@@ -7,13 +7,44 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { unzipSync } from 'fflate'
 import { exportScript } from '../preview/archive.js'
-import { readFolder } from '../preview/project.js'
+import { readFolder, readProjectSnapshot } from '../preview/project.js'
 import { openPlayground } from './playground.js'
+import { installSourcePackages } from './source-packages.js'
 
 const buildFile = fileURLToPath(new URL('../preview/build.js', import.meta.url))
 const build = spawnSync(process.execPath, [buildFile], { encoding: 'utf8' })
 assert.equal(build.status, 0, build.stderr)
 const { example: previewExample, compile: compilePreview, query: queryEditor } = openPlayground()
+
+test('PK1, PK3 pnpm-installed packages compile on disk and in an offline snapshot', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'type-ahk-packages-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const { entry } = installSourcePackages(root)
+  const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
+  const build = (...args) => spawnSync(process.execPath, [cli, entry, ...args], { encoding: 'utf8' })
+  const compiled = build()
+  assert.equal(compiled.status, 0, compiled.stderr)
+  const captured = build('--preview-project')
+  assert.equal(captured.status, 0, captured.stderr)
+  const snapshot = readFileSync(entry.replace(/\.ts$/, '.preview.json'), 'utf8')
+  const project = await readProjectSnapshot({ size: Buffer.byteLength(snapshot), text: async () => snapshot })
+  const result = compilePreview(project)
+  assert.equal(result.ok, true, JSON.stringify(result))
+  assert.equal(result.code, readFileSync(entry.replace(/\.ts$/, '.ahk'), 'utf8').slice(1))
+  assert.equal((result.code.match(/^#Include /gm) ?? []).length, 1)
+  const position = project.files[project.entry].indexOf("announce('root')")
+  const definition = queryEditor(project, 'definition', project.entry, position)
+  assert.match(definition.file, /node_modules\/.+\/member\.ts$/)
+  const archive = unzipSync(exportScript(project, result.code).bytes)
+  assert.equal(Object.keys(archive).filter((path) => path.endsWith('/native.ahk')).length, 1)
+  assert.ok(archive[project.entry.replace(/\.ts$/, '.ahk')])
+  const config = join(root, 'consumer', 'package.json')
+  const before = readFileSync(config, 'utf8')
+  const overwrite = build('--preview-project', '-o', config)
+  assert.equal(overwrite.status, 1)
+  assert.match(overwrite.stderr, /snapshot would overwrite a project input/)
+  assert.equal(readFileSync(config, 'utf8'), before)
+})
 
 test('P2, P3 preview returns CLI-equivalent code and source diagnostics', (t) => {
   const preview = (source) => compilePreview({ entry: 'preview.ts', files: { 'preview.ts': source } })

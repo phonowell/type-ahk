@@ -37,7 +37,11 @@ export class NativeLibraries {
       return fail(specifier, 'The output script would overwrite this AutoHotkey library.', 'AHK1005')
     }
     if (!this.includes.has(identity)) {
-      const include = relative(dirname(this.output), path)
+      const directory = dirname(this.output)
+      let ancestor = directory
+      while (!this.files.directoryExists(ancestor) && dirname(ancestor) !== ancestor) ancestor = dirname(ancestor)
+      const physicalDirectory = resolve(this.files.realpath?.(ancestor) ?? ancestor, relative(ancestor, directory))
+      const include = relative(physicalDirectory, this.files.realpath?.(path) ?? path)
       if (isAbsolute(include)) {
         return fail(specifier, 'The output script and AutoHotkey library must be on the same volume.', 'AHK1005')
       }

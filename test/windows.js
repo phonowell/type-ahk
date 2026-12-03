@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { compile } from '../dist/index.js'
+import { installSourcePackages } from './source-packages.js'
 import { exercise, exerciseLoops, exerciseRecords } from './fixtures/collections/scenario.ts'
 import { controlFlow } from './fixtures/control-flow/scenario.ts'
 import { memberUpdates } from './fixtures/member-updates/scenario.ts'
@@ -253,6 +254,31 @@ try {
   assert.equal(trace.status, 0, trace.stderr)
   assert.equal(trace.stdout.trim(), join(mappedProject, 'dependency.ts') + ':3:3')
   console.log('PASS runtime error maps to its TypeScript module')
+
+  const packages = join(temp, 'installed-packages')
+  const { entry, expected } = installSourcePackages(packages)
+  const script = entry.replace(/\.ts$/, '.ahk')
+  const buildPackage = (...args) => {
+    const built = spawnSync(process.execPath, [cli, entry, ...args], { encoding: 'utf8' })
+    assert.equal(built.status, 0, built.stderr)
+  }
+  const checkPackage = (command, args) => {
+    const ran = spawnSync(command, args, {
+      cwd: temp, encoding: 'utf8', timeout: 10_000, windowsHide: true,
+    })
+    assert.equal(ran.status, 0, [ran.error?.message, ran.stderr, ran.stdout].filter(Boolean).join('\n'))
+    assert.equal(ran.stdout.replace(/\r\n/g, '\n'), expected)
+  }
+  buildPackage()
+  checkPackage(interpreter, ['/ErrorStdOut=UTF-8', script])
+  console.log('PASS pnpm-installed package and transitive native dependency')
+  if (process.env.AHK2EXE) {
+    const exe = join(temp, 'portable package.exe')
+    buildPackage('--exe', '-o', exe)
+    rmSync(packages, { recursive: true, force: true })
+    checkPackage(exe, [])
+    console.log('PASS standalone EXE from pnpm-installed package')
+  }
 } finally {
   rmSync(temp, { recursive: true, force: true })
 }
