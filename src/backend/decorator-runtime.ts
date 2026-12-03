@@ -10,12 +10,24 @@ export const receiverFunctionRuntime = `class ts_runtime_ReceiverCallable {
 
 ts_runtime_receiverFunction(callback) => ts_runtime_ReceiverCallable(callback)
 
-ts_runtime_callWithReceiver(callback, receiver, args*) {
+ts_runtime_registerReceiver(callback, implementation) {
+    if !ObjHasOwnProp(callback, "ts_runtime_receiverBody")
+        callback.DefineProp("ts_runtime_receiverBody", {Value: implementation})
+    return callback
+}
+
+ts_runtime_bindReceiver(callback, receiver) {
     if callback is ts_runtime_ReceiverCallable
-        return callback.Invoke(receiver, args*)
+        return ObjBindMethod(callback, "Invoke", receiver)
     if Type(callback) == "ts_runtime_RecordMethod"
-        return callback.Method.Call(receiver, args*)
-    return callback.Call(args*)
+        return callback.Method.Bind(receiver)
+    if IsObject(callback) && ObjHasOwnProp(callback, "ts_runtime_receiverBody")
+        return callback.ts_runtime_receiverBody.Bind(receiver)
+    return callback
+}
+
+ts_runtime_callWithReceiver(callback, receiver, args*) {
+    return ts_runtime_bindReceiver(callback, receiver).Call(args*)
 }`
 
 export const decoratorRuntime = `ts_runtime_newDecoratorMetadata(home) {
