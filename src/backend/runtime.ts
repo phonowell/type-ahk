@@ -1,21 +1,35 @@
 import type { RuntimeFunction } from '../ahk.js'
-import { asyncRuntime } from './async-runtime.js'
+import { asyncRuntime, promiseMethodsRuntime } from './async-runtime.js'
 import { asyncGeneratorRuntime } from './async-generator-runtime.js'
 import { iteratorRuntime, patternIteratorRuntime } from './iterator-runtime.js'
-import { importAttributesRuntime, importProjectRuntime, moduleNamespaceRuntime, moduleRuntime } from './module-runtime.js'
+import { importAttributesRuntime, importMetaRuntime, importProjectRuntime, moduleNamespaceRuntime, moduleRuntime } from './module-runtime.js'
 import { generatorRuntime } from './generator-runtime.js'
 import { asyncDisposalRuntime, disposalRuntime } from './disposal-runtime.js'
-import { regexpRuntime } from './regexp-runtime.js'
+import { regexpMatchRuntime, regexpRuntime } from './regexp-runtime.js'
 import { bigintRuntime } from './bigint-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
-import { arithmeticRuntime, coercionRuntime, relationalRuntime } from './coercion-runtime.js'
+import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
-import { classKeyRuntime, classRuntime, privateMemberRuntime } from './class-runtime.js'
+import { classKeyRuntime, classRuntime, constructionRuntime, privateMemberRuntime } from './class-runtime.js'
 import { decoratorRuntime, receiverFunctionRuntime } from './decorator-runtime.js'
-import { symbolRuntime } from './symbol-runtime.js'
-import { prototypeRuntime } from './prototype-runtime.js'
+import { symbolRuntime, symbolRegistryRuntime, symbolPropertiesRuntime } from './symbol-runtime.js'
+import { objectConvertRuntime, prototypeRuntime } from './prototype-runtime.js'
 import { descriptorRuntime } from './descriptor-runtime.js'
 import { recordRuntime } from './record-runtime.js'
+import { keyedCollectionsRuntime } from './keyed-runtime.js'
+import { errorRuntime } from './error-runtime.js'
+import { sharedBufferRuntime } from './shared-buffer-runtime.js'
+import { dateRuntime } from './date-runtime.js'
+import {
+  intlLocaleRuntime, intlLocalesRuntime, intlSegmenterRuntime, intlListFormatRuntime, intlFormattedValueRuntime,
+} from './intl-runtime.js'
+import { unicodeCaseRuntime } from './unicode-case-runtime.js'
+import { functionSourceRuntime } from './function-source-runtime.js'
+import { stringCoercionRuntime, stringOperationsRuntime } from './string-runtime.js'
+import { dynamicEnumerationRuntime, dynamicRuntime, instanceofRuntime } from './dynamic-runtime.js'
+import { numberFormatRuntime, numberToStringMethodRuntime } from './number-format-runtime.js'
+import { mathRuntime } from './math-runtime.js'
+import { arrayFactoryRuntime, arrayFromRuntime, arrayMethodsRuntime, objectEnumerableRuntime } from './collection-runtime.js'
 
 const arrayIndex = `ts_runtime_arrayIndex(items, index) {
     if (index < 0 || index >= items.Length || index != Floor(index)) {
@@ -28,19 +42,53 @@ const definitions: Record<RuntimeFunction, string> = {
   ...primitiveRuntime,
   looseEqual: coercionRuntime,
   arithmetic: arithmeticRuntime,
+  numericUpdate: numericUpdateRuntime,
   relational: relationalRuntime,
   numberSpecial: numberRuntime,
+  numberFormat: numberFormatRuntime,
+  numberToStringMethod: numberToStringMethodRuntime,
+  math: mathRuntime,
+  symbolRegistry: symbolRegistryRuntime,
+  symbolProperties: symbolPropertiesRuntime,
+  primitiveOwn: `ts_runtime_primitiveOwn(value, key := unset, extra*) {
+    if IsSet(key)
+        ts_runtime_propertyKey(key)
+    return false
+  }`,
   ...recordRuntime,
+  arrayFactory: arrayFactoryRuntime,
+  arrayFrom: arrayFromRuntime,
+  arrayMethods: arrayMethodsRuntime,
+  objectEnumerable: objectEnumerableRuntime,
+  keyedCollections: keyedCollectionsRuntime,
+  errors: errorRuntime,
+  sharedBuffer: sharedBufferRuntime,
+  date: dateRuntime,
+  intlLocale: intlLocaleRuntime,
+  intlLocales: intlLocalesRuntime,
+  intlSegmenter: intlSegmenterRuntime,
+  intlListFormat: intlListFormatRuntime,
+  intlFormattedValue: intlFormattedValueRuntime,
+  unicodeCase: unicodeCaseRuntime,
+  functionSource: functionSourceRuntime,
+  stringCoerce: stringCoercionRuntime,
+  stringOperations: stringOperationsRuntime,
+  dynamicDispatch: dynamicRuntime,
+  dynamicEnumeration: dynamicEnumerationRuntime,
+  instanceOf: instanceofRuntime,
   ...generatorRuntime,
   async: asyncRuntime,
+  promiseMethods: promiseMethodsRuntime,
   asyncGenerator: asyncGeneratorRuntime,
   iterator: iteratorRuntime,
   runtimeClass: classRuntime,
+  construct: constructionRuntime,
   receiverFunction: receiverFunctionRuntime,
   callWithReceiver: '',
   decorators: decoratorRuntime,
   wellKnownSymbol: symbolRuntime,
   objectPrototype: prototypeRuntime,
+  objectConvert: objectConvertRuntime,
   propertyDescriptors: descriptorRuntime,
   symbol: '',
   classKey: classKeyRuntime,
@@ -49,6 +97,7 @@ const definitions: Record<RuntimeFunction, string> = {
   moduleEvaluation: moduleRuntime,
   importAttributes: importAttributesRuntime,
   importProject: importProjectRuntime,
+  importMeta: importMetaRuntime,
   moduleNamespace: moduleNamespaceRuntime,
   continuation: `class ts_runtime_Continuation {
     __New(target) {
@@ -64,6 +113,7 @@ ts_runtime_runContinuation(result) {
   dispose: disposalRuntime,
   asyncDispose: asyncDisposalRuntime,
   regexp: regexpRuntime,
+  regexpMatch: regexpMatchRuntime,
   bigint: bigintRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
     index := ts_runtime_arrayIndex(items, index)
@@ -98,7 +148,7 @@ ts_runtime_runContinuation(result) {
         if !items.Has(A_Index)
             continue
         value := items[A_Index]
-        if callback.Call(value, Float(A_Index - 1), items) {
+        if ts_runtime_truthy(callback.Call(value, Float(A_Index - 1), items)) {
             result.Push(value)
         }
     }
@@ -112,6 +162,9 @@ ts_runtime_runContinuation(result) {
     static value := Object()
     return value
 }`,
+  unboundName: `ts_runtime_unboundName(identifier, *) {
+    throw UnsetError(identifier . " is not defined", -1)
+}`,
   isNullish: `ts_runtime_isNullish(value) {
     return IsObject(value) && (value == ts_runtime_null() || value == ts_runtime_undefined())
 }`,
@@ -119,7 +172,9 @@ ts_runtime_runContinuation(result) {
     if Type(left) == "ts_runtime_BigInt"
         return Type(right) == "ts_runtime_BigInt" && left.Digits == right.Digits
     if Type(left) == "String"
-        return Type(right) == "String" && StrCompare(left, right, true) == 0
+        return Type(right) == "String" && StrLen(left) == StrLen(right)
+            && (!StrLen(left) || DllCall("msvcrt\\memcmp", "Ptr", StrPtr(left), "Ptr", StrPtr(right),
+                "UPtr", StrLen(left) * 2, "CDecl Int") == 0)
     return Type(left) == Type(right) && left == right
 }`,
   sameValue: `ts_runtime_sameValue(left, right) {
@@ -159,8 +214,8 @@ ts_runtime_runContinuation(result) {
         items.Delete(Integer(index) + 1)
     return items
 }`,
-  arrayKey: `ts_runtime_arrayKey(key) {
-    if RegExMatch(key, "^(0|[1-9][0-9]{0,9})$") && Integer(key) < 4294967295
+  arrayKey: String.raw`ts_runtime_arrayKey(key) {
+    if RegExMatch(key, "\A(0|[1-9][0-9]{0,9})\z") && Integer(key) < 4294967295
         return Integer(key) + 1
     return 0
 }`,
@@ -221,6 +276,17 @@ ts_runtime_runContinuation(result) {
 }`,
   defineField: `ts_runtime_defineField(receiver, key, value) {
     receiver.DefineProp(key, {Value: value})
+    ts_runtime_trackClassField(receiver, key)
+}
+
+ts_runtime_trackClassField(receiver, key) {
+    if !ObjHasOwnProp(receiver, "ts_runtime_fieldOrder")
+        receiver.DefineProp("ts_runtime_fieldOrder", {Value: {Keys: Map(), Order: []}})
+    order := receiver.ts_runtime_fieldOrder
+    if !order.Keys.Has(key) {
+        order.Keys[key] := true
+        order.Order.Push(key)
+    }
 }`,
   enumKey: `ts_runtime_enumKey(value) {
     return IsNumber(value) && value == Floor(value) ? String(Integer(value)) : String(value)
@@ -247,6 +313,24 @@ ts_runtime_runContinuation(result) {
 
 const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayGet: ['undefined'],
+  arrayFactory: ['looseEqual'],
+  arrayFrom: ['looseEqual', 'callWithReceiver', 'optionalField'],
+  arrayMethods: ['arrayAt', 'arrayConcat', 'callWithReceiver', 'looseEqual', 'truthy'],
+  arrayFilter: ['truthy'],
+  objectEnumerable: ['recordKeys', 'looseEqual'],
+  keyedCollections: ['iterator', 'optionalField', 'callWithReceiver', 'numberString'],
+  errors: ['looseEqual', 'optionalField'],
+  sharedBuffer: ['errors'],
+  date: ['errors', 'stringCoerce'],
+  intlLocale: ['errors'],
+  intlLocales: ['intlLocale', 'stringCoerce'],
+  intlSegmenter: ['intlLocales', 'recordMap', 'iterator'],
+  intlListFormat: ['intlLocales', 'intlFormattedValue', 'recordMap', 'iterator'],
+  intlFormattedValue: ['intlLocale'],
+  unicodeCase: ['stringOperations'],
+  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'stringOperations'],
+  dynamicEnumeration: ['recordKeys', 'arrayKeys', 'arrayHas', 'stringOperations'],
+  instanceOf: ['looseEqual', 'recordMap', 'recordCall', 'truthy'],
   arrayWithHoles: ['arrayAt'],
   arraySnapshot: ['undefined'],
   arrayHas: ['arrayKey'],
@@ -254,34 +338,48 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayAt: ['undefined'],
   isNullish: ['null', 'undefined'],
   runtimeClass: ['undefined'],
+  construct: ['undefined'],
   receiverFunction: ['undefined'],
   callWithReceiver: ['receiverFunction'],
   decorators: ['receiverFunction', 'runtimeClass', 'privateMember', 'optionalField', 'recordMap', 'wellKnownSymbol'],
   wellKnownSymbol: ['toString'],
   symbol: ['wellKnownSymbol'],
-  propertyKey: ['toString'],
-  classKey: ['runtimeClass', 'toString'],
-  looseEqual: ['strictEqual', 'isNullish', 'iterator', 'runtimeClass', 'toString', 'bigint', 'numberSpecial'],
+  propertyKey: ['looseEqual'],
+  classKey: ['runtimeClass', 'propertyKey', 'defineField'],
+  looseEqual: ['strictEqual', 'isNullish', 'iterator', 'runtimeClass', 'toString', 'bigint', 'numberSpecial', 'functionSource'],
   arithmetic: ['looseEqual', 'bitwise'],
+  numericUpdate: ['looseEqual'],
   relational: ['looseEqual'],
   sameValue: ['strictEqual', 'numberSpecial'],
   numberString: ['numberSpecial'],
+  numberFormat: ['errors', 'looseEqual'],
+  numberToStringMethod: ['numberString', 'receiverFunction', 'errors', 'looseEqual'],
+  math: ['looseEqual'],
+  primitiveOwn: ['propertyKey'],
+  symbolRegistry: ['symbol', 'stringCoerce'],
+  symbolProperties: ['recordMap'],
   bitwise: ['numberSpecial'],
   privateMember: ['isNullish'],
   optionalField: ['undefined'],
   truthy: ['isNullish'],
   typeOf: ['undefined'],
   toString: ['numberString', 'null', 'undefined'],
+  stringCoerce: ['looseEqual'],
+  stringOperations: ['stringCoerce', 'propertyKey'],
   recordKeys: ['recordMap'],
-  recordSpread: ['recordMap'],
-  recordMap: ['undefined', 'null', 'receiverFunction'],
+  recordSpread: ['recordSpreadInto'],
+  recordSpreadInto: ['recordMap', 'classKey'],
+  recordMap: ['undefined', 'null', 'receiverFunction', 'propertyKey', 'arrayKey'],
   objectPrototype: ['recordMap', 'propertyKey', 'classKey', 'isNullish', 'arrayKey'],
+  objectConvert: ['recordMap', 'stringOperations'],
   propertyDescriptors: ['objectPrototype', 'truthy', 'sameValue'],
-  recordCall: ['undefined'],
+  recordCall: ['receiverFunction'],
   async: ['undefined', 'isNullish', 'continuation', 'recordCall'],
+  promiseMethods: ['async', 'iterator', 'recordMap'],
   moduleEvaluation: ['async', 'toString'],
   importAttributes: ['moduleEvaluation', 'optionalField', 'recordKeys'],
   importProject: ['importAttributes'],
+  importMeta: ['recordMap', 'null'],
   moduleNamespace: ['recordMap'],
   generator: ['undefined', 'continuation'],
   asyncGenerator: ['async', 'iterator'],
@@ -292,6 +390,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   dispose: ['isNullish'],
   asyncDispose: ['dispose', 'async'],
   regexp: ['null', 'undefined'],
+  regexpMatch: ['regexp', 'stringOperations'],
 }
 
 export function runtimeHelpers(used: ReadonlySet<RuntimeFunction>): string[] {

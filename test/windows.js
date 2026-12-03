@@ -8,6 +8,7 @@ import ts from 'typescript'
 import { compile } from '../dist/index.js'
 import { exercise, exerciseLoops, exerciseRecords } from './fixtures/collections/scenario.ts'
 import { controlFlow } from './fixtures/control-flow/scenario.ts'
+import { memberUpdates } from './fixtures/member-updates/scenario.ts'
 import { branches } from './fixtures/branches/scenario.ts'
 import { nullish } from './fixtures/nullish/scenario.ts'
 import { parameters } from './fixtures/parameters/scenario.ts'
@@ -21,8 +22,7 @@ import { privateMembers } from './fixtures/private-members/scenario.ts'
 import { superWrites } from './fixtures/super-writes/scenario.ts'
 import { computedClassKeys } from './fixtures/computed-class-keys/scenario.ts'
 import { suspendedClasses } from './fixtures/suspended-classes/scenario.ts'
-import { valueOperators } from './fixtures/value-operators/scenario.ts'
-import { recordOperations } from './fixtures/record-operations/scenario.ts'
+import { dateOperations, sourceTextOperations, stringOperations, unicodeCaseOperations, valueOperators } from './fixtures/value-operators/scenario.ts'
 import { asyncFlow } from './fixtures/async-flow/scenario.ts'
 import { asyncLoops } from './fixtures/async-loop/scenario.ts'
 import { asyncExceptions } from './fixtures/async-exception/scenario.ts'
@@ -44,6 +44,7 @@ import { suspendedIterator } from './fixtures/suspended-iterator/scenario.ts'
 import { bindingsAndTags } from './fixtures/bindings-and-tags/scenario.ts'
 import { objectMethods } from './fixtures/object-methods/scenario.ts'
 import { sparseArrays } from './fixtures/sparse-arrays/scenario.ts'
+import { keyedCollections } from './fixtures/keyed-collections/scenario.ts'
 import { regex } from './fixtures/regex/scenario.ts'
 import { unicodeRegex } from './fixtures/unicode-regex/scenario.ts'
 import { abstractEquality } from './fixtures/abstract-equality/scenario.ts'
@@ -63,6 +64,7 @@ import { classPrototypeMutation } from './fixtures/class-prototype-mutation/scen
 import { regexpBackreferences } from './fixtures/regexp-backreferences/scenario.ts'
 import { bigIntegers } from './fixtures/bigint/scenario.ts'
 import { iteration } from './fixtures/iteration/scenario.ts'
+import { internationalization } from './fixtures/intl/scenario.ts'
 
 async function loadOracle(path) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -73,6 +75,7 @@ async function loadOracle(path) {
 }
 
 const { classes } = await loadOracle('./fixtures/classes/scenario.ts')
+const { recordOperations } = await loadOracle('./fixtures/record-operations/scenario.ts')
 const { default: declarations } = await loadOracle('./fixtures/declarations/scenario.ts')
 const { disposal } = await loadOracle('./fixtures/disposal/scenario.ts')
 const { asyncDisposal } = await loadOracle('./fixtures/async-disposal/scenario.ts')
@@ -104,9 +107,10 @@ const cases = [
   ['collections/main', exercise() + '\n' + exerciseRecords() + '\n' + exerciseLoops()],
   ['collections/bounds', /Array index must be a whole number from 0 to length - 1/, 70],
   ['automation/main', 'native API ok\n'],
-  ['composition/main', 'initialized once\nbefore after after\n'],
+  ['composition/main', 'initialized once\nbefore after after\ntrue|true|true|true|entry|undefined\n'],
   ['function-values/main', 'arrow values ok\n'],
   ['control-flow/main', controlFlow()],
+  ['member-updates/main', await memberUpdates()],
   ['branches/main', branches()],
   ['nullish/main', nullish(true) + '\n' + nullish(false)],
   ['parameters/main', parameters()],
@@ -122,7 +126,10 @@ const cases = [
   ['suspended-classes/main', await suspendedClasses()],
   ['classes/main', classes()],
   ['declarations/main', declarations() + '/ready/ready/updated'],
-  ['value-operators/main', valueOperators(true) + '\n' + valueOperators(false)],
+  ['value-operators/main', [
+    valueOperators(true), valueOperators(false), stringOperations(true), stringOperations(false), dateOperations(),
+    unicodeCaseOperations(), sourceTextOperations(),
+  ].join('\n')],
   ['record-operations/main', recordOperations()],
   ['async-flow/main', await asyncFlow()],
   ['async-loop/main', await asyncLoops()],
@@ -150,6 +157,7 @@ const cases = [
   ['async-disposal/main', await asyncDisposal()],
   ['object-methods/main', objectMethods()],
   ['sparse-arrays/main', sparseArrays()],
+  ['keyed-collections/main', keyedCollections()],
   ['regex/main', regex()],
   ['unicode-regex/main', unicodeRegex()],
   ['abstract-equality/main', abstractEquality()],
@@ -170,6 +178,7 @@ const cases = [
   ['regexp-backreferences/main', regexpBackreferences()],
   ['bigint/main', bigIntegers()],
   ['iteration/main', iteration()],
+  ['intl/main', internationalization()],
 ]
 assert.equal(exercise(), 'first second third')
 assert.equal(exerciseRecords(), 'notes/Workspace/terminal/right')
