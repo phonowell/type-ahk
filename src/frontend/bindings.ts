@@ -154,14 +154,26 @@ export class Bindings {
   }
 
   isMethod(node: ts.Node): boolean {
+    if (ts.isPrivateIdentifier(node)) return this.privateDeclarations(node).some(ts.isMethodDeclaration)
     return !!this.checker.getSymbolAtLocation(node)?.declarations?.some(ts.isMethodDeclaration)
   }
 
   privateOwner(node: ts.PrivateIdentifier): ts.ClassLikeDeclaration {
-    const declarations = this.checker.getSymbolAtLocation(node)?.declarations
-    const owner = declarations?.[0]?.parent
+    const owner = this.privateDeclarations(node)[0]?.parent
     if (!owner || !ts.isClassLike(owner)) return fail(node, 'Private member has no declaring class.')
     return owner
+  }
+
+  private privateDeclarations(node: ts.PrivateIdentifier): readonly ts.Declaration[] {
+    const declarations = this.checker.getSymbolAtLocation(node)?.declarations
+    if (declarations?.length) return declarations
+    // An any-typed receiver can leave the property symbol unresolved. Private names remain lexical.
+    for (let owner: ts.Node | undefined = node.parent; owner; owner = owner.parent) {
+      if (!ts.isClassLike(owner)) continue
+      const members = owner.members.filter(({ name }) => name && ts.isPrivateIdentifier(name) && name.text === node.text)
+      if (members.length) return members
+    }
+    return []
   }
 
   isCatchBinding(node: ts.Identifier): boolean {
@@ -190,6 +202,16 @@ export class Bindings {
         canonicalPath(this.nativeDeclarations, this.caseSensitive)) return
     if (ts.isFunctionDeclaration(declaration)) return { name: symbol.name, kind: 'function' }
     if (ts.isVariableDeclaration(declaration)) return { name: symbol.name, kind: 'value' }
+  }
+
+  isUnboundAmbient(node: ts.Identifier): boolean {
+    const symbol = this.symbol(node)
+    const declaration = symbol.valueDeclaration
+    if (!declaration || this.libraryFunctions.has(symbol)) return false
+    const file = declaration.getSourceFile()
+    return !this.isStandardFile(file) &&
+      canonicalPath(file.fileName, this.caseSensitive) !== canonicalPath(this.nativeDeclarations, this.caseSensitive) &&
+      !!(file.isDeclarationFile || ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Ambient)
   }
 
   identifier(node: ts.Identifier): string {
@@ -237,6 +259,11 @@ export class Bindings {
     }
     const visit = (node: ts.Node): void => {
       if (ts.isTypeNode(node)) return
+      if (ts.isFunctionDeclaration(node) && node.body) {
+        for (let owner = node.parent; !ts.isSourceFile(owner) && !ts.isFunctionLike(owner); owner = owner.parent) {
+          if (ts.isIterationStatement(owner, false)) mark(owner)
+        }
+      }
       if ((ts.isForStatement(node) || ts.isForOfStatement(node)) && node.initializer &&
           ts.isVariableDeclarationList(node.initializer) && node.initializer.flags & ts.NodeFlags.Using) mark(node)
       if (ts.isIdentifier(node)) {
