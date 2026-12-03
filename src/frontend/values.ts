@@ -99,6 +99,16 @@ export class Values {
     return classify(this.checker.getTypeAtLocation(node), this.checker, this.isStandardFile) === 'constructor'
   }
 
+  isArraySubclass(node: ts.Expression): boolean {
+    const inheritsArray = (type: ts.Type): boolean => {
+      if (this.checker.isArrayType(type)) return true
+      if (!((type.getSymbol()?.flags ?? 0) & ts.SymbolFlags.Class)) return false
+      return this.checker.getBaseTypes(type as ts.InterfaceType).some(inheritsArray)
+    }
+    const type = this.checker.getNonNullableType(this.checker.getTypeAtLocation(node))
+    return !this.checker.isArrayType(type) && inheritsArray(type)
+  }
+
   isNever(node: ts.Node): boolean {
     return !!(this.typeAt(node).flags & ts.TypeFlags.Never)
   }

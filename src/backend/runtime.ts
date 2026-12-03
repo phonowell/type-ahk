@@ -6,6 +6,9 @@ import { importAttributesRuntime, importMetaRuntime, importProjectRuntime, modul
 import { generatorRuntime } from './generator-runtime.js'
 import { asyncDisposalRuntime, disposalRuntime } from './disposal-runtime.js'
 import { regexpMatchRuntime, regexpRuntime } from './regexp-runtime.js'
+import {
+  builtinArrayClassRuntime, builtinClassRuntime, builtinErrorClassRuntime, builtinRegExpClassRuntime,
+} from './builtin-class-runtime.js'
 import { bigintRuntime } from './bigint-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
 import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime } from './coercion-runtime.js'
@@ -93,6 +96,10 @@ const definitions: Record<RuntimeFunction, string> = {
   asyncGenerator: asyncGeneratorRuntime,
   iterator: iteratorRuntime,
   runtimeClass: classRuntime,
+  builtinClass: builtinClassRuntime,
+  builtinArrayClass: builtinArrayClassRuntime,
+  builtinRegExpClass: builtinRegExpClassRuntime,
+  builtinErrorClass: builtinErrorClassRuntime,
   construct: constructionRuntime,
   receiverFunction: receiverFunctionRuntime,
   callWithReceiver: '',
@@ -355,6 +362,10 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayAt: ['undefined'],
   isNullish: ['null', 'undefined'],
   runtimeClass: ['undefined'],
+  builtinClass: ['classKey', 'numberToStringMethod', 'stringCoerce', 'arithmetic'],
+  builtinArrayClass: ['builtinClass', 'arrayFactory', 'arrayAt'],
+  builtinRegExpClass: ['builtinClass', 'regexp'],
+  builtinErrorClass: ['builtinClass'],
   construct: ['undefined'],
   receiverFunction: ['undefined'],
   callWithReceiver: ['receiverFunction'],

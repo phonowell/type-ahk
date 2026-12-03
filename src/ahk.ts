@@ -48,6 +48,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'arrayConcat' | 'arraySnapshot'
   | 'arrayAt' | 'objectRest'
   | 'defineField' | 'runtimeClass' | 'privateMember' | 'classKey' | 'construct'
+  | 'builtinClass' | 'builtinArrayClass' | 'builtinRegExpClass' | 'builtinErrorClass'
   | 'receiverFunction' | 'callWithReceiver' | 'decorators' | 'wellKnownSymbol' | 'symbol' | 'propertyKey'
   | 'enumKey'
   | 'truthy' | 'typeOf' | 'toString' | 'numberString' | 'bitwise' | 'numberSpecial' | 'sameValue' | 'arithmetic' | 'numericUpdate'

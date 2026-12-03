@@ -142,10 +142,14 @@ export class Bindings {
       members.set(node.text, name)
       return name
     }
-    const protocolMember = protocolMembers.get(node.text)
+    return this.namedClassMember(node.text)
+  }
+
+  namedClassMember(source: string): string {
+    const protocolMember = protocolMembers.get(source)
     if (protocolMember) return protocolMember
-    const current = this.publicMembers.get(node.text) ?? this.allocate('member_' + node.text)
-    this.publicMembers.set(node.text, current)
+    const current = this.publicMembers.get(source) ?? this.allocate('member_' + source)
+    this.publicMembers.set(source, current)
     return current
   }
 
@@ -155,7 +159,8 @@ export class Bindings {
 
   isMethod(node: ts.Node): boolean {
     if (ts.isPrivateIdentifier(node)) return this.privateDeclarations(node).some(ts.isMethodDeclaration)
-    return !!this.checker.getSymbolAtLocation(node)?.declarations?.some(ts.isMethodDeclaration)
+    return !!this.checker.getSymbolAtLocation(node)?.declarations?.some((declaration) =>
+      ts.isMethodDeclaration(declaration) || ts.isMethodSignature(declaration))
   }
 
   privateOwner(node: ts.PrivateIdentifier): ts.ClassLikeDeclaration {

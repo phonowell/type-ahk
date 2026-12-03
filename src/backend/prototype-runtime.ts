@@ -27,6 +27,13 @@ ts_runtime_objectGetPrototype(value) {
         return value.GetPrototype()
     if IsObject(value) && ObjHasOwnProp(value, "ts_runtime_nullClassPrototype")
         return ts_runtime_null()
+    if IsObject(value) {
+        base := ObjGetBase(value)
+        if ObjHasOwnProp(base, "ts_runtime_builtinPrototype")
+            return ts_runtime_builtInPrototype(base.ts_runtime_builtinPrototype)
+        if HasProp(base, "ts_runtime_builtinPrototype")
+            return base
+    }
     if Type(value) == "ts_runtime_PrimitiveBox"
         return ts_runtime_objectGetPrototype(value.Value)
     if Type(value) == "ts_runtime_BoxedString"

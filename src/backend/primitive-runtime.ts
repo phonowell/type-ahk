@@ -23,6 +23,8 @@ export const primitiveRuntime = {
     case "Func", "Closure", "BoundFunc", "Class", "ts_runtime_RecordMethod", "ts_runtime_ReceiverCallable":
         return "function"
     default:
+        if IsObject(value) && HasMethod(value, "Call")
+            return "function"
         return value == ts_runtime_undefined() ? "undefined" : "object"
     }
 }`,

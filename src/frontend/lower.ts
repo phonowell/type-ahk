@@ -774,12 +774,12 @@ export class Lowering {
     const parent = classHeritage(node)
     const parentValue = parent && this.unwrapAssignmentTarget(parent)
     const nullPrototype = parentValue?.kind === ts.SyntaxKind.NullKeyword
-    const objectBase = parentValue && ts.isIdentifier(parentValue) && this.bindings.isStandard(parentValue, 'Object')
-    if (parent && !objectBase && !nullPrototype) this.values.require(parent, 'constructor')
+    const builtin = parentValue && this.classBuiltinBase(parentValue)
+    if (parent && !builtin && !nullPrototype) this.values.require(parent, 'constructor')
     const classValue = name(className)
     parameters.push({ name: original })
     args.push(call(name('ts_runtime_createClass'), [
-      !parent || objectBase || nullPrototype ? name('Object') : this.expression(parent, scope),
+      builtin ?? (!parent || nullPrototype ? name('Object') : this.expression(parent, scope)),
       { kind: 'boolean', value: nullPrototype },
     ]))
     const homeClass = name(original)
@@ -925,6 +925,60 @@ export class Lowering {
       source: sourcePosition(node),
     })
     return call(name(factory), args)
+  }
+
+  private classBuiltinBase(node: ts.Expression): Expression | undefined {
+    if (!ts.isIdentifier(node) || !this.bindings.isStandard(node, node.text)) return
+    const kind = node.text
+    const literal = (value: string): Expression => ({ kind: 'string', value })
+    const adapt = (
+      base: string, initializer: string | undefined, methods: Readonly<Record<string, string | Expression>>,
+      fields: Readonly<Record<string, string>> = {},
+    ): Expression => {
+      this.runtime.add('classKey')
+      const entries = (members: Readonly<Record<string, string | Expression>>): Expression => call(name('Map'),
+        Object.entries(members).flatMap(([key, value]) => [
+          literal(this.bindings.namedClassMember(key)), typeof value === 'string' ? literal(value) : value,
+        ]))
+      return this.runtimeCall('builtinClass', [
+        literal(kind), name(base), initializer ? name(initializer) : { kind: 'boolean', value: false },
+        entries(methods), entries(fields),
+      ])
+    }
+    switch (kind) {
+      case 'Object': return name('Object')
+      case 'Function': return adapt('Object', 'ts_runtime_superFunction', {})
+      case 'Boolean': case 'Number':
+        return adapt('Object', 'ts_runtime_super' + kind, {
+          valueOf: name('ts_runtime_boxValue'),
+          toString: name(kind === 'Number' ? 'ts_runtime_boxNumberString' : 'ts_runtime_boxString'),
+        })
+      case 'String':
+        this.runtime.add('stringOperations')
+        return adapt('ts_runtime_BoxedString', undefined, {}, { length: 'StringLength' })
+      case 'Date':
+        this.runtime.add('date')
+        return adapt('ts_runtime_Date', undefined, {
+          getTime: 'GetTime', toISOString: 'ToISOString', toJSON: 'ToJSON',
+        })
+      case 'RegExp':
+        this.runtime.add('builtinRegExpClass')
+        return adapt('ts_runtime_RegExp', 'ts_runtime_superRegExp', {
+          exec: 'Exec', test: 'Test', toString: name('ts_runtime_builtinRegExpString'),
+        }, {
+          source: 'Source', flags: 'Flags', global: 'Global', ignoreCase: 'IgnoreCase', multiline: 'Multiline',
+          dotAll: 'DotAll', sticky: 'Sticky', unicode: 'Unicode', unicodeSets: 'UnicodeSets', hasIndices: 'HasIndices',
+          lastIndex: 'LastIndex',
+        })
+      case 'Error':
+        this.runtime.add('builtinErrorClass')
+        return adapt('Error', 'ts_runtime_superError', { toString: name('ts_runtime_builtinErrorString') })
+      case 'Array':
+        this.runtime.add('builtinArrayClass')
+        return adapt('Array', 'ts_runtime_superArray', {
+          push: name('ts_runtime_builtinArrayPush'), pop: name('ts_runtime_builtinArrayPop'),
+        })
+    }
   }
 
   private decoratorInitializers(receiver: Expression, initializers: Expression): Statement {
@@ -2254,6 +2308,25 @@ export class Lowering {
       if (token === ts.SyntaxKind.InstanceOfKeyword) {
         const errorClass = this.errorClass(node.right)
         if (errorClass) return this.runtimeCall('instanceOf', [this.expression(node.left, scope), errorClass])
+        if (ts.isIdentifier(node.right) && this.bindings.isStandard(node.right, node.right.text)) {
+          const builtin = node.right.text
+          if (builtin === 'RegExp') {
+            this.runtime.add('regexp')
+            return this.runtimeCall('instanceOf', [this.expression(node.left, scope), name('ts_runtime_RegExp')])
+          }
+          if (builtin === 'Array' || builtin === 'Object') {
+            return this.runtimeCall('instanceOf', [this.expression(node.left, scope), name(builtin)])
+          }
+          if (builtin === 'Function') {
+            this.runtime.add('builtinClass')
+            this.runtime.add('classKey')
+            return call(name('ts_runtime_builtinFunctionInstance'), [this.expression(node.left, scope)])
+          }
+          if (builtin === 'Boolean' || builtin === 'Number') {
+            const value = this.expression(node.left, scope)
+            return this.runtimeCall('instanceOf', [value, this.classBuiltinBase(node.right)!])
+          }
+        }
         if (ts.isIdentifier(node.right) && this.bindings.isStandard(node.right, 'Date')) {
           return this.runtimeCall('instanceOf', [this.expression(node.left, scope), this.dateClass()])
         }
@@ -2551,6 +2624,12 @@ export class Lowering {
         ? this.recordKey(node.name) : this.runtimeCall('enumKey', [this.expression(node.argumentExpression, scope)])
       return this.runtimeCall('optionalField', [receiver, index])
     }
+    if (kind === 'instance' && this.isArraySubclassSlot(node)) {
+      if (this.isArrayLength(node)) return call(name('Float'), [this.member(receiver, 'Length')])
+      if (ts.isElementAccessExpression(node)) {
+        return this.runtimeCall('arrayGet', [receiver, this.expression(node.argumentExpression, scope)])
+      }
+    }
     if (kind === 'instance' || kind === 'constructor') {
       const property = ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression
       if (kind === 'constructor' && (ts.isIdentifier(property) && ts.isPropertyAccessExpression(node) ||
@@ -2732,7 +2811,17 @@ export class Lowering {
       const object = this.expression(left.expression, scope)
       const receiver = object.kind === 'name' && object.text === 'super' ? object : cache(object)
       const errorKey = kind === 'error' && this.errorMember(left)
-      if (kind === 'instance' || kind === 'constructor') {
+      if (kind === 'instance' && this.isArraySubclassSlot(left)) {
+        if (this.isArrayLength(left)) {
+          this.runtime.add('arrayFactory')
+          target = call(name('Float'), [this.member(receiver, 'Length')])
+          update = (value) => call(name('ts_runtime_setArrayLength'), [receiver, value])
+        } else if (ts.isElementAccessExpression(left)) {
+          const index = cache(this.expression(left.argumentExpression, scope))
+          target = this.runtimeCall('arrayGet', [receiver, index])
+          update = (value) => this.runtimeCall('arraySet', [receiver, index, value])
+        } else return unsupported(left)
+      } else if (kind === 'instance' || kind === 'constructor') {
         const computed = this.classBracketKey(left, scope)
         if (computed) {
           const key = cache(computed)
@@ -2802,7 +2891,8 @@ export class Lowering {
       if (this.bindings.isUnboundAmbient(node)) return this.unboundName(node, [value])
       return { kind: 'assign-value', name: this.assignmentTarget(node, scope), value }
     }
-    if (ts.isElementAccessExpression(node) && this.values.kind(node.expression) === 'array' && !this.isArrayLength(node)) {
+    if (ts.isElementAccessExpression(node) &&
+        (this.values.kind(node.expression) === 'array' || this.isArraySubclassSlot(node)) && !this.isArrayLength(node)) {
       return this.runtimeCall('arraySet', [...this.arrayIndex(node, scope).map(prepare), value])
     }
     if (ts.isElementAccessExpression(node) || ts.isPropertyAccessExpression(node)) {
@@ -2820,7 +2910,7 @@ export class Lowering {
           last: this.dynamicOperation('Write', [name(saved), key, value]),
         }
       }
-      if (kind === 'array' && this.isArrayLength(node)) {
+      if ((kind === 'array' || this.isArraySubclassSlot(node)) && this.isArrayLength(node)) {
         this.runtime.add('arrayFactory')
         return call(name('ts_runtime_setArrayLength'), [receiver, value])
       }
@@ -2847,6 +2937,11 @@ export class Lowering {
   private isArrayLength(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): boolean {
     if (ts.isPropertyAccessExpression(node)) return node.name.text === 'length'
     return ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === 'length'
+  }
+
+  private isArraySubclassSlot(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): boolean {
+    return (this.isArrayLength(node) || ts.isElementAccessExpression(node) &&
+      this.values.kind(node.argumentExpression) === 'number') && this.values.isArraySubclass(node.expression)
   }
 
   private unpackBinding(
@@ -3615,7 +3710,7 @@ export class Lowering {
 
   private arrayIndex(node: ts.ElementAccessExpression, scope: Scope): [Expression, Expression] {
     if (node.questionDotToken) return unsupported(node)
-    this.values.require(node.expression, 'array')
+    if (!this.values.isArraySubclass(node.expression)) this.values.require(node.expression, 'array')
     this.values.require(node.argumentExpression, 'number')
     return [this.expression(node.expression, scope), this.expression(node.argumentExpression, scope)]
   }

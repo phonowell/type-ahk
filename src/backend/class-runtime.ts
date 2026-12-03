@@ -17,7 +17,7 @@ ts_runtime_newTarget() {
 
 export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false) {
     classValue := Object()
-    prototype := Object()
+    prototype := ts_runtime_allocateClassObject(base.Prototype)
     ObjSetBase(classValue, base)
     ObjSetBase(prototype, base.Prototype)
     if nullPrototype
@@ -28,10 +28,16 @@ export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false
 }
 
 ts_runtime_constructClass(classValue, args*) {
-    instance := Object()
+    instance := ts_runtime_allocateClassObject(classValue.Prototype)
     ObjSetBase(instance, classValue.Prototype)
     instance.__New(args*)
     return instance
+}
+
+ts_runtime_allocateClassObject(prototype) {
+    if prototype == Array.Prototype || prototype is Array
+        return Array()
+    return Object()
 }
 
 ts_runtime_defineClassMethod(target, key, callback) {
@@ -87,7 +93,7 @@ ts_runtime_objectSuper(*) {
 ts_runtime_invokeSuper(home, receiver, initialized, args*) {
     target := receiver
     if initialized {
-        target := Object()
+        target := ts_runtime_allocateClassObject(ObjGetBase(receiver))
         ObjSetBase(target, ObjGetBase(receiver))
     }
     ts_runtime_superMethod(home, target, "__New").Call(args*)
