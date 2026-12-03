@@ -1,3 +1,21 @@
+export const objectConvertRuntime = `class ts_runtime_PrimitiveBox {
+    __New(value) {
+        this.Value := value
+    }
+
+    ts_runtime_valueOfMember() => this.Value
+}
+
+ts_runtime_objectConvert(value := unset, extra*) {
+    if !IsSet(value) || ts_runtime_isNullish(value)
+        return ts_runtime_RecordMap()
+    if ts_runtime_isObjectValue(value)
+        return value
+    if Type(value) == "String"
+        return ts_runtime_BoxedString(value)
+    return ts_runtime_PrimitiveBox(value)
+}`
+
 export const prototypeRuntime = `ts_runtime_objectCreate(prototype) {
     return ts_runtime_objectSetPrototype(ts_runtime_RecordMap(), prototype)
 }
@@ -7,6 +25,12 @@ ts_runtime_objectGetPrototype(value) {
         throw TypeError("Cannot get the prototype of null or undefined")
     if value is ts_runtime_RecordMap
         return value.GetPrototype()
+    if IsObject(value) && ObjHasOwnProp(value, "ts_runtime_nullClassPrototype")
+        return ts_runtime_null()
+    if Type(value) == "ts_runtime_PrimitiveBox"
+        return ts_runtime_objectGetPrototype(value.Value)
+    if Type(value) == "ts_runtime_BoxedString"
+        return ts_runtime_builtInPrototype("String")
     switch Type(value) {
     case "Float": return ts_runtime_builtInPrototype("Number")
     case "Integer": return ts_runtime_builtInPrototype("Boolean")

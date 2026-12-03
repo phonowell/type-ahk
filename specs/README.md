@@ -86,6 +86,11 @@
 | 082 | [Static JSON namespace imports](082-json-namespace-imports.md) |
 | 083 | [Prototype mutation on class objects](083-class-prototype-mutation.md) |
 | 084 | [Regular expression backreferences](084-regexp-backreferences.md) |
+| 085 | [Map and Set](085-keyed-collections.md) |
+| 086 | [String conversion and operations](086-string-operations.md) |
+| 087 | [Fixed-length SharedArrayBuffer](087-shared-array-buffer.md) |
+| 088 | [Date values and UTC conversion](088-date.md) |
+| 089 | [Locale identifiers and text segmentation](089-internationalization.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, handwritten AHK libraries, native window operations, and EXE packaging together. [Example](../examples/workspace/main.ts)
 
