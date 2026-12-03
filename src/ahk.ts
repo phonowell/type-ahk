@@ -12,7 +12,6 @@ export type Expression =
   | { kind: 'assign-value'; name: string; value: Expression }
   | { kind: 'indexed-write'; target: IndexedValue; value: Expression }
   | { kind: 'member-write'; target: MemberValue; value: Expression }
-  | { kind: 'update'; name: string; operator: '++' | '--'; prefix: boolean }
   | { kind: 'call'; callee: Expression; args: readonly Expression[] }
   | { kind: 'group'; value: Expression }
   | { kind: 'spread'; value: Expression }
@@ -42,7 +41,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'defineField' | 'runtimeClass' | 'privateMember' | 'classKey'
   | 'receiverFunction' | 'callWithReceiver' | 'decorators' | 'wellKnownSymbol' | 'symbol' | 'propertyKey'
   | 'enumKey'
-  | 'truthy' | 'typeOf' | 'toString' | 'numberString' | 'bitwise' | 'numberSpecial' | 'sameValue' | 'arithmetic'
+  | 'truthy' | 'typeOf' | 'toString' | 'numberString' | 'bitwise' | 'numberSpecial' | 'sameValue' | 'arithmetic' | 'numericUpdate'
   | 'recordMap' | 'recordKeys' | 'recordSpread' | 'recordDelete' | 'recordHas' | 'objectPrototype' | 'propertyDescriptors'
   | 'async' | 'continuation' | 'moduleEvaluation' | 'moduleNamespace' | 'importAttributes' | 'importProject'
   | 'generator' | 'yieldFrom' | 'asyncGenerator'
