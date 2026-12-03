@@ -46,6 +46,34 @@ export function asyncFlow(): Promise<string> {
     const yes = await branches(true)
     const no = await branches(false)
     const unwound = await cleanup().catch((error: unknown) => error as string)
-    return value + '/' + yes + '/' + no + '/' + unwound
+    return value + '/' + yes + '/' + no + '/' + unwound + '/' + await promiseMethods()
   })
+}
+
+async function promiseMethods(): Promise<string> {
+  let trace = ''
+  let resolveFirst: (value: string) => void = () => {}
+  const first = new Promise<string>((resolve, reject) => {
+    trace += 'executor/'
+    resolveFirst = resolve
+  })
+  const second = new Promise<string>((resolve, reject) => {
+    resolve('b')
+    reject('ignored')
+    throw 'ignored'
+  })
+  const ordered = Promise.all([first, second, 'c'])
+  trace += 'before/'
+  resolveFirst('a')
+  const values = await ordered.finally(async () => {
+    await Promise.resolve()
+    trace += 'cleanup/'
+  })
+  const original = await Promise.reject('original').finally(() => {
+    trace += 'reject/'
+  }).catch((error: unknown) => error as string)
+  const overridden = await Promise.resolve('unused').finally(() => Promise.reject('overridden'))
+    .catch((error: unknown) => error as string)
+  const empty = await Promise.all([])
+  return `${trace}${values[0]}${values[1]}${values[2]}/${original}/${overridden}/${empty.length}`
 }
