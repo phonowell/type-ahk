@@ -204,3 +204,11 @@ export class Values {
     return !!(field.flags & ts.SymbolFlags.Optional)
   }
 }
+
+export function usesDynamicDispatch(kind: ReturnType<Values['kind']>): boolean {
+  return kind === 'opaque' || kind === 'union'
+}
+
+export function usesDynamicProperties(kind: ReturnType<Values['kind']>): boolean {
+  return usesDynamicDispatch(kind) || kind === 'callable'
+}

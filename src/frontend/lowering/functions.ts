@@ -1,0 +1,225 @@
+import ts from 'typescript'
+import { call, name } from '../../ahk.js'
+import type { Expression, FunctionDeclaration, Statement } from '../../ahk.js'
+import { hasModifier, rejectDecorators } from '../classes.js'
+import type { FunctionNode } from '../classes.js'
+import { sourcePosition, unsupported } from '../diagnostic.js'
+import type { Scope, FunctionOptions, LoweringContext } from './context.js'
+import { needsReceiver } from './function-syntax.js'
+
+export class FunctionLowering {
+  constructor(private readonly context: Pick<LoweringContext,
+    'assignments' | 'bindings' | 'expressions' | 'runtime' | 'runtimeCall' | 'statements' |
+    'suspension' | 'values'
+  >) {}
+
+  private readonly receiverBodies = new Map<ts.Node, string>()
+
+  private receiverBody(node: ts.FunctionDeclaration | ts.FunctionExpression): string {
+    let body = this.receiverBodies.get(node)
+    if (!body) {
+      body = this.context.bindings.allocate('receiver_body')
+      this.receiverBodies.set(node, body)
+    }
+    return body
+  }
+
+  receiverDeclarations(
+    label: string, node: ts.FunctionDeclaration | ts.FunctionExpression, body: ts.Block, anchor?: string,
+  ): FunctionDeclaration[] {
+    const implementation = this.receiverBody(node)
+    const receiver = this.context.bindings.allocate('receiver')
+    const args = this.context.bindings.allocate('args')
+    return [
+      this.lower(implementation, node, body, {
+        receiver: name(receiver), receiverParameter: receiver, ...(anchor && { anchor }),
+      }),
+      {
+        kind: 'function', name: label, parameters: [], rest: args, globals: [],
+        body: [{ kind: 'return', value: call(name(implementation), [
+          this.context.runtimeCall('undefined', []), { kind: 'spread', value: name(args) },
+        ]) }],
+      },
+    ]
+  }
+
+  lower(
+    functionName: string, node: FunctionNode, body: ts.ConciseBody, options: FunctionOptions = {},
+  ): FunctionDeclaration {
+    const scope: Scope = {
+      kind: 'local', callbacks: [], globals: new Set(), ...(options.receiver && { receiver: options.receiver }),
+      ...(options.superHome && { superHome: options.superHome }),
+      ...(options.newTarget && { newTarget: options.newTarget }),
+    }
+    if (options.afterSuper) scope.afterSuper = () => options.initialize?.(scope) ?? []
+    const hoisted = this.context.statements.hoistVars(body, scope)
+    const parameters: FunctionDeclaration['parameters'][number][] =
+      options.receiverParameter ? [{ name: options.receiverParameter }] : []
+    const defaults: Statement[] = []
+    if (options.captureNewTarget) {
+      this.context.runtime.add('construct')
+      const target = this.context.bindings.allocate('new_target')
+      defaults.push({ kind: 'declaration', scope: 'local', name: target, value: call(name('ts_runtime_newTarget'), []) })
+      scope.newTarget = name(target)
+    }
+    if (options.expressionSuper) {
+      const initialized = this.context.bindings.allocate('super_initialized')
+      const initialize = this.context.bindings.allocate('initialize_derived')
+      const receiver = scope.receiver!
+      const home = scope.superHome!
+      defaults.push({
+        kind: 'declaration', scope: 'local', name: initialized, value: { kind: 'boolean', value: false },
+      })
+      const initializerScope: Scope = { ...scope, callbacks: [], globals: new Set() }
+      const body = options.initialize?.(initializerScope) ?? []
+      scope.callbacks.push({
+        kind: 'function', name: initialize, parameters: [], globals: [...initializerScope.globals],
+        body: [
+          ...initializerScope.callbacks,
+          { kind: 'assignment', name: initialized, value: { kind: 'boolean', value: true } },
+          ...body,
+          { kind: 'return', value: receiver },
+        ],
+      })
+      delete scope.afterSuper
+      scope.runSuper = (args) => ({
+        kind: 'sequence', first: call(name('ts_runtime_invokeSuper'), [home, receiver, name(initialized), ...args]),
+        last: call(name(initialize), []),
+      })
+    }
+    let rest: string | undefined
+    let canOmit = false
+    for (const parameter of node.parameters) {
+      rejectDecorators(parameter)
+      const identifier = ts.isIdentifier(parameter.name) ? parameter.name : undefined
+      if (identifier?.text === 'this') continue
+      const binding = identifier ? this.context.bindings.identifier(identifier) : this.context.bindings.allocate('parameter')
+      if (parameter.dotDotDotToken) {
+        rest = binding
+      } else {
+        canOmit ||= !!(parameter.questionToken || parameter.initializer)
+        parameters.push({ name: binding, ...(canOmit && { optional: true }) })
+        if (canOmit) defaults.push(this.initializeParameter(binding, parameter, scope))
+      }
+      if (!identifier) defaults.push(...this.context.assignments.unpackBinding(parameter.name, name(binding), scope))
+    }
+
+    const isGenerator = 'asteriskToken' in node && !!node.asteriskToken
+    const isAsync = hasModifier(node, ts.SyntaxKind.AsyncKeyword)
+    if (isGenerator) {
+      if (!ts.isBlock(body)) return unsupported(node)
+      const step = this.context.suspension.generatorStart(scope, body.statements, isAsync)
+      if (isAsync) this.context.runtime.add('iterator')
+      this.context.runtime.add(isAsync ? 'asyncGenerator' : 'generator')
+      if (options.anchor) defaults.unshift({ kind: 'assignment', name: options.anchor, value: name(options.anchor) })
+      return {
+        kind: 'function', name: functionName, parameters, ...(rest && { rest }), globals: [...scope.globals],
+        body: [...scope.callbacks, ...defaults, ...hoisted, step, {
+          kind: 'return', value: call(name(isAsync ? 'ts_runtime_AsyncGenerator' : 'ts_runtime_Generator'), [name(step.name)]),
+        }], source: sourcePosition(node),
+      }
+    }
+    if (isAsync) {
+      const start = this.context.suspension.asyncStart(scope, body, defaults)
+      if (options.anchor) {
+        start.body.unshift({ kind: 'assignment', name: options.anchor, value: name(options.anchor) })
+      }
+      this.context.runtime.add('async')
+      return {
+        kind: 'function', name: functionName, parameters, ...(rest && { rest }), globals: [...scope.globals],
+        body: [...scope.callbacks, ...hoisted, start, {
+          kind: 'return', value: call(name('ts_runtime_asyncRun'), [name(start.name)]),
+        }],
+        source: sourcePosition(node),
+      }
+    }
+    const prologue = options.afterSuper ? [] : options.initialize?.(scope) ?? []
+    const statements: Statement[] = [
+      ...prologue,
+      ...(ts.isBlock(body) ? this.context.suspension.syncStatements(body.statements, scope) :
+        [{ kind: 'return' as const, value: this.context.expressions.lower(body, scope), source: sourcePosition(body) }]),
+    ]
+
+    if (ts.isBlock(body) && !ts.isConstructorDeclaration(node) &&
+        statements.at(-1)?.kind !== 'return' && statements.at(-1)?.kind !== 'throw') {
+      statements.push({ kind: 'return', value: this.context.runtimeCall('undefined', []) })
+    }
+
+    // An AHK nested function needs a capture to get a fresh identity per outer call.
+    if (options.anchor) statements.unshift({ kind: 'assignment', name: options.anchor, value: name(options.anchor) })
+    if (scope.closureAnchor) statements.unshift({
+      kind: 'declaration', scope: 'local', name: scope.closureAnchor, value: { kind: 'boolean', value: false },
+    })
+    return {
+      kind: 'function', name: functionName, parameters, ...(rest && { rest }),
+      globals: [...scope.globals], body: [...scope.callbacks, ...defaults, ...hoisted, ...statements],
+      source: sourcePosition(node),
+    }
+  }
+
+  private initializeParameter(binding: string, parameter: ts.ParameterDeclaration, scope: Scope): Statement {
+    const unset = { kind: 'unary', operator: '!', operand: call(name('IsSet'), [name(binding)]) } as const
+    const undefinedValue = this.context.runtimeCall('undefined', [])
+    const test = parameter.initializer ? this.context.expressions.binary('||', unset, this.context.expressions.binary('==', name(binding), undefinedValue)) : unset
+    return {
+      kind: 'if', test, then: [{
+        kind: 'assignment', name: binding,
+        value: parameter.initializer ? this.context.expressions.lower(parameter.initializer, scope) : undefinedValue,
+      }], source: sourcePosition(parameter),
+    }
+  }
+
+  callableReference(symbol: ts.Symbol, label: string, preserveSource = true): Expression {
+    const declaration = symbol.declarations?.find((node): node is ts.FunctionDeclaration | ts.FunctionExpression =>
+      (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node)) && !!node.body)
+    let value = name(label)
+    if (declaration && needsReceiver(declaration)) {
+      this.context.runtime.add('receiverFunction')
+      value = call(name('ts_runtime_registerReceiver'), [value, name(this.receiverBody(declaration))])
+    }
+    return declaration && preserveSource ? this.withFunctionSource(value, declaration) : value
+  }
+
+  withFunctionSource(value: Expression, declaration: ts.FunctionLikeDeclaration): Expression {
+    const file = declaration.getSourceFile()
+    const lastExport = ts.getModifiers(declaration)?.filter(modifier =>
+      modifier.kind === ts.SyntaxKind.ExportKeyword || modifier.kind === ts.SyntaxKind.DefaultKeyword).at(-1)
+    let start = declaration.getStart(file)
+    if (lastExport) {
+      const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, file.text)
+      scanner.setTextPos(lastExport.end)
+      scanner.scan()
+      start = scanner.getTokenStart()
+    }
+    const source = file.text.slice(start, declaration.end)
+    if (/[\u0000\p{Surrogate}]/u.test(source)) return value
+    const sourceText: Expression = source.length <= 2048 ? { kind: 'string', value: source } : {
+      kind: 'array', elements: source.match(/[\s\S]{1,2048}/gu)!.map(value => ({ kind: 'string', value })),
+    }
+    return this.context.runtimeCall('functionSource', [value, sourceText])
+  }
+
+  callback(node: ts.Expression, scope: Scope): Expression {
+    this.context.values.require(node, 'callable')
+    if (!ts.isArrowFunction(node) && !ts.isFunctionExpression(node)) return this.context.expressions.lower(node, scope)
+    if (node.modifiers?.some((modifier) => modifier.kind !== ts.SyntaxKind.AsyncKeyword)) return unsupported(node)
+    const callback = ts.isFunctionExpression(node) && node.name
+      ? this.context.bindings.identifier(node.name) : this.context.bindings.allocate('callback')
+    if (ts.isFunctionExpression(node) && needsReceiver(node)) {
+      if (node.name) {
+        scope.callbacks.push(...this.receiverDeclarations(callback, node, node.body))
+        return this.callableReference(this.context.bindings.symbol(node.name), callback)
+      }
+      const receiver = this.context.bindings.allocate('receiver')
+      scope.callbacks.push(this.lower(callback, node, node.body, { receiver: name(receiver), receiverParameter: receiver }))
+      return this.withFunctionSource(this.context.runtimeCall('receiverFunction', [{ kind: 'bind', name: callback }]), node)
+    }
+    const receiver = ts.isArrowFunction(node) ? scope.receiver : undefined
+    const superHome = ts.isArrowFunction(node) ? scope.superHome : undefined
+    const newTarget = ts.isArrowFunction(node) ? scope.newTarget : undefined
+    scope.callbacks.push(this.lower(callback, node, node.body, {
+      ...(receiver && { receiver }), ...(superHome && { superHome }), ...(newTarget && { newTarget }),
+    }))
+    return this.withFunctionSource({ kind: 'bind', name: callback }, node)
+  }
+}
