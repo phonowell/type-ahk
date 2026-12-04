@@ -1,37 +1,30 @@
 import { spawnSync } from 'node:child_process'
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync, writeSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import ts from 'typescript'
 import { compile } from '../dist/index.js'
 import { inventory, revision } from './test262-scope.js'
 import { adaptDefaultHarness } from './test262-harness.js'
 
-const { positionals: [directory], values } = parseArgs({
+const args = isMainThread ? parseArgs({
   allowPositionals: true,
   options: {
     inventory: { type: 'boolean' }, filter: { type: 'string' }, shard: { type: 'string', default: '1/1' },
     revision: { type: 'string' }, 'progress-file': { type: 'string' },
+    workers: { type: 'string', default: String(Math.min(2, availableParallelism())) },
   },
-})
+}) : workerData.args
+const { positionals: [directory], values } = args
 const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(values.shard)
-if (!directory || !match || Number(match[1]) > Number(match[2])) {
-  throw new Error('Usage: node test/test262.js <pinned Test262 checkout> [--inventory] [--filter <path fragment>] [--shard 1/1]')
+const concurrency = Number(values.workers)
+if (!directory || !match || Number(match[1]) > Number(match[2]) || !Number.isSafeInteger(concurrency) || concurrency < 1) {
+  throw new Error('Usage: node test/test262.js <pinned Test262 checkout> [--inventory] [--filter <path fragment>] [--shard 1/1] [--workers 2]')
 }
 const root = resolve(directory)
-const checkout = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', windowsHide: true })
-const actualRevision = checkout.status === 0 ? checkout.stdout.trim() : values.revision
-if (actualRevision !== revision) throw new Error('Test262 revision must be ' + revision)
 const interpreter = process.env.AHK_EXE
-if (!values.inventory && (!interpreter || !existsSync(interpreter) || process.platform !== 'win32')) {
-  throw new Error('Set AHK_EXE to the AutoHotkey v2 executable on Windows, or pass --inventory.')
-}
-
-const corpus = inventory(root)
-const rows = corpus.filter(({ path }) => !values.filter || path.includes(values.filter))
-  .filter((_, index) => index % Number(match[2]) === Number(match[1]) - 1)
-const folder = mkdtempSync(join(tmpdir(), 'type-ahk-test262-'))
 const marker = '__TYPE_AHK_TEST262_THROW__:'
 const reportError = `
 #Warn All, StdOut
@@ -74,7 +67,7 @@ function moduleWorkspace(sourceFile, source, prefix, workspace) {
   return join(workspace, relative(testRoot, sourceFile).replace(/\.js$/, '.ts'))
 }
 
-function verifyParseFailure(test, file, source) {
+function verifyParseFailure(test, file, source, folder) {
   const prefix = test.mode === 'strict' ? '"use strict";\n' : ''
   const original = ts.createSourceFile(file, prefix + source, ts.ScriptTarget.ES2024, true, ts.ScriptKind.JS)
   const syntaxErrors = new Set(original.parseDiagnostics.map(({ code, start }) => {
@@ -93,13 +86,13 @@ function verifyParseFailure(test, file, source) {
   return { status: 'unexpected outcome', reason: 'The compiler did not reject the expected parse error' }
 }
 
-function execute(test) {
+function execute(test, folder) {
   if (test.scope !== 'included') {
     return { status: test.scope === 'review' ? 'adaptation failure' : test.scope }
   }
   const file = join(root, 'test', test.path)
   const source = readFileSync(file, 'utf8')
-  if (test.negative?.phase === 'parse') return verifyParseFailure(test, file, source)
+  if (test.negative?.phase === 'parse') return verifyParseFailure(test, file, source, folder)
   if (test.negative?.phase === 'resolution') {
     return { status: 'adaptation failure', reason: 'Negative module-resolution phase' }
   }
@@ -141,20 +134,67 @@ function execute(test) {
   return { status: 'unexpected outcome', exitCode: run.status, stdout, stderr }
 }
 
-try {
-  const progress = values['progress-file'] ? openSync(values['progress-file'], 'w') : undefined
-  const results = rows.map(test => {
-    if (values.inventory) return test
-    let result
-    try {
-      result = { ...test, ...execute(test) }
-    } catch (error) {
-      result = { ...test, status: 'execution failure', reason: String(error) }
+function runCases(rows, onResult) {
+  const folder = mkdtempSync(join(tmpdir(), 'type-ahk-test262-'))
+  try {
+    for (const test of rows) {
+      let result
+      try {
+        result = { ...test, ...execute(test, folder) }
+      } catch (error) {
+        result = { ...test, status: 'execution failure', reason: String(error) }
+      }
+      onResult(result)
     }
-    if (progress !== undefined) writeSync(progress, JSON.stringify(result) + '\n')
-    return result
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+}
+
+function startWorker(rows, onResult) {
+  return new Promise((resolveWorker, reject) => {
+    const worker = new Worker(new URL(import.meta.url), { workerData: { args, rows } })
+    worker.on('message', onResult)
+    worker.once('error', reject)
+    worker.once('exit', code => code ? reject(new Error('Test262 worker exited with code ' + code)) : resolveWorker())
   })
-  if (progress !== undefined) closeSync(progress)
+}
+
+async function runShard(rows) {
+  const progress = values['progress-file'] ? openSync(values['progress-file'], 'w') : undefined
+  const results = new Map()
+  const save = result => {
+    results.set(result.path, result)
+    if (progress !== undefined) writeSync(progress, JSON.stringify(result) + '\n')
+  }
+  try {
+    const size = Math.min(concurrency, rows.length)
+    if (size < 2) runCases(rows, save)
+    else {
+      const work = Array.from({ length: size }, () => [])
+      rows.forEach((test, index) => work[index % size].push(test))
+      const outcomes = await Promise.allSettled(work.map(batch => startWorker(batch, save)))
+      const failure = outcomes.find(result => result.status === 'rejected')
+      if (failure) throw failure.reason
+    }
+    if (rows.some(({ path }) => !results.has(path))) throw new Error('Test262 worker output is incomplete')
+    return rows.map(({ path }) => results.get(path))
+  } finally {
+    if (progress !== undefined) closeSync(progress)
+  }
+}
+
+async function main() {
+  const checkout = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', windowsHide: true })
+  const actualRevision = checkout.status === 0 ? checkout.stdout.trim() : values.revision
+  if (actualRevision !== revision) throw new Error('Test262 revision must be ' + revision)
+  if (!values.inventory && (!interpreter || !existsSync(interpreter) || process.platform !== 'win32')) {
+    throw new Error('Set AHK_EXE to the AutoHotkey v2 executable on Windows, or pass --inventory.')
+  }
+  const corpus = inventory(root)
+  const rows = corpus.filter(({ path }) => !values.filter || path.includes(values.filter))
+    .filter((_, index) => index % Number(match[2]) === Number(match[1]) - 1)
+  const results = values.inventory ? rows : await runShard(rows)
   const attempted = results.filter(({ scope }) => scope === 'included' || scope === 'review').length
   const passed = results.filter(({ status }) => status === 'passed').length
   const counts = Object.fromEntries([...Map.groupBy(results, row => row.status ?? row.scope)]
@@ -164,6 +204,7 @@ try {
     passed: values.inventory ? null : passed,
     percentage: !values.inventory && attempted ? 100 * passed / attempted : null, counts, results,
   }, null, 2))
-} finally {
-  rmSync(folder, { recursive: true, force: true })
 }
+
+if (isMainThread) await main()
+else runCases(workerData.rows, result => parentPort.postMessage(result))
