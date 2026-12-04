@@ -125,6 +125,11 @@ export class MemberLowering {
       }
       return unsupported(node)
     }
+    if (kind === 'data-view') {
+      const key = ts.isPropertyAccessExpression(node) ? node.name.text
+        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
+      return key && ['buffer', 'byteOffset', 'byteLength'].includes(key) ? member(receiver, key) : unsupported(node)
+    }
     if (kind === 'byte-array') {
       this.context.runtime.add('byteArray')
       if (ts.isElementAccessExpression(node) && this.context.values.kind(node.argumentExpression) === 'number') {

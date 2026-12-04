@@ -55,6 +55,8 @@ node dist/cli.js examples/workspace/main.ts -o examples/workspace/workspace.ahk
 
 Windows CI 会构建 `workspace-windows-x64` 产物。在 Windows 上自行构建 EXE 时，把 `AHK2EXE` 和 `AHK_EXE` 分别设为 `Ahk2Exe.exe` 和 AutoHotkey v2 可执行文件的路径。给上面的编译命令加上 `--exe`，并将输出路径改为以 `.exe` 结尾。 [打包规范](specs/005-executable-packaging.md)
 
+工作区配置示例读取 EXE 同级的 `workspaces.json`，保留启用的条目，按名称排序并保存。每条记录包含字符串 `id`、`label` 和布尔值 `enabled`。用 `pnpm exec type-ahk examples/workspace/config/main.ts --exe` 构建。 [配置示例](examples/workspace/config/main.ts)
+
 ## WebView2 窗口
 
 在安装了 Microsoft Edge WebView2 Runtime 的 x64 Windows 上运行 WebView2 应用。把 HTML、CSS 和 JavaScript 放在专用目录，并在 `main.ts` 中传入相对于该文件的字面量路径。编译器按需把页面目录、浏览器端通信脚本和微软加载器打包进 `.ahk` 或 EXE。WebView2 项目使用 CLI 或读取磁盘文件的编译 API 构建。 [WebView2 规范](specs/095-webview.md) · [微软运行时](https://developer.microsoft.com/microsoft-edge/webview2/)

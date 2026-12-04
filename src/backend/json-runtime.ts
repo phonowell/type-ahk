@@ -1,0 +1,286 @@
+export const jsonRuntime = String.raw`ts_runtime_jsonParse(input := unset, reviver := unset, extra*) {
+    input := IsSet(input) ? ts_runtime_stringCoerce(input) : "undefined"
+    position := 1
+    value := ts_runtime_jsonRead(input, &position)
+    ts_runtime_jsonWhitespace(input, &position)
+    if position <= StrLen(input)
+        ts_runtime_jsonSyntax(position)
+    if IsSet(reviver) && ts_runtime_typeOf(reviver) == "function"
+        return ts_runtime_jsonRevive(ts_runtime_RecordMap("", value), "", reviver)
+    return value
+}
+
+ts_runtime_jsonWhitespace(text, &position) {
+    while position <= StrLen(text) && InStr(" " . Chr(9) . Chr(10) . Chr(13), SubStr(text, position, 1), true)
+        position++
+}
+
+ts_runtime_jsonSyntax(position) {
+    throw ts_runtime_SyntaxError("Invalid JSON at position " . (position - 1))
+}
+
+ts_runtime_jsonRead(text, &position) {
+    ts_runtime_jsonWhitespace(text, &position)
+    token := SubStr(text, position, 1)
+    switch token {
+    case Chr(34): return ts_runtime_jsonReadString(text, &position)
+    case "[": return ts_runtime_jsonReadContainer(text, &position, true)
+    case "{": return ts_runtime_jsonReadContainer(text, &position, false)
+    case "f":
+        if SubStr(text, position, 5) == "false" {
+            position += 5
+            return false
+        }
+    case "t":
+        if SubStr(text, position, 4) == "true" {
+            position += 4
+            return true
+        }
+    case "n":
+        if SubStr(text, position, 4) == "null" {
+            position += 4
+            return ts_runtime_null()
+        }
+    default:
+        if RegExMatch(text, "\G-?(?:0|[1-9][0-9]*)(?:[.][0-9]+)?(?:[eE][+-]?[0-9]+)?", &number, position) {
+            position += number.Len
+            return DllCall("msvcrt\wcstod", "WStr", number[0], "Ptr", 0, "CDecl Double")
+        }
+    }
+    ts_runtime_jsonSyntax(position)
+}
+
+ts_runtime_jsonReadContainer(text, &position, array) {
+    value := array ? [] : ts_runtime_RecordMap()
+    closing := array ? "]" : "}"
+    position++
+    ts_runtime_jsonWhitespace(text, &position)
+    if SubStr(text, position, 1) == closing {
+        position++
+        return value
+    }
+    Loop {
+        if array
+            value.Push(ts_runtime_jsonRead(text, &position))
+        else {
+            if SubStr(text, position, 1) != Chr(34)
+                ts_runtime_jsonSyntax(position)
+            key := ts_runtime_jsonReadString(text, &position)
+            if DllCall("msvcrt\wcslen", "Ptr", StrPtr(key), "CDecl UPtr") != StrLen(key)
+                throw ts_runtime_SyntaxError("JSON property keys containing NUL are unsupported")
+            ts_runtime_jsonWhitespace(text, &position)
+            if SubStr(text, position++, 1) != ":"
+                ts_runtime_jsonSyntax(position - 1)
+            value.SetData(key, ts_runtime_jsonRead(text, &position))
+        }
+        ts_runtime_jsonWhitespace(text, &position)
+        separator := SubStr(text, position++, 1)
+        if separator == closing
+            return value
+        if separator != ","
+            ts_runtime_jsonSyntax(position - 1)
+        ts_runtime_jsonWhitespace(text, &position)
+    }
+}
+
+ts_runtime_jsonReadString(text, &position) {
+    value := ""
+    position++
+    while position <= StrLen(text) {
+        code := NumGet(StrPtr(text), (position - 1) * 2, "UShort")
+        character := SubStr(text, position++, 1)
+        if code == 34
+            return value
+        if code < 32
+            ts_runtime_jsonSyntax(position - 1)
+        if code != 92 {
+            value .= character
+            continue
+        }
+        escape := SubStr(text, position++, 1)
+        switch escape {
+        case Chr(34), "\", "/": value .= escape
+        case "b": value .= Chr(8)
+        case "f": value .= Chr(12)
+        case "n": value .= Chr(10)
+        case "r": value .= Chr(13)
+        case "t": value .= Chr(9)
+        case "u":
+            digits := SubStr(text, position, 4)
+            if !RegExMatch(digits, "\A[0-9a-fA-F]{4}\z")
+                ts_runtime_jsonSyntax(position)
+            value .= Chr(Integer("0x" . digits))
+            position += 4
+        default: ts_runtime_jsonSyntax(position - 1)
+        }
+    }
+    ts_runtime_jsonSyntax(position)
+}
+
+ts_runtime_jsonRevive(holder, key, reviver) {
+    value := ts_runtime_jsonGet(holder, key)
+    if value is Array {
+        Loop value.Length {
+            index := A_Index
+            revived := ts_runtime_jsonRevive(value, String(index - 1), reviver)
+            if revived == ts_runtime_undefined() {
+                if value.Has(index)
+                    value.Delete(index)
+            } else {
+                if index > value.Length
+                    value.Length := index
+                value[index] := revived
+            }
+        }
+    } else if value is ts_runtime_RecordMap {
+        for property in ts_runtime_recordKeys(value) {
+            revived := ts_runtime_jsonRevive(value, property, reviver)
+            if revived == ts_runtime_undefined() {
+                if value.HasOwnKey(property)
+                    try value.Delete(property)
+            } else if !value.Attributes.Has(property) || value.Attributes[property].Configurable {
+                value.StoreDescriptor(property, Map("value", revived, "enumerable", true, "configurable", true, "writable", true))
+            }
+        }
+    }
+    return ts_runtime_callWithReceiver(reviver, holder, key, value)
+}
+
+ts_runtime_jsonGet(holder, key) {
+    return holder is Array ? ts_runtime_arrayAt(holder, Integer(key)) : ts_runtime_dynamicRead(holder, key)
+}
+
+ts_runtime_jsonStringify(value := unset, replacer := unset, space := unset, extra*) {
+    value := IsSet(value) ? value : ts_runtime_undefined()
+    callback := false
+    keys := false
+    if IsSet(replacer) {
+        if replacer is Array {
+            keys := []
+            seen := Map()
+            Loop replacer.Length {
+                entry := ts_runtime_jsonUnbox(ts_runtime_arrayAt(replacer, A_Index - 1))
+                if Type(entry) != "String" && Type(entry) != "Float"
+                    continue
+                key := ts_runtime_toString(entry)
+                if !seen.Has(key) {
+                    seen[key] := true
+                    keys.Push(key)
+                }
+            }
+        } else if ts_runtime_typeOf(replacer) == "function"
+            callback := replacer
+    }
+    space := IsSet(space) ? ts_runtime_jsonUnbox(space) : ""
+    gap := ""
+    if Type(space) == "String"
+        gap := SubStr(space, 1, 10)
+    else if Type(space) == "Float"
+        gap := ts_runtime_stringRepeat(" ", Min(10, Max(0, ts_runtime_toInteger(space))))
+    return ts_runtime_jsonSerialize(ts_runtime_RecordMap("", value), "", {Callback: callback, Keys: keys, Gap: gap, Active: Map()}, "")
+}
+
+ts_runtime_jsonUnbox(value) {
+    switch Type(value) {
+    case "ts_runtime_BoxedString", "ts_runtime_PrimitiveBox": return value.Value
+    default: return value
+    }
+}
+
+ts_runtime_jsonSerialize(holder, key, state, indent) {
+    value := ts_runtime_jsonGet(holder, key)
+    if ts_runtime_isObjectValue(value) || Type(value) == "ts_runtime_BigInt" {
+        hook := Type(value) == "ts_runtime_Date" ? ObjBindMethod(value, "ToJSON") : ts_runtime_dynamicRead(value, "toJSON")
+        if ts_runtime_typeOf(hook) == "function"
+            value := ts_runtime_callWithReceiver(hook, value, key)
+    }
+    if state.Callback
+        value := ts_runtime_callWithReceiver(state.Callback, holder, key, value)
+    value := ts_runtime_jsonUnbox(value)
+    if value == ts_runtime_null()
+        return "null"
+    switch ts_runtime_typeOf(value) {
+    case "string": return ts_runtime_jsonQuote(value)
+    case "boolean": return value ? "true" : "false"
+    case "number": return ts_runtime_numberIsFinite(value) ? ts_runtime_numberString(value) : "null"
+    case "bigint": throw TypeError("Cannot serialize BigInt to JSON")
+    case "undefined", "function", "symbol": return ts_runtime_undefined()
+    }
+    if state.Active.Has(value)
+        throw TypeError("Cannot serialize a circular structure to JSON")
+    state.Active[value] := true
+    try return ts_runtime_jsonSerializeContainer(value, state, indent)
+    finally state.Active.Delete(value)
+}
+
+ts_runtime_jsonSerializeContainer(value, state, indent) {
+    next := indent . state.Gap
+    if value is Array {
+        elements := []
+        Loop value.Length {
+            encoded := ts_runtime_jsonSerialize(value, String(A_Index - 1), state, next)
+            elements.Push(encoded == ts_runtime_undefined() ? "null" : encoded)
+        }
+        return ts_runtime_jsonJoin("[", "]", elements, indent, next)
+    }
+    if state.Keys
+        properties := state.Keys
+    else if value is ts_runtime_RecordMap
+        properties := ts_runtime_recordKeys(value)
+    else
+        properties := ts_runtime_recordKeys(ts_runtime_classOwnKeys(value))
+    fields := []
+    separator := StrLen(next) ? ": " : ":"
+    for property in properties {
+        if Type(property) != "String"
+            continue
+        encoded := ts_runtime_jsonSerialize(value, property, state, next)
+        if encoded != ts_runtime_undefined()
+            fields.Push(ts_runtime_jsonQuote(property) . separator . encoded)
+    }
+    return ts_runtime_jsonJoin("{", "}", fields, indent, next)
+}
+
+ts_runtime_jsonJoin(open, close, items, indent, next) {
+    if !items.Length
+        return open . close
+    multiline := StrLen(next) != 0
+    prefix := multiline ? Chr(10) . next : ""
+    text := open . prefix . items[1]
+    Loop items.Length - 1
+        text .= "," . prefix . items[A_Index + 1]
+    return text . (multiline ? Chr(10) . indent : "") . close
+}
+
+ts_runtime_jsonQuote(text) {
+    quote := Chr(34)
+    result := quote
+    Loop StrLen(text) {
+        index := A_Index
+        code := NumGet(StrPtr(text), (index - 1) * 2, "UShort")
+        switch code {
+        case 34: result .= "\" . quote
+        case 92: result .= "\\"
+        case 8: result .= "\b"
+        case 9: result .= "\t"
+        case 10: result .= "\n"
+        case 12: result .= "\f"
+        case 13: result .= "\r"
+        default:
+            if code < 32 || (code >= 0xD800 && code <= 0xDFFF && !ts_runtime_jsonPairedSurrogate(text, index, code))
+                result .= Format("\u{:04x}", code)
+            else
+                result .= SubStr(text, index, 1)
+        }
+    }
+    return result . quote
+}
+
+ts_runtime_jsonPairedSurrogate(text, index, code) {
+    if code <= 0xDBFF {
+        next := index < StrLen(text) ? NumGet(StrPtr(text), index * 2, "UShort") : 0
+        return next >= 0xDC00 && next <= 0xDFFF
+    }
+    previous := index > 1 ? NumGet(StrPtr(text), (index - 2) * 2, "UShort") : 0
+    return previous >= 0xD800 && previous <= 0xDBFF
+}`

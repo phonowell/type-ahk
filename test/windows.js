@@ -45,6 +45,7 @@ import { suspendedIterator } from './fixtures/suspended-iterator/scenario.ts'
 import { bindingsAndTags } from './fixtures/bindings-and-tags/scenario.ts'
 import { objectMethods } from './fixtures/object-methods/scenario.ts'
 import { sparseArrays } from './fixtures/sparse-arrays/scenario.ts'
+import { runtimeData } from './fixtures/runtime-data/scenario.ts'
 import { keyedCollections } from './fixtures/keyed-collections/scenario.ts'
 import { regex } from './fixtures/regex/scenario.ts'
 import { unicodeRegex } from './fixtures/unicode-regex/scenario.ts'
@@ -100,6 +101,11 @@ const interpreter = process.env.AHK_EXE
 assert.ok(interpreter, 'Set AHK_EXE to the AutoHotkey v2 executable.')
 const temp = mkdtempSync(join(tmpdir(), 'type-ahk-runtime-'))
 const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
+const runtimeFileBytes = Uint8Array.of(0x41, 0x48, 0x78, 0x56, 0x34, 0x12, 0x3f, 0xc0, 0, 0)
+const header = new DataView(runtimeFileBytes.buffer)
+const runtimeFileHeader = [header.getUint16(0), header.getUint32(2, true), header.getFloat32(6)].join('/')
+writeFileSync(join(temp, 'runtime-data.bin'), runtimeFileBytes)
+
 const cases = [
   ['modules/main', 'shared initialized\nloaded left\nloaded right\n'],
   ['closures', 'shadow\nclosures ok\n'],
@@ -160,6 +166,7 @@ const cases = [
   ['async-disposal/main', await asyncDisposal()],
   ['object-methods/main', objectMethods()],
   ['sparse-arrays/main', sparseArrays()],
+  ['runtime-data/main', runtimeData() + '\n' + runtimeFileHeader],
   ['keyed-collections/main', keyedCollections()],
   ['regex/main', regex()],
   ['unicode-regex/main', unicodeRegex()],

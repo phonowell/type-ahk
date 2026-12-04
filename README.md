@@ -55,6 +55,8 @@ Open the generated script with AutoHotkey v2 on Windows and press **Ctrl+Alt+Spa
 
 Windows CI builds the `workspace-windows-x64` artifact. To build an EXE locally on Windows, set `AHK2EXE` to the path to `Ahk2Exe.exe` and `AHK_EXE` to the path to the AutoHotkey v2 executable. Run the same command with `--exe` and an `.exe` destination. [Packaging spec](specs/005-executable-packaging.md)
 
+The workspace configuration example reads `workspaces.json` beside the executable, keeps enabled entries, sorts them by label, and saves the result. Each entry has an `id` and `label` string and an `enabled` boolean. Build it with `pnpm exec type-ahk examples/workspace/config/main.ts --exe`. [Configuration example](examples/workspace/config/main.ts)
+
 ## WebView2 windows
 
 On x64 Windows, install Microsoft Edge WebView2 Runtime to run WebView2 applications. Put the HTML, CSS and JavaScript in a dedicated page directory. In `main.ts`, pass a literal path relative to that file. Use the CLI or disk compiler API to bundle the page directory, the browser client and the Microsoft loader into the generated `.ahk` or EXE. [WebView2 spec](specs/095-webview.md) · [Microsoft WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)

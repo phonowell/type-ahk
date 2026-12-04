@@ -89,6 +89,8 @@ jobs:
           Add-Content -Path $env:GITHUB_ENV -Value "AHK2EXE=$converter"
       - run: pnpm test
       - run: pnpm run test:windows
+      - name: Verify workspace configuration persistence
+        run: node test/workspace-config-windows.js
       - name: Run WebView2 acceptance
         run: node test/webview-windows.js
       - name: Build and verify the optional JavaScript runtime

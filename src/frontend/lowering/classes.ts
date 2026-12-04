@@ -48,7 +48,8 @@ export class ClassLowering {
     if (!this.context.runtime.has('classKey') && !this.context.runtime.has('objectPrototype') &&
         !this.context.runtime.has('propertyDescriptors') && !this.context.runtime.has('dynamicDispatch') &&
         !this.context.runtime.has('arrayKeys') && !this.context.runtime.has('arrayHas') && !this.context.runtime.has('dynamicEnumeration') &&
-        !this.context.runtime.has('recordSpread') && !this.context.runtime.has('recordSpreadInto')) return []
+        !this.context.runtime.has('recordSpread') && !this.context.runtime.has('recordSpreadInto') &&
+        !this.context.runtime.has('json')) return []
     const keys: Expression[] = []
     for (const [source, target] of this.context.bindings.classKeys()) {
       keys.push({ kind: 'string', value: source }, { kind: 'string', value: target })
