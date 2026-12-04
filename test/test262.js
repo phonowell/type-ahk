@@ -12,7 +12,7 @@ import { adaptDefaultHarness } from './test262-harness.js'
 const args = isMainThread ? parseArgs({
   allowPositionals: true,
   options: {
-    inventory: { type: 'boolean' }, filter: { type: 'string' }, shard: { type: 'string', default: '1/1' },
+    inventory: { type: 'boolean' }, filter: { type: 'string', multiple: true }, shard: { type: 'string', default: '1/1' },
     revision: { type: 'string' }, 'progress-file': { type: 'string' },
     workers: { type: 'string', default: String(Math.min(2, availableParallelism())) },
   },
@@ -102,10 +102,11 @@ function execute(test, folder) {
   if (test.negative?.phase === 'resolution') {
     return { status: 'adaptation failure', reason: 'Negative module-resolution phase' }
   }
-  const harness = test.mode === 'raw' ? [] : ['assert.js', 'sta.js', ...test.includes]
-  const prelude = harness.map(name => adaptDefaultHarness(name, readFileSync(join(root, 'harness', name), 'utf8'))).join('\n')
   const asynchronous = test.flags.includes('async')
-  const usesHostPrint = asynchronous || harness.includes('doneprintHandle.js')
+  const harness = test.mode === 'raw' ? new Set() : new Set(['assert.js', 'sta.js', ...test.includes])
+  if (asynchronous) harness.add('doneprintHandle.js')
+  const prelude = [...harness].map(name => adaptDefaultHarness(name, readFileSync(join(root, 'harness', name), 'utf8'))).join('\n')
+  const usesHostPrint = harness.has('doneprintHandle.js')
   const strict = test.mode === 'strict' ? '"use strict";\n' : ''
   const hostPrint = usesHostPrint
     ? 'import { FileAppend } from "type-ahk/ahk"; function print(text: string) { FileAppend(text + "\\n", "*"); }\n'
@@ -198,7 +199,7 @@ async function main() {
     throw new Error('Set AHK_EXE to the AutoHotkey v2 executable on Windows, or pass --inventory.')
   }
   const corpus = inventory(root)
-  const rows = corpus.filter(({ path }) => !values.filter || path.includes(values.filter))
+  const rows = corpus.filter(({ path }) => !values.filter || values.filter.some(fragment => path.includes(fragment)))
     .filter((_, index) => index % Number(match[2]) === Number(match[1]) - 1)
   const results = values.inventory ? rows : await runShard(rows)
   const attempted = results.filter(({ scope }) => scope === 'included' || scope === 'review').length

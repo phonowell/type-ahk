@@ -570,7 +570,7 @@ test('A3 and AI4 compile array methods and the species getter', (t) => {
   assert.match(assertCode(entry), /ts_runtime_arrayToSpliced\(ts_array_receiver, 0\.0, 1\.0\)/)
 
   writeFileSync(entry, 'const values = [1, 2]\nconst factory = Array[Symbol.species]\n')
-  assert.match(assertCode(entry), /ts_runtime_dynamicRead\(ts_runtime_arrayIntrinsic\(\), ts_runtime_wellKnownSymbol\("species"\)\)/)
+  assert.match(assertCode(entry), /ts_runtime_dynamicRead\(ts_runtime_arrayIntrinsic\(\), ts_runtime_propertyKey\(ts_runtime_wellKnownSymbol\("species"\)\)\)/)
 })
 
 test('R2 and OP1 report unsupported object operations and emit literal prototypes', (t) => {

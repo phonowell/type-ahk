@@ -76,7 +76,11 @@ jobs:
           }
           Expand-Archive -Path $archive -DestinationPath $directory
           $env:AHK_EXE = Join-Path $directory 'AutoHotkey64.exe'
-          $options = if ($env:TEST262_MODE -eq 'full') { @('--shard', "$env:TEST262_SHARD/8") } else { @('--filter', 'built-ins/Math/abs/') }
+          $options = if ($env:TEST262_MODE -eq 'full') {
+            @('--shard', "$env:TEST262_SHARD/8")
+          } else {
+            @('--filter', 'built-ins/Math/abs/', '--filter', 'language/statements/async-function/evaluation-body-that-returns.js')
+          }
           node test/test262.js test262 @options --progress-file test262-progress.ndjson > test262-result.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $summary = Get-Content test262-result.json -Raw | ConvertFrom-Json
