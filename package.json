@@ -39,6 +39,7 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
+    "esbuild": "0.28.2",
     "regexpu-core": "6.5.5",
     "regjsparser": "1.0.1",
     "typescript": "6.0.3"
@@ -53,7 +54,6 @@
     "@codemirror/view": "^6.44.2",
     "@types/node": "^22.0.0",
     "codemirror": "^6.0.2",
-    "esbuild": "0.28.2",
     "fflate": "0.8.3",
     "path-browserify": "1.0.1"
   }

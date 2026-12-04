@@ -65,6 +65,8 @@ export function stringOperations(missing: boolean): string {
   const otherBinary: string = 'A\0C'
   const equalBinary: unknown = binary
   let symbolError = ''
+  let badRepeat = false
+  try { 'x'.repeat(-1) } catch (error) { badRepeat = error instanceof RangeError }
   const opaque: unknown = Symbol('implicit')
   try {
     symbolError = `${opaque}`
@@ -80,7 +82,8 @@ export function stringOperations(missing: boolean): string {
     `${text.indexOf('😀')}|${text.indexOf('', end)}|${text.indexOf('a', 6)}|${text.includes('a')}|` +
     `${text.startsWith('a', 1)}|${text.endsWith('a', 6)}|${text.trim()}|${starts}|${(12).toString()}|${false.toString()}|` +
     `${binary.length}|${binary.charCodeAt(1)}|${binary[2]}|${interpolated.length}|${hi.charCodeAt(0)}|${lo.charCodeAt(0)}|${(hi + lo).codePointAt(0)}|` +
-    `${binary !== otherBinary}|${equalBinary === otherBinary}|${binary.indexOf('\0B')}|${binary.includes('B')}|${binary.startsWith('A\0')}|${binary.endsWith('\0C')}|${augmentedSymbol()}`
+    `${binary !== otherBinary}|${equalBinary === otherBinary}|${binary.indexOf('\0B')}|${binary.includes('B')}|${binary.startsWith('A\0')}|${binary.endsWith('\0C')}|${augmentedSymbol()}|` +
+    `${'😀'.repeat(2.9)}|${''.repeat(4)}|${badRepeat}|${'7'.padStart(5, 'abc')}|${'x'.padEnd(4, 'yz')}|${'x'.padEnd(3).length}|${binary.repeat(2).charCodeAt(4)}`
 }
 
 export function dateOperations(): string {

@@ -81,16 +81,16 @@ ts_runtime_conversionMethod(receiver, key, property) {
     return ts_runtime_classCallTarget(receiver, property)
 }
 
-ts_runtime_arrayPrimitive(items, active) {
+ts_runtime_arrayPrimitive(items, active, separator := ",", length := unset) {
     if active.Has(items)
         return ""
     active[items] := true
     text := ""
     try {
-        length := items.Length
+        length := length ?? items.Length
         Loop length {
             if A_Index > 1
-                text .= ","
+                text .= separator
             item := items.Has(A_Index) ? items[A_Index] : ts_runtime_undefined()
             if !ts_runtime_isNullish(item)
                 text .= ts_runtime_toString(ts_runtime_toPrimitive(item, "string", active))

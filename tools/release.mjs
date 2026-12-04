@@ -6,6 +6,8 @@ const manifestPath = new URL('../package.json', import.meta.url)
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
 const registry = new URL(encodeURIComponent(manifest.name), 'https://registry.npmjs.org/')
 const releaseVersion = /^0\.0\.([1-9]\d*)$/
+const registryPropagationMs = 3 * 60_000
+const registryPollMs = 5000
 
 function patch(version) {
   const match = releaseVersion.exec(version)
@@ -54,8 +56,9 @@ if (command === 'prepare') {
     console.log('publish')
   } else {
     let found = false
-    for (let attempt = 0; attempt < 10 && !found; attempt++) {
-      await setTimeout(3000)
+    const deadline = performance.now() + registryPropagationMs
+    while (!found && performance.now() < deadline) {
+      await setTimeout(registryPollMs)
       found = publishedVersion(await packageMetadata(), input, integrity)
     }
     if (!found) throw new Error(`${manifest.name}@${input} is still unavailable in the public registry.`)

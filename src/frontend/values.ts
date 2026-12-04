@@ -3,7 +3,7 @@ import { fail } from './diagnostic.js'
 
 type Primitive = 'string' | 'number' | 'boolean' | 'bigint'
 type ValueKind = Primitive | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
-  | 'instance' | 'constructor' | 'enum' | 'opaque' | 'promise' | 'iterator' | 'async-iterator' | 'regexp'
+  | 'instance' | 'constructor' | 'enum' | 'opaque' | 'promise' | 'iterator' | 'async-iterator' | 'regexp' | 'byte-array'
   | 'suppressed-error' | 'symbol' | 'keyed-collection' | 'error' | 'boxed-string' | 'shared-buffer' | 'date'
   | 'intl-locale' | 'intl-segmenter' | 'intl-list-format' | 'intl-number-format' | 'intl-date-format'
   | 'intl-collator' | 'intl-plural-rules' | 'intl-relative-time'
@@ -52,7 +52,8 @@ function classify(
     if (symbol?.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) {
       if (symbol.name === 'RegExp') return 'regexp'
       if (symbol.name === 'String') return 'boxed-string'
-      if (symbol.name === 'SharedArrayBuffer') return 'shared-buffer'
+      if (symbol.name === 'SharedArrayBuffer' || symbol.name === 'ArrayBuffer') return 'shared-buffer'
+      if (symbol.name === 'Uint8Array') return 'byte-array'
       if (symbol.name === 'Date') return 'date'
       if (symbol.name === 'Locale') return 'intl-locale'
       if (symbol.name === 'Segmenter') return 'intl-segmenter'
@@ -203,4 +204,12 @@ export class Values {
     }
     return !!(field.flags & ts.SymbolFlags.Optional)
   }
+}
+
+export function usesDynamicDispatch(kind: ReturnType<Values['kind']>): boolean {
+  return kind === 'opaque' || kind === 'union'
+}
+
+export function usesDynamicProperties(kind: ReturnType<Values['kind']>): boolean {
+  return usesDynamicDispatch(kind) || kind === 'callable'
 }

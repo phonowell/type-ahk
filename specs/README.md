@@ -1,5 +1,7 @@
 # Specifications
 
+English · [中文](README.zh.md)
+
 | Milestone | Specification |
 | --- | --- |
 | 001 | [Native compiler foundation](001-native-compiler.md) |
@@ -92,7 +94,10 @@
 | 088 | [Date values and UTC conversion](088-date.md) |
 | 089 | [Internationalization](089-internationalization.md) |
 | 090 | [Installable source packages](090-source-packages.md) |
+| 091 | [Array search, reduction and flattening](091-array-search-and-reduction.md) |
+| 092 | [ArrayBuffer and Uint8Array](092-byte-arrays.md) |
+| 093 | [Embedded JavaScript packages](093-embedded-javascript-packages.md) |
 
-The Windows workspace launcher exercises multi-file TypeScript input, handwritten AHK libraries, native window operations, and EXE packaging together. [Example](../examples/workspace/main.ts)
+The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 
 Use a numbered spec to define observable behavior, compatibility, and acceptance cases. Add acceptance cases alongside the spec before implementing behavior. Record deliberate changes to the contract in the spec.

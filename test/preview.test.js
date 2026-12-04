@@ -221,7 +221,7 @@ test('E2, E3 the offline worker resolves native declarations and aliased project
   assert.equal(completion.to, prefix + 'title'.length)
   assert.ok(completion.options.some(({ label }) => label === 'title'))
   assert.match(query('hover', prefix + 1).signature, /title: string/)
-  assert.match(query('hover', source.lastIndexOf('MsgBox') + 1).signature, /MsgBox\(text: string\): void/)
+  assert.match(query('hover', source.lastIndexOf('MsgBox') + 1).signature, /MsgBox\(text: string, title\?: string\): void/)
   assert.deepEqual(query('definition', prefix + 1), {
     file: 'src/settings.ts',
     from: settings.indexOf('title'),
@@ -250,7 +250,7 @@ test('the offline compiler matches the CLI for newer syntax, including suspended
     'async-generator', 'async-disposal', 'top-level-await', 'module-namespace', 'dynamic-import', 'cyclic-modules',
     'loop-closures', 'loop-resources', 'optional-member-calls', 'iterator-protocols', 'iterable-patterns',
     'iterator-results', 'thenables', 'computed-import', 'runtime-classes', 'private-members', 'super-writes', 'member-updates',
-    'keyed-collections',
+    'keyed-collections', 'array-search', 'byte-arrays',
     'computed-class-keys', 'suspended-classes', 'abstract-equality', 'relational-comparison', 'number-special',
     'arithmetic-coercion',
     'suspended-destructuring', 'json-import-attributes', 'project-dynamic-imports', 'standard-decorators', 'object-prototypes',
