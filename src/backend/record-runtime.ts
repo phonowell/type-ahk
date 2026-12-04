@@ -5,6 +5,7 @@ export const recordRuntime = {
         this.Accessors := Map()
         this.Attributes := Map()
         this.PrototypeLink := 0
+        this.Extensible := true
         Loop pairs.Length // 2 {
             index := A_Index * 2 - 1
             this.SetData(pairs[index], pairs[index + 1])
@@ -21,17 +22,8 @@ export const recordRuntime = {
             return owner ? owner.ReadOwn(key, this) : ts_runtime_undefined()
         }
         set {
-            owner := this.FindOwner(key)
-            if owner && owner.Accessors.Has(key) {
-                descriptor := owner.Accessors[key]
-                if descriptor.Set == ts_runtime_undefined()
-                    throw TypeError("A getter-only property cannot be assigned")
-                ts_runtime_callWithReceiver(descriptor.Set, this, value)
-            } else {
-                if owner && owner.Attributes.Has(key) && !owner.Attributes[key].Writable
-                    throw TypeError("A nonwritable property cannot be assigned")
-                this.SetData(key, value)
-            }
+            if !this.TrySet(key, value, this)
+                throw TypeError("Cannot assign to record property")
         }
     }
 
@@ -53,6 +45,31 @@ export const recordRuntime = {
             return getter == ts_runtime_undefined() ? getter : ts_runtime_callWithReceiver(getter, receiver)
         }
         return super[key]
+    }
+
+    TrySet(key, value, receiver) {
+        owner := this.FindOwner(key)
+        if owner {
+            if owner.Accessors.Has(key) {
+                setter := owner.Accessors[key].Set
+                if setter == ts_runtime_undefined()
+                    return false
+                ts_runtime_callWithReceiver(setter, receiver, value)
+                return true
+            }
+            if owner.Attributes.Has(key) && !owner.Attributes[key].Writable
+                return false
+        }
+        if !(receiver is ts_runtime_RecordMap)
+            return false
+        if receiver.HasOwnKey(key) {
+            if receiver.Accessors.Has(key) || receiver.Attributes.Has(key) && !receiver.Attributes[key].Writable
+                return false
+        } else if !receiver.Extensible {
+            return false
+        }
+        receiver.SetData(key, value)
+        return true
     }
 
     Has(key) => !!this.FindOwner(key)

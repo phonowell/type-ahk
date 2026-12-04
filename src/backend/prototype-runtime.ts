@@ -74,29 +74,35 @@ ts_runtime_builtInPrototype(kind) {
 }
 
 ts_runtime_objectSetPrototype(value, prototype) {
+    if !ts_runtime_trySetPrototype(value, prototype)
+        throw TypeError("Cannot change the object's prototype")
+    return value
+}
+
+ts_runtime_trySetPrototype(value, prototype) {
     if !IsObject(value) || ts_runtime_isNullish(value)
         throw TypeError("Expected an object receiver")
     if !IsObject(prototype) || ts_runtime_isNullish(prototype) && prototype != ts_runtime_null()
         throw TypeError("Expected an object or null prototype")
     if prototype == ts_runtime_objectGetPrototype(value)
-        return value
+        return true
     isRecord := value is ts_runtime_RecordMap
     isRecordPrototype := prototype is ts_runtime_RecordMap || prototype == ts_runtime_null()
     if isRecord != isRecordPrototype
         throw TypeError("The receiver and prototype have incompatible representations")
-    if value == ts_runtime_objectPrototype() || HasProp(value, "LexicalKeys")
-        throw TypeError("This object's prototype is immutable")
+    if value == ts_runtime_objectPrototype() || HasProp(value, "LexicalKeys") || isRecord && !value.Extensible
+        return false
     cursor := prototype
     while IsObject(cursor) && cursor != ts_runtime_null() {
         if cursor == value
-            throw TypeError("Cyclic prototype value")
+            return false
         cursor := ts_runtime_objectGetPrototype(cursor)
     }
     if isRecord
         value.PrototypeLink := prototype
     else
         ObjSetBase(value, prototype)
-    return value
+    return true
 }
 
 ts_runtime_objectHasOwn(value, key) {

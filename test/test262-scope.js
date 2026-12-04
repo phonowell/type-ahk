@@ -39,7 +39,7 @@ export function inventory(root) {
     if (!frontMatter) return { path, scope: 'review', metadataError: 'Missing Test262 frontmatter' }
     let meta
     try {
-      meta = parse(frontMatter[1]) ?? {}
+      meta = parse(frontMatter[1].replace(/\r\n?/g, '\n')) ?? {}
     } catch (error) {
       return { path, scope: 'review', metadataError: String(error) }
     }

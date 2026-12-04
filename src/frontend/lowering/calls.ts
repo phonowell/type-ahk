@@ -184,6 +184,11 @@ export class CallLowering {
         return call(name('ts_runtime_number' + predicate), this.arguments(node, scope))
       }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Object')) {
+        if (['freeze', 'seal', 'preventExtensions', 'isFrozen', 'isSealed', 'isExtensible'].includes(member.name.text)) {
+          return this.context.runtimeCall('recordIntegrity', [
+            { kind: 'string', value: member.name.text }, ...this.arguments(node, scope),
+          ])
+        }
         const entryOperation = new Map([
           ['assign', 'Assign'], ['fromEntries', 'FromEntries'], ['groupBy', 'GroupBy'],
           ['getOwnPropertyNames', 'GetOwnNames'], ['getOwnPropertySymbols', 'GetOwnSymbols'],
@@ -217,6 +222,11 @@ export class CallLowering {
           this.context.runtime.add('objectPrototype')
           return call(name('ts_runtime_' + operation), this.arguments(node, scope))
         }
+      }
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Reflect') &&
+          ['apply', 'defineProperty', 'deleteProperty', 'get', 'getOwnPropertyDescriptor', 'getPrototypeOf', 'has',
+            'isExtensible', 'ownKeys', 'preventExtensions', 'set', 'setPrototypeOf'].includes(member.name.text)) {
+        return this.context.runtimeCall('reflect', [{ kind: 'string', value: member.name.text }, ...this.arguments(node, scope)])
       }
       if (member.name.text === 'groupBy' && ts.isIdentifier(member.expression) &&
           this.context.bindings.isStandard(member.expression, 'Map')) {
