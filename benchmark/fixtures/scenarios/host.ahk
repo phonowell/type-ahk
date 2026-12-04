@@ -26,7 +26,7 @@ ScenarioClipboard(input, transform) {
 
 ScenarioFinish(output) {
     FileAppend(output, A_ScriptDir "\sample\result.txt", "UTF-8-RAW")
-    if A_Args.Length > 1 {
+    if A_Args.Length > 1 && A_Args[2] == "hold" {
         Persistent()
         FileAppend("ready" Chr(10), "*", "UTF-8-RAW")
     } else

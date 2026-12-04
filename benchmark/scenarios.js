@@ -92,7 +92,7 @@ export async function benchmarkScenarios({ report, cliBuild, ahk, native, fixtur
       let deployed = payload + interpreterBytes
       if (packager) {
         command = join(directory, name + '.exe')
-        args = [errorOutput]
+        args = []
         payload = cliBuild(entry, command, ['--exe'], compiler).bytes
         deployed = payload
         record(report, workload, 'exe', 'bytes', [payload])

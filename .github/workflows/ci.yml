@@ -169,27 +169,6 @@ jobs:
           $converter = Join-Path $directory 'Ahk2Exe.exe'
           if (-not (Test-Path -LiteralPath $converter)) { throw 'Ahk2Exe executable missing' }
           Add-Content -Path $env:GITHUB_ENV -Value "AHK2EXE=$converter"
-      - run: pnpm test
-      - run: pnpm run test:windows
-      - name: Verify workspace configuration persistence
-        run: node test/workspace-config-windows.js
-      - name: Run WebView2 acceptance
-        run: node test/webview-windows.js
-      - name: Build and verify the optional JavaScript runtime
-        shell: pwsh
-        run: |
-          $build = Join-Path $env:RUNNER_TEMP 'type-ahk-js'
-          cmake -S native/javascript -B $build -A x64
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build $build --config Release --target type-ahk-js --parallel
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $env:TYPE_AHK_JS_DLL = Join-Path $build 'Release/type-ahk-js.dll'
-          node test/javascript-windows.js
-      - uses: actions/upload-artifact@v4
-        with:
-          name: type-ahk-js-windows-x64
-          path: ${{ runner.temp }}/type-ahk-js/Release/type-ahk-js.dll
-          if-no-files-found: error
       - name: Collect Windows benchmark
         if: inputs.benchmark || inputs.benchmark_compare || inputs.benchmark_scenarios
         shell: pwsh
@@ -200,7 +179,6 @@ jobs:
           BENCHMARK_SAMPLES: ${{ inputs.benchmark_samples }}
           BENCHMARK_IDLE_SECONDS: ${{ inputs.benchmark_idle_seconds }}
         run: |
-          $env:TYPE_AHK_JS_DLL = (Resolve-Path "$env:RUNNER_TEMP/type-ahk-js/Release/type-ahk-js.dll").Path
           if ($env:BENCHMARK_SCENARIOS -eq 'true' -or $env:BENCHMARK_COMPARE -eq 'true') {
             $source = Join-Path $env:RUNNER_TEMP 'type-ahk-numeric-baseline'
             git fetch --depth 1 origin 2fd237f844869b7c17e263e998271e65ae1eb472
@@ -226,6 +204,27 @@ jobs:
         with:
           name: type-ahk-benchmark-windows-x64
           path: dist/benchmark.json
+          if-no-files-found: error
+      - run: pnpm test
+      - run: pnpm run test:windows
+      - name: Verify workspace configuration persistence
+        run: node test/workspace-config-windows.js
+      - name: Run WebView2 acceptance
+        run: node test/webview-windows.js
+      - name: Build and verify the optional JavaScript runtime
+        shell: pwsh
+        run: |
+          $build = Join-Path $env:RUNNER_TEMP 'type-ahk-js'
+          cmake -S native/javascript -B $build -A x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $build --config Release --target type-ahk-js --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:TYPE_AHK_JS_DLL = Join-Path $build 'Release/type-ahk-js.dll'
+          node test/javascript-windows.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: type-ahk-js-windows-x64
+          path: ${{ runner.temp }}/type-ahk-js/Release/type-ahk-js.dll
           if-no-files-found: error
       - name: Build workspace launcher
         shell: pwsh
