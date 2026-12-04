@@ -8,9 +8,9 @@ import { compareRuntimes } from './compare.js'
 
 const errorOutput = '/ErrorStdOut=UTF-8'
 
-function start(command, args) {
+function start(command, args, env) {
   const started = performance.now()
-  const child = spawn(command, args, { windowsHide: true })
+  const child = spawn(command, args, { windowsHide: true, env })
   let stderr = ''
   let stdout = ''
   let ready

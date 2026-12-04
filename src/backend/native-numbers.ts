@@ -59,6 +59,22 @@ export function encodeNumericFunction(kernel: NumericFunction): string | undefin
       case 'slot':
         slot(0x10, register, node.index)
         break
+      case 'byte':
+        if (register === 5) throw rejected
+        expression(node.index, register)
+        emit(0xf2, 0x48, 0x0f, 0x2c, 0xc0 | register) // cvttsd2si rax, xmm
+        emit(0xf2, 0x4c, 0x0f, 0x2c, 0x89) // cvttsd2si r9, [rcx + length]
+        integer((node.view + 1) * 8)
+        emit(0x4c, 0x39, 0xc8) // cmp rax, r9
+        jump(exhausted, 0x83) // unsigned >= also rejects negative and indefinite conversions
+        emit(0xf2, 0x48, 0x0f, 0x2a, 0xc0 | ((register + 1) << 3)) // cvtsi2sd xmm, rax
+        emit(0x66, 0x0f, 0x2e, 0xc0 | (register << 3) | (register + 1))
+        jump(exhausted, 0x85) // fractional index
+        emit(0x4c, 0x8b, 0x81) // mov r8, [rcx + view]
+        integer(node.view * 8)
+        emit(0x41, 0x0f, 0xb6, 0x04, 0x00) // movzx eax, byte [r8 + rax]
+        emit(0xf2, 0x0f, 0x2a, 0xc0 | (register << 3))
+        break
       case 'negative':
         expression(node.value, register)
         if (register === 5) throw rejected
@@ -177,4 +193,15 @@ ts_runtime_nativeNumberArchitecture() {
     } catch {
         return false
     }
+}`
+
+export const numericViewRuntime = `ts_runtime_nativeNumberView(frame, offset, view) {
+    storage := view.Buffer.Storage
+    first := view.Offset
+    count := view.Count
+    if !(storage is Buffer) || !(first is Integer) || !(count is Integer)
+        || first < 0 || count < 0 || count > storage.Size - first
+        return false
+    NumPut("Ptr", storage.Ptr + first, "Double", Float(count), frame, offset)
+    return true
 }`

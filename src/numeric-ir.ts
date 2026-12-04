@@ -1,6 +1,7 @@
 export type NumericExpression =
   | { kind: 'constant'; value: number }
   | { kind: 'slot'; index: number }
+  | { kind: 'byte'; view: number; index: NumericExpression }
   | { kind: 'negative'; value: NumericExpression }
   | { kind: 'arithmetic'; operation: '+' | '-' | '*' | '/'; left: NumericExpression; right: NumericExpression }
 
@@ -19,6 +20,7 @@ export type NumericStatement =
 
 export interface NumericFunction {
   readonly slots: number
+  readonly parameters: readonly { kind: 'number' | 'bytes'; index: number }[]
   readonly body: NumericStatement[]
   readonly entryBinding: string
   readonly frameBinding: string

@@ -10,19 +10,23 @@ export function lowerNativeNumbers(
 ): NumericFunction | undefined {
   if (node.asteriskToken || node.type?.kind !== ts.SyntaxKind.NumberKeyword || node.parameters.length > 8 ||
       !body.statements.length || !ts.isReturnStatement(body.statements.at(-1)!)) return
-  const slots = new Map<ts.Symbol, number>()
-  // Slot zero holds the result; parameters occupy the first slots after it.
-  const add = (identifier: ts.Identifier) => {
+  type Slot = NumericFunction['parameters'][number]
+  const slots = new Map<ts.Symbol, Slot>()
+  let slotCount = 1
+  const parameters: Slot[] = []
+  // Slot zero holds the result; each byte view uses a pointer and a length.
+  const add = (identifier: ts.Identifier, kind: Slot['kind'] = 'number'): Slot => {
     const symbol = bindings.symbol(identifier)
-    if (slots.has(symbol) || slots.size >= 96) throw unsupported
-    const index = slots.size + 1
-    slots.set(symbol, index)
-    return index
+    if (slots.has(symbol) || slotCount >= 96) throw unsupported
+    const slot = { kind, index: slotCount }
+    slots.set(symbol, slot)
+    slotCount += kind === 'bytes' ? 2 : 1
+    return slot
   }
-  const find = (identifier: ts.Identifier) => {
-    const index = slots.get(bindings.symbol(identifier))
-    if (index === undefined) throw unsupported
-    return index
+  const find = (identifier: ts.Identifier, kind: Slot['kind'] = 'number') => {
+    const slot = slots.get(bindings.symbol(identifier))
+    if (slot?.kind !== kind) throw unsupported
+    return slot.index
   }
   const arithmetic = (operation: string, left: NumericExpression, right: NumericExpression): NumericExpression => {
     if (operation !== '+' && operation !== '-' && operation !== '*' && operation !== '/') throw unsupported
@@ -30,9 +34,16 @@ export function lowerNativeNumbers(
   }
   const expression = (node: ts.Expression | undefined): NumericExpression => {
     if (!node) throw unsupported
-    if (ts.isParenthesizedExpression(node)) return expression(node.expression)
+    if (ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node)) return expression(node.expression)
     if (ts.isIdentifier(node)) return { kind: 'slot', index: find(node) }
     if (ts.isNumericLiteral(node)) return constant(Number(node.text))
+    if (ts.isElementAccessExpression(node) && !node.questionDotToken && ts.isIdentifier(node.expression)) {
+      return { kind: 'byte', view: find(node.expression, 'bytes'), index: expression(node.argumentExpression) }
+    }
+    if (ts.isPropertyAccessExpression(node) && !node.questionDotToken && ts.isIdentifier(node.expression) &&
+        (node.name.text === 'length' || node.name.text === 'byteLength')) {
+      return { kind: 'slot', index: find(node.expression, 'bytes') + 1 }
+    }
     if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken) {
       return { kind: 'negative', value: expression(node.operand) }
     }
@@ -83,7 +94,7 @@ export function lowerNativeNumbers(
     return node.declarations.map(({ name, initializer, type }) => {
       if (!ts.isIdentifier(name) || (type && type.kind !== ts.SyntaxKind.NumberKeyword)) throw unsupported
       const value = expression(initializer)
-      return store(add(name), value)
+      return store(add(name).index, value)
     })
   }
   let hasLoop = false
@@ -116,13 +127,16 @@ export function lowerNativeNumbers(
   }
   try {
     for (const parameter of node.parameters) {
-      if (!ts.isIdentifier(parameter.name) || parameter.type?.kind !== ts.SyntaxKind.NumberKeyword ||
+      if (!ts.isIdentifier(parameter.name) || !parameter.type ||
           parameter.name.text === 'this' || parameter.initializer || parameter.questionToken || parameter.dotDotDotToken) return
-      add(parameter.name)
+      if (parameter.type.kind === ts.SyntaxKind.NumberKeyword) parameters.push(add(parameter.name))
+      else if (ts.isTypeReferenceNode(parameter.type) && ts.isIdentifier(parameter.type.typeName) &&
+          bindings.isStandard(parameter.type.typeName, 'Uint8Array')) parameters.push(add(parameter.name, 'bytes'))
+      else return
     }
     const result = block(body)
     if (hasLoop) return {
-      body: result, slots: slots.size + 1,
+      body: result, slots: slotCount, parameters,
       entryBinding: bindings.allocate('native_entry'), frameBinding: bindings.allocate('native_frame'),
     }
   } catch (error) {

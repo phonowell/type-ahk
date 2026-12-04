@@ -1,4 +1,4 @@
-import { BenchAssert, BenchNow, BenchReport, BenchSeed } from './clock.ahk'
+import { BenchAssert, BenchHold, BenchNow, BenchReport, BenchSeed } from './clock.ahk'
 
 function energy(scale: number, count: number): number {
   let acc = -0
@@ -30,6 +30,12 @@ function grid(rows: number, columns: number, gain: number): number {
   return acc
 }
 
+function weightedBytes(view: Uint8Array, bias: number): number {
+  let acc = 0
+  for (let index = 0; index < view.length; index++) acc += view[index]! * (index + 1) + bias
+  return acc
+}
+
 const input = BenchSeed()
 let start = BenchNow()
 const first = energy(input, 200000)
@@ -55,3 +61,20 @@ BenchReport('cold-energy-ms', cold)
 BenchReport('energy-ms', energyDuration)
 BenchReport('recurrence-ms', recurrentDuration)
 BenchReport('grid-ms', gridDuration)
+
+
+const bytes = new Uint8Array(65536)
+let expectedBytes = 0
+for (let index = 0; index < bytes.length; index++) {
+  const value = input + index % 7
+  bytes[index] = value
+  if (index >= 13 && index < 65500) expectedBytes += value * (index - 12) + input
+}
+const view = bytes.subarray(13, 65500)
+weightedBytes(view, input)
+start = BenchNow()
+const weighted = weightedBytes(view, input)
+const byteDuration = BenchNow() - start
+BenchAssert(weighted === expectedBytes)
+BenchReport('byte-scan-ms', byteDuration)
+BenchHold()

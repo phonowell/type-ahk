@@ -1,7 +1,7 @@
 import type { Expression, FunctionDeclaration, Script, Statement } from '../ahk.js'
 import type { SourceMapping, SourcePosition } from '../diagnostic.js'
 import { runtimeHelpers } from './runtime.js'
-import { encodeNumericFunction, numericKernelRuntime } from './native-numbers.js'
+import { encodeNumericFunction, numericKernelRuntime, numericViewRuntime } from './native-numbers.js'
 
 const escapes = new Map([
   ['`', '``'], ['"', '`"'], ['\n', '`n'], ['\r', '`r'], ['\t', '`t'],
@@ -72,7 +72,7 @@ function expression(node: Expression, depth: number, recordConstructor: string):
   }
 }
 
-type WriteLine = ((text: string, source?: SourcePosition) => void) & { recordConstructor: string; sparseArrays: boolean; nativeUsed: boolean }
+type WriteLine = ((text: string, source?: SourcePosition) => void) & { recordConstructor: string; sparseArrays: boolean; nativeUsed: boolean; nativeViewUsed: boolean }
 
 function functionHeader(node: FunctionDeclaration): string {
   const parameters = [...node.parameters.map((parameter) =>
@@ -89,15 +89,26 @@ function functionBody(node: FunctionDeclaration, depth: number, write: WriteLine
     const indent = indentation(depth)
     const source = node.source
     const { entryBinding, frameBinding, slots } = kernel
-    const numbers = node.parameters.map(({ name }) => name + ' is Float')
-    write(indent + 'static ' + entryBinding + ' := ts_runtime_nativeNumberEntry(' + quote(code) + ')', source)
-    write(indent + 'if (' + [entryBinding, ...numbers].join(' && ') + ') {', source)
-    write(indent + '    local ' + frameBinding + ' := Buffer(' + (slots * 8) + ', 0)', source)
-    if (node.parameters.length) {
-      const data = node.parameters.flatMap(({ name }) => ['"Double"', name])
-      write(indent + '    NumPut(' + [...data, frameBinding, '8'].join(', ') + ')', source)
+    const checks: string[] = []
+    const inputs: string[] = []
+    const views: string[] = []
+    for (const [index, parameter] of kernel.parameters.entries()) {
+      const name = node.parameters[index]!.name
+      if (parameter.kind === 'bytes') {
+        write.nativeViewUsed = true
+        checks.push('Type(' + name + ') == "ts_runtime_Uint8Array"')
+        views.push('ts_runtime_nativeNumberView(' + frameBinding + ', ' + (parameter.index * 8) + ', ' + name + ')')
+      } else {
+        checks.push(name + ' is Float')
+        inputs.push('    NumPut("Double", ' + name + ', ' + frameBinding + ', ' + (parameter.index * 8) + ')')
+      }
     }
-    write(indent + '    if DllCall(' + entryBinding + ', "Ptr", ' + frameBinding + ', "Int")', source)
+    write(indent + 'static ' + entryBinding + ' := ts_runtime_nativeNumberEntry(' + quote(code) + ')', source)
+    write(indent + 'if (' + [entryBinding, ...checks].join(' && ') + ') {', source)
+    write(indent + '    local ' + frameBinding + ' := Buffer(' + (slots * 8) + ', 0)', source)
+    for (const input of inputs) write(indent + input, source)
+    const invoke = 'DllCall(' + entryBinding + ', "Ptr", ' + frameBinding + ', "Int")'
+    write(indent + '    if (' + [...views, invoke].join(' && ') + ')', source)
     write(indent + '        return NumGet(' + frameBinding + ', 0, "Double")', source)
     write(indent + '}', source)
   }
@@ -230,9 +241,10 @@ export function emit(script: Script, includeMap: boolean): { code: string; sourc
     script.runtime.has('recordSpread') || script.runtime.has('objectPrototype') || script.runtime.has('propertyDescriptors')
   const writer = Object.assign(write, {
     recordConstructor: ordered ? 'ts_runtime_RecordMap' : 'Map',
-    sparseArrays: script.runtime.has('arrayWithHoles') || script.runtime.has('arrayDelete'), nativeUsed: false,
+    sparseArrays: script.runtime.has('arrayWithHoles') || script.runtime.has('arrayDelete'), nativeUsed: false, nativeViewUsed: false,
   })
   statements(script.statements, 0, writer)
   if (writer.nativeUsed) lines.push('', numericKernelRuntime)
+  if (writer.nativeViewUsed) lines.push('', numericViewRuntime)
   return { code: lines.join('\n').trimEnd() + '\n', ...(includeMap ? { sourceMap } : {}) }
 }

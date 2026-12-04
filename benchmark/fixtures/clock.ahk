@@ -29,3 +29,8 @@ BenchResident() {
 BenchSeed() {
     return Float(A_Args[1])
 }
+
+BenchHold() {
+    if A_Args.Length > 1
+        BenchResident()
+}
