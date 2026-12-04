@@ -2,6 +2,14 @@
 
 [中文](benchmarks.zh.md)
 
+## General runtime comparison
+
+Current builds execute numeric loops one iteration at a time. The current compiler and its baseline both omit the arithmetic-series rewrite. On one Windows runner, the fixed numeric, array, and Map workloads measured 426.82 ms, 99.86 ms, and 151.99 ms at p50, respectively. The best handwritten AHK results were 28.45 ms, 5.49 ms, and 10.55 ms. The fixed and mixed script payloads fell from 53,886 B to 46,297 B and from 56,638 B to 50,156 B. The mixed workload uses runtime inputs, sparse array mutation, and shared maps with mixed key types. [Complete results](benchmarks.zh.md) · [Raw samples](benchmark-data/windows-general-runtime.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47295267920)
+
+## Historical runtime optimization
+
+A same-run Windows comparison measured the exact integer reduction at 0.0213 ms at p50, down from 3,049.05 ms and ahead of the 28.10 ms handwritten loop. That snapshot used a guarded exact sum. Current builds execute each iteration in source order. Arrays and Map improved to 99.01 ms and 151.79 ms at p50, compared with 10.67 ms and 10.56 ms for handwritten AHK. The compute script and helper decreased by 186 B. The minimal resident script had the same size, with median startup of 19.21 ms, down from 19.58 ms. [Raw Windows data](benchmark-data/windows-runtime-performance.json) · [Full results](benchmarks.zh.md) · [Windows verification](https://github.com/phonowell/type-ahk/actions/runs/47289609794)
+
 ## Node.js, handwritten AHK v2, and type-ahk
 
 The three runtimes shared one Windows Server 2022 x64 runner and rotated execution order. Each kept 20 timing samples after two warmups. Node.js executed ES2022 emitted from the same TypeScript compute fixture. All three checked the same inputs and results. [Raw comparison data](benchmark-data/windows-runtime-comparison.json) · [Windows CI run](https://github.com/phonowell/type-ahk/actions/runs/47285339378)

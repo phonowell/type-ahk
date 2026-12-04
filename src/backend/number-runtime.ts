@@ -30,9 +30,9 @@ ts_runtime_numberDivide(left, right) {
 }
 
 ts_runtime_numberRemainder(left, right) {
-    if !ts_runtime_numberIsFinite(left) || ts_runtime_numberIsNaN(right) || right == 0
+    if !(left is Float) || left - left != 0 || right != right || right == 0
         return ts_runtime_numberConstant("nan")
-    if !ts_runtime_numberIsFinite(right) || left == 0
+    if !(right is Float) || right - right != 0 || left == 0
         return left
     result := Mod(left, right)
     if result == 0 && left < 0

@@ -25,3 +25,7 @@ BenchResident() {
     Persistent()
     BenchReady()
 }
+
+BenchSeed() {
+    return Float(A_Args[1])
+}
