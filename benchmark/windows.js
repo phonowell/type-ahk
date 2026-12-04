@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { record, run } from './report.js'
 import { compareRuntimes } from './compare.js'
+import { benchmarkPrograms } from './programs.js'
 
 const errorOutput = '/ErrorStdOut=UTF-8'
 
@@ -75,6 +76,7 @@ export async function benchmarkWindows({ root, scratch, cases, report, cliBuild,
   if (report.options.compare) {
     report.environment.nodeBinary = binary(process.execPath)
     record(report, 'node', 'interpreter', 'bytes', [bytes(process.execPath)])
+    await benchmarkPrograms({ root, scratch, report, cliBuild, ahk, native, fixtures, start, readResources, packager })
     await compareRuntimes({ fixtures, report, cliBuild, ahk, native, start, parseMeasurements, readResources })
     return
   }
