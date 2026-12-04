@@ -102,6 +102,9 @@
 | 096 | [运行性能](096-runtime-performance.md) |
 | 097 | [运行时数据操作](097-runtime-data-operations.md) |
 | 098 | [原生数值函数](098-native-numeric-functions.md) |
+| 099 | [集合与文本操作](099-collection-and-text-operations.md) |
+| 100 | [对象条目与 Promise 组合](100-object-entries-and-promise-combinators.md) |
+| 101 | [全局数值函数与 Math](101-global-number-and-math.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 

@@ -21,7 +21,7 @@ ts_runtime_promiseRace(source := unset, extra*) {
     return ts_runtime_competePromises(source ?? ts_runtime_undefined(), false)
 }
 
-ts_runtime_competePromises(source, any) {
+ts_runtime_competePromises(source, firstFulfilled) {
     promise := ts_runtime_Promise()
     rejected := []
     remaining := 1
@@ -37,14 +37,14 @@ ts_runtime_competePromises(source, any) {
             ts_runtime_promiseResolve(candidate).Subscribe(settle.Bind(rejected.Length))
         }
         remaining--
-        if any && !remaining
+        if firstFulfilled && !remaining
             rejectAll()
     } catch Any as error
         promise.Reject(error)
     return promise
 
     settle(index, state, value) {
-        if state == 1 || !any {
+        if state == 1 || !firstFulfilled {
             promise.Settle(state, value)
             return
         }

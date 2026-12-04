@@ -102,6 +102,9 @@ English · [中文](README.zh.md)
 | 096 | [Runtime performance](096-runtime-performance.md) |
 | 097 | [Runtime data operations](097-runtime-data-operations.md) |
 | 098 | [Native numeric functions](098-native-numeric-functions.md) |
+| 099 | [Collection and text operations](099-collection-and-text-operations.md) |
+| 100 | [Object entries and Promise combinators](100-object-entries-and-promise-combinators.md) |
+| 101 | [Global number functions and Math](101-global-number-and-math.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

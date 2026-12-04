@@ -5,7 +5,7 @@ import { fail, unsupported } from '../diagnostic.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
 import { prepareRegExp } from '../regexp.js'
 import type { Scope, LoweringContext } from './context.js'
-import { numberConstants, intlConstructors } from './builtins.js'
+import { numberConstants, mathConstants, intlConstructors } from './builtins.js'
 import { usesDynamicDispatch } from '../values.js'
 
 export class ExpressionLowering {
@@ -85,6 +85,12 @@ export class ExpressionLowering {
     if (ts.isObjectLiteralExpression(node)) return this.context.records.record(node, scope)
     if (ts.isClassExpression(node)) return this.context.classes.runtimeClass(node, scope)
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      const property = ts.isPropertyAccessExpression(node) ? node.name.text
+        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
+      if (property && ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Math')) {
+        const constant = mathConstants.get(property)
+        if (constant !== undefined) return { kind: 'number', value: constant }
+      }
       const symbol = this.context.classes.wellKnownSymbol(node)
       if (symbol) return this.context.classes.symbolValue(symbol)
       const symbolProperty = this.context.members.symbolProperty(node)

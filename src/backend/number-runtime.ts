@@ -20,6 +20,14 @@ ts_runtime_numberIsNaN(value) => Type(value) == "Float" && value != value
 
 ts_runtime_numberIsFinite(value) => value is Float && value - value == 0
 
+ts_runtime_numberIsInteger(safe, value := unset, extra*) {
+    if !IsSet(value) || !ts_runtime_numberIsFinite(value)
+        return false
+    if safe && Abs(value) > 9007199254740991
+        return false
+    return Abs(value) >= 4503599627370496 || value == Floor(value)
+}
+
 ts_runtime_numberDivide(left, right) {
     if right != 0
         return left / right

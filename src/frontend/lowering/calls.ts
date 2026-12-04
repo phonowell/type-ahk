@@ -34,7 +34,11 @@ const dataViewTypes = new Map<string, [string, number]>([
   ['Float32', ['Float', 4]], ['Float64', ['Double', 8]],
 ])
 
-const mathMethods = new Set(['abs', 'floor', 'ceil', 'trunc', 'round', 'sqrt', 'sin', 'cos', 'tan', 'random'])
+const mathMethods = new Set([
+  'abs', 'acos', 'acosh', 'asin', 'asinh', 'atan', 'atanh', 'atan2', 'cbrt', 'ceil', 'clz32', 'cos', 'cosh',
+  'exp', 'expm1', 'floor', 'fround', 'hypot', 'imul', 'log', 'log10', 'log1p', 'log2', 'max', 'min',
+  'pow', 'random', 'round', 'sign', 'sin', 'sinh', 'sqrt', 'tan', 'tanh', 'trunc',
+])
 
 const intlMethods: ReadonlyMap<ReturnType<Values['kind']>, ReadonlyMap<string, string>> = new Map([
   ['intl-locale', new Map([['toString', 'ToString']])],
@@ -162,7 +166,17 @@ export class CallLowering {
         }
       }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Number')) {
-        if (member.name.text !== 'isNaN' && member.name.text !== 'isFinite') return unsupported(member.name)
+        const method = member.name.text
+        if (method === 'parseInt' || method === 'parseFloat') {
+          return this.context.runtimeCall('globalNumber', [{ kind: 'string', value: method }, ...this.arguments(node, scope)])
+        }
+        if (method === 'isInteger' || method === 'isSafeInteger') {
+          this.context.runtime.add('numberSpecial')
+          return call(name('ts_runtime_numberIsInteger'), [
+            { kind: 'boolean', value: method === 'isSafeInteger' }, ...this.arguments(node, scope),
+          ])
+        }
+        if (method !== 'isNaN' && method !== 'isFinite') return unsupported(member.name)
         this.context.runtime.add('numberSpecial')
         const predicate = member.name.text === 'isNaN' ? 'IsNaN' : 'IsFinite'
         return call(name('ts_runtime_number' + predicate), this.arguments(node, scope))
@@ -340,6 +354,10 @@ export class CallLowering {
       }
     } else if (ts.isIdentifier(calleeNode)) {
       identifier = calleeNode
+    }
+    if (identifier && ['parseInt', 'parseFloat', 'isNaN', 'isFinite'].includes(identifier.text) &&
+        this.context.bindings.isStandard(identifier, identifier.text)) {
+      return this.context.runtimeCall('globalNumber', [{ kind: 'string', value: identifier.text }, ...this.arguments(node, scope)])
     }
     if (identifier && this.context.bindings.isStandard(identifier, 'Number')) {
       this.context.runtime.add('arithmetic')
