@@ -256,6 +256,29 @@ try {
       console.error('FAIL ' + name, error.message)
     }
   }
+  const numericEntry = fileURLToPath(new URL('./fixtures/native-numeric/main.ts', import.meta.url))
+  const checkNumeric = (command, args, env = process.env) => {
+    const result = spawnSync(command, args, { env, encoding: 'utf8', timeout: 10_000, windowsHide: true })
+    assert.equal(result.status, 0, [result.error?.message, result.stdout, result.stderr].join('\n'))
+    assert.equal(result.stdout.replace(/\r\n/g, '\n'), nativeNumeric() + '\n')
+  }
+  const numericScript = join(temp, 'numeric-profile.ahk')
+  const numericBuild = spawnSync(process.execPath, [cli, numericEntry, '--native-numbers', '-o', numericScript], {
+    encoding: 'utf8', timeout: 15_000, windowsHide: true,
+  })
+  assert.equal(numericBuild.status, 0, numericBuild.stderr)
+  assert.match(readFileSync(numericScript, 'utf8'), /ts_runtime_nativeNumberView/)
+  checkNumeric(interpreter, ['/ErrorStdOut=UTF-8', numericScript], { ...process.env, TYPE_AHK_DISABLE_NATIVE_NUMBERS: '1' })
+  if (process.env.AHK2EXE) {
+    const numericExe = join(temp, 'numeric-profile.exe')
+    const packed = spawnSync(process.execPath, [cli, numericEntry, '--native-numbers', '--exe', '-o', numericExe], {
+      encoding: 'utf8', timeout: 60_000, windowsHide: true,
+    })
+    assert.equal(packed.status, 0, packed.stderr)
+    checkNumeric(numericExe, ['/ErrorStdOut=UTF-8'])
+  }
+  console.log('PASS native numeric CLI profile and interpreted fallback')
+
   const mappedProject = join(temp, 'locations')
   cpSync(fileURLToPath(new URL('./fixtures/locations/', import.meta.url)), mappedProject, { recursive: true })
   const mapped = join(mappedProject, 'mapped.ahk')
