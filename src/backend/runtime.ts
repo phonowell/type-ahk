@@ -13,6 +13,7 @@ import {
 import { bigintRuntime } from './bigint-runtime.js'
 import { bigintConversionRuntime } from './bigint-conversion-runtime.js'
 import { atomicWaitRuntime } from './atomic-wait-runtime.js'
+import { atomicIntegerRuntime } from './atomic-integer-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
 import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime, utf16OrderRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
@@ -228,6 +229,7 @@ ts_runtime_runContinuation(result) {
   bigint: bigintRuntime,
   bigintConversion: bigintConversionRuntime,
   atomicWait: atomicWaitRuntime,
+  atomicInteger: atomicIntegerRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
     index := ts_runtime_arrayIndex(items, index)
     return items.Has(index) ? items[index] : ts_runtime_undefined()
@@ -501,6 +503,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   globalNumber: ['stringCoerce', 'bitwise'],
   bigintConversion: ['errors'],
   atomicWait: ['byteArray', 'async', 'bitwise', 'recordMap'],
+  atomicInteger: ['byteArray'],
   uri: ['stringCoerce', 'errors'],
   stringConstruct: ['dynamicDispatch', 'errors'],
   recordIntegrity: ['propertyDescriptors'],

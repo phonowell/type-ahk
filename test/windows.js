@@ -48,6 +48,7 @@ import { sparseArrays } from './fixtures/sparse-arrays/scenario.ts'
 import { typedArrayElements, typedArrayOperations } from './fixtures/typed-array-elements/scenario.ts'
 import { resizableBuffers } from './fixtures/resizable-buffers/scenario.ts'
 import { atomicWaits } from './fixtures/atomic-waits/scenario.ts'
+import { atomicInteger } from './fixtures/atomic-integer/scenario.ts'
 import { globalMath } from './fixtures/global-math/scenario.ts'
 import { uriOperations } from './fixtures/uri/scenario.ts'
 import { recordIntegrity } from './fixtures/record-integrity/scenario.ts'
@@ -180,6 +181,7 @@ const cases = [
   ['typed-array-elements/main', typedArrayElements() + '\n' + typedArrayOperations()],
   ['resizable-buffers/main', resizableBuffers()],
   ['atomic-waits/main', await atomicWaits()],
+  ['atomic-integer/main', atomicInteger()],
   ['global-math/main', globalMath()],
   ['uri/main', uriOperations()],
   ['record-integrity/main', recordIntegrity()],

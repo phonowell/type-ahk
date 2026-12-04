@@ -1,5 +1,5 @@
-const whitespace = [9, 10, 11, 12, 13, 32, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197,
-  8198, 8199, 8200, 8201, 8202, 8232, 8233, 8239, 8287, 12288, 65279]
+const whitespace = '`t`n`v`f`r \u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007'
+  + '\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF'
 
 export const coercionRuntime = String.raw`ts_runtime_looseEqual(left, right) {
     leftType := Type(left)
@@ -105,7 +105,7 @@ ts_runtime_arrayPrimitive(items, active, separator := ",", length := unset) {
 }
 
 ts_runtime_trimNumber(value, start := true, finish := true) {
-    static spaces := ${whitespace.map((unit) => 'Chr(' + unit + ')').join(' . ')}
+    static spaces := "${whitespace}"
     return start ? (finish ? Trim(value, spaces) : LTrim(value, spaces)) : RTrim(value, spaces)
 }
 

@@ -18,6 +18,10 @@ const arrayCallbacks = {
 
 const dateFields = ['FullYear', 'Month', 'Date', 'Hours', 'Minutes', 'Seconds', 'Milliseconds', 'Day']
 const dateSetterWidths = [3, 2, 1, 4, 3, 2, 1]
+const atomicIntegerOperations = new Map([
+  ['load', 'load'], ['store', 'store'], ['exchange', 'exchange'], ['compareExchange', 'compareExchange'],
+  ['add', '+'], ['sub', '-'], ['and', '&'], ['or', '|'], ['xor', '^'],
+])
 
 const stringMethods = new Set([
   'toString', 'valueOf', 'trim', 'at', 'charAt', 'charCodeAt', 'codePointAt',
@@ -154,11 +158,14 @@ export class CallLowering {
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'JSON')) {
         return this.jsonCall(node, member.name.text, scope)
       }
-      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Atomics') &&
-          ['wait', 'waitAsync', 'notify'].includes(member.name.text)) {
-        return this.context.runtimeCall('atomicWait', [
-          { kind: 'string', value: member.name.text }, ...this.arguments(node, scope),
-        ])
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Atomics')) {
+        const operation = atomicIntegerOperations.get(member.name.text)
+        if (operation !== undefined) {
+          return this.context.runtimeCall('atomicInteger', [{ kind: 'string', value: operation }, ...this.arguments(node, scope)])
+        }
+        if (['wait', 'waitAsync', 'notify'].includes(member.name.text)) {
+          return this.context.runtimeCall('atomicWait', [{ kind: 'string', value: member.name.text }, ...this.arguments(node, scope)])
+        }
       }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'String') &&
           ['fromCharCode', 'fromCodePoint', 'raw'].includes(member.name.text)) {
