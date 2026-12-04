@@ -420,7 +420,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   nativeNumberOutput: ['undefined'],
   sharedBuffer: ['errors'],
   byteArray: ['sharedBuffer', 'arrayFrom', 'arrayAt'],
-  dataView: ['sharedBuffer', 'truthy'],
+  dataView: ['byteArray', 'truthy'],
   json: ['recordKeys', 'stringOperations', 'typeOf', 'arrayAt', 'errors', 'dynamicDispatch', 'recordSpreadInto'],
   stringUnicode: ['stringOperations'],
   stringTransform: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'bitwise'],

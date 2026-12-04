@@ -1,6 +1,7 @@
 export const errorRuntime = `class ts_runtime_AggregateError extends Error {
     __New(errors, message := unset, options := unset, extra*) {
-        text := !IsSet(message) || message == ts_runtime_undefined() ? "" : ts_runtime_stringCoerce(message)
+        text := !IsSet(message) || message == ts_runtime_undefined() ? ""
+            : ts_runtime_toString(ts_runtime_toPrimitive(message, "string"))
         super.__New(text, -1)
         if IsSet(options) && options is Map && options.Has("cause")
             this.DefineProp("Cause", {Value: options["cause"]})

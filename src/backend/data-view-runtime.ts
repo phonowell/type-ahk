@@ -1,4 +1,8 @@
-export const dataViewRuntime = `class ts_runtime_DataView {
+export const dataViewRuntime = `ts_runtime_isView(value := unset, extra*) {
+    return IsSet(value) && (value is ts_runtime_DataView || value is ts_runtime_TypedArray)
+}
+
+class ts_runtime_DataView {
     __New(source := unset, byteOffset := unset, byteLength := unset, extra*) {
         if !IsSet(source) || !(source is ts_runtime_ByteBuffer)
             throw TypeError("DataView requires an ArrayBuffer or SharedArrayBuffer")
@@ -28,31 +32,43 @@ export const dataViewRuntime = `class ts_runtime_DataView {
         offset := IsSet(position) ? ts_runtime_toInteger(position) : 0
         index := this.CheckBounds(offset, width)
         source := this.Buffer.Storage
-        if width == 1 || ts_runtime_truthy(littleEndian)
-            return Float(NumGet(source, index, type))
-        bytes := Buffer(width)
-        Loop width
-            NumPut("UChar", NumGet(source, index + width - A_Index, "UChar"), bytes, A_Index - 1)
-        return Float(NumGet(bytes, 0, type))
+        if width > 1 && !ts_runtime_truthy(littleEndian) {
+            bytes := Buffer(width)
+            Loop width
+                NumPut("UChar", NumGet(source, index + width - A_Index, "UChar"), bytes, A_Index - 1)
+            source := bytes
+            index := 0
+        }
+        if type == "Int64" || type == "UInt64"
+            return ts_runtime_readBig64(source, index, type == "Int64")
+        return Float(NumGet(source, index, type))
     }
 
     Write(type, width, position := unset, value := unset, littleEndian := false, extra*) {
         offset := IsSet(position) ? ts_runtime_toInteger(position) : 0
-        number := IsSet(value) ? ts_runtime_toNumeric(value) : ts_runtime_numberConstant("nan")
-        if !(number is Float)
-            throw TypeError("Cannot convert BigInt to Number")
-        index := this.CheckBounds(offset, width)
-        if type != "Float" && type != "Double" {
-            number := ts_runtime_numberIsFinite(number) ? Integer(Mod(ts_runtime_toInteger(number), 2 ** (width * 8))) : 0
-        }
-        target := this.Buffer.Storage
-        if width == 1 || ts_runtime_truthy(littleEndian)
-            NumPut(type, number, target, index)
+        big := type == "Int64" || type == "UInt64"
+        input := value ?? ts_runtime_undefined()
+        if big
+            number := ts_runtime_typedBigInt(input)
         else {
-            bytes := Buffer(width)
-            NumPut(type, number, bytes)
+            number := ts_runtime_toNumeric(input)
+            if !(number is Float)
+                throw TypeError("Cannot convert BigInt to Number")
+            if type != "Float" && type != "Double"
+                number := ts_runtime_numberIsFinite(number) ? Integer(Mod(ts_runtime_toInteger(number), 2 ** (width * 8))) : 0
+        }
+        index := this.CheckBounds(offset, width)
+        data := this.Buffer.Storage
+        reverse := width > 1 && !ts_runtime_truthy(littleEndian)
+        output := reverse ? Buffer(width) : data
+        destination := reverse ? 0 : index
+        if big
+            ts_runtime_writeBig64(output, destination, number)
+        else
+            NumPut(type, number, output, destination)
+        if reverse {
             Loop width
-                NumPut("UChar", NumGet(bytes, width - A_Index, "UChar"), target, index + A_Index - 1)
+                NumPut("UChar", NumGet(output, width - A_Index, "UChar"), data, index + A_Index - 1)
         }
         return ts_runtime_undefined()
     }

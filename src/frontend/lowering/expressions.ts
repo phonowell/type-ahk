@@ -1,6 +1,7 @@
 import ts from 'typescript'
 import { call, name } from '../../ahk.js'
 import type { Expression } from '../../ahk.js'
+import { typedArrays } from '../../typed-arrays.js'
 import { fail, unsupported } from '../diagnostic.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
 import { prepareRegExp } from '../regexp.js'
@@ -91,6 +92,11 @@ export class ExpressionLowering {
         const constant = mathConstants.get(property)
         if (constant !== undefined) return { kind: 'number', value: constant }
       }
+      if (property === 'BYTES_PER_ELEMENT' && ts.isIdentifier(node.expression) &&
+          this.context.bindings.isStandard(node.expression, node.expression.text)) {
+        const format = typedArrays[node.expression.text as keyof typeof typedArrays]
+        if (format) return { kind: 'number', value: format.bytes }
+      }
       const symbol = this.context.classes.wellKnownSymbol(node)
       if (symbol) return this.context.classes.symbolValue(symbol)
       const symbolProperty = this.context.members.symbolProperty(node)
@@ -134,7 +140,7 @@ export class ExpressionLowering {
       if (native?.kind === 'constructor') {
         return call(name(native.name), this.context.calls.arguments(node, scope, native))
       }
-      if (constructorName && ['ArrayBuffer', 'Uint8Array', 'DataView'].includes(constructorName.text) &&
+      if (constructorName && (['ArrayBuffer', 'DataView'].includes(constructorName.text) || Object.hasOwn(typedArrays, constructorName.text)) &&
           this.context.bindings.isStandard(constructorName, constructorName.text)) {
         return call(this.context.calls.byteStorageClass(constructorName.text), this.context.calls.arguments(node, scope))
       }
@@ -284,7 +290,7 @@ export class ExpressionLowering {
         if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, 'SharedArrayBuffer')) {
           return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), this.context.calls.sharedBufferClass()])
         }
-        if (ts.isIdentifier(node.right) && ['ArrayBuffer', 'Uint8Array', 'DataView'].includes(node.right.text) &&
+        if (ts.isIdentifier(node.right) && (['ArrayBuffer', 'DataView'].includes(node.right.text) || Object.hasOwn(typedArrays, node.right.text)) &&
             this.context.bindings.isStandard(node.right, node.right.text)) {
           return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), this.context.calls.byteStorageClass(node.right.text)])
         }

@@ -2,6 +2,7 @@ import ts from 'typescript'
 import { arrayMethods, arrayMutationMethods } from '../../array-methods.js'
 import { call, member as memberExpression, name } from '../../ahk.js'
 import type { Expression } from '../../ahk.js'
+import { typedArrays } from '../../typed-arrays.js'
 import type { NativeCall } from '../bindings.js'
 import { fail, unsupported } from '../diagnostic.js'
 import type { Values } from '../values.js'
@@ -32,6 +33,7 @@ const dataViewTypes = new Map<string, [string, number]>([
   ['Int16', ['Short', 2]], ['Uint16', ['UShort', 2]],
   ['Int32', ['Int', 4]], ['Uint32', ['UInt', 4]],
   ['Float32', ['Float', 4]], ['Float64', ['Double', 8]],
+  ['BigInt64', ['Int64', 8]], ['BigUint64', ['UInt64', 8]],
 ])
 
 const mathMethods = new Set([
@@ -220,6 +222,21 @@ export class CallLowering {
           this.context.bindings.isStandard(member.expression, 'Map')) {
         this.context.runtime.add('objectEntries')
         return call(name('ts_runtime_mapGroupBy'), this.arguments(node, scope))
+      }
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, member.expression.text)) {
+        const owner = member.expression.text
+        const args = () => this.arguments(node, scope)
+        if (Object.hasOwn(typedArrays, owner) && member.name.text === 'of') {
+          return call(this.byteStorageClass(owner), [call(name('Array'), args())])
+        }
+        if (Object.hasOwn(typedArrays, owner) && member.name.text === 'from') {
+          return call(this.byteStorageClass(owner), [this.context.runtimeCall('arrayFrom', args())])
+        }
+        if (owner === 'ArrayBuffer' && member.name.text === 'isView') {
+          this.context.runtime.add('byteArray')
+          this.context.runtime.add('dataView')
+          return call(name('ts_runtime_isView'), args())
+        }
       }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Array')) {
         if (member.name.text === 'from') return this.context.runtimeCall('arrayFrom', this.arguments(node, scope))
@@ -614,7 +631,7 @@ export class CallLowering {
   }
 
   byteStorageClass(kind: string): Expression {
-    this.context.runtime.add(kind === 'DataView' ? 'dataView' : kind === 'Uint8Array' ? 'byteArray' : 'sharedBuffer')
+    this.context.runtime.add(kind === 'DataView' ? 'dataView' : kind === 'ArrayBuffer' ? 'sharedBuffer' : 'byteArray')
     return name('ts_runtime_' + kind)
   }
 

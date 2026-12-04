@@ -137,6 +137,7 @@ export class MemberLowering {
       }
       const key = ts.isPropertyAccessExpression(node) ? node.name.text
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
+      if (key === 'BYTES_PER_ELEMENT') return member(receiver, 'BytesPerElement')
       if (key && ['length', 'byteLength', 'byteOffset', 'buffer'].includes(key)) return member(receiver, key)
       return unsupported(node)
     }

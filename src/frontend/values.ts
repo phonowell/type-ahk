@@ -1,5 +1,6 @@
 import ts from 'typescript'
 import { fail } from './diagnostic.js'
+import { typedArrays } from '../typed-arrays.js'
 
 type Primitive = 'string' | 'number' | 'boolean' | 'bigint'
 type ValueKind = Primitive | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
@@ -53,7 +54,7 @@ function classify(
       if (symbol.name === 'RegExp') return 'regexp'
       if (symbol.name === 'String') return 'boxed-string'
       if (symbol.name === 'SharedArrayBuffer' || symbol.name === 'ArrayBuffer') return 'shared-buffer'
-      if (symbol.name === 'Uint8Array') return 'byte-array'
+      if (Object.hasOwn(typedArrays, symbol.name)) return 'byte-array'
       if (symbol.name === 'DataView') return 'data-view'
       if (symbol.name === 'Date') return 'date'
       if (symbol.name === 'Locale') return 'intl-locale'
