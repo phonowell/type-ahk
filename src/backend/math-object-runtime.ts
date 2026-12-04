@@ -25,16 +25,22 @@ ts_runtime_mathMethod(key) {
 }`
 
 export const intrinsicFunctionRuntime = `class ts_runtime_IntrinsicFunction extends ts_runtime_RecordMap {
-    __New(label, arity, implementation, constructorBody := false) {
+    __New(label, arity, implementation, constructorBody := false, usesReceiver := false) {
         super.__New()
         this.Implementation := implementation
         this.ConstructorBody := constructorBody
+        if usesReceiver
+            this.DefineProp("ts_runtime_receiverBody", {Value: implementation})
         this.PrototypeLink := ts_runtime_builtInPrototype("Function")
         ts_runtime_intrinsicProperty(this, "length", arity, false, true)
         ts_runtime_intrinsicProperty(this, "name", label, false, true)
     }
 
-    Call(args*) => this.Implementation.Call(args*)
+    Call(args*) {
+        if ObjHasOwnProp(this, "ts_runtime_receiverBody")
+            return this.Implementation.Call(ts_runtime_undefined(), args*)
+        return this.Implementation.Call(args*)
+    }
 
     Construct(args*) {
         if !this.ConstructorBody

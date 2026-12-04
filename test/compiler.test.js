@@ -561,7 +561,7 @@ test('E2 packaging usage and missing tool failures preserve the destination', (t
   assert.equal(readFileSync(output, 'utf8'), 'previous executable')
 })
 
-test('A3 unsupported array syntax points at the offending source', (t) => {
+test('A3 and AI4 compile array methods and the species getter', (t) => {
   const entry = join(workspace(t), 'entry.ts')
   writeFileSync(entry, 'const values = [1, 2]\nvalues.filter((value) => value)\n')
   assert.match(assertCode(entry), /ts_runtime_arrayFilter\(ts_values,/)
@@ -570,11 +570,7 @@ test('A3 unsupported array syntax points at the offending source', (t) => {
   assert.match(assertCode(entry), /ts_runtime_arrayToSpliced\(ts_array_receiver, 0\.0, 1\.0\)/)
 
   writeFileSync(entry, 'const values = [1, 2]\nconst factory = Array[Symbol.species]\n')
-  const method = compile({ entry })
-  assert.equal(method.ok, false)
-  assert.equal(method.diagnostics[0].code, 'AHK1001')
-  assert.equal(method.diagnostics[0].line, 2)
-  assert.equal(method.diagnostics[0].column, 17)
+  assert.match(assertCode(entry), /ts_runtime_dynamicRead\(ts_runtime_arrayIntrinsic\(\), ts_runtime_wellKnownSymbol\("species"\)\)/)
 })
 
 test('R2 and OP1 report unsupported object operations and emit literal prototypes', (t) => {

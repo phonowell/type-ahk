@@ -504,7 +504,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   intrinsicFunction: ['objectPrototype'],
   mathObject: ['math', 'intrinsicFunction', 'wellKnownSymbol'],
   stringIntrinsic: ['intrinsicFunction', 'stringConstruct'],
-  arrayIntrinsic: ['intrinsicFunction', 'arrayFactory', 'arrayFrom'],
+  arrayIntrinsic: ['intrinsicFunction', 'arrayFactory', 'arrayFrom', 'wellKnownSymbol'],
   uri: ['stringCoerce', 'errors'],
   stringConstruct: ['dynamicDispatch', 'errors'],
   recordIntegrity: ['propertyDescriptors'],
