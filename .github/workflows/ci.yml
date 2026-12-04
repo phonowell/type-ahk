@@ -79,7 +79,8 @@ jobs:
           $options = if ($env:TEST262_MODE -eq 'full') {
             @('--shard', "$env:TEST262_SHARD/8")
           } else {
-            @('--filter', 'built-ins/Math/abs/', '--filter', 'language/statements/async-function/evaluation-body-that-returns.js')
+            @('--filter', 'built-ins/Math/abs/', '--filter', 'language/statements/async-function/evaluation-body-that-returns.js',
+              '--filter', 'built-ins/Object/hasOwn/toobject_null.js')
           }
           node test/test262.js test262 @options --progress-file test262-progress.ndjson > test262-result.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -91,6 +92,7 @@ jobs:
               'built-ins/Math/abs/S15.8.2.1_A2.js',
               'built-ins/Math/abs/S15.8.2.1_A3.js',
               'built-ins/Math/abs/absolute-value.js',
+              'built-ins/Object/hasOwn/toobject_null.js',
               'language/statements/async-function/evaluation-body-that-returns.js'
             )
             $passedPaths = $summary.results | Where-Object status -eq 'passed' | Select-Object -ExpandProperty path
