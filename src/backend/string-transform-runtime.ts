@@ -1,9 +1,8 @@
 export const stringTransformRuntime = String.raw`ts_runtime_stringSplit(receiver, separator := unset, limit := unset, extra*) {
     text := ts_runtime_stringSource(receiver)
     count := IsSet(limit) && limit != ts_runtime_undefined() ? ts_runtime_int32(ts_runtime_toNumeric(limit)) & 0xFFFFFFFF : 0xFFFFFFFF
-    parts := []
     if !count
-        return parts
+        return []
     if !IsSet(separator) || separator == ts_runtime_undefined()
         return [text]
     if separator is ts_runtime_RegExp
@@ -12,18 +11,19 @@ export const stringTransformRuntime = String.raw`ts_runtime_stringSplit(receiver
     length := StrLen(text)
     width := StrLen(separator)
     if !width {
+        parts := []
         Loop Min(length, count)
             parts.Push(SubStr(text, A_Index, 1))
         return parts
     }
     if !length
         return [text]
-    nulFree := DllCall("msvcrt\wcslen", "Ptr", StrPtr(text), "CDecl UPtr") == length
-        && DllCall("msvcrt\wcslen", "Ptr", StrPtr(separator), "CDecl UPtr") == width
+    nulFree := !ts_runtime_stringHasNul(&text) && !ts_runtime_stringHasNul(&separator)
     if nulFree && count > length
         return StrSplit(text, width == 1 ? separator : [separator])
     start := 0
-    while (found := nulFree ? InStr(text, separator, true, start + 1) : ts_runtime_stringIndexOf(text, separator, start)) {
+    parts := []
+    while (found := ts_runtime_stringIndexOf(&text, &separator, start, nulFree)) {
         parts.Push(SubStr(text, start + 1, found - 1 - start))
         if parts.Length == count
             return parts
@@ -111,7 +111,9 @@ ts_runtime_stringReplaceAll(receiver, search := unset, replacement := unset, ext
     start := 0
     next := 0
     width := StrLen(search)
-    while next <= StrLen(text) && (found := ts_runtime_stringIndexOf(text, search, next)) {
+    length := StrLen(text)
+    nulFree := !width || !ts_runtime_stringHasNul(&text) && !ts_runtime_stringHasNul(&search)
+    while next <= length && (found := ts_runtime_stringIndexOf(&text, &search, next, nulFree)) {
         position := found - 1
         result .= SubStr(text, start + 1, position - start)
         result .= ts_runtime_replaceText(text, position, [search], ts_runtime_undefined(), replacement, callback)

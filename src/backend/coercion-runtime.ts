@@ -1,3 +1,6 @@
+const whitespace = [9, 10, 11, 12, 13, 32, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197,
+  8198, 8199, 8200, 8201, 8202, 8232, 8233, 8239, 8287, 12288, 65279]
+
 export const coercionRuntime = String.raw`ts_runtime_looseEqual(left, right) {
     leftType := Type(left)
     rightType := Type(right)
@@ -101,9 +104,9 @@ ts_runtime_arrayPrimitive(items, active, separator := ",", length := unset) {
     return text
 }
 
-ts_runtime_trimNumber(value) {
-    static spaces := "[\x09-\x0D\x20\xA0\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]"
-    return RegExReplace(value, "\A" . spaces . "+|" . spaces . "+\z")
+ts_runtime_trimNumber(value, start := true, finish := true) {
+    static spaces := ${whitespace.map((unit) => 'Chr(' + unit + ')').join(' . ')}
+    return start ? (finish ? Trim(value, spaces) : LTrim(value, spaces)) : RTrim(value, spaces)
 }
 
 ts_runtime_numericText(value) {

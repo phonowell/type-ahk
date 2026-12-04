@@ -114,7 +114,7 @@ ts_runtime_stringMethod(method, value, first := unset, second := unset, extra*) 
             return needleLength <= length - position && ts_runtime_stringMatchesAt(text, needle, position)
         if endSearch
             return needleLength <= position && ts_runtime_stringMatchesAt(text, needle, position - needleLength)
-        index := ts_runtime_stringIndexOf(text, needle, position)
+        index := ts_runtime_stringIndexOf(&text, &needle, position)
         return method == "includes" ? index != 0 : Float(index - 1)
     }
     throw Error("Unsupported String method", -1, method)
@@ -144,15 +144,20 @@ ts_runtime_stringMatchesAt(text, needle, position) {
         "Ptr", StrPtr(needle), "UPtr", length * 2, "CDecl Int") == 0
 }
 
-ts_runtime_stringIndexOf(text, needle, position) {
+ts_runtime_stringHasNul(&text) {
+    return DllCall("msvcrt\wcslen", "Ptr", StrPtr(text), "CDecl UPtr") != StrLen(text)
+}
+
+ts_runtime_stringIndexOf(&text, &needle, position, nulFree := unset) {
     length := StrLen(text)
     count := StrLen(needle)
     if !count
         return position + 1
     if count > length - position
         return 0
-    if DllCall("msvcrt\wcslen", "Ptr", StrPtr(text), "CDecl UPtr") == length
-        && DllCall("msvcrt\wcslen", "Ptr", StrPtr(needle), "CDecl UPtr") == count
+    if !IsSet(nulFree)
+        nulFree := !ts_runtime_stringHasNul(&text) && !ts_runtime_stringHasNul(&needle)
+    if nulFree
         return InStr(text, needle, true, position + 1)
     Loop length - count - position + 1 {
         offset := position + A_Index - 1
@@ -160,4 +165,5 @@ ts_runtime_stringIndexOf(text, needle, position) {
             return offset + 1
     }
     return 0
-}`
+}
+`

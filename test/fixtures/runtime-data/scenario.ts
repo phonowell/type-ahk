@@ -76,6 +76,9 @@ function splitBoundaries(): string {
     '🌍🌍x🌍'.split('🌍'), 'a\0,b\0,'.split(','), 'a\0b\0'.split('\0', 2),
     'x\uD800y'.split('\uD800'), 'a\0iΣ'.toUpperCase(), 'I 123\t\n'.toLowerCase(),
     '\uD800a'.toUpperCase(), '\uD800I'.toLowerCase(),
+    ('α--'.repeat(512) + 'tail').replaceAll('--', ':').length,
+    'a\0-a\0'.replaceAll('\0-', '#'), 'a\0-a\0'.replaceAll('a', 'A'),
+    '\uFEFF \t\u2000\0x\uD800\u3000\r'.trim(), ' \u0085x\u200B '.trim(),
   ])
 }
 
