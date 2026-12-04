@@ -33,11 +33,11 @@ class ts_runtime_KeyedCollection {
     Store(key, value) {
         indexKey := ts_runtime_collectionKey(key)
         if (slot := this.Lookup.Get(indexKey, false))
-            slot.Value := value
+            slot[2] := value
         else {
             if key is Float && key == 0
                 key := 0.0
-            slot := {Key: key, Value: value, Active: true}
+            slot := [key, value]
             this.Slots.Push(slot)
             this.Lookup[indexKey] := slot
         }
@@ -49,9 +49,7 @@ class ts_runtime_KeyedCollection {
         if !(slot := this.Lookup.Get(indexKey, false))
             return false
         this.Lookup.Delete(indexKey)
-        slot.Active := false
-        ; Release the deleted key and value while retaining the iterator position.
-        slot.Key := slot.Value := false
+        slot.Length := 0
         return true
     }
 
@@ -74,8 +72,8 @@ class ts_runtime_KeyedCollection {
         generation := this.Generation
         while index < this.Slots.Length {
             slot := this.Slots[++index]
-            if slot.Active
-                callback.Call(slot.Value, slot.Key, this)
+            if slot.Length
+                callback.Call(slot[2], slot[1], this)
             if generation != this.Generation {
                 generation := this.Generation
                 index := 0
@@ -102,9 +100,8 @@ class ts_runtime_JSMap extends ts_runtime_KeyedCollection {
     }
 
     Get(key) {
-        indexKey := ts_runtime_collectionKey(key)
-        slot := this.Lookup.Get(indexKey, false)
-        return slot ? slot.Value : ts_runtime_undefined()
+        slot := this.Lookup.Get(ts_runtime_collectionKey(key), false)
+        return slot ? slot[2] : ts_runtime_undefined()
     }
 
     Set(key, value) => this.Store(key, value)
@@ -158,9 +155,9 @@ class ts_runtime_KeyedIterator {
         }
         while !this.Done && this.Index < this.Collection.Slots.Length {
             slot := this.Collection.Slots[++this.Index]
-            if !slot.Active
+            if !slot.Length
                 continue
-            value := this.Mode == "keys" ? slot.Key : this.Mode == "values" ? slot.Value : [slot.Key, slot.Value]
+            value := this.Mode == "keys" ? slot[1] : this.Mode == "values" ? slot[2] : [slot[1], slot[2]]
             return Map("done", false, "value", value)
         }
         this.Done := true

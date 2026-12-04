@@ -59,12 +59,11 @@ export function lowerIntegralReduction(
 
   const current = expressions.lower(left, scope)
   const literal = (value: bigint): Expression => ({ kind: 'number', value: Number(value) })
-  const upper = expressions.binary('<=', current, literal(maximumInteger - delta))
-  const lower = expressions.binary('>=', current, literal(-maximumInteger))
+  const inRange = expressions.binary('<=', call(name('Abs'), [current]), literal(maximumInteger - delta))
   const integral = expressions.binary('==', current, call(name('Floor'), [current]))
   const isFloat = expressions.binary('is', current, name('Float'))
   // All summands are exact and nonnegative. These guards prove the same for each partial sum.
-  const safe = expressions.binary('&&', expressions.binary('&&', isFloat, upper), expressions.binary('&&', lower, integral))
+  const safe = expressions.binary('&&', expressions.binary('&&', isFloat, inRange), integral)
   const write = assignments.writeTarget(left, expressions.binary('+', current, literal(delta)), scope)
   return {
     kind: 'if', test: safe, then: [statements.expressionEffect(body.expression, write, scope)],
