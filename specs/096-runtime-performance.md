@@ -27,3 +27,4 @@ The JSON parser reads ordinary string spans in chunks, while the serializer dire
 | --- | --- |
 | PF8 | The default generated workspace configuration program validates, filters, sorts and rewrites real JSON files. Windows measurements cover complete process latency, artifact bytes and process resources, and compare identical output across compiler revisions. |
 | PF9 | JSON string spans preserve UTF-16 and escape semantics. A numeric sort comparator and a comparator that requires coercion preserve stable order. |
+| PF10 | JSON parsing shares the input buffer across nested values and bounds scanning and validation to the current token. Decimal and exponent parsing, escaped UTF-16, raw control rejection and malformed numbers retain their JSON behavior. |

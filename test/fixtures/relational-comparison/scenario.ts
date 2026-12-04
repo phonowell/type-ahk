@@ -29,7 +29,11 @@ function operand(label: string, result: number) {
 
 export function relationalComparison(): string {
   trace = ''
-  const strings = '10' < '2' && 'Z' < 'a' && '😀' < '\uE000' && 'ea' > 'e'
+  const strings = '10' < '2' && 'Z' < 'a' && '😀' < '\uE000' && 'ea' > 'e' &&
+    less('', 'a') && atMost('', '') && !more('', '') &&
+    less('a\u0000b', 'a\u0000c') && more('a\u0000', 'a') &&
+    less('\uD800', '\uD800\uDC00') && atLeast('\uDC00', '\uD800') &&
+    less({ [Symbol.toPrimitive]() { return 'a' } }, 'b')
   const numbers = less(' 12 ', 15) && atMost(false, null) && more(1, '0x0') &&
     atLeast(true, 1) && less(100, 'Infinity') && more(-100, '-Infinity')
   const unordered = !less(undefined, 0) && !atMost('bad', 0) &&
