@@ -521,7 +521,7 @@ export class CallLowering {
     const invoke = (value: Expression) => {
       if (regexpMatch) return this.context.runtimeCall(key.text === 'matchAll' ? 'regexpMatchAll' : 'regexpMatch', [value, ...args])
       if (transform) {
-        this.context.runtime.add('stringTransform')
+        this.context.runtime.add(transform === 'Split' ? 'stringSplit' : transform === 'Search' ? 'stringSearch' : 'stringReplace')
         return call(name('ts_runtime_string' + transform), [value, ...args])
       }
       if (unicode) return this.context.runtimeCall('stringUnicode', [{ kind: 'string', value: key.text }, value, ...args])

@@ -1,4 +1,4 @@
-export const stringTransformRuntime = String.raw`ts_runtime_stringSplit(receiver, separator := unset, limit := unset, extra*) {
+export const stringSplitRuntime = String.raw`ts_runtime_stringSplit(receiver, separator := unset, limit := unset, extra*) {
     text := ts_runtime_stringSource(receiver)
     count := IsSet(limit) && limit != ts_runtime_undefined() ? ts_runtime_int32(ts_runtime_toNumeric(limit)) & 0xFFFFFFFF : 0xFFFFFFFF
     if !count
@@ -64,9 +64,9 @@ ts_runtime_splitRegExp(text, pattern, count) {
     }
     parts.Push(SubStr(text, start + 1))
     return parts
-}
+}`
 
-ts_runtime_advanceStringIndex(text, position, unicode) {
+export const advanceStringIndexRuntime = String.raw`ts_runtime_advanceStringIndex(text, position, unicode) {
     if unicode && position + 1 < StrLen(text) {
         first := NumGet(StrPtr(text), position * 2, "UShort")
         second := NumGet(StrPtr(text), (position + 1) * 2, "UShort")
@@ -74,9 +74,9 @@ ts_runtime_advanceStringIndex(text, position, unicode) {
             return position + 2
     }
     return position + 1
-}
+}`
 
-ts_runtime_stringSearch(receiver, search := unset, extra*) {
+export const stringSearchRuntime = String.raw`ts_runtime_stringSearch(receiver, search := unset, extra*) {
     text := ts_runtime_stringSource(receiver)
     if !IsSet(search) || search == ts_runtime_undefined()
         return 0.0
@@ -87,9 +87,9 @@ ts_runtime_stringSearch(receiver, search := unset, extra*) {
     try match := search.Exec(text)
     finally search.LastIndex := saved
     return match == ts_runtime_null() ? -1.0 : match.MatchIndex
-}
+}`
 
-ts_runtime_stringReplace(receiver, search := unset, replacement := unset, extra*) {
+export const stringReplaceRuntime = String.raw`ts_runtime_stringReplace(receiver, search := unset, replacement := unset, extra*) {
     return ts_runtime_replaceMatches(false, receiver, search?, replacement?)
 }
 

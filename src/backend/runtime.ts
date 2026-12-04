@@ -31,7 +31,7 @@ import { jsonRuntime } from './json-runtime.js'
 import { arrayMutationRuntime } from './array-mutation-runtime.js'
 import { arraySortRuntime } from './array-sort-runtime.js'
 import { stringUnicodeRuntime } from './string-unicode-runtime.js'
-import { stringTransformRuntime } from './string-transform-runtime.js'
+import { advanceStringIndexRuntime, stringReplaceRuntime, stringSearchRuntime, stringSplitRuntime } from './string-transform-runtime.js'
 import { byteArrayRuntime } from './byte-array-runtime.js'
 import { typedArrayOperationsRuntime } from './typed-array-operations-runtime.js'
 import { javaScriptRuntime, javaScriptValueRuntime } from './javascript-runtime.js'
@@ -92,7 +92,10 @@ const definitions: Record<RuntimeFunction, string> = {
   arraySort: arraySortRuntime,
   arrayMutation: arrayMutationRuntime,
   json: jsonRuntime,
-  stringTransform: stringTransformRuntime,
+  stringSplit: stringSplitRuntime,
+  stringReplace: stringReplaceRuntime,
+  stringSearch: stringSearchRuntime,
+  advanceStringIndex: advanceStringIndexRuntime,
   stringUnicode: stringUnicodeRuntime,
   dataView: dataViewRuntime,
   arrayReduce: arrayReduceRuntime,
@@ -442,7 +445,9 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   dataView: ['byteArray', 'truthy'],
   json: ['recordKeys', 'stringOperations', 'typeOf', 'arrayAt', 'errors', 'dynamicDispatch', 'recordSpreadInto'],
   stringUnicode: ['stringOperations'],
-  stringTransform: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'bitwise'],
+  stringSplit: ['stringOperations', 'regexp', 'bitwise', 'advanceStringIndex'],
+  stringReplace: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'advanceStringIndex'],
+  stringSearch: ['stringOperations', 'regexp'],
   arrayMutation: ['arrayAt', 'looseEqual', 'errors'],
   arraySort: ['arrayAt', 'typeOf', 'callWithReceiver', 'stringCoerce', 'utf16Order'],
   javascriptBridge: ['javascriptValue', 'byteArray'],
@@ -538,7 +543,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   asyncDispose: ['dispose', 'async'],
   regexp: ['null', 'undefined'],
   regexpMatch: ['regexp', 'stringOperations'],
-  regexpMatchAll: ['stringTransform'],
+  regexpMatchAll: ['regexp', 'stringOperations', 'advanceStringIndex'],
   stringIterator: ['iterator', 'stringOperations'],
 }
 
