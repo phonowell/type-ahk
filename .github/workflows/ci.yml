@@ -5,6 +5,23 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      benchmark:
+        description: Collect native Windows benchmark samples
+        type: boolean
+        default: false
+      benchmark_compare:
+        description: Compare Node.js, handwritten AHK and generated AHK
+        type: boolean
+        default: false
+      benchmark_samples:
+        description: Samples per latency metric
+        type: number
+        default: 20
+      benchmark_idle_seconds:
+        description: Seconds per idle resource sample
+        type: number
+        default: 60
   workflow_call:
 
 permissions:
@@ -88,6 +105,25 @@ jobs:
         with:
           name: type-ahk-js-windows-x64
           path: ${{ runner.temp }}/type-ahk-js/Release/type-ahk-js.dll
+          if-no-files-found: error
+      - name: Collect Windows benchmark
+        if: inputs.benchmark || inputs.benchmark_compare
+        shell: pwsh
+        timeout-minutes: 20
+        env:
+          BENCHMARK_COMPARE: ${{ inputs.benchmark_compare }}
+          BENCHMARK_SAMPLES: ${{ inputs.benchmark_samples }}
+          BENCHMARK_IDLE_SECONDS: ${{ inputs.benchmark_idle_seconds }}
+        run: |
+          $env:TYPE_AHK_JS_DLL = (Resolve-Path "$env:RUNNER_TEMP/type-ahk-js/Release/type-ahk-js.dll").Path
+          $mode = if ($env:BENCHMARK_COMPARE -eq 'true') { '--compare' } else { '--windows' }
+          pnpm benchmark $mode --samples $env:BENCHMARK_SAMPLES --idle-seconds $env:BENCHMARK_IDLE_SECONDS
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: inputs.benchmark || inputs.benchmark_compare
+        with:
+          name: type-ahk-benchmark-windows-x64
+          path: dist/benchmark.json
           if-no-files-found: error
       - name: Build workspace launcher
         shell: pwsh

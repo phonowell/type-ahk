@@ -136,6 +136,10 @@ pnpm exec type-ahk src/main.ts --exe -o app.exe
 
 模块解析和依赖类型信息的转换属于 TypeScript 前端。AutoHotkey 目标表示和代码生成由后端负责。在 Windows、macOS 和 Linux 上都可以用 Node.js 编译脚本。
 
+## 基准测试
+
+运行 `pnpm benchmark` 测量构建开销和产物体积。Windows 套件还测量启动、工作区交互、常驻资源以及 QuickJS 调用。 [实测结论与复现方法](docs/benchmarks.zh.md)
+
 ## 参与开发
 
 运行 `pnpm test` 检查编译器、CLI 和预览。在 Windows 上设置 `AHK_EXE` 后运行 `pnpm run test:windows` 做原生验收。再设置 `AHK2EXE` 即可同时验收 EXE 打包。变更行为时，请更新对应的编号验收规范。 [验收规范索引](specs/README.zh.md) · [开发交接](docs/HANDOFF.md)

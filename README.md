@@ -136,6 +136,10 @@ Build a debug script with `--source-map` and use `pnpm exec type-ahk --locate sc
 
 The compiler separates module resolution and type-aware lowering from its AutoHotkey representation and emitter. Node can compile scripts on macOS, Linux, and Windows.
 
+## Benchmarks
+
+Run `pnpm benchmark` to measure build costs and artifact size. The Windows suite also measures startup, workspace interactions, idle resources and the QuickJS bridge. [Results and reproduction](docs/benchmarks.md)
+
 ## Contributing
 
 Use `pnpm test` for compiler, CLI and preview checks. On Windows set `AHK_EXE` and run `pnpm run test:windows` for native acceptance. Setting `AHK2EXE` also exercises EXE packaging. Use the numbered acceptance specs for behavior changes. [Specifications](specs/README.md) · [Developer handoff in Chinese](docs/HANDOFF.md)
