@@ -1,33 +1,35 @@
 # Releasing type-ahk
 
-The first release is `0.0.1`. Each release increments the patch number. The Git tag determines the published version.
+English · [中文](release.zh.md)
+
+The first release was `0.0.1`. Each release increments only the patch number by one. GitHub Actions takes the package version from the `v0.0.N` tag.
+
+## Publish a patch
+
+Check the current npm version and release tags, then tag the commit to release. These commands illustrate releasing `0.0.3` after `0.0.2`.
 
 ```sh
-git tag v0.0.2
-git push origin v0.0.2
+pnpm view type-ahk version
+git fetch origin main --tags
+git tag -a v0.0.3 origin/main -m 'Release 0.0.3'
+git push origin refs/tags/v0.0.3
 ```
 
-The release workflow runs the compiler and Windows acceptance jobs and installs the packed CLI in a separate project. It publishes the tested tarball to the public npm registry and attaches it to the GitHub Release. A manually dispatched Release run checks the same build and makes its tarball available as an artifact.
+The tag triggers compiler and Windows acceptance tests. The workflow installs the packed CLI in a separate project, publishes that tarball to npm using GitHub Actions OIDC, and attaches it to the GitHub Release. A manually dispatched run performs the checks and uploads the `npm-package` artifact for inspection. [Release workflow](../.github/workflows/release.yml)
 
-## First publication
-
-The npm package must exist before configuring a trusted publisher. Dispatch the Release workflow and download the `npm-package` artifact from its successful run. Publish its `type-ahk-0.0.1.tgz` once with your npm account.
+Check that the version and its provenance are visible in npm and the GitHub Release has the tarball.
 
 ```sh
-npm login --registry=https://registry.npmjs.org
-npm publish ./type-ahk-0.0.1.tgz --access public --registry=https://registry.npmjs.org
+pnpm view type-ahk@0.0.3 version dist.integrity dist.attestations --json
+gh release view v0.0.3
 ```
 
-Push `v0.0.1` on the commit used for the first tarball. The release workflow verifies the registry's tarball integrity before creating the GitHub Release.
+## Resume an interrupted release
 
-## First automated publication
+After an accepted upload, the workflow allows about three minutes for npm to expose the new version. If verification times out, wait for `pnpm view` to return the expected version. Then use **Re-run failed jobs** on the original Actions run or run `gh run rerun <run-id> --failed`. With a matching tarball integrity, the job proceeds directly to the GitHub Release. If the integrity differs, check that the published package came from the tagged commit before proceeding.
 
-Configure the trusted publisher when `0.0.2` is ready. npm requires the first successful publish from the workflow within two days of creating the connection. If the connection expires, delete it in npm and create it again before retrying the release job. [npm trusted publisher expiry](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry)
+## Restore npm trusted publishing
 
-```sh
-npm trust github type-ahk --repo phonowell/type-ahk --file release.yml --allow-publish
-```
+The project uses the trusted publisher activated by `0.0.2`. To restore the connection if it is removed, open the package's **Settings** and select **Trusted publishing** → **GitHub Actions**. Enter `phonowell` as the owner, `type-ahk` as the repository, and `release.yml` as the workflow filename. Leave the environment blank and enable **Allow npm publish**. Save the configuration when the next release is ready. npm requires the first successful workflow publish within two days of creating a connection. [npm package settings](https://www.npmjs.com/package/type-ahk/access) · [npm trusted publisher expiry](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry)
 
-The trust can also be configured in the package's [npm settings](https://www.npmjs.com/package/type-ahk/access) under Trusted publishing. Select GitHub Actions and enter owner `phonowell`, repository `type-ahk` and workflow `release.yml`. Enable direct publishing.
-
-Push `v0.0.2` after saving the connection and verify that npm lists the new version. Later tags use the same connection.
+The `0.0.1` tarball was published manually to create the npm package. The `v0.0.1` workflow verified its integrity and created the GitHub Release. [First release](https://github.com/phonowell/type-ahk/releases/tag/v0.0.1)

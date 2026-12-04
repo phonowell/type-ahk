@@ -1,0 +1,103 @@
+# 验收规范索引
+
+[English](README.md) · 中文
+
+| 里程碑 | 规范 |
+| --- | --- |
+| 001 | [原生编译器基础](001-native-compiler.md) |
+| 002 | [手写 AutoHotkey 库](002-native-libraries.md) |
+| 003 | [实时编译预览](003-live-preview.md) |
+| 004 | [Windows 工作区启动器](004-workspace-launcher.md) |
+| 005 | [Windows 可执行文件打包](005-executable-packaging.md) |
+| 006 | [稠密数组](006-arrays.md) |
+| 007 | [记录对象](007-records.md) |
+| 008 | [运行时错误定位](008-runtime-source-locations.md) |
+| 009 | [项目配置](009-project-configuration.md) |
+| 010 | [项目预览](010-project-preview.md) |
+| 011 | [循环与字符串模板](011-loops-and-templates.md) |
+| 012 | [离线 HTML 预览](012-offline-preview.md) |
+| 013 | [浏览器项目文件](013-preview-project-files.md) |
+| 014 | [原生自动化 API](014-native-automation-api.md) |
+| 015 | [模块组合](015-module-composition.md) |
+| 016 | [工作区布局](016-workspace-layouts.md) |
+| 017 | [可读的集合输出](017-readable-output.md) |
+| 018 | [箭头函数值](018-function-expressions.md) |
+| 019 | [预览中的项目路径别名](019-preview-project-configuration.md) |
+| 020 | [预览中的 TypeScript 编辑](020-typescript-editor.md) |
+| 021 | [控制流与更新运算符](021-control-flow-and-operators.md) |
+| 022 | [分支与异常](022-branching-and-exceptions.md) |
+| 023 | [空值与可选访问](023-nullish-values.md) |
+| 024 | [函数参数与展开](024-functions-and-spread.md) |
+| 025 | [解构](025-destructuring.md) |
+| 026 | [类与继承](026-classes.md) |
+| 027 | [TypeScript 运行时声明](027-typescript-declarations.md) |
+| 028 | [值运算符](028-value-operators.md) |
+| 029 | [记录对象的计算属性键与迭代](029-record-operations.md) |
+| 030 | [异步函数与 await](030-async-functions.md) |
+| 031 | [同步生成器](031-generators.md) |
+| 032 | [标签模板与 var 绑定](032-tagged-templates-and-var.md) |
+| 033 | [显式资源管理](033-explicit-disposal.md) |
+| 034 | [对象方法与访问器](034-object-methods-and-accessors.md) |
+| 035 | [稀疏数组语法](035-sparse-arrays.md) |
+| 036 | [正则表达式字面量](036-regular-expressions.md) |
+| 037 | [BigInt 字面量与算术](037-bigint.md) |
+| 038 | [字符串与数组的迭代形式](038-iteration.md) |
+| 039 | [同步循环形式中的 await](039-async-loops.md) |
+| 040 | [同步循环形式中的生成器挂起](040-generator-loops.md) |
+| 041 | [集合循环中的挂起](041-suspended-enumeration.md) |
+| 042 | [跨 await 的异常处理](042-async-exception-regions.md) |
+| 043 | [跨 yield 的生成器完成语义](043-generator-exception-regions.md) |
+| 044 | [消费生成器时的挂起](044-suspended-generator-iteration.md) |
+| 045 | [表达式中的 await 与 yield](045-suspended-expressions.md) |
+| 046 | [switch 与带标签语句中的挂起](046-suspended-branches.md) |
+| 047 | [异步生成器与异步迭代](047-async-generators.md) |
+| 048 | [挂起前后的资源清理](048-async-disposal.md) |
+| 049 | [顶层 await 与模块初始化](049-top-level-await.md) |
+| 050 | [模块命名空间值](050-module-namespace-values.md) |
+| 051 | [动态模块导入](051-dynamic-import.md) |
+| 052 | [循环模块求值](052-cyclic-modules.md) |
+| 053 | [捕获循环绑定的闭包](053-loop-closures.md) |
+| 054 | [循环头中的资源声明](054-loop-resources.md) |
+| 055 | [可选成员调用](055-optional-member-calls.md) |
+| 056 | [BigInt 位运算](056-bigint-bitwise.md) |
+| 057 | [用户定义的迭代器协议](057-iterator-protocols.md) |
+| 058 | [可迭代对象展开](058-iterable-spread.md) |
+| 059 | [可迭代对象解构](059-iterable-destructuring.md) |
+| 060 | [迭代结果对象](060-iterator-result-objects.md) |
+| 061 | [thenable 解析](061-thenable-resolution.md) |
+| 062 | [计算式动态导入](062-computed-import.md) |
+| 063 | [运行时类](063-runtime-classes.md) |
+| 064 | [私有成员检查](064-private-members.md) |
+| 065 | [通过 super 写入](065-super-writes.md) |
+| 066 | [计算类成员名](066-computed-class-keys.md) |
+| 067 | [类定义中的挂起](067-suspended-class-definitions.md) |
+| 068 | [Unicode 正则表达式与匹配索引](068-unicode-regexp.md) |
+| 069 | [抽象相等](069-abstract-equality.md) |
+| 070 | [关系比较](070-relational-comparison.md) |
+| 071 | [Number 特殊值](071-number-special-values.md) |
+| 072 | [算术类型转换](072-arithmetic-coercion.md) |
+| 073 | [解构中的挂起](073-suspended-destructuring.md) |
+| 074 | [JSON 模块导入属性](074-json-import-attributes.md) |
+| 075 | [基于项目的动态导入](075-project-dynamic-imports.md) |
+| 076 | [标准类装饰器](076-standard-decorators.md) |
+| 077 | [对象原型](077-object-prototypes.md) |
+| 078 | [记录对象的属性描述符](078-property-descriptors.md) |
+| 079 | [类原型反射](079-class-prototypes.md) |
+| 080 | [内置值的原型反射](080-built-in-prototypes.md) |
+| 081 | [通配符路径别名的固定目标](081-fixed-path-aliases.md) |
+| 082 | [静态 JSON 命名空间导入](082-json-namespace-imports.md) |
+| 083 | [类对象的原型变更](083-class-prototype-mutation.md) |
+| 084 | [正则表达式反向引用](084-regexp-backreferences.md) |
+| 085 | [Map 与 Set](085-keyed-collections.md) |
+| 086 | [字符串转换与操作](086-string-operations.md) |
+| 087 | [定长 SharedArrayBuffer](087-shared-array-buffer.md) |
+| 088 | [Date 值与 UTC 转换](088-date.md) |
+| 089 | [国际化](089-internationalization.md) |
+| 090 | [可安装的源码包](090-source-packages.md) |
+| 091 | [数组搜索、归约与展平](091-array-search-and-reduction.md) |
+| 092 | [ArrayBuffer 和 Uint8Array](092-byte-arrays.md) |
+| 093 | [内嵌 JavaScript 包](093-embedded-javascript-packages.md) |
+
+Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
+
+每次变更通过编号规范定义可观察行为、兼容性和验收用例。先在规范旁补充验收用例，再实现行为。若有意改变原有约定，请在规范中记录。

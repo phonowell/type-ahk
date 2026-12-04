@@ -1,8 +1,20 @@
 # type-ahk
 
+English · [中文](README.zh.md)
+
 Write Windows automation in TypeScript. Build a readable `.ahk` script for AutoHotkey v2.
 
 [![CI](https://github.com/phonowell/type-ahk/actions/workflows/ci.yml/badge.svg)](https://github.com/phonowell/type-ahk/actions/workflows/ci.yml)
+
+## Quick start
+
+Use Node.js 22 or later. In your project directory, install the compiler from the public npm registry. Run `pnpm init` first if you need a `package.json`. [npm package](https://www.npmjs.com/package/type-ahk)
+
+```sh
+pnpm add -D type-ahk
+```
+
+Save this as `main.ts`.
 
 ```ts
 import { Hotkey, MsgBox } from 'type-ahk/ahk'
@@ -10,7 +22,28 @@ import { Hotkey, MsgBox } from 'type-ahk/ahk'
 Hotkey('^!F11', () => MsgBox('Hello from TypeScript'))
 ```
 
+```sh
+pnpm exec type-ahk main.ts
+```
+
+The compiler writes `main.ahk` next to `main.ts`. Run `main.ahk` with AutoHotkey v2 on Windows and press **Ctrl+Alt+F11**. You can compile on Windows, macOS, or Linux. [AutoHotkey v2](https://www.autohotkey.com/)
+
+## Live preview
+
+Download the `type-ahk-playground` artifact from a successful CI run and open its `playground.html`. To build it from a checkout, use the pnpm version in `package.json`.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run preview:build
+```
+
+Open `dist/playground.html` directly for offline use. To serve the same page locally, run `pnpm preview` and open the URL it prints. [CI runs](https://github.com/phonowell/type-ahk/actions/workflows/ci.yml)
+
+Edit a bundled example or choose **Open folder** to open a project. The AHK panel updates as you edit TypeScript and shows compiler diagnostics at their source positions. Use **Ctrl+Space** for completion, hover for the inferred type, or press **F12** to open a definition. **Download script** saves the generated AHK script or a ZIP with its native libraries. [Browser project spec](specs/013-preview-project-files.md) · [Editor spec](specs/020-typescript-editor.md)
+
 ## Try the workspace launcher
+
+Run these commands from a checkout.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -20,13 +53,7 @@ node dist/cli.js examples/workspace/main.ts -o examples/workspace/workspace.ahk
 
 Open the generated script with AutoHotkey v2 on Windows and press **Ctrl+Alt+Space**. Enter a search term, use Up or Down to select a workspace, and press Enter. The launcher opens and arranges its apps on the monitor under the pointer. Add workspaces and relative window rectangles in [the catalog](examples/workspace/catalog.ts).
 
-Windows CI builds the `workspace-windows-x64` workflow artifact. To build an EXE locally, set `AHK2EXE` and `AHK_EXE` on Windows and run the same command with `--exe` and an `.exe` destination. [Packaging spec](specs/005-executable-packaging.md)
-
-## Live preview
-
-Run `pnpm preview` and open the printed URL, or run `pnpm run preview:build` and open `dist/playground.html` directly. The HTML file works offline. Edit a bundled example or choose **Open folder** to compile your own project. **Download script** saves the generated AHK file or a ZIP with its handwritten libraries. [Browser project spec](specs/013-preview-project-files.md)
-
-The TypeScript editor offers completion as you type or with **Ctrl+Space**. Hover over a symbol for its type and press **F12** to open its definition in the project. Compiler errors are marked in the source and listed in the AHK panel. [Editor spec](specs/020-typescript-editor.md)
+Windows CI builds the `workspace-windows-x64` artifact. To build an EXE locally on Windows, set `AHK2EXE` to the path to `Ahk2Exe.exe` and `AHK_EXE` to the path to the AutoHotkey v2 executable. Run the same command with `--exe` and an `.exe` destination. [Packaging spec](specs/005-executable-packaging.md)
 
 ## Compiler API
 
@@ -45,24 +72,43 @@ The CLI supports `-o path/to/output.ahk` and writes UTF-8 with BOM. The API retu
 
 ## Source packages
 
-Install a type-ahk source package with `pnpm add <package>` and import it by name or an exported subpath. Publish strict ESM `.ts` implementations through `package.json` `exports`. Include any relative `.ahk` files and their adjacent declarations in the package. The application build follows the package's dependencies and generates one AHK script with its native includes. [Source package spec](specs/090-source-packages.md)
+Install a type-ahk source package with `pnpm add <package>` and import it by name or an exported subpath. To publish a library, point its `package.json` `exports` at the strict ESM `.ts` implementations and include those sources, runtime `.json` files, and native `.ahk` files with their adjacent declarations. The application build follows transitive dependencies and generates an AHK script with its native includes. [Source package spec](specs/090-source-packages.md)
 
-To open an installed project offline, run `type-ahk src/main.ts --preview-project` in the project and select the resulting `main.preview.json` using **Open project snapshot**. The snapshot contains the source files and dependencies read by the build.
+### JavaScript modules and packages
+
+Import callable exports from local JavaScript files or use `pnpm add <package>` to install a pure JavaScript package with TypeScript declarations. The CLI and the disk-based `compile()` API bundle JavaScript imports automatically. For local files, TypeScript can infer types from the source and JSDoc. A path such as `./foo.js` still resolves to `foo.ts` when TypeScript's extension substitution finds it.
+
+```sh
+pnpm exec type-ahk src/main.ts -o app.ahk
+```
+
+On x64 Windows, put `type-ahk-js.dll` beside `app.ahk`. Download the DLL from the `type-ahk-js-windows-x64` CI artifact or build it from the source checkout with CMake and Visual Studio's C/C++ toolchain.
+
+```powershell
+cmake -S native/javascript -B build/type-ahk-js -A x64
+cmake --build build/type-ahk-js --config Release --target type-ahk-js
+$env:TYPE_AHK_JS_DLL = (Resolve-Path build/type-ahk-js/Release/type-ahk-js.dll).Path
+pnpm exec type-ahk src/main.ts --exe -o app.exe
+```
+
+For projects with JavaScript imports, the EXE embeds the DLL and the bundle. The first imported call starts QuickJS and subsequent calls share its module state. The synchronous interface copies primitive values, dense arrays and plain records. JavaScript exceptions become errors in the TypeScript caller, and Node built-in imports produce build diagnostics. JavaScript modules must run with ECMAScript APIs alone. [JavaScript module spec](specs/093-embedded-javascript-packages.md)
+
+To open a project with installed TypeScript source dependencies offline, run `pnpm exec type-ahk src/main.ts --preview-project` in the project. Use **Open project snapshot** to load `src/main.preview.json`, which captures the sources and dependencies read by the build.
 
 To call a function from a handwritten library, import it from a relative `.ahk` path and declare its signature in the adjacent `.d.ahk.ts` file. When writing API output outside the entry's directory, pass the destination as `compile({ entry, output })` so the generated include can locate the library. See [the native library specification](specs/002-native-libraries.md).
 
+Import `RunWait`, `Gui`, monitor queries and typed `DllCall` from `type-ahk/ahk`. `RunWait` returns the process exit code, `outNumber()` creates a reusable output slot for monitor and GUI queries, and `NativePointer` preserves addresses across native calls. The workspace launcher demonstrates typed GUI events, monitor selection and window layout. [Native automation API](specs/014-native-automation-api.md) · [Workspace example](examples/workspace/main.ts)
+
 ## Language and diagnostics
 
-The compiler supports local TypeScript modules, re-exports, primitives, arrays, records, functions and closures, conditionals, and loops. It uses `paths` from the nearest `tsconfig.json`. Use `-p` to select a different configuration. [Specifications](specs/README.md)
+The compiler uses a fixed strict TypeScript profile with ES modules. It reads project paths and aliases from the nearest `tsconfig.json`. Use `-p` to select a different configuration. The compiler passes 1,208 of 1,208 eligible cases from the TypeScript 6.0.3 conformance corpus. [Syntax coverage](docs/syntax-coverage.md) · [Runtime API coverage](docs/runtime-coverage.md) · [Specifications](specs/README.md)
 
-Build a debug script with `--source-map` and use `type-ahk --locate script.ahk 42` to map AutoHotkey line 42 back to TypeScript. [Runtime source locations](specs/008-runtime-source-locations.md)
+Build a debug script with `--source-map` and use `pnpm exec type-ahk --locate script.ahk 42` to map a reported AutoHotkey line back to TypeScript. [Runtime source locations](specs/008-runtime-source-locations.md)
 
 The compiler separates module resolution and type-aware lowering from its AutoHotkey representation and emitter. Node can compile scripts on macOS, Linux, and Windows.
 
 ## Contributing
 
-Start with the [specifications](specs/README.md). Use `pnpm test` for compiler and CLI checks. On Windows set `AHK_EXE` and run `pnpm run test:windows` for native acceptance. Setting `AHK2EXE` also exercises EXE packaging.
+Use `pnpm test` for compiler, CLI and preview checks. On Windows set `AHK_EXE` and run `pnpm run test:windows` for native acceptance. Setting `AHK2EXE` also exercises EXE packaging. Use the numbered acceptance specs for behavior changes. [Specifications](specs/README.md) · [Developer handoff in Chinese](docs/HANDOFF.md)
 
 Release tags start at `v0.0.1` and increment by one patch. Push the next tag to run acceptance, publish to npm and create a GitHub Release. [Release workflow and npm setup](docs/release.md)
-
-The frontend uses TypeScript 6.0.3's JavaScript Compiler API for AST traversal, diagnostics, and symbol resolution. TypeScript 7.0 ships without a programmatic API. The new API in TypeScript 7.1 requires a frontend migration. [TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) · [TypeScript 7.1 Beta](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-beta/)
