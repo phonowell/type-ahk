@@ -29,3 +29,5 @@ The JSON parser reads ordinary string spans in chunks, while the serializer dire
 | PF9 | JSON string spans preserve UTF-16 and escape semantics. A numeric sort comparator and a comparator that requires coercion preserve stable order. |
 | PF10 | JSON parsing shares the input buffer across nested values and bounds scanning and validation to the current token. Decimal and exponent parsing, escaped UTF-16, raw control rejection and malformed numbers retain their JSON behavior. |
 | PF11 | Reading an own data property can use the backing map directly. Own undefined values shadow the prototype, deleting a property restores prototype lookup, and accessor calls retain the original receiver. |
+| PF12 | Literal split checks for embedded NUL once before using native string operations. It preserves case-sensitive delimiters, empty fields and JavaScript limit semantics. Embedded NUL and lone surrogates remain valid UTF-16 code units. |
+| PF13 | ASCII case conversion may use locale-independent native casing. Non-ASCII input retains the pinned Unicode mappings, including expansions and contextual lowercase. |

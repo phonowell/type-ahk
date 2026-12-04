@@ -16,8 +16,14 @@ export const stringTransformRuntime = String.raw`ts_runtime_stringSplit(receiver
             parts.Push(SubStr(text, A_Index, 1))
         return parts
     }
+    if !length
+        return [text]
+    nulFree := DllCall("msvcrt\wcslen", "Ptr", StrPtr(text), "CDecl UPtr") == length
+        && DllCall("msvcrt\wcslen", "Ptr", StrPtr(separator), "CDecl UPtr") == width
+    if nulFree && count > length
+        return StrSplit(text, width == 1 ? separator : [separator])
     start := 0
-    while (found := ts_runtime_stringIndexOf(text, separator, start)) {
+    while (found := nulFree ? InStr(text, separator, true, start + 1) : ts_runtime_stringIndexOf(text, separator, start)) {
         parts.Push(SubStr(text, start + 1, found - 1 - start))
         if parts.Length == count
             return parts

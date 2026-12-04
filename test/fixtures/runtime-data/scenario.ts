@@ -62,10 +62,21 @@ function stringCases(): string {
   return [
     JSON.stringify(separated), flags.lastIndex, replaced, trace.join('|'), pattern.lastIndex,
     'a::'.split(':').join('|'), 'abc'.split('', 2).join('|'), 'abc'.split(undefined as unknown as string, 0).length,
+    splitBoundaries(),
     'a🌍b'.split(/(?:)/u).join('|'), '🌍'.replaceAll(/(?:)/gu, '|'),
     'abcabc'.replaceAll('b', "$$<$&>$`-$'"), 'a1 b'.replaceAll(/(?<key>[a-z])(\d)?/g, '$<key>:$2:$01:$3'),
     'ABC'.replaceAll('b', '!'), nonGlobal, 'aa'.replaceAll('', 'x'),
   ].join('/')
+}
+
+function splitBoundaries(): string {
+  return JSON.stringify([
+    ''.split('a'), ''.split(''), '::a::::'.split('::'), 'ABaBaB'.split('aB'),
+    'a::b::c'.split('::', 2), 'aaaaa'.split('aa', -1), 'a,b'.split(',', 2 ** 32),
+    '🌍🌍x🌍'.split('🌍'), 'a\0,b\0,'.split(','), 'a\0b\0'.split('\0', 2),
+    'x\uD800y'.split('\uD800'), 'a\0iΣ'.toUpperCase(), 'I 123\t\n'.toLowerCase(),
+    '\uD800a'.toUpperCase(), '\uD800I'.toLowerCase(),
+  ])
 }
 
 function sortCases(): string {
