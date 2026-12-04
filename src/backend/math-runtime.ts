@@ -29,10 +29,10 @@ export const mathRuntime = `ts_runtime_math(method, args*) {
         NumPut("Float", number, bytes)
         return Float(NumGet(bytes, 0, "Float"))
     }
-    if method == "abs"
-        return number == 0 ? 0.0 : Abs(number)
     if ts_runtime_numberIsNaN(number)
         return number
+    if method == "abs"
+        return number == 0 ? 0.0 : !ts_runtime_numberIsFinite(number) ? ts_runtime_numberConstant("positiveInfinity") : Abs(number)
     if method == "sign"
         return number == 0 ? number : number < 0 ? -1.0 : 1.0
     switch method {

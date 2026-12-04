@@ -5,7 +5,7 @@ export const uriRuntime = `ts_runtime_uri(method, value := unset, extra*) {
 }
 
 ts_runtime_uriEncode(text, reserved) {
-    buffer := Buffer(5)
+    bytes := Buffer(5)
     ascii := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()" . reserved
     result := ""
     index := 1
@@ -29,9 +29,9 @@ ts_runtime_uriEncode(text, reserved) {
         } else if !code {
             result .= "%00"
         } else {
-            length := StrPut(character, buffer, "UTF-8") - 1
+            length := StrPut(character, bytes, "UTF-8") - 1
             Loop length
-                result .= Format("%{:02X}", NumGet(buffer, A_Index - 1, "UChar"))
+                result .= Format("%{:02X}", NumGet(bytes, A_Index - 1, "UChar"))
         }
     }
     return result

@@ -7,7 +7,7 @@ export function globalMath(): string {
     parseFloat('12.3e+7more'), parseFloat('17e+'), parseFloat('+Infinity!'), parseInt('9007199254740995'),
     isNaN('word' as never), isFinite('123' as never), Number.isInteger(2 ** 52),
     Number.isInteger(Infinity), Number.isSafeInteger(Number.MAX_SAFE_INTEGER), Number.isSafeInteger(2 ** 53),
-    Object.is(Math.abs(-0), 0), Object.is(Math.sign(-0), -0), Math.hypot(3, 4),
+    Object.is(Math.abs(-0), 0), Math.abs(NaN), Math.abs(-Infinity), Object.is(Math.sign(-0), -0), Math.hypot(3, 4),
     Math.hypot(NaN, Infinity), Math.hypot(), Math.min(), Math.max(), Object.is(Math.min(0, -0), -0),
     Object.is(Math.max(-0, 0), 0), Math.clz32(4), Math.clz32(NaN), Math.imul(0xffffffff, 4),
     Math.imul(0x7fffffff, 0x7fffffff), Math.fround(1 / 3), Math.pow(-2, 7),
