@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { compile } from './index.js'
@@ -9,8 +9,8 @@ import { capturePreviewProject } from './preview-project.js'
 import { appendSourceMap, findSourcePosition } from './source-map.js'
 
 const usage = [
-  'Usage: type-ahk <entry.ts> [-p <tsconfig.json>] [--source-map] [-o <path.ahk>]',
-  '       type-ahk <entry.ts> [-p <tsconfig.json>] --exe [-o <path.exe>]',
+  'Usage: type-ahk <entry.ts> [-p <tsconfig.json>] [--source-map] [--js-packages] [-o <path.ahk>]',
+  '       type-ahk <entry.ts> [-p <tsconfig.json>] [--js-packages] --exe [-o <path.exe>]',
   '       type-ahk <entry.ts> [-p <tsconfig.json>] --preview-project [-o <file.json>]',
   '       type-ahk --locate <path.ahk> <line>',
 ].join('\n')
@@ -34,11 +34,16 @@ function stage<T>(output: string, build: (directory: string) => T): T {
   }
 }
 
-function compileToFile(file: string, options: Parameters<typeof compile>[0]): boolean {
+function compileToFile(file: string, options: Parameters<typeof compile>[0], embedJavaScript: boolean): boolean {
   const result = compile(options)
   if (!result.ok) {
     for (const diagnostic of result.diagnostics) console.error(describe(diagnostic))
     return false
+  }
+  if (embedJavaScript && result.javaScriptPackages) {
+    const dll = process.env.TYPE_AHK_JS_DLL
+    if (!dll) throw new Error('Set TYPE_AHK_JS_DLL to the Windows x64 JavaScript engine DLL to package JavaScript imports.')
+    copyFileSync(dll, join(dirname(file), 'type-ahk-js.dll'))
   }
   const code = result.sourceMap ? appendSourceMap(result.code, result.sourceMap) : result.code
   writeFileSync(file, '\ufeff' + code, 'utf8')
@@ -67,6 +72,7 @@ function main(args: string[]): number {
         exe: { type: 'boolean' },
         'source-map': { type: 'boolean' },
         'preview-project': { type: 'boolean' },
+        'js-packages': { type: 'boolean' },
         locate: { type: 'boolean' },
       },
     })
@@ -81,7 +87,7 @@ function main(args: string[]): number {
     if (values.locate) {
       const line = Number(lineText)
       if (positionals.length !== 2 || !entry?.endsWith('.ahk') || !/^[1-9]\d*$/.test(lineText ?? '') ||
-          !Number.isSafeInteger(line) || values.output !== undefined || project !== undefined || values.exe || map || preview) {
+          !Number.isSafeInteger(line) || values.output !== undefined || project !== undefined || values.exe || map || preview || values['js-packages']) {
         return incorrectUsage()
       }
       return locate(entry, line)
@@ -89,7 +95,7 @@ function main(args: string[]): number {
     const extension = preview ? '.json' : values.exe ? '.exe' : '.ahk'
     const output = values.output ?? entry?.replace(/\.ts$/, preview ? '.preview.json' : extension)
     if (positionals.length !== 1 || !entry?.endsWith('.ts') || !output?.endsWith(extension) ||
-        (values.exe && map) || (preview && (map || values.exe)) || project === '') {
+        (values.exe && map) || (preview && (map || values.exe || values['js-packages'])) || project === '') {
       return incorrectUsage()
     }
     const packager = values.exe ? windowsPackager() : undefined
@@ -107,8 +113,9 @@ function main(args: string[]): number {
       }
       const script = join(directory, 'script.ahk')
       if (!compileToFile(script, { entry, output: packager ? script : output, sourceMap: map,
+        jsPackages: values['js-packages'] ?? false,
         ...(project === undefined ? {} : { project }),
-      })) return 1
+      }, !!packager)) return 1
       const artifact = packager ? join(directory, 'program.exe') : script
       if (packager) packageExe(packager, script, artifact)
       renameSync(artifact, output)

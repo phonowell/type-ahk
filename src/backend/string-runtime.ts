@@ -53,6 +53,23 @@ ts_runtime_stringMethod(method, value, first := unset, second := unset, extra*) 
     case "hasOwnProperty":
         return IsSet(first) && ts_runtime_stringGet(value, first) != ts_runtime_undefined()
     case "trim": return ts_runtime_trimNumber(text)
+    case "repeat":
+        count := IsSet(first) ? ts_runtime_toInteger(first) : 0
+        if count < 0 || count == ts_runtime_numberConstant("positiveInfinity")
+            throw ts_runtime_RangeError("Invalid repeat count")
+        return ts_runtime_stringRepeat(text, count)
+    case "padStart", "padEnd":
+        targetLength := IsSet(first) ? ts_runtime_toInteger(first) : 0
+        if targetLength <= length
+            return text
+        fill := IsSet(second) && second != ts_runtime_undefined() ? ts_runtime_stringCoerce(second) : " "
+        if fill == ""
+            return text
+        missing := targetLength - length
+        fillLength := StrLen(fill)
+        padding := ts_runtime_stringRepeat(fill, Floor(missing / fillLength))
+        padding .= SubStr(fill, 1, Mod(missing, fillLength))
+        return method == "padStart" ? padding . text : text . padding
     case "at", "charAt", "charCodeAt", "codePointAt":
         index := IsSet(first) ? ts_runtime_toInteger(first) : 0
         if method == "at" && index < 0
@@ -101,6 +118,24 @@ ts_runtime_stringMethod(method, value, first := unset, second := unset, extra*) 
         return method == "includes" ? index != 0 : Float(index - 1)
     }
     throw Error("Unsupported String method", -1, method)
+}
+
+ts_runtime_stringRepeat(text, count) {
+    length := StrLen(text)
+    if !length || !count
+        return ""
+    if count > 0x1FFFFFFF / length
+        throw ts_runtime_RangeError("Invalid string length")
+    count := Integer(count)
+    repeated := ""
+    while count {
+        if count & 1
+            repeated .= text
+        count >>= 1
+        if count
+            text .= text
+    }
+    return repeated
 }
 
 ts_runtime_stringMatchesAt(text, needle, position) {

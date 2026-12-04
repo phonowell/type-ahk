@@ -72,6 +72,21 @@ jobs:
           Add-Content -Path $env:GITHUB_ENV -Value "AHK2EXE=$converter"
       - run: pnpm test
       - run: pnpm run test:windows
+      - name: Build and verify the optional JavaScript runtime
+        shell: pwsh
+        run: |
+          $build = Join-Path $env:RUNNER_TEMP 'type-ahk-js'
+          cmake -S native/javascript -B $build -A x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build $build --config Release --target type-ahk-js --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:TYPE_AHK_JS_DLL = Join-Path $build 'Release/type-ahk-js.dll'
+          node test/javascript-windows.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: type-ahk-js-windows-x64
+          path: ${{ runner.temp }}/type-ahk-js/Release/type-ahk-js.dll
+          if-no-files-found: error
       - name: Build workspace launcher
         shell: pwsh
         run: |

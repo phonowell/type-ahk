@@ -1,10 +1,21 @@
 # type-ahk 开发交接
 
+[English](HANDOFF.en.md) · 中文
+
 ## 项目目标
 
-把 TypeScript 编译成可读、可直接运行的 AutoHotkey v2 脚本，让现有 AHK 项目能逐个模块迁移。长期用一个 Windows 工作区启动器验收完整链路。它通过全局热键唤出原生搜索面板，启动并排列指定应用的窗口，最终能分发为 EXE。优先复用 TypeScript、官方 AHK 工具和社区原生库。仓库采用 MIT 许可证。 [GitHub 仓库](https://github.com/phonowell/type-ahk) · [Spec 索引](../specs/README.md)
+把 TypeScript 编译成可读、可直接运行的 AutoHotkey v2 脚本，让现有 AHK 项目能逐个模块迁移。长期用一个 Windows 工作区启动器验收完整链路。它通过全局热键唤出原生搜索面板，启动并排列指定应用的窗口，最终能分发为 EXE。优先复用 TypeScript、官方 AHK 工具和社区原生库。仓库采用 MIT 许可证。 [GitHub 仓库](https://github.com/phonowell/type-ahk) · [规范索引](../specs/README.zh.md)
 
 ## 里程碑
+
+| 当前交付 | 验收入口 |
+| --- | --- |
+| TypeScript 严格语义 | TypeScript 6.0.3 合规语料中符合项目编译条件的 1,208 个用例全部通过，其中装饰器用例 61 个。Windows 差分测试单独验证运行行为。 [语法覆盖与复现](syntax-coverage.zh.md) |
+| 离线预览与安装包 | 可从 CI 下载 `playground.html`，也可构建单文件 HTML。通过 CLI 导出的项目快照可把已安装包的源码一起带到离线预览。 [离线预览](../specs/012-offline-preview.md) · [源码包与项目快照](../specs/090-source-packages.md) |
+| npm 自动发布 | `0.0.1` 创建 npm 包，`0.0.2` 通过 GitHub Actions 可信发布。后续只递增补丁号，推送标签即可触发验收、发布和 GitHub Release。 [npm 包](https://www.npmjs.com/package/type-ahk) · [v0.0.2 发布记录](https://github.com/phonowell/type-ahk/releases/tag/v0.0.2) · [发布手册](release.zh.md) |
+
+<details>
+<summary>早期里程碑和验收记录</summary>
 
 | 里程碑 | 交付 |
 | --- | --- |
@@ -20,11 +31,11 @@
 | [016 窗口布局](../specs/016-workspace-layouts.md) · [017 生成代码排版](../specs/017-readable-output.md) | 布局采用鼠标所在屏幕和相对区域。大数组和记录会换行，并保留行号映射。 |
 | [019 预览项目配置](../specs/019-preview-project-configuration.md) | 浏览器和 CLI 共用路径别名解析。编辑继承的配置后会即时更新 AHK 或报出导入错误。 |
 | [020 TypeScript 编辑器](../specs/020-typescript-editor.md) | 离线预览提供类型补全、悬停类型、项目内定义跳转和源码错误标记。切换文件保留各文件的撤销历史。 |
-| [021 至 025 控制流与函数](../specs/README.md) | 普通循环、异常、空值、可选链、默认与剩余参数、展开和解构。 |
-| [026 至 029 类、类型声明和值运算](../specs/README.md) | 类、继承、枚举、命名空间、默认导出、短路运算、位运算、计算属性和对象遍历。 |
-| [030 至 038 挂起与运行时语法](../specs/README.md) | 支持规范中列出的 `await` 和 `yield` 位置，以及标签模板、`var`、`using`、对象访问器、稀疏数组、正则、BigInt 和字符串迭代。 |
-| [039 至 041 循环中的挂起](../specs/README.md) | `await` 和 `yield` 支持分支、普通循环、数组与字符串遍历和键枚举，并保留循环局部变量及带标签跳转的语义。 |
-| [042 至 044 异常处理与迭代器关闭](../specs/README.md) | 支持跨 `await` 和 `yield` 的 `try/catch/finally`，以及挂起的 `for…of` 退出时关闭生成器。 |
+| [021 至 025 控制流与函数](../specs/README.zh.md) | 普通循环、异常、空值、可选链、默认与剩余参数、展开和解构。 |
+| [026 至 029 类、类型声明和值运算](../specs/README.zh.md) | 类、继承、枚举、命名空间、默认导出、短路运算、位运算、计算属性和对象遍历。 |
+| [030 至 038 挂起与运行时语法](../specs/README.zh.md) | 支持规范中列出的 `await` 和 `yield` 位置，以及标签模板、`var`、`using`、对象访问器、稀疏数组、正则、BigInt 和字符串迭代。 |
+| [039 至 041 循环中的挂起](../specs/README.zh.md) | `await` 和 `yield` 支持分支、普通循环、数组与字符串遍历和键枚举，并保留循环局部变量及带标签跳转的语义。 |
+| [042 至 044 异常处理与迭代器关闭](../specs/README.zh.md) | 支持跨 `await` 和 `yield` 的 `try/catch/finally`，以及挂起的 `for…of` 退出时关闭生成器。 |
 | [045 表达式中的挂起](../specs/045-suspended-expressions.md) | 支持运算符、调用、属性访问和集合构造中的 `await` 和 `yield`，保留求值顺序与短路行为。 |
 | [046 分支中的挂起](../specs/046-suspended-branches.md) | 支持 `switch` 判别值、匹配条件、分支体和标签块中的挂起，保留分支贯穿与退出时的清理。 |
 | [047 异步生成器](../specs/047-async-generators.md) · [048 异步资源清理](../specs/048-async-disposal.md) | 支持异步生成器请求排队、`yield*` 委托、`for await…of` 关闭和 `await using` 块退出清理。 |
@@ -59,12 +70,18 @@
 | [082 静态 JSON 命名空间导入](../specs/082-json-namespace-imports.md) | 静态命名空间导入、重导出和动态导入共享一个命名空间。离线编辑器检查 `default` 的字段类型并可跳转到 JSON 源文件。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46899958005)。 |
 | [083 类原型变更](../specs/083-class-prototype-mutation.md) | 改写兼容类对象的原型后，已有实例按新的原型链读取成员和执行 `instanceof`，并保留自有数据与私有成员。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46901128074)。 |
 | [084 正则反向引用](../specs/084-regexp-backreferences.md) | 数字和命名反向引用在对应捕获组未参与时匹配空字符串，保留捕获编号、索引和原始表达式。已通过 [Windows 差分验收](https://github.com/phonowell/type-ahk/actions/runs/46901725059)。 |
+| [085 至 089 内置值](../specs/README.zh.md) | `Map`、`Set`、字符串、定长 `SharedArrayBuffer`、`Date` 和基于 Windows ICU 的 `Intl`。 |
+| [090 可安装源码包](../specs/090-source-packages.md) | 支持通过 `exports` 加载 pnpm 安装的 TypeScript 源码包和传递依赖，打包原生库并导出可离线编辑的项目快照。 |
+| [091 数组方法](../specs/091-array-search-and-reduction.md) · [092 字节数组](../specs/092-byte-arrays.md) | 用 Node 和 Windows 夹具对照稀疏数组方法和定长二进制视图。 [运行时覆盖](runtime-coverage.zh.md) |
+| [093 内嵌 JavaScript 包](../specs/093-embedded-javascript-packages.md) | 可选引擎打包已安装的 JavaScript 依赖，生成可在 Windows 上运行的脚本或可迁移 EXE。 |
 
 里程碑验收提交 `67d2511` 的 Ubuntu 与 Windows CI 独立通过两次，两次构建出的 HTML 与 EXE 各自逐字节一致。Windows runner 实际打开并排列了 Notepad、Paint 和 File Explorer，也运行了预览导出的 AHK 及移到新目录的 EXE。 [验收与下载](https://github.com/phonowell/type-ahk/actions/runs/46832841234) · [独立复验](https://github.com/phonowell/type-ahk/actions/runs/46833234746)
 
+</details>
+
 - 库入口 `compile({ entry, output })` 返回生成的脚本文本或带源位置的诊断。`output` 可省略，默认使用入口旁的同名 `.ahk`。CLI 写入带 BOM 的 UTF-8 文件，编译出错时保留已有输出。 [库入口](../src/index.ts) · [CLI](../src/cli.ts)
 - `type-ahk/ahk` 提供热键、定时器、文本、文件和窗口操作的类型声明，生成代码调用 AHK v2 内置函数。 [类型声明](../types/ahk.d.ts)
-- CLI 使用固定的严格 TypeScript 检查规则。受支持的文件、值与语言语义见各份验收规范。 [Spec 索引](../specs/README.md)
+- CLI 使用固定的严格 TypeScript 检查规则。受支持的文件、值与语言语义见各份验收规范。 [规范索引](../specs/README.zh.md)
 
 ## 启动与验收
 
@@ -88,23 +105,43 @@ node dist/cli.js examples/workspace/main.ts -o examples/workspace/workspace.ahk
 
 有 Windows runner 时，设置 `AHK_EXE` 为 AutoHotkey v2 可执行文件路径，再运行 `pnpm run test:windows`。日常可在 macOS 或 Linux 开发，生成代码的行为由 Windows CI 验收。 [工作流](../.github/workflows/ci.yml)
 
+### 编译器改动的回归流程
+
+1. 按共享语义成组修复。用最小用例在 Node.js 中确认预期行为，再补走同一转换或运行时路径的用例。例如，修 `this.value++` 时，检查接收者和计算属性键各求值一次、getter 和 setter 的调用顺序、表达式返回旧值，并在同一批检查中覆盖 `super`、经由 `any` 的访问和数组下标。 [成员更新用例](../test/fixtures/member-updates/scenario.ts)
+2. 迭代时先跑相关的合规语料目录。使用覆盖报告中的方法检出 TypeScript 语料。每次改动后先构建编译器，再传入对应子目录。以装饰器为例，下面两个目录的 61 个符合条件的用例在一次本地测量中合计约 3.5 秒，完整语料约 47 秒，均不计构建时间。 [语法覆盖与语料检出](syntax-coverage.zh.md)
+
+   ```sh
+   pnpm run build
+   corpus=/tmp/typescript-v6.0.3/tests/cases/conformance
+   node test/syntax-conformance.js "$corpus/decorators" > /tmp/type-ahk-decorators.json
+   node test/syntax-conformance.js "$corpus/esDecorators" > /tmp/type-ahk-es-decorators.json
+   ```
+
+3. 尽早在 Windows 上比对实际 AHK 输出。构建后可在配置了 `AHK_EXE` 的 Windows 环境直接运行 `node test/windows.js`，先跑运行时差分用例。整批修复完成后，跑完整合规语料、`pnpm test` 和 Windows 验收。已有一次 Windows 验收用时 3 分 11 秒，其中前置的 `pnpm test` 占 1 分 45 秒。测试工具后续可优先支持按用例名称运行 Windows 差分测试，缩短定位失败的反馈时间。 [Windows 差分脚本](../test/windows.js) · [CI 耗时样本](https://github.com/phonowell/type-ahk/actions/runs/47252615947/job/144771902898)
+
 ## 修改入口
 
 | 职责 | 起点 |
 | --- | --- |
-| TypeScript Program、模块解析与初始化顺序 | [program.ts](../src/frontend/program.ts) · [modules.ts](../src/frontend/modules.ts) |
+| TypeScript 编译选项、模块图和动态导入 | [program.ts](../src/frontend/program.ts) · [modules.ts](../src/frontend/modules.ts) · [module-namespaces.ts](../src/frontend/module-namespaces.ts) |
+| 已安装包解析、磁盘编译和预览快照 | [module-specifiers.ts](../src/frontend/module-specifiers.ts) · [disk-compiler.ts](../src/disk-compiler.ts) · [preview-project.ts](../src/preview-project.ts) |
 | 手写 AHK 库声明与路径 | [libraries.ts](../src/frontend/libraries.ts) |
-| TypeScript 符号、原生绑定、类型限制和语义转换 | [bindings.ts](../src/frontend/bindings.ts) · [values.ts](../src/frontend/values.ts) · [lower.ts](../src/frontend/lower.ts) |
+| TypeScript 符号、原生绑定与类型限制 | [bindings.ts](../src/frontend/bindings.ts) · [values.ts](../src/frontend/values.ts) |
+| 模块转换入口与共享作用域 | [lower.ts](../src/frontend/lower.ts) · [context.ts](../src/frontend/lowering/context.ts) |
+| 语句、表达式、赋值与解构 | [statements.ts](../src/frontend/lowering/statements.ts) · [expressions.ts](../src/frontend/lowering/expressions.ts) · [assignments.ts](../src/frontend/lowering/assignments.ts) |
+| 函数、类和对象 | [functions.ts](../src/frontend/lowering/functions.ts) · [classes.ts](../src/frontend/lowering/classes.ts) · [records.ts](../src/frontend/lowering/records.ts) |
+| 调用、属性访问与可选链 | [calls.ts](../src/frontend/lowering/calls.ts) · [members.ts](../src/frontend/lowering/members.ts) |
+| 异步函数、生成器及可挂起循环 | [suspension.ts](../src/frontend/lowering/suspension.ts) · [suspended-loops.ts](../src/frontend/lowering/suspended-loops.ts) |
 | AHK 目标结构与发射 | [ahk.ts](../src/ahk.ts) · [emit.ts](../src/backend/emit.ts) |
 | 诊断源位置与 CLI 输出 | [diagnostic.ts](../src/frontend/diagnostic.ts) · [cli.ts](../src/cli.ts) |
 | 实时预览 | [页面](../preview/index.html) · [代码编辑器](../preview/code-editor.js) · [浏览器编译](../preview/worker.js) · [TypeScript 语言服务](../src/frontend/editor-service.ts) |
 
 - AHK 标识符不分大小写。生成名分配以 TypeScript 符号为准，同一个项目内统一处理大小写碰撞。 [符号分配](../src/frontend/bindings.ts)
-- AHK v2 函数写入模块变量时需要显式 `global`。闭包、回调参数和函数对象的生命周期已在 Windows 上验证，改动时重跑对应夹具。 [转换实现](../src/frontend/lower.ts) · [Windows 夹具](../test/windows.js)
-- 编译器用 TypeScript 6.0.3 的 JavaScript Compiler API 提供 AST、类型和符号。TypeScript 7.0 未提供程序化 API，7.1 的新 API 需要迁移前端。后端只依赖 AHK 目标结构。 [TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) · [TypeScript 7.1 Beta](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-beta/)
+- AHK v2 函数写入模块变量时需要显式 `global`。闭包、回调参数和函数对象的生命周期已在 Windows 上验证，改动时重跑对应夹具。 [函数转换](../src/frontend/lowering/functions.ts) · [Windows 夹具](../test/windows.js)
+- 前端和预览依赖 TypeScript 6.0.3 的 JavaScript Compiler API，使用 `createProgram`、AST 和类型检查器。升级到 TypeScript 7 系列需要先迁移这些调用，再跑合规测试和 Windows 验收。 [TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) · [TypeScript 7.1 API 说明](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-beta/)
 
 ## 接续点
 
-- 已覆盖的语法、对应规范和主要缺口见 [TypeScript 语法覆盖表](syntax-coverage.md)。
+- 覆盖报告列出已支持的语法、已验收的运行时 API 及剩余缺口。 [TypeScript 语法覆盖](syntax-coverage.zh.md) · [ECMAScript 运行时覆盖](runtime-coverage.zh.md)
 - 类型数据候选为 thqby 的 AHK 声明文件。先验证小范围转换质量，并确认 LGPL-3.0 上游的声明如何分发。 [上游声明](https://github.com/thqby/vscode-autohotkey2-lsp/blob/main/syntaxes/ahk2.d.ahk) · [许可证](https://github.com/thqby/vscode-autohotkey2-lsp/blob/main/LICENSE)
 - 原生库优先复用现有实现，依赖安装参考 `ahkpm`，EXE 打包交给官方 Ahk2Exe。集合兼容性单独用 Node 和 AHK 对照测试，先确定索引、越界和回调语义。 [AHK 社区库](https://github.com/thqby/ahk2_lib) · [ahkpm](https://ahkpm.dev/) · [Ahk2Exe](https://github.com/AutoHotkey/Ahk2Exe)
