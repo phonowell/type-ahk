@@ -89,7 +89,6 @@ export class FunctionLowering {
       })
     }
     let rest: string | undefined
-    let canOmit = false
     for (const parameter of node.parameters) {
       rejectDecorators(parameter)
       const identifier = ts.isIdentifier(parameter.name) ? parameter.name : undefined
@@ -98,9 +97,8 @@ export class FunctionLowering {
       if (parameter.dotDotDotToken) {
         rest = binding
       } else {
-        canOmit ||= !!(parameter.questionToken || parameter.initializer)
-        parameters.push({ name: binding, ...(canOmit && { optional: true }) })
-        if (canOmit) defaults.push(this.initializeParameter(binding, parameter, scope))
+        parameters.push({ name: binding, optional: true })
+        defaults.push(this.initializeParameter(binding, parameter, scope))
       }
       if (!identifier) defaults.push(...this.context.assignments.unpackBinding(parameter.name, name(binding), scope))
     }

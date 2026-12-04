@@ -1,7 +1,7 @@
 # 024 · Function parameters and spread
 
 - Named and anonymous function expressions produce callable values. A named function expression can recurse through its private name.
-- Default initializers run in declaration order if the argument is omitted or explicitly undefined. Optional parameters become undefined when omitted. Rest parameters receive a fresh array.
+- Default initializers run in declaration order if the argument is omitted or explicitly undefined. Any omitted parameter without an initializer receives undefined at runtime. Rest parameters receive a fresh array.
 - Dense arrays and tuples can be spread into array literals and TypeScript calls. Each spread snapshots its elements before subsequent arguments or elements run. Built-in AHK calls use fixed positions for native argument conversion.
 
 | ID | Expected behavior |

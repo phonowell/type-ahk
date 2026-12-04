@@ -817,6 +817,6 @@ test('NN2 emits native code only for closed numeric functions with loops', (t) =
   assert.equal(result.ok, true, JSON.stringify(result))
   const code = result.code
   assert.equal((code.match(/:= ts_runtime_nativeNumberEntry\("/g) ?? []).length, 1)
-  assert.match(code, /if \(ts_native_entry && ts_n is Float\)/)
+  assert.match(code, /if \(ts_native_entry && IsSet\(ts_n\) && ts_n is Float\)/)
   assert.match(code, /while \(ts_i < ts_n\)/)
 })

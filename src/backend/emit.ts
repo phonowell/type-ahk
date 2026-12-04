@@ -94,6 +94,7 @@ function functionBody(node: FunctionDeclaration, depth: number, write: WriteLine
     const views: string[] = []
     for (const [index, parameter] of kernel.parameters.entries()) {
       const name = node.parameters[index]!.name
+      if (node.parameters[index]!.optional) checks.push('IsSet(' + name + ')')
       if (parameter.kind === 'bytes') {
         write.nativeViewUsed = true
         checks.push('Type(' + name + ') == "ts_runtime_Uint8Array"')
