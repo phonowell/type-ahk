@@ -15,7 +15,7 @@ const app = fileURLToPath(new URL('../examples/workspace/', import.meta.url))
 const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
 const errorOutput = '/ErrorStdOut=UTF-8'
 
-async function exercise(command, args, stock = false) {
+async function exercise(command, args, mode) {
   const env = { ...process.env, TYPE_AHK_TEST_TARGET: join(fixtures, 'target.ahk') }
   const launcher = spawn(command, args, { env, windowsHide: true })
   const closed = once(launcher, 'close')
@@ -27,13 +27,13 @@ async function exercise(command, args, stock = false) {
     await delay(600)
     assert.equal(launcher.exitCode, null, stderr)
     const exerciseArgs = [errorOutput, join(fixtures, 'drive.ahk'), String(launcher.pid)]
-    if (stock) exerciseArgs.push('stock')
+    if (mode) exerciseArgs.push(mode)
     const drive = spawnSync(ahk, exerciseArgs, {
       encoding: 'utf8', env, timeout: 25_000, windowsHide: true,
     })
     await delay(30)
     assert.equal(drive.status, 0, [drive.error?.message, drive.stdout, drive.stderr, stderr].filter(Boolean).join('\n'))
-    if (stock) {
+    if (mode) {
       assert.match(drive.stdout, /stock workspace ok/)
       console.log(drive.stdout.trim())
     } else {
@@ -85,7 +85,7 @@ async function testFixture() {
 try {
   const stockExecutable = process.argv[2]
   if (stockExecutable) {
-    await exercise(stockExecutable, [errorOutput], true)
+    await exercise(stockExecutable, [errorOutput], process.argv[3] === 'webview' ? 'webview' : 'stock')
     console.log('PASS default workspace opens and arranges Notepad and File Explorer')
   } else {
     await testFixture()

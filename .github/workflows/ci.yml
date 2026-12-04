@@ -5,6 +5,19 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      benchmark:
+        description: Collect native Windows benchmark samples
+        type: boolean
+        default: false
+      benchmark_samples:
+        description: Samples per latency metric
+        type: number
+        default: 20
+      benchmark_idle_seconds:
+        description: Seconds per idle resource sample
+        type: number
+        default: 60
   workflow_call:
 
 permissions:
@@ -72,6 +85,8 @@ jobs:
           Add-Content -Path $env:GITHUB_ENV -Value "AHK2EXE=$converter"
       - run: pnpm test
       - run: pnpm run test:windows
+      - name: Run WebView2 acceptance
+        run: node test/webview-windows.js
       - name: Build and verify the optional JavaScript runtime
         shell: pwsh
         run: |
@@ -87,6 +102,23 @@ jobs:
           name: type-ahk-js-windows-x64
           path: ${{ runner.temp }}/type-ahk-js/Release/type-ahk-js.dll
           if-no-files-found: error
+      - name: Collect Windows benchmark
+        if: inputs.benchmark
+        shell: pwsh
+        timeout-minutes: 20
+        env:
+          BENCHMARK_SAMPLES: ${{ inputs.benchmark_samples }}
+          BENCHMARK_IDLE_SECONDS: ${{ inputs.benchmark_idle_seconds }}
+        run: |
+          $env:TYPE_AHK_JS_DLL = (Resolve-Path "$env:RUNNER_TEMP/type-ahk-js/Release/type-ahk-js.dll").Path
+          pnpm benchmark --windows --samples $env:BENCHMARK_SAMPLES --idle-seconds $env:BENCHMARK_IDLE_SECONDS
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: inputs.benchmark
+        with:
+          name: type-ahk-benchmark-windows-x64
+          path: dist/benchmark.json
+          if-no-files-found: error
       - name: Build workspace launcher
         shell: pwsh
         run: |
@@ -94,12 +126,18 @@ jobs:
           New-Item -ItemType Directory -Path $release | Out-Null
           node dist/cli.js examples/workspace/main.ts --exe -o "$release/workspace.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node dist/cli.js examples/workspace/webview.ts --exe -o "$release/workspace-webview.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item native/webview/MICROSOFT-*.txt $release
           git archive --format=zip -o "$release/workspace-source.zip" HEAD LICENSE examples/workspace
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Invoke-WebRequest -Uri "https://github.com/AutoHotkey/AutoHotkey/archive/refs/tags/v$env:AHK_VERSION.zip" -OutFile "$release/AutoHotkey-v$env:AHK_VERSION-source.zip"
       - name: Open the stock workspaces
         shell: pwsh
-        run: node test/workspace.js "$env:RUNNER_TEMP/type-ahk-workspace/workspace.exe"
+        run: |
+          node test/workspace.js "$env:RUNNER_TEMP/type-ahk-workspace/workspace.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node test/workspace.js "$env:RUNNER_TEMP/type-ahk-workspace/workspace-webview.exe" webview
       - uses: actions/upload-artifact@v4
         with:
           name: workspace-windows-x64

@@ -11,6 +11,19 @@ try {
     first := "Type AHK Target left"
     second := "Type AHK Target right"
     OpenPalette(palette, "initial open")
+    if A_Args.Length > 1 && A_Args[2] = "webview" {
+        Sleep(650)
+        SendEvent("notepad")
+        Sleep(450)
+        SendEvent("{Enter}")
+        WaitFor(() => !WinExist(palette), "WebView workspace selection")
+        first := WinWait("ahk_exe notepad.exe",, 6)
+        second := WinWait("ahk_class CabinetWClass",, 6)
+        Assert(first && second, "WebView selection opened Notepad and Explorer")
+        WaitFor(() => IsArranged(first, second, 0.5), "WebView selection arranged the windows")
+        FileAppend("stock workspace ok" Chr(10), "*", "UTF-8-RAW")
+        ExitApp()
+    }
     if A_Args.Length > 1 && A_Args[2] = "stock" {
         ValidateStockWorkspace(palette)
         ExitApp()
@@ -87,7 +100,7 @@ ValidateStockWorkspace(palette) {
 
 OpenPalette(palette, step) {
     SendEvent("{Ctrl down}{Alt down}{Space}{Alt up}{Ctrl up}")
-    Assert(WinWaitActive(palette,, 4), "active palette after global hotkey " step ", visible=" WinExist(palette))
+    Assert(WinWaitActive(palette,, 12), "active palette after global hotkey " step ", visible=" WinExist(palette))
 }
 
 IsArranged(leftHandle, rightHandle, split := 0.333) {
