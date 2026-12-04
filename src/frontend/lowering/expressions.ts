@@ -128,7 +128,7 @@ export class ExpressionLowering {
       if (native?.kind === 'constructor') {
         return call(name(native.name), this.context.calls.arguments(node, scope, native))
       }
-      if (constructorName && (['ArrayBuffer', 'Uint8Array', 'DataView'].includes(constructorName.text)) &&
+      if (constructorName && ['ArrayBuffer', 'Uint8Array', 'DataView'].includes(constructorName.text) &&
           this.context.bindings.isStandard(constructorName, constructorName.text)) {
         return call(this.context.calls.byteStorageClass(constructorName.text), this.context.calls.arguments(node, scope))
       }
@@ -278,7 +278,7 @@ export class ExpressionLowering {
         if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, 'SharedArrayBuffer')) {
           return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), this.context.calls.sharedBufferClass()])
         }
-        if (ts.isIdentifier(node.right) && (['ArrayBuffer', 'Uint8Array', 'DataView'].includes(node.right.text)) &&
+        if (ts.isIdentifier(node.right) && ['ArrayBuffer', 'Uint8Array', 'DataView'].includes(node.right.text) &&
             this.context.bindings.isStandard(node.right, node.right.text)) {
           return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), this.context.calls.byteStorageClass(node.right.text)])
         }

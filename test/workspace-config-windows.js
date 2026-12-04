@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-if (!process.env.AHK2EXE) process.exit(0)
+const { AHK_EXE, AHK2EXE } = process.env
+if (!AHK2EXE) process.exit(0)
+assert.ok(AHK_EXE, 'Set AHK_EXE to verify the generated configuration script.')
 const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
 const entry = fileURLToPath(new URL('../examples/workspace/config/main.ts', import.meta.url))
 const temp = mkdtempSync(join(tmpdir(), 'type-ahk-workspace-config-'))
@@ -17,6 +19,18 @@ function run(command, args, options = {}) {
 }
 
 try {
+  const input = [
+    { id: 'write', label: 'Write · Notepad', enabled: true },
+    { id: 'hidden', label: 'Hidden', enabled: false },
+    { id: 'sketch', label: 'Sketch · 画图', enabled: true },
+  ]
+  const expected = JSON.stringify([input[2], input[0]], null, 2) + '\n'
+  const script = join(temp, 'workspace-config.ahk')
+  run(process.execPath, [cli, entry, '-o', script])
+  writeFileSync(join(temp, 'workspaces.json'), JSON.stringify(input))
+  assert.equal(run(AHK_EXE, ['/ErrorStdOut=UTF-8', script]), 'sketch,write\n')
+  assert.equal(readFileSync(join(temp, 'workspaces.json'), 'utf8'), expected)
+
   const output = join(temp, 'workspace-config.exe')
   run(process.execPath, [cli, entry, '--exe', '-o', output])
   const clean = join(temp, 'clean deployment')
@@ -24,13 +38,7 @@ try {
   const exe = join(clean, 'workspace-config.exe')
   renameSync(output, exe)
   const config = join(clean, 'workspaces.json')
-  const input = [
-    { id: 'write', label: 'Write · Notepad', enabled: true },
-    { id: 'hidden', label: 'Hidden', enabled: false },
-    { id: 'sketch', label: 'Sketch · 画图', enabled: true },
-  ]
   writeFileSync(config, JSON.stringify(input))
-  const expected = JSON.stringify([input[2], input[0]], null, 2) + '\n'
   for (let runIndex = 0; runIndex < 2; runIndex++) {
     assert.equal(run(exe, ['/ErrorStdOut=UTF-8'], { cwd: temp }), 'sketch,write\n')
     assert.equal(readFileSync(config, 'utf8'), expected)
@@ -38,5 +46,5 @@ try {
   assert.deepEqual(readdirSync(clean).sort(), ['workspace-config.exe', 'workspaces.json'])
   console.log('PASS workspace configuration persistence in relocated EXE')
 } finally {
-  rmSync(temp, { recursive: true, force: true })
+  rmSync(temp, { recursive: true, force: true, maxRetries: 3 })
 }

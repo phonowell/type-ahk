@@ -25,6 +25,7 @@ export function Send(keys: string): void
 export function Run(command: string, workingDirectory?: string, options?: string): void
 /** Wait for the launched program and return its signed exit code. */
 export function RunWait(command: string, workingDirectory?: string, options?: string): number
+export function FileRead(filename: string, options: 'RAW'): Buffer
 export function FileRead(filename: string, options?: string): string
 export function FileMove(source: string, destination: string, overwrite?: boolean): void
 export function FileDelete(pattern: string): void

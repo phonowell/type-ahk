@@ -8,7 +8,6 @@ import { varDeclarations } from '../hoist.js'
 import type { Scope, LoweringContext } from './context.js'
 import { isBlockFunction, needsReceiver } from './function-syntax.js'
 import { usesDynamicDispatch } from '../values.js'
-import { lowerIntegralReduction } from './numeric-reduction.js'
 
 export class StatementLowering {
   constructor(private readonly context: Pick<LoweringContext,
@@ -182,9 +181,8 @@ export class StatementLowering {
       const next = incrementor ? [this.effect(incrementor, scope)] : []
       const body = this.branch(statement, scope)
       if (!incrementor || !this.continuesLoop(statement, node)) {
-        const loop: Statement = { kind: 'while', test, body: [...body, ...next],
-          ...(condition && { source: sourcePosition(condition) }) }
-        return [...init, lowerIntegralReduction(node, scope, loop, { ...this.context, statements: this })]
+        return [...init, { kind: 'while', test, body: [...body, ...next],
+          ...(condition && { source: sourcePosition(condition) }) }]
       }
       return [...init, ...this.loopWithPrologue(next, condition ? [this.exitUnless(test, condition)] : [], body, scope)]
     }

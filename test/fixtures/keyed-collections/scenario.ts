@@ -25,7 +25,7 @@ export function keyedCollections(): string {
   const [[key, value]] = [...set.entries()]
   const [defaultKey] = [...map[Symbol.iterator]()]
   return `${normalizedZero}/${caseOrder}/${map.get(0)}/${map.get(NaN)}/${map.size}/${removed}/${tail}` +
-    `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}`
+    `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}|${sharedSlots()}`
 }
 
 function keyEdgeCases(): string {
@@ -46,4 +46,20 @@ function keyEdgeCases(): string {
   map.set(NaN, 'new')
   completed.set(1, 'hidden')
   return `${distinct}|${active.next().value}|${active.next().done}|${done.next().done}`
+}
+
+function sharedSlots(): string {
+  const object = {}
+  const map = new Map<unknown, string>()
+  const alias = map
+  map.set(1, 'first').set('1', 'second').set(object, 'third')
+  const iterator = map.values()
+  const first = iterator.next().value
+  alias.set(1, 'updated')
+  alias.delete('1')
+  alias.set('1', 'reinserted')
+  const tail = [...iterator].join(',')
+  alias.clear()
+  alias.set(object, 'reset')
+  return `${first}:${tail}:${map.get(1)}:${map.get(object)}:${map.size}`
 }
