@@ -1,0 +1,527 @@
+import ts from 'typescript'
+import { call, name } from '../../ahk.js'
+import type { Expression } from '../../ahk.js'
+import { fail, unsupported } from '../diagnostic.js'
+import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
+import { prepareRegExp } from '../regexp.js'
+import type { Scope, LoweringContext } from './context.js'
+import { numberConstants, intlConstructors } from './builtins.js'
+import { usesDynamicDispatch } from '../values.js'
+
+export class ExpressionLowering {
+  constructor(private readonly context: Pick<LoweringContext,
+    'assignments' | 'bindings' | 'calls' | 'classes' | 'functions' | 'members' | 'namespaces' | 'records' | 'project' |
+    'runtime' | 'runtimeCall' | 'values'
+  >) {}
+
+  literalValue(value: string | number | undefined, node: ts.Node): Expression {
+    if (typeof value === 'string') return { kind: 'string', value }
+    if (typeof value === 'number' && Number.isFinite(value)) return { kind: 'number', value }
+    return unsupported(node)
+  }
+
+  lower(node: ts.Expression, scope: Scope): Expression {
+    if (scope.suspensionSites && (ts.isAwaitExpression(node) || ts.isYieldExpression(node))) {
+      const placeholder = name('')
+      scope.suspensionSites.set(placeholder, {
+        kind: 'suspend', node,
+        operand: node.expression ? this.lower(node.expression, scope) : this.context.runtimeCall('undefined', []),
+      })
+      return placeholder
+    }
+    if (ts.isParenthesizedExpression(node)) return this.lower(node.expression, scope)
+    if (ts.isNonNullExpression(node)) return this.lower(node.expression, scope)
+    if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) {
+      const inner = node.expression
+      if (this.context.values.isNever(node)) return this.lower(inner, scope)
+      if (ts.isIdentifier(inner) && this.context.bindings.isCatchBinding(inner)) {
+        return name(this.context.bindings.identifier(inner))
+      }
+      const from = this.context.values.kind(inner)
+      const to = this.context.values.kind(node)
+      if (to !== from && from !== 'opaque' && to !== 'opaque') return unsupported(node)
+      return this.lower(inner, scope)
+    }
+    if (ts.isSatisfiesExpression(node) || ts.isExpressionWithTypeArguments(node)) return this.lower(node.expression, scope)
+    if (ts.isMetaProperty(node)) {
+      if (node.keywordToken === ts.SyntaxKind.NewKeyword) return scope.newTarget ?? this.context.runtimeCall('undefined', [])
+      const index = this.context.project.indices.get(node.getSourceFile())
+      if (index === undefined) return unsupported(node)
+      return this.context.runtimeCall('importMeta', [{ kind: 'number', value: index }])
+    }
+    if (ts.isOptionalChain(node)) return this.context.members.chain(node, scope, (value) => value)
+    if (node.kind === ts.SyntaxKind.ThisKeyword) return scope.receiver ?? this.context.runtimeCall('undefined', [])
+    if (node.kind === ts.SyntaxKind.SuperKeyword) return scope.receiver ? name('super') : unsupported(node)
+    if (node.kind === ts.SyntaxKind.NullKeyword) return this.context.runtimeCall('null', [])
+    if (ts.isRegularExpressionLiteral(node)) {
+      const { source, flags, chunks, surrogate } = prepareRegExp(node)
+      this.context.runtime.add('regexp')
+      const args: Expression[] = [{ kind: 'string', value: source }, { kind: 'string', value: flags }]
+      if (chunks || surrogate !== undefined) {
+        args.push({ kind: 'array', elements: (chunks ?? []).map((value) => ({ kind: 'string', value })) })
+      }
+      if (surrogate !== undefined) args.push({ kind: 'number', value: surrogate })
+      return call(name('ts_runtime_RegExp'), args)
+    }
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return this.stringValue(node)
+    if (ts.isTemplateExpression(node)) return this.template(node, scope)
+    if (ts.isTaggedTemplateExpression(node)) return this.taggedTemplate(node, scope)
+    if (ts.isNumericLiteral(node)) {
+      const value = Number(node.text)
+      if (value === Infinity) return this.numberConstant('positiveInfinity')
+      return { kind: 'number', value }
+    }
+    if (ts.isBigIntLiteral(node)) {
+      const digits = BigInt(node.text.slice(0, -1).replaceAll('_', '')).toString()
+      return this.bigInteger(digits)
+    }
+    if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword) {
+      return { kind: 'boolean', value: node.kind === ts.SyntaxKind.TrueKeyword }
+    }
+    if (ts.isArrayLiteralExpression(node)) {
+      this.context.values.require(node, 'array')
+      return this.context.calls.arrayElements(node.elements, scope)
+    }
+    if (ts.isObjectLiteralExpression(node)) return this.context.records.record(node, scope)
+    if (ts.isClassExpression(node)) return this.context.classes.runtimeClass(node, scope)
+    if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      const symbol = this.context.classes.wellKnownSymbol(node)
+      if (symbol) return this.context.classes.symbolValue(symbol)
+      const symbolProperty = this.context.members.symbolProperty(node)
+      if (symbolProperty) return symbolProperty
+      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'SharedArrayBuffer')) {
+        if (ts.isElementAccessExpression(node) && this.context.classes.wellKnownSymbol(node.argumentExpression) === 'species') {
+          return this.context.calls.sharedBufferClass()
+        }
+        if (ts.isPropertyAccessExpression(node) && node.name.text === 'length') return { kind: 'number', value: 1 }
+      }
+      const prototype = this.context.values.builtInPrototype(node)
+      if (prototype === 'Object') {
+        return this.context.runtimeCall('objectPrototype', [])
+      }
+      if (prototype) {
+        this.context.runtime.add('objectPrototype')
+        return call(name('ts_runtime_builtInPrototype'), [{ kind: 'string', value: prototype }])
+      }
+      if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) &&
+          this.context.bindings.isStandard(node.expression, 'Number')) {
+        if (node.name.text === 'NaN') return this.numberConstant('nan')
+        if (node.name.text === 'POSITIVE_INFINITY') return this.numberConstant('positiveInfinity')
+        if (node.name.text === 'NEGATIVE_INFINITY') return this.numberConstant('negativeInfinity')
+        const constant = numberConstants.get(node.name.text)
+        if (constant !== undefined) return { kind: 'number', value: constant }
+      }
+      const superKey = this.context.classes.runtimeSuperKey(node, scope)
+      if (superKey) return this.context.classes.runtimeSuper(scope, superKey)
+      const member = ts.isPropertyAccessExpression(node) && this.context.bindings.namespaceMember(node)
+      const constant = this.context.bindings.enumConstant(node)
+      if (constant !== undefined) return this.literalValue(constant, node)
+      return member ? this.reference(member) : this.context.members.readMember(node, scope, this.lower(node.expression, scope))
+    }
+    if (ts.isIdentifier(node)) return this.reference(node)
+    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return this.context.functions.callback(node, scope)
+    if (ts.isCallExpression(node)) return this.context.calls.lower(node, scope)
+    if (ts.isNewExpression(node)) {
+      const constructorName = ts.isIdentifier(node.expression) ? node.expression
+        : ts.isPropertyAccessExpression(node.expression) ? this.context.bindings.namespaceMember(node.expression) : undefined
+      const native = constructorName && this.context.bindings.native(constructorName)
+      if (native?.kind === 'constructor') {
+        return call(name(native.name), this.context.calls.arguments(node, scope))
+      }
+      const intl = this.context.calls.intlConstructor(node.expression)
+      if (intl) {
+        if (intl === 'Locale' && (node.arguments?.length !== 1 || node.arguments.some(ts.isSpreadElement))) {
+          return fail(node, 'Intl.Locale accepts a single language tag.')
+        }
+        this.context.runtime.add(intlConstructors[intl])
+        return call(name('ts_runtime_Intl' + intl), this.context.calls.arguments(node, scope))
+      }
+      const errorClass = this.context.calls.errorClass(node.expression)
+      if (errorClass) return this.context.calls.errorOperation('createError', [errorClass, ...this.context.calls.arguments(node, scope)])
+      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Date')) {
+        return call(this.context.calls.dateClass(), this.context.calls.arguments(node, scope))
+      }
+      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Object')) {
+        return this.context.runtimeCall('objectConvert', this.context.calls.arguments(node, scope))
+      }
+      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'SharedArrayBuffer')) {
+        if (node.arguments && (node.arguments.length > 1 || node.arguments.some(ts.isSpreadElement))) {
+          return fail(node, 'SharedArrayBuffer accepts a fixed length in this runtime.')
+        }
+        return call(this.context.calls.sharedBufferClass(), this.context.calls.arguments(node, scope))
+      }
+      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'String')) {
+        this.context.runtime.add('stringOperations')
+        return call(name('ts_runtime_BoxedString'), this.context.calls.arguments(node, scope))
+      }
+      if (ts.isIdentifier(node.expression) && (node.expression.text === 'Map' || node.expression.text === 'Set') &&
+          this.context.bindings.isStandard(node.expression, node.expression.text)) {
+        this.context.runtime.add('keyedCollections')
+        return call(name(node.expression.text === 'Map' ? 'ts_runtime_JSMap' : 'ts_runtime_JSSet'), this.context.calls.arguments(node, scope))
+      }
+      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Promise')) {
+        this.context.runtime.add('promiseMethods')
+        return call(name('ts_runtime_newPromise'), this.context.calls.arguments(node, scope))
+      }
+      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Array')) {
+        this.context.runtime.add('arrayFactory')
+        return call(name('ts_runtime_arrayCreate'), this.context.calls.arguments(node, scope))
+      }
+      if (!this.context.values.canConstruct(node.expression)) return unsupported(node)
+      const args = this.context.calls.arguments(node, scope)
+      const constructor = this.lower(node.expression, scope)
+      if (constructor.kind !== 'name' || !args.length) return this.context.runtimeCall('construct', [constructor, ...args])
+      const saved = this.context.bindings.allocate('constructor_target')
+      return {
+        kind: 'sequence', first: { kind: 'assign-value', name: saved, value: constructor },
+        last: this.context.runtimeCall('construct', [name(saved), ...args]),
+      }
+    }
+    if (ts.isVoidExpression(node)) {
+      return {
+        kind: 'sequence', first: this.lower(node.expression, scope),
+        last: this.context.runtimeCall('undefined', []),
+      }
+    }
+    if (ts.isDeleteExpression(node)) {
+      const target = node.expression
+      if (!ts.isPropertyAccessExpression(target) && !ts.isElementAccessExpression(target)) return unsupported(target)
+      if (ts.isElementAccessExpression(target) && this.context.values.kind(target.expression) === 'array') {
+        return this.context.runtimeCall('arrayDelete', [
+          this.lower(target.expression, scope), this.context.records.dataKey(target.argumentExpression, scope),
+        ])
+      }
+      this.context.values.require(target.expression, 'record')
+      const { target: field } = this.context.records.recordField(target, this.lower(target.expression, scope), scope)
+      return this.context.runtimeCall('recordDelete', [field.object, field.index])
+    }
+    if (ts.isTypeOfExpression(node)) {
+      const target = this.context.assignments.unwrapAssignmentTarget(node.expression)
+      if (ts.isIdentifier(target) && this.context.bindings.isUnboundAmbient(target)) {
+        return { kind: 'string', value: 'undefined' }
+      }
+      return this.context.runtimeCall('typeOf', [this.lower(node.expression, scope)])
+    }
+    if (ts.isConditionalExpression(node)) {
+      return {
+        kind: 'conditional', test: this.truthy(node.condition, scope),
+        yes: this.lower(node.whenTrue, scope), no: this.lower(node.whenFalse, scope),
+      }
+    }
+    if ((ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
+        (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken)) {
+      return this.context.assignments.updateValue(node, scope)
+    }
+    if (ts.isPrefixUnaryExpression(node)) {
+      if (node.operator === ts.SyntaxKind.ExclamationToken) {
+        return { kind: 'unary', operator: '!', operand: this.truthy(node.operand, scope) }
+      }
+      const operator = node.operator === ts.SyntaxKind.PlusToken ? '+' :
+        node.operator === ts.SyntaxKind.MinusToken ? '-' :
+        node.operator === ts.SyntaxKind.TildeToken ? '~' : undefined
+      if (!operator) return unsupported(node)
+      const kind = this.context.values.kind(node.operand)
+      const operand = this.lower(node.operand, scope)
+      if (kind === 'number') {
+        if (operator === '+') return operand
+        if (operator === '-') return { kind: 'unary', operator, operand }
+        return this.context.runtimeCall('bitwise', [{ kind: 'string', value: operator }, operand])
+      }
+      if (kind === 'bigint' && operator !== '+') {
+        return this.bigBinary('-', this.bigInteger(operator === '-' ? '0' : '-1'), operand)
+      }
+      this.context.runtime.add('arithmetic')
+      return call(name('ts_runtime_numericUnary'), [{ kind: 'string', value: operator }, operand])
+    }
+    if (ts.isBinaryExpression(node)) {
+      const token = node.operatorToken.kind
+      const compound = compoundOperators.get(token) ?? (logicalAssignment.has(token) ? token : undefined)
+      if (token === ts.SyntaxKind.EqualsToken || compound !== undefined) return this.context.assignments.assignValue(node, scope, compound)
+      if (token === ts.SyntaxKind.CommaToken) {
+        return { kind: 'sequence', first: this.lower(node.left, scope), last: this.lower(node.right, scope) }
+      }
+      if (token === ts.SyntaxKind.QuestionQuestionToken) {
+        return this.guard(this.lower(node.left, scope), this.lower(node.right, scope), (left) => left)
+      }
+      if (token === ts.SyntaxKind.AmpersandAmpersandToken || token === ts.SyntaxKind.BarBarToken) {
+        return this.logical(node, scope, token === ts.SyntaxKind.AmpersandAmpersandToken)
+      }
+      if (token === ts.SyntaxKind.InstanceOfKeyword) {
+        const errorClass = this.context.calls.errorClass(node.right)
+        if (errorClass) return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), errorClass])
+        if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, node.right.text)) {
+          const builtin = node.right.text
+          if (builtin === 'RegExp') {
+            this.context.runtime.add('regexp')
+            return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), name('ts_runtime_RegExp')])
+          }
+          if (builtin === 'Array' || builtin === 'Object') {
+            return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), name(builtin)])
+          }
+          if (builtin === 'Function') {
+            this.context.runtime.add('builtinClass')
+            this.context.runtime.add('classKey')
+            return call(name('ts_runtime_builtinFunctionInstance'), [this.lower(node.left, scope)])
+          }
+          if (builtin === 'Boolean' || builtin === 'Number') {
+            const value = this.lower(node.left, scope)
+            return this.context.runtimeCall('instanceOf', [value, this.context.classes.classBuiltinBase(node.right)!])
+          }
+        }
+        if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, 'Date')) {
+          return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), this.context.calls.dateClass()])
+        }
+        if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, 'SharedArrayBuffer')) {
+          return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), this.context.calls.sharedBufferClass()])
+        }
+        if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, 'String')) {
+          this.context.runtime.add('stringOperations')
+          return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), name('ts_runtime_BoxedString')])
+        }
+        return this.orderedOperands(node, scope, (left, right) => this.context.runtimeCall('instanceOf', [left, right]))
+      }
+      if (token === ts.SyntaxKind.InKeyword) {
+        if (ts.isPrivateIdentifier(node.left)) {
+          return this.context.classes.privateOperation('Has', node.left, this.lower(node.right, scope))
+        }
+        const container = this.context.values.kind(node.right)
+        if (usesDynamicDispatch(container) || container === 'instance' || container === 'constructor' || container === 'callable') {
+          return this.orderedOperands(node, scope, (left, right) => this.context.members.dynamicOperation('Has', [left, right]))
+        }
+        if (container !== 'array' && container !== 'record') return unsupported(node.right)
+        return this.context.runtimeCall(container === 'array' ? 'arrayHas' : 'recordHas', [
+          this.context.records.dataKey(node.left, scope), this.lower(node.right, scope),
+        ])
+      }
+      if (token === ts.SyntaxKind.EqualsEqualsEqualsToken || token === ts.SyntaxKind.ExclamationEqualsEqualsToken ||
+          token === ts.SyntaxKind.EqualsEqualsToken || token === ts.SyntaxKind.ExclamationEqualsToken) {
+        return this.comparison(node, scope)
+      }
+      const relation = relationalOperators.get(token)
+      if (relation) {
+        const leftKind = this.context.values.kind(node.left)
+        const rightKind = this.context.values.kind(node.right)
+        return this.orderedOperands(node, scope, (left, right) => {
+          if (leftKind === 'number' && rightKind === 'number') return this.binary(relation, left, right)
+          if (leftKind === 'bigint' && rightKind === 'bigint') return this.bigBinary(relation, left, right)
+          return this.context.runtimeCall('relational', [{ kind: 'string', value: relation }, left, right])
+        })
+      }
+      const operator = arithmeticOperators.get(token)
+      if (!operator) return unsupported(node.operatorToken)
+      return this.orderedOperands(node, scope, (left, right) => this.arithmetic(node, operator, left, right))
+    }
+    return unsupported(node)
+  }
+
+  private bigInteger(digits: string): Expression {
+    this.context.runtime.add('bigint')
+    return call(name('ts_runtime_BigInt'), [{ kind: 'string', value: digits }])
+  }
+
+  private arithmetic(
+    node: ts.BinaryExpression, operator: ArithmeticOperator, left: Expression, right: Expression,
+  ): Expression {
+    const leftKind = this.context.values.kind(node.left)
+    const rightKind = this.context.values.kind(node.right)
+    if (leftKind === 'number' && rightKind === 'number') return this.binary(operator, left, right)
+    if (leftKind === 'bigint' && rightKind === 'bigint' && operator !== '>>>') {
+      return this.bigBinary(operator, left, right)
+    }
+    const leftString = leftKind === 'string' && !this.isRegExpCapture(node.left)
+    const rightString = rightKind === 'string' && !this.isRegExpCapture(node.right)
+    if (operator === '+' && leftString && rightString) return this.binary('.', left, right)
+    return this.context.runtimeCall('arithmetic', [{ kind: 'string', value: operator }, left, right])
+  }
+
+  private bigBinary(operator: string, left: Expression, right: Expression): Expression {
+    this.context.runtime.add('bigint')
+    return call(name('ts_runtime_bigints'), [{ kind: 'string', value: operator }, left, right])
+  }
+
+  truthy(node: ts.Expression, scope: Scope): Expression {
+    const value = this.lower(node, scope)
+    return this.context.values.kind(node) === 'boolean' ? value : this.context.runtimeCall('truthy', [value])
+  }
+
+  private isRegExpCapture(node: ts.Expression): boolean {
+    return ts.isElementAccessExpression(node) && this.context.values.isRegExpMatch(node.expression)
+  }
+
+  toString(node: ts.Expression, scope: Scope): Expression {
+    const value = this.lower(node, scope)
+    if (value.kind === 'string') return value
+    const kind = this.context.values.kind(node)
+    if (['string', 'number', 'boolean', 'bigint', 'null', 'undefined'].includes(kind)) {
+      return this.context.runtimeCall('toString', [value])
+    }
+    return this.context.runtimeCall('stringCoerce', [value])
+  }
+
+  private logical(node: ts.BinaryExpression, scope: Scope, and: boolean): Expression {
+    const left = this.lower(node.left, scope)
+    const right = this.lower(node.right, scope)
+    if (this.context.values.kind(node.left) === 'boolean' && this.context.values.kind(node.right) === 'boolean') {
+      return this.binary(and ? '&&' : '||', left, right)
+    }
+    const cached = this.context.bindings.allocate('logical')
+    const value = name(cached)
+    const test = this.context.runtimeCall('truthy', [value])
+    return {
+      kind: 'sequence', first: { kind: 'assign-value', name: cached, value: left },
+      last: { kind: 'conditional', test, yes: and ? right : value, no: and ? value : right },
+    }
+  }
+
+  private comparison(node: ts.BinaryExpression, scope: Scope): Expression {
+    const { left, right, operatorToken } = node
+    const token = operatorToken.kind
+    const not = token === ts.SyntaxKind.ExclamationEqualsEqualsToken || token === ts.SyntaxKind.ExclamationEqualsToken
+    const leftKind = this.context.values.kind(left)
+    const rightKind = this.context.values.kind(right)
+    return this.orderedOperands(node, scope, (lhs, rhs) => {
+      let equal: Expression
+      if (token === ts.SyntaxKind.EqualsEqualsToken || token === ts.SyntaxKind.ExclamationEqualsToken) {
+        if (leftKind === 'null' || leftKind === 'undefined' || rightKind === 'null' || rightKind === 'undefined') {
+          const cached = this.context.bindings.allocate('nullish_match')
+          equal = {
+            kind: 'sequence', first: { kind: 'assign-value', name: cached, value: this.isNullish(lhs) },
+            last: this.binary('&&', this.isNullish(rhs), name(cached)),
+          }
+        } else equal = this.context.runtimeCall('looseEqual', [lhs, rhs])
+      } else if (leftKind === rightKind && (leftKind === 'number' || leftKind === 'boolean')) {
+        return this.binary(not ? '!==' : '==', lhs, rhs)
+      } else {
+        equal = this.context.runtimeCall('strictEqual', [lhs, rhs])
+      }
+      return not ? { kind: 'unary', operator: '!', operand: equal } : equal
+    })
+  }
+
+  private orderedOperands(
+    { left, right }: ts.BinaryExpression, scope: Scope,
+    combine: (left: Expression, right: Expression) => Expression,
+  ): Expression {
+    const leftValue = this.lower(left, scope)
+    const rhs = this.lower(right, scope)
+    const saved = leftValue.kind === 'name' && rhs.kind !== 'name' &&
+      rhs.kind !== 'string' && rhs.kind !== 'number' && rhs.kind !== 'boolean'
+      ? this.context.bindings.allocate('left_operand') : undefined
+    const result = combine(saved ? name(saved) : leftValue, rhs)
+    return saved ? {
+      kind: 'sequence', first: { kind: 'assign-value', name: saved, value: leftValue }, last: result,
+    } : result
+  }
+
+  isNullish(value: Expression): Expression {
+    this.context.runtime.add('null')
+    this.context.runtime.add('undefined')
+    return this.context.runtimeCall('isNullish', [value])
+  }
+
+  guard(
+    receiver: Expression, fallback: Expression, next: (value: Expression) => Expression,
+  ): Expression {
+    const cached = this.context.bindings.allocate('receiver')
+    return {
+      kind: 'sequence', first: { kind: 'assign-value', name: cached, value: receiver },
+      last: { kind: 'conditional', test: this.isNullish(name(cached)), yes: fallback, no: next(name(cached)) },
+    }
+  }
+
+  binary(operator: Operator, left: Expression, right: Expression): Expression {
+    switch (operator) {
+      case '.': {
+        if (left.kind !== 'name' || right.kind === 'string' || right.kind === 'name') {
+          return { kind: 'binary', operator, left, right }
+        }
+        // AHK may defer reading a variable operand until the other operand has run.
+        const snapshot = this.context.bindings.allocate('concatenation')
+        return {
+          kind: 'sequence', first: { kind: 'assign-value', name: snapshot, value: left },
+          last: { kind: 'binary', operator, left: name(snapshot), right },
+        }
+      }
+      case '/': case '%': case '**': {
+        this.context.runtime.add('numberSpecial')
+        const operation = { '/': 'Divide', '%': 'Remainder', '**': 'Power' }[operator]
+        return call(name('ts_runtime_number' + operation), [left, right])
+      }
+      case '&': case '|': case '^': case '~': case '<<': case '>>': case '>>>':
+        return this.context.runtimeCall('bitwise', [{ kind: 'string', value: operator }, left, right])
+      default: return { kind: 'binary', operator, left, right }
+    }
+  }
+
+  reference(node: ts.Identifier, preserveSource = true): Expression {
+    if (this.context.bindings.isUndefined(node)) return this.context.runtimeCall('undefined', [])
+    if (this.context.bindings.isStandard(node, 'NaN')) return this.numberConstant('nan')
+    if (this.context.bindings.isStandard(node, 'Infinity')) return this.numberConstant('positiveInfinity')
+    const native = this.context.bindings.native(node)
+    if (native?.kind === 'value') {
+      const value = name(native.name)
+      return this.context.values.kind(node) === 'number' ? call(name('Float'), [value]) : value
+    }
+    if (native || this.context.bindings.libraryFunction(node)) return fail(node, 'Use native functions in direct calls.')
+    if (this.context.bindings.isUnboundAmbient(node)) return this.unboundName(node)
+    const symbol = this.context.bindings.symbol(node)
+    const member = symbol.valueDeclaration
+    if (member && ts.isSourceFile(member) && this.context.project.files.has(member)) return this.context.namespaces.value(symbol)
+    if (member && ts.isEnumMember(member)) {
+      const constant = this.context.bindings.enumConstant(member)
+      if (constant !== undefined) return this.literalValue(constant, member)
+      return this.context.runtimeCall('optionalField', [
+        name(this.context.bindings.identifier(member.parent.name)), this.context.records.recordKey(member.name),
+      ])
+    }
+    return this.context.functions.callableReference(symbol, this.context.bindings.identifier(node), preserveSource)
+  }
+
+  unboundName(node: ts.Identifier, values: readonly Expression[] = []): Expression {
+    return this.context.runtimeCall('unboundName', [{ kind: 'string', value: node.text }, ...values])
+  }
+
+  numberConstant(kind: 'nan' | 'positiveInfinity' | 'negativeInfinity' | 'negativeZero'): Expression {
+    this.context.runtime.add('numberSpecial')
+    return call(name('ts_runtime_numberConstant'), [{ kind: 'string', value: kind }])
+  }
+
+  private stringValue(node: ts.Node & { text: string }): Expression {
+    return { kind: 'string', value: node.text }
+  }
+
+  private template(node: ts.TemplateExpression, scope: Scope): Expression {
+    let value = this.stringValue(node.head)
+    for (const span of node.templateSpans) {
+      value = { kind: 'binary', operator: '.', left: value, right: this.toString(span.expression, scope) }
+      if (span.literal.text) {
+        value = { kind: 'binary', operator: '.', left: value, right: this.stringValue(span.literal) }
+      }
+    }
+    return value
+  }
+
+  private taggedTemplate(node: ts.TaggedTemplateExpression, scope: Scope): Expression {
+    const { template } = node
+    const tag = this.context.calls.callTargetSyntax(node.tag)
+    const spans = ts.isTemplateExpression(template) ? template.templateSpans : []
+    const literals = [ts.isTemplateExpression(template) ? template.head : template, ...spans.map((span) => span.literal)]
+    const cooked: Expression = { kind: 'array', elements: literals.map((literal) => this.stringValue(literal)) }
+    const raw: Expression = { kind: 'array', elements: literals.map((literal) => ({
+      kind: 'string', value: (literal.rawText ?? literal.text).replace(/\r\n?/g, '\n'),
+    })) }
+    const site = this.context.runtimeCall('template', [{ kind: 'string', value: this.context.bindings.allocate('template') }, cooked, raw])
+    const args = [site, ...spans.map((span) => this.lower(span.expression, scope))]
+    if (ts.isPropertyAccessExpression(tag) && ts.isIdentifier(tag.expression) &&
+        this.context.bindings.isStandard(tag.expression, 'String') && tag.name.text === 'raw') {
+      return this.context.runtimeCall('stringRaw', args)
+    }
+    if (ts.isPropertyAccessExpression(tag) || ts.isElementAccessExpression(tag)) {
+      const kind = this.context.values.kind(tag.expression)
+      if (usesDynamicDispatch(kind) || kind === 'record' || kind === 'instance' || kind === 'constructor') {
+        return this.context.members.callDynamicMember(tag, args, this.lower(tag.expression, scope), scope)
+      }
+    }
+    return call(this.lower(tag, scope), args)
+  }
+}

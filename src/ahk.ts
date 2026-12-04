@@ -36,7 +36,8 @@ export interface MemberValue {
 export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
   | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'objectEnumerable'
   | 'keyedCollections' | 'errors'
-  | 'sharedBuffer' | 'date' | 'unicodeCase' | 'functionSource'
+  | 'nativeCallback'
+  | 'sharedBuffer' | 'date' | 'unicodeCase' | 'functionSource' | 'functionToString'
   | 'intlLocale' | 'intlLocales' | 'intlSegmenter' | 'intlListFormat' | 'intlNumberFormat'
   | 'intlDateFormat' | 'intlSupportedValues' | 'intlUnits'
   | 'intlCase' | 'intlCollator' | 'intlPluralRules' | 'intlRelativeTime'
@@ -138,4 +139,8 @@ export function name(text: string): Expression {
 
 export function call(callee: Expression, args: readonly Expression[]): Expression {
   return { kind: 'call', callee, args }
+}
+
+export function member(object: Expression, property: string): MemberValue {
+  return { kind: 'member', object, property }
 }
