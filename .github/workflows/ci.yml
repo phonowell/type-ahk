@@ -85,7 +85,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $summary = Get-Content test262-result.json -Raw | ConvertFrom-Json
           $summary | Select-Object revision, attempted, passed, percentage | ConvertTo-Json
-          if ($env:TEST262_MODE -eq 'smoke' -and $summary.passed -eq 0) { throw 'Test262 smoke run has no passing cases' }
+          if ($env:TEST262_MODE -eq 'smoke') {
+            $required = @(
+              'built-ins/Math/abs/S15.8.2.1_A1.js',
+              'built-ins/Math/abs/S15.8.2.1_A2.js',
+              'built-ins/Math/abs/S15.8.2.1_A3.js',
+              'built-ins/Math/abs/absolute-value.js',
+              'language/statements/async-function/evaluation-body-that-returns.js'
+            )
+            $passedPaths = $summary.results | Where-Object status -eq 'passed' | Select-Object -ExpandProperty path
+            foreach ($path in $required) {
+              if ($path -notin $passedPaths) { throw "Test262 smoke regression: $path" }
+            }
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
