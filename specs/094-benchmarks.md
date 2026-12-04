@@ -19,3 +19,10 @@
 | --- | --- |
 | BM5 | Node.js executes JavaScript emitted from the same compute fixture as type-ahk, with only the timing and validation bindings swapped. All three implementations check the same results. |
 | BM6 | The three resident processes signal readiness and stay live throughout the resource sample. The report records startup, idle CPU and memory, peak working set and deployment bytes for all three. |
+
+`pnpm benchmark --scenarios` runs four Windows workloads at three sizes each. Every matched implementation receives the same generated input in rotated order. A distinct validation seed runs outside the timed samples. The clipboard case uses synthetic text on the Windows clipboard and checks the transformed text after reading it back.
+
+| ID | Expected behavior |
+| --- | --- |
+| BM7 | The scenario suite verifies each moved file and its bytes, Unicode log summaries, clipboard transformations, and exactly one delivery per scheduled timer. A failed operation or mismatched result fails the suite. |
+| BM8 | The report records script and default EXE deployment bytes, launch-to-exit latency, timer dispatch latency, peak working set, post-task private memory, and idle CPU. Node.js and handwritten AHK receive the same input wherever they provide the measured host operation. |

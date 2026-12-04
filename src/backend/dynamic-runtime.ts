@@ -8,6 +8,8 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         throw TypeError("Cannot read a property of null or undefined")
     if receiver is ts_runtime_RecordMap
         return receiver[key]
+    if receiver is Map
+        return receiver.Get(key, ts_runtime_undefined())
     if receiver is Array && Type(key) == "String" {
         if key == "length"
             return Float(receiver.Length)

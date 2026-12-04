@@ -1,6 +1,4 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { setTimeout } from 'node:timers/promises'
 
 const [scenario, , hold] = process.argv.slice(2)
 const sample = new URL('./sample/', import.meta.url)
@@ -14,7 +12,7 @@ switch (scenario) {
     }
     for (const name of names) {
       const bucket = name.endsWith('.txt') ? 'text' : 'data'
-      renameSync(new URL(join('inbox', name).replaceAll('\\', '/'), sample),
+      renameSync(new URL('inbox/' + name, sample),
         new URL('archive/' + bucket + '/' + name, sample))
     }
     finish(String(names.length))
@@ -40,10 +38,13 @@ switch (scenario) {
     const delays = input.split('\n').map(Number)
     const hits = new Uint8Array(delays.length)
     const started = performance.now()
-    await Promise.all(delays.map(async (delay, index) => {
-      await setTimeout(delay)
-      hits[index]++
-    }))
+    await new Promise((resolve) => {
+      let remaining = delays.length
+      delays.forEach((delay, index) => setTimeout(() => {
+        hits[index]++
+        if (--remaining === 0) resolve()
+      }, delay))
+    })
     console.log('dispatch', (performance.now() - started).toFixed(9))
     finish(hits.join(','))
     break

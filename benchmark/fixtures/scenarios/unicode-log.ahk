@@ -1,5 +1,5 @@
 #Requires AutoHotkey v2.0
-#Include host.ahk
+#Include %A_ScriptDir%\host.ahk
 
 input := FileRead(A_ScriptDir "\sample\input.txt", "UTF-8")
 counts := Map()

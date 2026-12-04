@@ -18,6 +18,10 @@ on:
         description: Samples per latency metric
         type: number
         default: 20
+      benchmark_scenarios:
+        description: Compare Windows file, log, clipboard and timer workloads
+        type: boolean
+        default: false
       benchmark_idle_seconds:
         description: Seconds per idle resource sample
         type: number
@@ -187,20 +191,21 @@ jobs:
           path: ${{ runner.temp }}/type-ahk-js/Release/type-ahk-js.dll
           if-no-files-found: error
       - name: Collect Windows benchmark
-        if: inputs.benchmark || inputs.benchmark_compare
+        if: inputs.benchmark || inputs.benchmark_compare || inputs.benchmark_scenarios
         shell: pwsh
         timeout-minutes: 20
         env:
           BENCHMARK_COMPARE: ${{ inputs.benchmark_compare }}
+          BENCHMARK_SCENARIOS: ${{ inputs.benchmark_scenarios }}
           BENCHMARK_SAMPLES: ${{ inputs.benchmark_samples }}
           BENCHMARK_IDLE_SECONDS: ${{ inputs.benchmark_idle_seconds }}
         run: |
           $env:TYPE_AHK_JS_DLL = (Resolve-Path "$env:RUNNER_TEMP/type-ahk-js/Release/type-ahk-js.dll").Path
-          $mode = if ($env:BENCHMARK_COMPARE -eq 'true') { '--compare' } else { '--windows' }
+          $mode = if ($env:BENCHMARK_SCENARIOS -eq 'true') { '--scenarios' } elseif ($env:BENCHMARK_COMPARE -eq 'true') { '--compare' } else { '--windows' }
           pnpm benchmark $mode --samples $env:BENCHMARK_SAMPLES --idle-seconds $env:BENCHMARK_IDLE_SECONDS
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
-        if: inputs.benchmark || inputs.benchmark_compare
+        if: inputs.benchmark || inputs.benchmark_compare || inputs.benchmark_scenarios
         with:
           name: type-ahk-benchmark-windows-x64
           path: dist/benchmark.json

@@ -1,5 +1,5 @@
 #Requires AutoHotkey v2.0
-#Include host.ahk
+#Include %A_ScriptDir%\host.ahk
 
 sample := A_ScriptDir "\sample"
 names := StrSplit(FileRead(sample "\input.txt", "UTF-8"), Chr(10))

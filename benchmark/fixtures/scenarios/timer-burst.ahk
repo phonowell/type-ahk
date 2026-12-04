@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-#Include ..\clock.ahk
-#Include host.ahk
+#Include %A_ScriptDir%\..\clock.ahk
+#Include %A_ScriptDir%\host.ahk
 
 delays := StrSplit(FileRead(A_ScriptDir "\sample\input.txt", "UTF-8"), Chr(10))
 hits := []
