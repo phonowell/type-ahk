@@ -1,5 +1,5 @@
-import { PaletteAddResult, PaletteMatches, PaletteReportError } from './palette.ahk'
-import { ArrangeWindow } from './windows.ahk'
+import { PaletteAddResult, PaletteMatches, PaletteReportError } from './palette.ts'
+import { ArrangeWindow } from './windows.ts'
 import { TestAppCommand } from './fixture.ahk'
 
 export function findWorkspaces(query: string): void {
