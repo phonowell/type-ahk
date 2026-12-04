@@ -1,6 +1,8 @@
 # 004 · Windows workspace launcher
 
-The reference application in `examples/workspace` compiles through the regular type-ahk CLI and runs with AutoHotkey v2 on Windows. The TypeScript modules own the workspace catalog, matching rules and placement policy. Handwritten AHK libraries provide the native palette and Win32 window operations.
+The launcher constructs its search window, registers its events, and queries monitor geometry through typed AutoHotkey bindings in TypeScript. Windows acceptance exercises the TypeScript launcher and its relocated executable.
+
+The reference application in `examples/workspace` compiles through the regular type-ahk CLI and runs with AutoHotkey v2 on Windows. Its TypeScript modules contain the workspace catalog, matching rules, native palette, and Win32 window operations.
 
 - **Ctrl+Alt+Space** opens a native palette on the target display and focuses its search field. Opening the palette again clears the previous query. A hotkey pressed during workspace setup opens the palette once setup finishes. [Monitor selection](016-workspace-layouts.md)
 - The search uses a case-insensitive substring of the workspace name and app keywords. An empty query shows all workspaces in catalog order. The first result is selected automatically. Up and Down change the selection, Enter or a double-click opens the selected workspace, and Escape dismisses the palette. An empty result list shows a status message.
