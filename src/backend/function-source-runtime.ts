@@ -9,9 +9,9 @@ export const functionSourceRuntime = `ts_runtime_functionSource(callback, source
         callback.DefineProp("ts_runtime_sourceText", {Value: source})
     }
     return callback
-}
+}`
 
-ts_runtime_functionToString(callback, *) {
+export const functionToStringRuntime = `ts_runtime_functionToString(callback, *) {
     if !ts_runtime_canStringifyFunction(callback)
         throw TypeError("Expected a function receiver")
     return ObjHasOwnProp(callback, "ts_runtime_sourceText") ? callback.ts_runtime_sourceText
