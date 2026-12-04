@@ -57,9 +57,9 @@ class ts_runtime_JSRuntime {
         if this.TempFile != ""
             try FileDelete(this.TempFile)
     }
-}
+}`
 
-ts_runtime_encodeJavaScript(value, depth := 0) {
+export const javaScriptValueRuntime = `ts_runtime_encodeJavaScript(value, depth := 0) {
     if depth > 64
         throw TypeError("JavaScript bridge data is circular or too deeply nested")
     if value == ts_runtime_undefined()

@@ -45,28 +45,36 @@ const workspaces: readonly Workspace[] = [
 ]
 
 export function findWorkspaces(query: string): void {
-  for (const workspace of workspaces) {
-    if (PaletteMatches(workspace.label, query)) {
-      PaletteAddResult(workspace.id, workspace.label)
-    }
+  for (const entry of searchWorkspaceEntries(query)) {
+    PaletteAddResult(entry.id, entry.label)
   }
 }
 
-export function openWorkspace(id: string, monitor: number): void {
+export function searchWorkspaceEntries(query: string): { id: string; label: string }[] {
+  const entries: { id: string; label: string }[] = []
+  for (const workspace of workspaces) {
+    if (PaletteMatches(workspace.label, query)) entries.push({ id: workspace.id, label: workspace.label })
+  }
+  return entries
+}
+
+export function launchWorkspaceEntries(id: string, monitor: number): string[] {
+  const errors: string[] = []
   for (const workspace of workspaces) {
     if (workspace.id !== id) {
       continue
     }
     for (const app of workspace.apps) {
-      openApp(app, monitor)
+      const { x, y, width, height } = app.region
+      if (!ArrangeWindow(app.command, app.selector, monitor, x, y, width, height)) {
+        errors.push(`Could not arrange ${app.name}.`)
+      }
     }
-    return
+    return errors
   }
+  return ['The selected workspace no longer exists.']
 }
 
-function openApp(app: Application, monitor: number): void {
-  const region = app.region
-  if (!ArrangeWindow(app.command, app.selector, monitor, region.x, region.y, region.width, region.height)) {
-    PaletteReportError(`Could not arrange ${app.name}.`)
-  }
+export function openWorkspace(id: string, monitor: number): void {
+  for (const message of launchWorkspaceEntries(id, monitor)) PaletteReportError(message)
 }

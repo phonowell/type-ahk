@@ -41,6 +41,7 @@ export class Lowering implements LoweringContext {
   readonly calls: CallLowering
   readonly members: MemberLowering
   readonly records: RecordLowering
+  readonly webViewPages: ts.StringLiteralLike[] = []
 
   constructor(
     checker: ts.TypeChecker, libraryFunctions: ReadonlyMap<ts.Symbol, string>,
@@ -184,5 +185,13 @@ export class Lowering implements LoweringContext {
   runtimeCall(helper: RuntimeFunction, args: readonly Expression[]): Expression {
     this.runtime.add(helper)
     return call(name(`ts_runtime_${helper}`), args)
+  }
+
+  webViewPage(node: ts.CallExpression): Expression {
+    const page = node.arguments[0]
+    if (!page || !ts.isStringLiteralLike(page) || !/^\.\.?\/.+\.html$/i.test(page.text)) {
+      return fail(page ?? node, 'Use a literal relative .html path for openWebView.')
+    }
+    return { kind: 'number', value: this.webViewPages.push(page) }
   }
 }

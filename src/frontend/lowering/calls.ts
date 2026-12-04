@@ -44,7 +44,7 @@ const intlMethods: ReadonlyMap<ReturnType<Values['kind']>, ReadonlyMap<string, s
 export class CallLowering {
   constructor(private readonly context: Pick<LoweringContext,
     'bindings' | 'classes' | 'expressions' | 'functions' | 'members' | 'namespaces' | 'records' |
-    'project' | 'runtime' | 'runtimeCall' | 'values'
+    'project' | 'runtime' | 'runtimeCall' | 'values' | 'webViewPage'
   >) {}
 
   callTargetSyntax(node: ts.Expression): ts.Expression {
@@ -340,7 +340,9 @@ export class CallLowering {
     }
     if (!native) this.context.values.require(calleeNode, 'callable')
     if (native?.runtime) this.context.runtime.add(native.runtime)
-    const result = call(callee, this.arguments(node, scope, native))
+    const args = this.arguments(node, scope, native)
+    if (native?.runtime === 'webView') args[0] = this.context.webViewPage(node)
+    const result = call(callee, args)
     return native && this.context.values.kind(node) === 'number' ? call(name('Float'), [result]) : result
   }
 
