@@ -413,7 +413,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   json: ['recordKeys', 'stringOperations', 'typeOf', 'arrayAt', 'errors', 'dynamicDispatch', 'recordSpreadInto'],
   stringTransform: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'bitwise'],
   arraySort: ['arrayAt', 'typeOf', 'callWithReceiver', 'stringCoerce'],
-  javascriptBridge: ['javascriptValue'],
+  javascriptBridge: ['javascriptValue', 'byteArray'],
   javascriptValue: ['null', 'undefined', 'recordMap', 'numberString'],
   webView: ['javascriptValue', 'async', 'callWithReceiver'],
   date: ['errors', 'stringCoerce'],

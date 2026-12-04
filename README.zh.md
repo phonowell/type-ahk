@@ -122,7 +122,7 @@ $env:TYPE_AHK_JS_DLL = (Resolve-Path build/type-ahk-js/Release/type-ahk-js.dll).
 pnpm exec type-ahk src/main.ts --exe -o app.exe
 ```
 
-导入 JavaScript 的项目会把 DLL 和打包后的代码嵌入 EXE。首次调用导入函数时启动 QuickJS，后续调用共用模块状态。同步接口按值复制基本类型、稠密数组和普通记录。JavaScript 抛出的错误会传给 TypeScript 调用方，导入 Node 内置模块会在构建时报出诊断。JavaScript 模块须能仅依靠 ECMAScript API 运行。 [JavaScript 模块规范](specs/093-embedded-javascript-packages.md)
+导入 JavaScript 的项目会把 DLL 和打包后的代码嵌入 EXE。首次调用导入函数时启动 QuickJS，后续调用共用模块状态。同步接口按值复制基本类型、稠密数组、普通记录和 Uint8Array 视图。JavaScript 抛出的错误会传给 TypeScript 调用方，导入 Node 内置模块会在构建时报出诊断。JavaScript 模块须能仅依靠 ECMAScript API 运行。 [JavaScript 模块规范](specs/093-embedded-javascript-packages.md)
 
 要离线打开带已安装依赖的项目，先在项目中运行 `pnpm exec type-ahk src/main.ts --preview-project`。在预览页面用 **Open project snapshot** 打开生成的 `src/main.preview.json`，其中包含编译时读取的源码与依赖。
 
