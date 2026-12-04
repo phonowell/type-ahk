@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import ts from 'typescript'
 import { compile } from '../dist/index.js'
@@ -36,6 +36,7 @@ const marker = '__TYPE_AHK_TEST262_THROW__:'
 const reportError = `
 #Warn All, StdOut
 #Warn LocalSameAsGlobal, Off
+#Warn Unreachable, Off
 OnError(type_ahk_test262_error)
 type_ahk_test262_error(error, *) {
     kind := Type(error)
@@ -47,10 +48,31 @@ type_ahk_test262_error(error, *) {
         case "ts_runtime_URIError": kind := "URIError"
         case "ts_runtime_AggregateError": kind := "AggregateError"
     }
-    FileAppend("${marker}" . kind . Chr(10), "**", "UTF-8-RAW")
+    detail := error is Error ? error.Message . " at AHK line " . error.Line : ""
+    FileAppend("${marker}" . kind . Chr(10) . detail . Chr(10), "**", "UTF-8-RAW")
     ExitApp(70)
 }
 `
+
+function moduleWorkspace(sourceFile, source, prefix, workspace) {
+  const testRoot = join(root, 'test')
+  const pending = new Map([[sourceFile, source]])
+  const loaded = new Set()
+  for (const [file, text] of pending) {
+    loaded.add(file)
+    const local = join(workspace, relative(testRoot, file).replace(/\.js$/, '.ts'))
+    mkdirSync(dirname(local), { recursive: true })
+    writeFileSync(local, (file === sourceFile ? prefix : '// @ts-nocheck\n') + text)
+    for (const { fileName } of ts.preProcessFile(text, true, true).importedFiles) {
+      const dependency = resolve(dirname(file), fileName)
+      const outside = relative(testRoot, dependency)
+      if (!/^\.\.?[\/\\]/.test(fileName) || outside.startsWith('..') || isAbsolute(outside) ||
+          !dependency.endsWith('.js') || !existsSync(dependency)) return undefined
+      if (!loaded.has(dependency)) pending.set(dependency, readFileSync(dependency, 'utf8'))
+    }
+  }
+  return join(workspace, relative(testRoot, sourceFile).replace(/\.js$/, '.ts'))
+}
 
 function execute(test) {
   if (test.scope !== 'included') {
@@ -61,9 +83,6 @@ function execute(test) {
   if (test.negative && test.negative.phase !== 'runtime') {
     return { status: 'adaptation failure', reason: 'Negative parse or module-resolution phase' }
   }
-  if (ts.preProcessFile(source, true, true).importedFiles.length) {
-    return { status: 'adaptation failure', reason: 'Requires module or module fixture loading' }
-  }
   const harness = test.mode === 'raw' ? [] : ['assert.js', 'sta.js', ...test.includes]
   const prelude = harness.map(name => adaptDefaultHarness(name, readFileSync(join(root, 'harness', name), 'utf8'))).join('\n')
   const asynchronous = test.flags.includes('async')
@@ -73,9 +92,12 @@ function execute(test) {
     ? 'import { FileAppend } from "type-ahk/ahk"; function print(text: string) { FileAppend(text + "\\n", "*"); }\n'
     : ''
   const prefix = '// @ts-nocheck\n' + strict + hostPrint + prelude + '\n'
-  const entry = join(folder, 'test.ts')
-  writeFileSync(entry, prefix + source)
-  const result = compile({ entry })
+  const workspace = join(folder, 'source')
+  const script = join(folder, 'test.ahk')
+  rmSync(workspace, { recursive: true, force: true })
+  const entry = moduleWorkspace(file, source, prefix, workspace)
+  if (!entry) return { status: 'adaptation failure', reason: 'Unsupported Test262 module specifier' }
+  const result = compile({ entry, output: script })
   if (!result.ok) {
     const diagnostic = result.diagnostics[0]
     return {
@@ -84,7 +106,6 @@ function execute(test) {
     }
   }
   if (result.javaScriptPackages) return { status: 'adaptation failure', reason: 'Compilation selected a JavaScript package' }
-  const script = join(folder, 'test.ahk')
   writeFileSync(script, '\ufeff' + result.code.replace('#Requires AutoHotkey v2.0\n', '$&' + reportError))
   const run = spawnSync(interpreter, ['/ErrorStdOut=UTF-8', script], {
     cwd: dirname(script), encoding: 'utf8', timeout: 5_000, windowsHide: true,
@@ -93,7 +114,7 @@ function execute(test) {
   const stderr = run.stderr?.replaceAll('\r\n', '\n').trim()
   if (run.error) return { status: 'execution failure', reason: run.error.message, stdout, stderr }
   if (test.negative) {
-    if (run.status === 70 && !stdout && stderr === marker + test.negative.type) return { status: 'passed' }
+    if (run.status === 70 && !stdout && stderr?.split('\n', 1)[0] === marker + test.negative.type) return { status: 'passed' }
   } else if (run.status === 0 && !stderr && stdout === (asynchronous ? 'Test262:AsyncTestComplete' : '')) {
     return { status: 'passed' }
   }
@@ -114,7 +135,8 @@ try {
   const counts = Object.fromEntries([...Map.groupBy(results, row => row.status ?? row.scope)]
     .map(([status, group]) => [status, group.length]))
   console.log(JSON.stringify({
-    revision, shard: values.shard, filter: values.filter, attempted, passed: values.inventory ? null : passed,
+    revision, shard: values.shard, filter: values.filter, casesInCorpus: corpus.length, attempted,
+    passed: values.inventory ? null : passed,
     percentage: !values.inventory && attempted ? 100 * passed / attempted : null, counts, results,
   }, null, 2))
 } finally {
