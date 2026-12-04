@@ -1,0 +1,59 @@
+export const javaScriptWire = `
+globalThis.typeAhkInvoke = (name, payload) => {
+  const frame = (tag, text) => tag + text.length + ':' + text
+  const encode = (value, depth = 0) => {
+    if (depth > 64) throw new TypeError('JavaScript bridge data is circular or too deeply nested')
+    if (value === undefined) return 'u'
+    if (value === null) return 'z'
+    if (typeof value === 'boolean') return value ? 't' : 'f'
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return frame('n', Object.is(value, -0) ? '-0' : String(value))
+    }
+    if (typeof value === 'string') {
+      let units = ''
+      for (let index = 0; index < value.length; index++) units += value.charCodeAt(index).toString(16).padStart(4, '0')
+      return frame('s', units)
+    }
+    if (Array.isArray(value)) {
+      let output = 'a' + value.length + ':'
+      for (let index = 0; index < value.length; index++) {
+        if (!Object.hasOwn(value, index)) throw new TypeError('JavaScript bridge arrays must be dense')
+        output += encode(value[index], depth + 1)
+      }
+      return output
+    }
+    if (typeof value === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(value))) {
+      const entries = Object.entries(value)
+      return 'o' + entries.length + ':' + entries.map(([key, item]) => encode(key) + encode(item, depth + 1)).join('')
+    }
+    throw new TypeError('JavaScript bridge values must be finite numbers or copyable data')
+  }
+
+  let offset = 0
+  const decode = () => {
+    const tag = payload[offset++]
+    if (tag === 'u') return undefined
+    if (tag === 'z') return null
+    if (tag === 't' || tag === 'f') return tag === 't'
+    const separator = payload.indexOf(':', offset)
+    if (separator < 0) throw new Error('Invalid JavaScript bridge data')
+    const length = Number(payload.slice(offset, separator))
+    offset = separator + 1
+    if (tag === 'a') return Array.from({ length }, decode)
+    if (tag === 'o') return Object.fromEntries(Array.from({ length }, () => [decode(), decode()]))
+    const text = payload.slice(offset, offset + length)
+    offset += length
+    if (tag === 'n') return Number(text)
+    if (tag !== 's') throw new Error('Invalid JavaScript bridge data')
+    let value = ''
+    for (let index = 0; index < text.length; index += 4) value += String.fromCharCode(parseInt(text.slice(index, index + 4), 16))
+    return value
+  }
+
+  try {
+    return 'r' + encode(Reflect.apply(typeAhkPackages[name], undefined, decode()))
+  } catch (error) {
+    return 'e' + encode(error instanceof Error ? String(error.message) : String(error))
+  }
+}
+`

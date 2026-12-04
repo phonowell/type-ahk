@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { compile } from './index.js'
@@ -34,11 +34,16 @@ function stage<T>(output: string, build: (directory: string) => T): T {
   }
 }
 
-function compileToFile(file: string, options: Parameters<typeof compile>[0]): boolean {
+function compileToFile(file: string, options: Parameters<typeof compile>[0], embedJavaScript: boolean): boolean {
   const result = compile(options)
   if (!result.ok) {
     for (const diagnostic of result.diagnostics) console.error(describe(diagnostic))
     return false
+  }
+  if (embedJavaScript && result.javaScriptPackages) {
+    const dll = process.env.TYPE_AHK_JS_DLL
+    if (!dll) throw new Error('Set TYPE_AHK_JS_DLL to the Windows x64 JavaScript engine DLL to package JavaScript imports.')
+    copyFileSync(dll, join(dirname(file), 'type-ahk-js.dll'))
   }
   const code = result.sourceMap ? appendSourceMap(result.code, result.sourceMap) : result.code
   writeFileSync(file, '\ufeff' + code, 'utf8')
@@ -108,7 +113,7 @@ function main(args: string[]): number {
       const script = join(directory, 'script.ahk')
       if (!compileToFile(script, { entry, output: packager ? script : output, sourceMap: map,
         ...(project === undefined ? {} : { project }),
-      })) return 1
+      }, !!packager)) return 1
       const artifact = packager ? join(directory, 'program.exe') : script
       if (packager) packageExe(packager, script, artifact)
       renameSync(artifact, output)

@@ -2,7 +2,7 @@
 
 A library can publish strict ESM TypeScript source through the root and subpath entries in its `package.json` `exports`. Install it with pnpm and import its public entry by package name. TypeScript's bundler resolver selects the entry. The compiler follows its implementation and dependencies from the importing file, including packages with scoped names and pnpm-linked packages. A type-only import adds no runtime module. When a package source is reached through multiple imports, its module initializes once.
 
-Runtime imports require a supported `.ts` or `.json` implementation. Declaration-only entries, JavaScript implementations and Node built-in modules produce a diagnostic at the use site. Literal and finite-string dynamic imports can target installed packages. Unrestricted dynamic imports continue to discover project files and aliases.
+Source packages expose supported `.ts` or `.json` implementations. Declaration-only entries and Node built-in modules produce a diagnostic at the use site. Literal and finite-string dynamic imports can target installed source packages. Unrestricted dynamic imports continue to discover project files and aliases. Static imports of JavaScript implementations follow [spec 093](093-embedded-javascript-packages.md).
 
 Packages can ship handwritten AutoHotkey v2 functions alongside their TypeScript source. Relative `.ahk` imports and adjacent declaration files follow [spec 002](002-native-libraries.md). The generated script can use the installed files in place. The EXE embeds its native includes.
 
