@@ -798,8 +798,9 @@ test('PF1 and PF2 put the step at the end of a loop without continue', (t) => {
   const code = assertCode(entry)
   assert.doesNotMatch(code, /first_iteration/)
   assert.match(code, /while \(ts_index < 10\.0\)/)
-  assert.match(code, /ts_total := .*ts_total is Float.*ts_index is Float/)
-  assert.match(code, /ts_index := .*ts_index is Float/)
+  assert.match(code, /ts_total \+= ts_index/)
+  assert.match(code, /ts_index \+= 1\.0/)
+  assert.doesNotMatch(code, /ts_runtime_stepNumeric/)
   assert.doesNotMatch(code, /ts_total := \(ts_total \+ 45\.0\)/)
 })
 

@@ -10,7 +10,7 @@ export type Expression =
   | { kind: 'binary'; operator: BinaryOperator; left: Expression; right: Expression }
   | { kind: 'conditional'; test: Expression; yes: Expression; no: Expression }
   | { kind: 'sequence'; first: Expression; last: Expression }
-  | { kind: 'assign-value'; name: string; value: Expression }
+  | { kind: 'assign-value'; name: string; value: Expression; operator?: FloatUpdateOperator }
   | { kind: 'indexed-write'; target: IndexedValue; value: Expression }
   | { kind: 'member-write'; target: MemberValue; value: Expression }
   | { kind: 'call'; callee: Expression; args: readonly Expression[] }
@@ -72,6 +72,8 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
 export type BinaryOperator =
   | '+' | '-' | '*' | '/' | '**' | '.' | '==' | '!==' | '<' | '<=' | '>' | '>=' | '&&' | '||' | 'is'
 
+type FloatUpdateOperator = '+' | '-' | '*'
+
 export interface FunctionDeclaration {
   kind: 'function'
   name: string
@@ -108,7 +110,7 @@ type StatementBody =
   | FunctionDeclaration
   | ClassDeclaration
   | { kind: 'declaration'; scope: 'local' | 'global' | 'static'; name: string; value?: Expression }
-  | { kind: 'assignment'; name: string; value: Expression }
+  | { kind: 'assignment'; name: string; value: Expression; operator?: FloatUpdateOperator }
   | { kind: 'indexed-assignment'; target: IndexedValue; value: Expression }
   | { kind: 'member-assignment'; target: MemberValue; value: Expression }
   | { kind: 'expression'; expression: Expression }

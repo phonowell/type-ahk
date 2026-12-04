@@ -5,6 +5,7 @@ import type { Bindings } from '../bindings.js'
 import type { IndexedModuleTarget, ModuleNamespaces } from '../module-namespaces.js'
 import type { ModuleGraph } from '../modules.js'
 import type { Values } from '../values.js'
+import type { NumericUpdates } from '../numeric-updates.js'
 import type { StatementLowering } from './statements.js'
 import type { ClassLowering } from './classes.js'
 import type { FunctionLowering } from './functions.js'
@@ -76,6 +77,7 @@ export interface LoweringContext {
   readonly runtime: Set<RuntimeFunction>
   readonly bindings: Bindings
   readonly values: Values
+  readonly numericUpdates: NumericUpdates
   readonly namespaces: ModuleNamespaces
   readonly project: LoweringProject
   readonly statements: StatementLowering

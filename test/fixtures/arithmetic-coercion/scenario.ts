@@ -81,5 +81,28 @@ export function arithmeticCoercion(): string {
   } catch {
     trace += 'unsigned-error/'
   }
-  return `${trace}${joined}/${product}/${numeric}/${big}/${shifted}/${scalar}/${absent}/${unary}/${target as string}/${failed.value}`
+  return `${trace}${joined}/${product}/${numeric}/${big}/${shifted}/${scalar}/${absent}/${unary}/${target as string}/${failed.value}/${numericUpdates()}`
+}
+
+function numericUpdates(): string {
+  let sum = 0.1
+  for (let index = 0; index < 9; index++) sum += 0.1
+  let wide = 9007199254740992
+  for (let index = 0; index < 4; index++) wide += 1
+  let zero = -0
+  zero *= 2
+  let value = 1
+  const previous = value++
+  const next = --value
+  let changed = 0
+  for (let index = 0; index < 2; index++) {
+    changed += 1
+    changed = 'x' as unknown as number
+  }
+  let captured = 2
+  function rewrite(): void { captured = 'y' as unknown as number }
+  rewrite()
+  captured += 1
+  return [sum === 0.9999999999999999, wide === 9007199254740992, Object.is(zero, -0),
+    previous === 1, next === 1, changed, captured].join('/')
 }

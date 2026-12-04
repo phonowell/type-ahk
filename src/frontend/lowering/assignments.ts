@@ -12,7 +12,7 @@ import { usesDynamicProperties } from '../values.js'
 export class AssignmentLowering {
   constructor(private readonly context: Pick<LoweringContext,
     'bindings' | 'calls' | 'classes' | 'expressions' | 'members' | 'records' | 'runtime' |
-    'runtimeCall' | 'statements' | 'suspension' | 'values'
+    'runtimeCall' | 'statements' | 'suspension' | 'values' | 'numericUpdates'
   >) {}
 
   private assignmentTarget(node: ts.Identifier, scope: Scope): string {
@@ -33,6 +33,19 @@ export class AssignmentLowering {
     const target = this.unwrapAssignmentTarget(node.operand)
     const increment = node.operator === ts.SyntaxKind.PlusPlusToken
     const prefix = ts.isPrefixUnaryExpression(node)
+    if (ts.isIdentifier(target) && this.context.numericUpdates.has(node)) {
+      const binding = this.assignmentTarget(target, scope)
+      const update: Expression = {
+        kind: 'assign-value', name: binding, value: { kind: 'number', value: 1 }, operator: increment ? '+' : '-',
+      }
+      if (prefix || discard) return update
+      const previous = this.context.bindings.allocate('numeric')
+      return {
+        kind: 'sequence',
+        first: { kind: 'assign-value', name: previous, value: name(binding) },
+        last: { kind: 'sequence', first: update, last: name(previous) },
+      }
+    }
     this.context.runtime.add('numericUpdate')
     if ((prefix || discard) && ts.isIdentifier(target) && !this.context.bindings.isUnboundAmbient(target) &&
         this.context.values.kind(node.operand) === 'number') {
@@ -71,6 +84,10 @@ export class AssignmentLowering {
     }
     const logical = logicalAssignment.get(compound)
     const operation = arithmeticOperators.get(compound)
+    if ((operation === '+' || operation === '-' || operation === '*') &&
+        ts.isIdentifier(left) && this.context.numericUpdates.has(node)) {
+      return { kind: 'assign-value', name: this.assignmentTarget(left, scope), value, operator: operation }
+    }
     if ((operation === '+' || operation === '-' || operation === '*') &&
         ts.isIdentifier(left) && !this.context.bindings.isUnboundAmbient(left) &&
         this.context.values.kind(node.left) === 'number' && this.context.values.kind(right) === 'number' &&
