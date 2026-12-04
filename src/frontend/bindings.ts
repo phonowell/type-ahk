@@ -1,20 +1,7 @@
 import ts from 'typescript'
+import type { RuntimeFunction } from '../ahk.js'
 import { fail } from './diagnostic.js'
 import { canonicalPath } from './files.js'
-
-const nativeIntegers: ReadonlyMap<string, readonly number[]> = new Map([
-  ['ExitApp', [0]],
-  ['InStr', [3, 4]],
-  ['SetTimer', [1]],
-  ['Sleep', [0]],
-  ['WinActivate', [0]],
-  ['WinExist', [0]],
-  ['WinGetMinMax', [0]],
-  ['WinGetTitle', [0]],
-  ['WinMove', [0, 1, 2, 3, 4]],
-  ['WinRestore', [0]],
-  ['WinWait', [0]],
-])
 
 const protocolMembers = new Map([
   ['next', 'ts_runtime_iteratorNext'],
@@ -27,10 +14,15 @@ const protocolMembers = new Map([
   ['toString', 'ts_runtime_toStringMember'],
 ])
 
-interface NativeBinding {
+export interface NativeCall {
   name: string
-  kind: 'function' | 'value'
+  kind: 'function' | 'constructor'
+  integerParameters: ReadonlySet<number>
+  callbackParameters: ReadonlySet<number>
+  outputParameters: ReadonlySet<number>
+  runtime?: RuntimeFunction
 }
+type NativeBinding = NativeCall | { name: string; kind: 'value' }
 
 function expressionExport(symbol: ts.Symbol): ts.ExportAssignment | undefined {
   return symbol.declarations?.find((declaration): declaration is ts.ExportAssignment =>
@@ -64,6 +56,7 @@ export class Bindings {
   private readonly names = new Map<ts.Symbol, string>()
   private readonly publicMembers = new Map<string, string>()
   private readonly privateMembers = new Map<ts.ClassLikeDeclaration, Map<string, string>>()
+  private readonly nativeBindings = new Map<ts.Symbol, NativeBinding>()
 
   constructor(
     private readonly checker: ts.TypeChecker,
@@ -207,12 +200,46 @@ export class Bindings {
   }
 
   native(node: ts.Identifier): NativeBinding | undefined {
-    const symbol = this.symbol(node)
+    return this.nativeBinding(this.symbol(node))
+  }
+
+  nativeMember(node: ts.PropertyAccessExpression): NativeBinding | undefined {
+    const symbol = this.checker.getSymbolAtLocation(node.name)
+    return symbol && this.nativeBinding(symbol)
+  }
+
+  private nativeBinding(symbol: ts.Symbol): NativeBinding | undefined {
+    const cached = this.nativeBindings.get(symbol)
+    if (cached) return cached
     const declaration = symbol.valueDeclaration
     if (!declaration || canonicalPath(declaration.getSourceFile().fileName, this.caseSensitive) !==
         canonicalPath(this.nativeDeclarations, this.caseSensitive)) return
-    if (ts.isFunctionDeclaration(declaration)) return { name: symbol.name, kind: 'function' }
-    if (ts.isVariableDeclaration(declaration)) return { name: symbol.name, kind: 'value' }
+    let binding: NativeBinding
+    const constructor = ts.isClassDeclaration(declaration)
+    const signature = constructor ? declaration.members.find(ts.isConstructorDeclaration)
+      : ts.isFunctionDeclaration(declaration) || ts.isMethodDeclaration(declaration) || ts.isMethodSignature(declaration)
+        ? declaration : undefined
+    if (constructor || signature) {
+      const tags = ts.getJSDocTags(signature ?? declaration)
+      const parameters = (tagName: string): ReadonlySet<number> => {
+        const tag = tags.find((item) => item.tagName.text === tagName)
+        const names = new Set(ts.getTextOfJSDocComment(tag?.comment)?.trim().split(/\s+/))
+        return new Set(signature?.parameters.flatMap(({ name }, index) =>
+          ts.isIdentifier(name) && names.has(name.text) ? [index] : []))
+      }
+      const metadata = (name: string) => ts.getTextOfJSDocComment(tags.find((tag) => tag.tagName.text === name)?.comment)?.trim()
+      const runtime = metadata('ahkRuntime') as RuntimeFunction | undefined
+      binding = {
+        name: metadata('ahkName') || symbol.name, kind: constructor ? 'constructor' : 'function',
+        integerParameters: parameters('ahkInteger'),
+        callbackParameters: parameters('ahkCallback'), outputParameters: parameters('ahkOut'),
+        ...(runtime && { runtime }),
+      }
+    } else if (ts.isVariableDeclaration(declaration) || ts.isPropertySignature(declaration) || ts.isPropertyDeclaration(declaration)) {
+      binding = { name: symbol.name, kind: 'value' }
+    } else return
+    this.nativeBindings.set(symbol, binding)
+    return binding
   }
 
   isUnboundAmbient(node: ts.Identifier): boolean {
@@ -318,8 +345,4 @@ function captureOwner(node: ts.Identifier, declaration: ts.Declaration): ts.Iter
     }
     owner = owner.parent
   }
-}
-
-export function integerParameter(native: string, index: number): boolean {
-  return nativeIntegers.get(native)?.includes(index) ?? false
 }

@@ -221,7 +221,7 @@ test('E2, E3 the offline worker resolves native declarations and aliased project
   assert.equal(completion.to, prefix + 'title'.length)
   assert.ok(completion.options.some(({ label }) => label === 'title'))
   assert.match(query('hover', prefix + 1).signature, /title: string/)
-  assert.match(query('hover', source.lastIndexOf('MsgBox') + 1).signature, /MsgBox\(text: string\): void/)
+  assert.match(query('hover', source.lastIndexOf('MsgBox') + 1).signature, /MsgBox\(text: string, title\?: string\): void/)
   assert.deepEqual(query('definition', prefix + 1), {
     file: 'src/settings.ts',
     from: settings.indexOf('title'),

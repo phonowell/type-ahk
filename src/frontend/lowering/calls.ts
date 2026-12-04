@@ -1,0 +1,609 @@
+import ts from 'typescript'
+import { arrayMethods } from '../../array-methods.js'
+import { call, member as memberExpression, name } from '../../ahk.js'
+import type { Expression } from '../../ahk.js'
+import type { NativeCall } from '../bindings.js'
+import { fail, unsupported } from '../diagnostic.js'
+import type { Values } from '../values.js'
+import type { Scope, LoweringContext } from './context.js'
+import { errorConstructors, intlConstructors } from './builtins.js'
+import { usesDynamicDispatch } from '../values.js'
+
+const arrayCallbacks = {
+  forEach: 'arrayEach',
+  map: 'arrayMap',
+  filter: 'arrayFilter',
+} as const
+
+const dateFields = new Map([
+  ['getUTCFullYear', 1], ['getUTCMonth', 2], ['getUTCDate', 3],
+  ['getUTCHours', 4], ['getUTCMinutes', 5], ['getUTCSeconds', 6],
+  ['getUTCMilliseconds', 7], ['getUTCDay', 8],
+])
+
+const stringMethods = new Set([
+  'toString', 'valueOf', 'trim', 'at', 'charAt', 'charCodeAt', 'codePointAt',
+  'slice', 'substring', 'indexOf', 'includes', 'startsWith', 'endsWith', 'hasOwnProperty',
+  'repeat', 'padStart', 'padEnd',
+])
+
+const mathMethods = new Set(['abs', 'floor', 'ceil', 'trunc', 'round', 'sqrt', 'sin', 'cos', 'tan', 'random'])
+
+const intlMethods: ReadonlyMap<ReturnType<Values['kind']>, ReadonlyMap<string, string>> = new Map([
+  ['intl-locale', new Map([['toString', 'ToString']])],
+  ['intl-segmenter', new Map([['segment', 'Segment'], ['resolvedOptions', 'ResolvedOptions']])],
+  ['intl-list-format', new Map([['format', 'Format'], ['formatToParts', 'FormatToParts'], ['resolvedOptions', 'ResolvedOptions']])],
+  ['intl-number-format', new Map([['format', 'Format'], ['resolvedOptions', 'ResolvedOptions']])],
+  ['intl-date-format', new Map([['format', 'Format'], ['formatToParts', 'FormatToParts'],
+    ['formatRange', 'FormatRange'], ['formatRangeToParts', 'FormatRangeToParts'], ['resolvedOptions', 'ResolvedOptions']])],
+  ['intl-collator', new Map([['compare', 'Compare'], ['resolvedOptions', 'ResolvedOptions']])],
+  ['intl-plural-rules', new Map([['select', 'Select']])],
+  ['intl-relative-time', new Map([['format', 'Format']])],
+])
+
+export class CallLowering {
+  constructor(private readonly context: Pick<LoweringContext,
+    'bindings' | 'classes' | 'expressions' | 'functions' | 'members' | 'namespaces' | 'records' |
+    'project' | 'runtime' | 'runtimeCall' | 'values'
+  >) {}
+
+  callTargetSyntax(node: ts.Expression): ts.Expression {
+    let target = node
+    while (ts.isParenthesizedExpression(target) || ts.isNonNullExpression(target)) target = target.expression
+    return ts.isOptionalChain(target) ? node : target
+  }
+
+  lower(node: ts.CallExpression, scope: Scope): Expression {
+    const calleeNode = this.callTargetSyntax(node.expression)
+    if (calleeNode.kind === ts.SyntaxKind.SuperKeyword && scope.runSuper) {
+      return scope.runSuper(this.arguments(node, scope))
+    }
+    if (ts.isPropertyAccessExpression(calleeNode)) {
+      const native = this.context.bindings.nativeMember(calleeNode)
+      if (native?.kind === 'function' && !this.context.bindings.namespaceMember(calleeNode)) {
+        const receiver = this.context.expressions.lower(calleeNode.expression, scope)
+        const result = call(memberExpression(receiver, native.name), this.arguments(node, scope, native))
+        return this.context.values.kind(node) === 'number' ? call(name('Float'), [result]) : result
+      }
+    }
+    if (calleeNode.kind === ts.SyntaxKind.ImportKeyword) {
+      const { aliases, dynamicImports, indices, projectWideImports } = this.context.project
+      const targets = dynamicImports.get(node)
+      const [specifier, options] = node.arguments
+      if (!targets || !specifier) return unsupported(node)
+      if (projectWideImports.has(node)) {
+        const lookup = this.context.namespaces.projectLookup(node.getSourceFile(), targets, aliases, indices)
+        const source = call(name('ts_runtime_normalizeImportSpecifier'), [this.context.expressions.lower(specifier, scope)])
+        return this.context.runtimeCall('importProject', [
+          source, options ? this.context.expressions.lower(options, scope) : this.context.runtimeCall('undefined', []), name(lookup),
+        ])
+      }
+      const namespaces = targets.map((target) => {
+        const symbol = this.context.bindings.moduleSymbol(target.file)
+        if (!symbol) return unsupported(specifier)
+        const entry: Expression[] = [{ kind: 'number', value: target.index }, name(this.context.namespaces.accessor(symbol))]
+        return entry
+      })
+      const hasJson = targets.some(({ file }) => file.fileName.endsWith('.json'))
+      if (!options && !hasJson && ts.isStringLiteralLike(specifier)) {
+        return call(name('ts_runtime_importModule'), namespaces[0]!)
+      }
+      const source = this.context.expressions.lower(specifier, scope)
+      const entries = targets.map((target, index): Expression => ({
+        kind: 'array', elements: [
+          { kind: 'string', value: target.specifier }, ...namespaces[index]!,
+          { kind: 'boolean', value: target.file.fileName.endsWith('.json') },
+        ],
+      }))
+      if (!options && !hasJson) return call(name('ts_runtime_importSpecifier'), [source, ...entries])
+      const attributes = options ? this.context.expressions.lower(options, scope) : this.context.runtimeCall('undefined', [])
+      // AHK may defer reading a variable argument until the remaining arguments have been evaluated.
+      if (options && source.kind === 'name') {
+        const saved = this.context.bindings.allocate('import_specifier')
+        return {
+          kind: 'sequence', first: { kind: 'assign-value', name: saved, value: source },
+          last: this.context.runtimeCall('importAttributes', [name(saved), attributes, ...entries]),
+        }
+      }
+      return this.context.runtimeCall('importAttributes', [source, attributes, ...entries])
+    }
+    if (node.questionDotToken) return unsupported(node)
+    const errorClass = this.errorClass(calleeNode)
+    if (errorClass) return this.errorOperation('createError', [errorClass, ...this.arguments(node, scope)])
+    if (scope.superHome && (ts.isPropertyAccessExpression(calleeNode) || ts.isElementAccessExpression(calleeNode)) &&
+        calleeNode.expression.kind === ts.SyntaxKind.SuperKeyword) {
+      return call({ kind: 'group', value: this.context.expressions.lower(calleeNode, scope) }, this.arguments(node, scope))
+    }
+    let identifier: ts.Identifier | undefined
+    if (ts.isPropertyAccessExpression(calleeNode)) {
+      const member = calleeNode
+      const intl = this.intlConstructor(member)
+      if (intl === 'NumberFormat' || intl === 'DateTimeFormat' || intl === 'Collator') {
+        this.context.runtime.add(intlConstructors[intl])
+        return call(name('ts_runtime_Intl' + intl), this.arguments(node, scope))
+      }
+      if (member.name.text === 'supportedValuesOf' && ts.isIdentifier(member.expression) &&
+          this.context.bindings.isStandard(member.expression, 'Intl')) {
+        return this.context.runtimeCall('intlSupportedValues', this.arguments(node, scope))
+      }
+      if (member.name.text === 'supportedLocalesOf') {
+        const constructor = this.intlConstructor(member.expression)
+        if (constructor && constructor !== 'Locale') {
+          this.context.runtime.add(intlConstructors[constructor])
+          return call(name('ts_runtime_intl' + constructor + 'SupportedLocales'), this.arguments(node, scope))
+        }
+      }
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Date')) {
+        const helper = new Map([
+          ['UTC', 'ts_runtime_dateUTC'], ['now', 'ts_runtime_dateNow'], ['parse', 'ts_runtime_dateParse'],
+        ]).get(member.name.text)
+        if (!helper) return unsupported(member.name)
+        this.context.runtime.add('date')
+        return call(name(helper), this.arguments(node, scope))
+      }
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Math')) {
+        if (!mathMethods.has(member.name.text)) return unsupported(member.name)
+        return this.context.runtimeCall('math', [{ kind: 'string', value: member.name.text }, ...this.arguments(node, scope)])
+      }
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Symbol')) {
+        const key = member.name.text
+        if (key === 'for' || key === 'keyFor') {
+          return this.context.runtimeCall('symbolRegistry', [{ kind: 'string', value: key }, ...this.arguments(node, scope)])
+        }
+      }
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Number')) {
+        if (member.name.text !== 'isNaN' && member.name.text !== 'isFinite') return unsupported(member.name)
+        this.context.runtime.add('numberSpecial')
+        const predicate = member.name.text === 'isNaN' ? 'IsNaN' : 'IsFinite'
+        return call(name('ts_runtime_number' + predicate), this.arguments(node, scope))
+      }
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Object')) {
+        if (member.name.text === 'is') return this.context.runtimeCall('sameValue', this.arguments(node, scope))
+        if (['keys', 'values', 'entries'].includes(member.name.text)) {
+          this.context.runtime.add('recordKeys')
+          return this.context.runtimeCall('objectEnumerable', [...this.arguments(node, scope), {
+            kind: 'string', value: member.name.text,
+          }])
+        }
+        const operation = new Map([
+          ['create', 'objectCreate'], ['getPrototypeOf', 'objectGetPrototype'],
+          ['setPrototypeOf', 'objectSetPrototype'], ['hasOwn', 'objectHasOwn'],
+        ]).get(member.name.text)
+        const descriptorOperation = member.name.text === 'create' && node.arguments.length === 2
+          ? 'objectCreateWithDescriptors' : new Map([
+            ['defineProperty', 'objectDefineProperty'], ['defineProperties', 'objectDefineProperties'],
+            ['getOwnPropertyDescriptor', 'objectGetOwnPropertyDescriptor'],
+          ]).get(member.name.text)
+        if (descriptorOperation) {
+          this.context.runtime.add('propertyDescriptors')
+          return call(name('ts_runtime_' + descriptorOperation), this.arguments(node, scope))
+        }
+        if (operation) {
+          this.context.runtime.add('objectPrototype')
+          return call(name('ts_runtime_' + operation), this.arguments(node, scope))
+        }
+      }
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Array')) {
+        if (member.name.text === 'from') return this.context.runtimeCall('arrayFrom', this.arguments(node, scope))
+        if (member.name.text === 'isArray' && node.arguments.length === 1) {
+          return this.context.expressions.binary('is', this.context.expressions.lower(node.arguments[0]!, scope), name('Array'))
+        }
+      }
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Promise')) {
+        if (member.name.text === 'all' || member.name.text === 'allSettled') {
+          this.context.runtime.add('promiseMethods')
+          const helper = member.name.text === 'all' ? 'ts_runtime_promiseAll' : 'ts_runtime_promiseAllSettled'
+          return call(name(helper), this.arguments(node, scope))
+        }
+        if (member.name.text !== 'resolve' && member.name.text !== 'reject') return unsupported(member)
+        this.context.runtime.add('async')
+        return call(name(member.name.text === 'resolve' ? 'ts_runtime_promiseResolve' : 'ts_runtime_promiseReject'),
+          this.arguments(node, scope))
+      }
+      identifier = this.context.bindings.namespaceMember(calleeNode)
+      if (!identifier) {
+        const member = calleeNode
+        const receiver = ts.isPrivateIdentifier(member.name) ? 'instance' : this.context.values.kind(member.expression)
+        const methods = intlMethods.get(receiver)
+        if (methods) {
+          const method = methods.get(member.name.text)
+          if (!method) return unsupported(member)
+          return call(memberExpression(this.context.expressions.lower(member.expression, scope), method), this.arguments(node, scope))
+        }
+        if (receiver === 'date') return this.dateCall(node, member.name.text, member.expression, scope)
+        if (receiver === 'byte-array') {
+          return this.byteArrayCall(node, member.name.text, this.context.expressions.lower(member.expression, scope), scope)
+        }
+        if (receiver === 'shared-buffer' && member.name.text === 'slice') {
+          return call(memberExpression(this.context.expressions.lower(member.expression, scope), 'Slice'), this.arguments(node, scope))
+        }
+        if (usesDynamicDispatch(receiver)) {
+          return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
+        }
+        if (receiver === 'promise') {
+          this.context.runtime.add('async')
+          const promise = this.context.expressions.lower(member.expression, scope)
+          const args = this.arguments(node, scope)
+          if (member.name.text === 'then') return call(name('ts_runtime_promiseThen'), [promise, ...args])
+          if (member.name.text === 'catch') {
+            return call(name('ts_runtime_promiseThen'), [promise, { kind: 'boolean', value: false }, ...args])
+          }
+          if (member.name.text === 'finally') {
+            this.context.runtime.add('promiseMethods')
+            return call(name('ts_runtime_promiseFinally'), [promise, ...args])
+          }
+          return unsupported(member.name)
+        }
+        if (receiver === 'iterator' || receiver === 'async-iterator') {
+          const method = { next: 'Next', return: 'Close', throw: 'Raise' }[member.name.text]
+          if (!method) return unsupported(member.name)
+          return call(memberExpression(this.context.expressions.lower(member.expression, scope), method), this.arguments(node, scope))
+        }
+        if (receiver === 'regexp') {
+          const method = { exec: 'Exec', test: 'Test' }[member.name.text]
+          if (!method) return unsupported(member.name)
+          return call(memberExpression(this.context.expressions.lower(member.expression, scope), method), this.arguments(node, scope))
+        }
+        if (receiver === 'instance' || receiver === 'constructor') {
+          const callee = this.context.classes.classAccess(member, this.context.expressions.lower(member.expression, scope))
+          return call(this.context.bindings.isMethod(member.name) ? callee : { kind: 'group', value: callee }, this.arguments(node, scope))
+        }
+        if (receiver === 'callable' && ts.isIdentifier(member.name) && this.context.bindings.isStandard(member.name, 'call')) {
+          return this.context.runtimeCall('callWithReceiver', [
+            this.context.expressions.lower(member.expression, scope), ...this.arguments(node, scope),
+          ])
+        }
+        if (receiver === 'callable' && member.name.text === 'toString') {
+          return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
+        }
+        if (receiver === 'record') return this.callRecordMember(node, member, scope)
+        if (receiver === 'error' && member.name.text === 'toString') {
+          return this.errorOperation('errorString', [this.context.expressions.lower(member.expression, scope), ...this.arguments(node, scope)])
+        }
+        if (receiver === 'keyed-collection') {
+          return this.keyedCollectionCall(node, member, scope, this.context.expressions.lower(member.expression, scope))
+        }
+        if (receiver === 'string' || receiver === 'boxed-string') {
+          return this.stringCall(node, member, scope, this.context.expressions.lower(member.expression, scope))
+        }
+        if (receiver === 'number' || receiver === 'boolean' || receiver === 'bigint') {
+          return this.primitiveCall(node, member, scope, receiver)
+        }
+        return this.arrayCall(node, member, scope)
+      }
+      if (calleeNode.questionDotToken) return unsupported(calleeNode)
+    } else if (ts.isElementAccessExpression(calleeNode)) {
+      const member = calleeNode
+      const kind = this.context.values.kind(member.expression)
+      if (kind === 'callable' && ts.isStringLiteralLike(member.argumentExpression) &&
+          member.argumentExpression.text === 'toString') {
+        return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
+      }
+      if (kind === 'date' && ts.isStringLiteralLike(member.argumentExpression)) {
+        return this.dateCall(node, member.argumentExpression.text, member.expression, scope)
+      }
+      if (usesDynamicDispatch(kind)) {
+        return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
+      }
+      if (kind === 'keyed-collection') {
+        return this.keyedCollectionCall(node, member, scope, this.context.expressions.lower(member.expression, scope))
+      }
+      if (kind === 'string' || kind === 'boxed-string') {
+        return this.stringCall(node, member, scope, this.context.expressions.lower(member.expression, scope))
+      }
+      if (kind === 'number' || kind === 'boolean' || kind === 'bigint') {
+        return this.primitiveCall(node, member, scope, kind)
+      }
+      if (kind === 'array' && this.context.classes.wellKnownSymbol(member.argumentExpression) === 'iterator') {
+        this.context.runtime.add('iterator')
+        return call(name('ts_runtime_ArrayIterator'), [this.context.expressions.lower(member.expression, scope)])
+      }
+      if (kind === 'record') return this.callRecordMember(node, member, scope)
+      if (kind === 'instance' || kind === 'constructor') {
+        const receiver = this.context.expressions.lower(member.expression, scope)
+        const key = this.context.classes.classBracketKey(member, scope)
+        const callee = key ? call(name('ts_runtime_classCallTarget'), [receiver, key]) : this.context.classes.classAccess(member, receiver)
+        const direct = !key && this.context.bindings.isMethod(member.argumentExpression)
+        return call(direct ? callee : { kind: 'group', value: callee }, this.arguments(node, scope))
+      }
+    } else if (ts.isIdentifier(calleeNode)) {
+      identifier = calleeNode
+    }
+    if (identifier && this.context.bindings.isStandard(identifier, 'Number')) {
+      this.context.runtime.add('arithmetic')
+      return call(name('ts_runtime_numberConvert'), this.arguments(node, scope))
+    }
+    if (identifier && this.context.bindings.isStandard(identifier, 'String')) {
+      this.context.runtime.add('stringCoerce')
+      return call(name('ts_runtime_stringConvert'), this.arguments(node, scope))
+    }
+    if (identifier && this.context.bindings.isStandard(identifier, 'Object')) {
+      return this.context.runtimeCall('objectConvert', this.arguments(node, scope))
+    }
+    if (identifier && this.context.bindings.isStandard(identifier, 'Array')) {
+      this.context.runtime.add('arrayFactory')
+      return call(name('ts_runtime_arrayCreate'), this.arguments(node, scope))
+    }
+    if (identifier && this.context.bindings.isStandard(identifier, 'Symbol')) {
+      return this.context.runtimeCall('symbol', this.arguments(node, scope))
+    }
+    const builtin = identifier && this.context.bindings.native(identifier)
+    const native = builtin?.kind === 'function' ? builtin : undefined
+    const target = native?.name ?? (identifier && this.context.bindings.libraryFunction(identifier))
+    const callee = target ? name(target) : identifier ? this.context.expressions.reference(identifier, false) : this.context.expressions.lower(calleeNode, scope)
+    if (!native && usesDynamicDispatch(this.context.values.kind(calleeNode))) {
+      const callback = this.context.bindings.allocate('callback')
+      return {
+        kind: 'sequence', first: { kind: 'assign-value', name: callback, value: callee },
+        last: this.context.members.dynamicOperation('Invoke', [name(callback), this.context.runtimeCall('undefined', []), ...this.arguments(node, scope)]),
+      }
+    }
+    if (!native) this.context.values.require(calleeNode, 'callable')
+    if (native?.runtime) this.context.runtime.add(native.runtime)
+    const result = call(callee, this.arguments(node, scope, native))
+    return native && this.context.values.kind(node) === 'number' ? call(name('Float'), [result]) : result
+  }
+
+  private primitiveCall(
+    node: ts.CallExpression, member: ts.PropertyAccessExpression | ts.ElementAccessExpression, scope: Scope,
+    kind: 'number' | 'boolean' | 'bigint',
+  ): Expression {
+    const key = ts.isPropertyAccessExpression(member) ? member.name.text
+      : ts.isStringLiteralLike(member.argumentExpression) ? member.argumentExpression.text : undefined
+    const receiver = this.context.expressions.lower(member.expression, scope)
+    if (!node.arguments.length && key === 'toString') return this.context.runtimeCall('toString', [receiver])
+    if (!node.arguments.length && key === 'valueOf') return receiver
+    if (kind !== 'boolean' && key === 'toLocaleString') {
+      this.context.runtime.add('intlNumberFormat')
+      const args = this.arguments(node, scope)
+      if (receiver.kind !== 'name' || !args.length) return call(name('ts_runtime_intlNumericString'), [receiver, ...args])
+      const saved = this.context.bindings.allocate('locale_number')
+      return {
+        kind: 'sequence', first: { kind: 'assign-value', name: saved, value: receiver },
+        last: call(name('ts_runtime_intlNumericString'), [name(saved), ...args]),
+      }
+    }
+    if (key === 'hasOwnProperty') {
+      return this.context.runtimeCall('primitiveOwn', [receiver, ...this.arguments(node, scope)])
+    }
+    if (kind === 'number' && (key === 'toExponential' || key === 'toFixed')) {
+      const args = this.arguments(node, scope)
+      const method = { kind: 'string', value: key } as const
+      if (receiver.kind === 'name' && args.length) {
+        const saved = this.context.bindings.allocate('number_receiver')
+        return {
+          kind: 'sequence', first: { kind: 'assign-value', name: saved, value: receiver },
+          last: this.context.runtimeCall('numberFormat', [method, name(saved), ...args]),
+        }
+      }
+      return this.context.runtimeCall('numberFormat', [method, receiver, ...args])
+    }
+    return unsupported(member)
+  }
+
+  stringCall(
+    node: ts.CallExpression, member: ts.PropertyAccessExpression | ts.ElementAccessExpression,
+    scope: Scope, receiver: Expression,
+  ): Expression {
+    const key = ts.isPropertyAccessExpression(member) ? member.name : member.argumentExpression
+    if ((!ts.isIdentifier(key) || !ts.isPropertyAccessExpression(member)) &&
+        !ts.isStringLiteralLike(key)) return unsupported(key)
+    if (key.text === 'toUpperCase' || key.text === 'toLowerCase') {
+      return this.context.runtimeCall('unicodeCase', [
+        receiver, { kind: 'boolean', value: key.text === 'toUpperCase' }, ...this.arguments(node, scope),
+      ])
+    }
+    const localizedCase = key.text === 'toLocaleLowerCase' || key.text === 'toLocaleUpperCase'
+    const compare = key.text === 'localeCompare'
+    if (localizedCase) this.context.runtime.add('intlCase')
+    if (compare) this.context.runtime.add('intlCollator')
+    const regexpMatch = key.text === 'match'
+    if (regexpMatch) {
+      const pattern = node.arguments[0]
+      if (!pattern || ts.isSpreadElement(pattern) || this.context.values.kind(pattern) !== 'regexp') return unsupported(node)
+    } else if (!localizedCase && !compare && !stringMethods.has(key.text)) return unsupported(key)
+    const args = this.arguments(node, scope)
+    const invoke = (value: Expression) => {
+      if (regexpMatch) return this.context.runtimeCall('regexpMatch', [value, ...args])
+      if (localizedCase) return call(name('ts_runtime_intlCase'), [
+        { kind: 'boolean', value: key.text === 'toLocaleUpperCase' }, value, ...args,
+      ])
+      if (compare) return call(name('ts_runtime_intlCompare'), [value, ...args])
+      return this.context.members.stringOperation('stringMethod', [{ kind: 'string', value: key.text }, value, ...args])
+    }
+    if (receiver.kind === 'name' && args.length > 0) {
+      const saved = this.context.bindings.allocate('string_receiver')
+      return {
+        kind: 'sequence', first: { kind: 'assign-value', name: saved, value: receiver },
+        last: invoke(name(saved)),
+      }
+    }
+    return invoke(receiver)
+  }
+
+  callRecordMember(
+    node: ts.CallExpression, member: ts.PropertyAccessExpression | ts.ElementAccessExpression, scope: Scope,
+    receiver = this.context.expressions.lower(member.expression, scope),
+  ): Expression {
+    if (ts.isElementAccessExpression(member) && this.context.values.kind(member.argumentExpression) === 'symbol') {
+      return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
+    }
+    const { target } = this.context.records.recordField(member, receiver, scope)
+    if (scope.suspensionSites) {
+      this.context.runtime.add('recordCall')
+      const method = call(name('ts_runtime_bindRecordCall'), [target.object, target.index])
+      return call({ kind: 'group', value: method }, this.arguments(node, scope))
+    }
+    return this.context.runtimeCall('recordCall', [target.object, target.index, ...this.arguments(node, scope)])
+  }
+
+  keyedCollectionCall(
+    node: ts.CallExpression, member: ts.PropertyAccessExpression | ts.ElementAccessExpression,
+    scope: Scope, receiver: Expression,
+  ): Expression {
+    const methods = {
+      get: 'Get', set: 'Set', add: 'Add', has: 'Has', delete: 'Delete', clear: 'Clear',
+      keys: 'Keys', values: 'Values', entries: 'Entries', forEach: 'ForEach',
+    } as const
+    const key = ts.isPropertyAccessExpression(member) ? member.name.text
+      : ts.isStringLiteralLike(member.argumentExpression) ? member.argumentExpression.text : undefined
+    const method = key && Object.hasOwn(methods, key) ? methods[key as keyof typeof methods]
+      : ts.isElementAccessExpression(member) && this.context.classes.wellKnownSymbol(member.argumentExpression) === 'iterator'
+        ? 'ts_runtime_symbol_iterator' : undefined
+    if (!method) return unsupported(member)
+    this.context.runtime.add('keyedCollections')
+    return call(memberExpression(receiver, method), this.arguments(node, scope))
+  }
+
+  arguments(node: ts.CallExpression | ts.NewExpression, scope: Scope, native?: NativeCall): Expression[] {
+    const args = node.arguments ?? []
+    const spread = args.find(ts.isSpreadElement)
+    if (spread) {
+      if (native) return unsupported(spread)
+      return [{ kind: 'spread', value: this.arrayElements(args, scope) }]
+    }
+    return args.map((argument, index) => {
+      const value = this.context.expressions.lower(argument, scope)
+      if (native?.callbackParameters.has(index)) return this.context.runtimeCall('nativeCallback', [value])
+      if (native?.outputParameters.has(index)) {
+        this.context.runtime.add('nativeNumberOutput')
+        return call(name('ts_runtime_nativeOutputRef'), [value])
+      }
+      return native?.integerParameters.has(index) && this.context.values.kind(argument) === 'number'
+        ? call(name('Integer'), [value]) : value
+    })
+  }
+
+  intlConstructor(node: ts.Expression): keyof typeof intlConstructors | undefined {
+    if (!ts.isPropertyAccessExpression(node) || !ts.isIdentifier(node.expression) ||
+        !this.context.bindings.isStandard(node.expression, 'Intl')) return
+    if (Object.hasOwn(intlConstructors, node.name.text)) return node.name.text as keyof typeof intlConstructors
+  }
+
+  arrayElements(nodes: readonly ts.Expression[], scope: Scope): Expression {
+    const hasSpread = nodes.some(ts.isSpreadElement)
+    const holes: Expression[] = []
+    const parts = nodes.map((element, index): Expression => {
+      if (ts.isOmittedExpression(element)) {
+        const value = this.context.runtimeCall('undefined', [])
+        if (hasSpread) return this.context.runtimeCall('arrayWithHoles', [
+          { kind: 'array', elements: [value] }, { kind: 'number', value: 0 },
+        ])
+        holes.push({ kind: 'number', value: index })
+        return value
+      }
+      if (ts.isSpreadElement(element)) {
+        const kind = this.context.values.kind(element.expression)
+        if (kind === 'array') return this.context.runtimeCall('arraySnapshot', [this.context.expressions.lower(element.expression, scope)])
+        if (usesDynamicDispatch(kind) || kind === 'string' || kind === 'iterator' || this.context.values.isIterable(element.expression)) {
+          this.context.runtime.add('iterator')
+          return call(name('ts_runtime_iterableToArray'), [this.context.expressions.lower(element.expression, scope)])
+        }
+        return unsupported(element.expression)
+      }
+      const value = this.context.expressions.lower(element, scope)
+      return hasSpread ? { kind: 'array', elements: [value] } : value
+    })
+    if (hasSpread) return this.context.runtimeCall('arrayConcat', parts)
+    const array: Expression = { kind: 'array', elements: parts }
+    return holes.length ? this.context.runtimeCall('arrayWithHoles', [array, ...holes]) : array
+  }
+
+  arrayCall(node: ts.CallExpression, member: ts.PropertyAccessExpression, scope: Scope, object?: Expression): Expression {
+    const method = member.name.text
+    if (!object) this.context.values.require(member.expression, 'array')
+    const receiver = object ?? this.context.expressions.lower(member.expression, scope)
+    if (method === 'values' || method === 'keys' || method === 'entries') {
+      this.context.runtime.add('iterator')
+      return call(name('ts_runtime_ArrayIterator'), [receiver, { kind: 'string', value: method }])
+    }
+    const helper = Object.hasOwn(arrayMethods, method) ? arrayMethods[method] : undefined
+    if (helper) {
+      this.context.runtime.add('arrayMethods')
+      const args = this.arguments(node, scope)
+      if (receiver.kind !== 'name' || !args.length) return call(name(helper), [receiver, ...args])
+      const saved = this.context.bindings.allocate('array_receiver')
+      return {
+        kind: 'sequence', first: { kind: 'assign-value', name: saved, value: receiver },
+        last: call(name(helper), [name(saved), ...args]),
+      }
+    }
+    if (method === 'push') {
+      const values = node.arguments.map((argument) => {
+        return this.context.expressions.lower(argument, scope)
+      })
+      return this.context.runtimeCall('arrayPush', [receiver, ...values])
+    }
+    if (method !== 'forEach' && method !== 'map' && method !== 'filter') return unsupported(member.name)
+    const [callback] = node.arguments
+    if (!callback || node.arguments.length !== 1) {
+      return fail(node, `Array ${method} takes one callback.`)
+    }
+    this.context.values.kind(node)
+    return this.context.runtimeCall(arrayCallbacks[method], [receiver, this.context.functions.callback(callback, scope)])
+  }
+
+  sharedBufferClass(): Expression {
+    this.context.runtime.add('sharedBuffer')
+    return name('ts_runtime_SharedArrayBuffer')
+  }
+
+  byteStorageClass(kind: 'ArrayBuffer' | 'Uint8Array'): Expression {
+    this.context.runtime.add(kind === 'Uint8Array' ? 'byteArray' : 'sharedBuffer')
+    return name('ts_runtime_' + kind)
+  }
+
+  byteArrayCall(node: ts.CallExpression, method: string, receiver: Expression, scope: Scope): Expression {
+    if (!['at', 'slice', 'subarray', 'set', 'keys', 'values', 'entries'].includes(method)) return unsupported(node.expression)
+    this.context.runtime.add('byteArray')
+    return call(memberExpression(receiver, method), this.arguments(node, scope))
+  }
+
+  dateClass(): Expression {
+    this.context.runtime.add('date')
+    return name('ts_runtime_Date')
+  }
+
+  private dateCall(node: ts.CallExpression, method: string, receiver: ts.Expression, scope: Scope): Expression {
+    this.context.runtime.add('date')
+    const value = this.context.expressions.lower(receiver, scope)
+    const args = this.arguments(node, scope)
+    const defaults = { toLocaleString: 'all', toLocaleDateString: 'date', toLocaleTimeString: 'time' } as const
+    if (Object.hasOwn(defaults, method)) {
+      this.context.runtime.add('intlDateFormat')
+      const mode = { kind: 'string', value: defaults[method as keyof typeof defaults] } as const
+      if (value.kind !== 'name' || !args.length) return call(name('ts_runtime_intlDateString'), [mode, value, ...args])
+      const saved = this.context.bindings.allocate('locale_date')
+      return {
+        kind: 'sequence', first: { kind: 'assign-value', name: saved, value },
+        last: call(name('ts_runtime_intlDateString'), [mode, name(saved), ...args]),
+      }
+    }
+    const field = dateFields.get(method)
+    if (field !== undefined) return call(memberExpression(value, 'UTCField'), [{ kind: 'number', value: field }, ...args])
+    if (method === 'getTime' || method === 'valueOf') return call(memberExpression(value, 'GetTime'), args)
+    if (method === 'toISOString' || method === 'toJSON') return call(memberExpression(value, method), args)
+    return unsupported(node)
+  }
+
+  errorClass(node: ts.Expression): Expression | undefined {
+    if (!ts.isIdentifier(node) || !Object.hasOwn(errorConstructors, node.text) ||
+        !this.context.bindings.isStandard(node, node.text)) return
+    this.context.runtime.add('errors')
+    return name(errorConstructors[node.text]!)
+  }
+
+  errorOperation(helper: 'createError' | 'errorProperty' | 'errorSet' | 'errorString',
+    args: readonly Expression[],
+  ): Expression {
+    this.context.runtime.add('errors')
+    return call(name('ts_runtime_' + helper), args)
+  }
+
+  errorMember(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): Expression | undefined {
+    const key = ts.isPropertyAccessExpression(node) ? node.name.text
+      : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
+    if (!key || !['name', 'message', 'cause', 'stack'].includes(key)) return
+    return { kind: 'string', value: key }
+  }
+}

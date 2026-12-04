@@ -5,6 +5,7 @@
 - String primitives and boxes expose `length`, numeric indexing, `toString` and `valueOf`. Computed numeric indices outside the string return `undefined`. Positions and lengths are measured in UTF-16 code units.
 - Direct calls support `at`, `charAt`, `charCodeAt`, `codePointAt`, `slice`, `substring`, `indexOf`, `includes`, `startsWith`, `endsWith` and `trim`. Calls evaluate the receiver before the arguments. The character methods preserve their distinct out-of-range results.
 - Number, boolean and bigint receivers support direct, argumentless `toString()`.
+- `repeat` truncates fractional counts and rejects negative and infinite counts. `padStart` and `padEnd` repeat and truncate the fill in UTF-16 units and default to spaces.
 - `toUpperCase` and `toLowerCase` use Unicode 16.0.0 default casing, including expansions and Greek final sigma. They apply the same mapping regardless of the Windows locale.
 - On string primitives, `hasOwnProperty` checks the UTF-16 indices and `length`. Numbers, booleans and bigints have no own properties.
 - `Symbol.for` interns a string key in the script's symbol registry. `Symbol.keyFor` returns that key or `undefined` for a symbol created outside the registry.
@@ -17,3 +18,4 @@
 | ST2 | The same fixture compares UTF-16 indexing and code points, clamped and relative positions, case-sensitive search, whitespace removal, optional calls and receiver evaluation order. |
 | ST3 | The same fixture compares NUL and unpaired surrogates in string and template literals, including equality and substring searches across NUL. |
 | ST4 | The same fixture initializes an augmented Symbol property and calls symbol-keyed methods on a record and a class instance. |
+| ST5 | The same fixture compares repetition, padding, default fill, invalid counts and embedded NUL preservation with Node. |
