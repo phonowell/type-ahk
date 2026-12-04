@@ -66,32 +66,14 @@ ts_runtime_arrayFind(items, callback := unset, receiver := unset, extra*) {
     if !(items is Array) || !IsSet(callback) || !IsObject(callback) ||
         !HasMethod(callback, "Call") || HasProp(callback, "Prototype")
         throw TypeError("Array.find requires an array and callable predicate")
-    target := IsSet(receiver) ? receiver : ts_runtime_undefined()
+    callback := ts_runtime_bindReceiver(callback, receiver ?? ts_runtime_undefined())
     Loop items.Length {
         index := A_Index - 1
         value := ts_runtime_arrayAt(items, index)
-        if ts_runtime_truthy(ts_runtime_callWithReceiver(callback, target, value, Float(index), items))
+        if ts_runtime_truthy(callback.Call(value, Float(index), items))
             return value
     }
     return ts_runtime_undefined()
-}
-
-ts_runtime_arraySlice(items, start := unset, finish := unset, extra*) {
-    if !(items is Array)
-        throw TypeError("Array.slice requires an array receiver")
-    length := items.Length
-    first := IsSet(start) ? ts_runtime_toInteger(start) : 0
-    last := IsSet(finish) && finish != ts_runtime_undefined() ? ts_runtime_toInteger(finish) : length
-    first := ts_runtime_relativeIndex(first, length)
-    last := ts_runtime_relativeIndex(last, length)
-    result := []
-    result.Length := Max(0, last - first)
-    Loop result.Length {
-        index := first + A_Index
-        if items.Has(index)
-            result[A_Index] := items[index]
-    }
-    return result
 }
 
 ts_runtime_arrayPop(items, extra*) {
@@ -276,4 +258,22 @@ ts_runtime_arrayFold(items, callback, reverse, initial*) {
 export const arrayCallbackCheckRuntime = `ts_runtime_requireArrayCallback(items, callback) {
     if !(items is Array) || !IsObject(callback) || !HasMethod(callback, "Call") || HasProp(callback, "Prototype")
         throw TypeError("Expected an array and a callable callback")
+}`
+
+export const arraySliceRuntime = `ts_runtime_arraySlice(items, start := unset, finish := unset, extra*) {
+    if !(items is Array)
+        throw TypeError("Array.slice requires an array receiver")
+    length := items.Length
+    first := IsSet(start) ? ts_runtime_toInteger(start) : 0
+    last := IsSet(finish) && finish != ts_runtime_undefined() ? ts_runtime_toInteger(finish) : length
+    first := ts_runtime_relativeIndex(first, length)
+    last := ts_runtime_relativeIndex(last, length)
+    result := []
+    result.Length := Max(0, last - first)
+    Loop result.Length {
+        index := first + A_Index
+        if items.Has(index)
+            result[A_Index] := items[index]
+    }
+    return result
 }`
