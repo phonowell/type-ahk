@@ -154,6 +154,12 @@ export class CallLowering {
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'JSON')) {
         return this.jsonCall(node, member.name.text, scope)
       }
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Atomics') &&
+          ['wait', 'waitAsync', 'notify'].includes(member.name.text)) {
+        return this.context.runtimeCall('atomicWait', [
+          { kind: 'string', value: member.name.text }, ...this.arguments(node, scope),
+        ])
+      }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'String') &&
           ['fromCharCode', 'fromCodePoint', 'raw'].includes(member.name.text)) {
         return this.context.runtimeCall('stringConstruct', [

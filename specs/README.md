@@ -113,6 +113,7 @@ English · [中文](README.zh.md)
 | 107 | [Date fields, mutation and formatting](107-date-attributes.md) |
 | 108 | [String iteration and regular expression matches](108-string-iterators.md) |
 | 109 | [Resizable buffers and view bounds](109-resizable-buffers.md) |
+| 110 | [Waiting on shared integer views](110-atomic-waits.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 
