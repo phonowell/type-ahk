@@ -6,7 +6,8 @@ import { fail, unsupported } from '../diagnostic.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
 import { prepareRegExp } from '../regexp.js'
 import type { Scope, LoweringContext } from './context.js'
-import { numberConstants, mathConstants, intlConstructors } from './builtins.js'
+import { numberConstants, intlConstructors } from './builtins.js'
+import { mathConstants } from '../../math-intrinsics.js'
 import { usesDynamicDispatch } from '../values.js'
 
 export class ExpressionLowering {
@@ -474,6 +475,7 @@ export class ExpressionLowering {
     if (this.context.bindings.isUndefined(node)) return this.context.runtimeCall('undefined', [])
     if (this.context.bindings.isStandard(node, 'NaN')) return this.numberConstant('nan')
     if (this.context.bindings.isStandard(node, 'Infinity')) return this.numberConstant('positiveInfinity')
+    if (this.context.bindings.isStandard(node, 'Math')) return this.context.runtimeCall('mathObject', [])
     const native = this.context.bindings.native(node)
     if (native?.kind === 'value') {
       const value = name(native.name)

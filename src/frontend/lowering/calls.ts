@@ -37,12 +37,6 @@ const dataViewTypes = new Map<string, [string, number]>([
   ['BigInt64', ['Int64', 8]], ['BigUint64', ['UInt64', 8]],
 ])
 
-const mathMethods = new Set([
-  'abs', 'acos', 'acosh', 'asin', 'asinh', 'atan', 'atanh', 'atan2', 'cbrt', 'ceil', 'clz32', 'cos', 'cosh',
-  'exp', 'expm1', 'floor', 'fround', 'hypot', 'imul', 'log', 'log10', 'log1p', 'log2', 'max', 'min',
-  'pow', 'random', 'round', 'sign', 'sin', 'sinh', 'sqrt', 'tan', 'tanh', 'trunc',
-])
-
 const intlMethods: ReadonlyMap<ReturnType<Values['kind']>, ReadonlyMap<string, string>> = new Map([
   ['intl-locale', new Map([['toString', 'ToString']])],
   ['intl-segmenter', new Map([['segment', 'Segment'], ['resolvedOptions', 'ResolvedOptions']])],
@@ -174,8 +168,9 @@ export class CallLowering {
         ])
       }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Math')) {
-        if (!mathMethods.has(member.name.text)) return unsupported(member.name)
-        return this.context.runtimeCall('math', [{ kind: 'string', value: member.name.text }, ...this.arguments(node, scope)])
+        this.context.runtime.add('mathObject')
+        const method = call(name('ts_runtime_mathMethod'), [{ kind: 'string', value: member.name.text }])
+        return call({ kind: 'group', value: method }, this.arguments(node, scope))
       }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Symbol')) {
         const key = member.name.text

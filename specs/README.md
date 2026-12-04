@@ -115,6 +115,7 @@ English · [中文](README.zh.md)
 | 109 | [Resizable buffers and view bounds](109-resizable-buffers.md) |
 | 110 | [Waiting on shared integer views](110-atomic-waits.md) |
 | 111 | [Atomic integer operations](111-atomic-integer-operations.md) |
+| 112 | [Math intrinsic identity](112-math-intrinsics.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

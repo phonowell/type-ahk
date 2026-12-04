@@ -49,6 +49,7 @@ import { typedArrayElements, typedArrayOperations } from './fixtures/typed-array
 import { resizableBuffers } from './fixtures/resizable-buffers/scenario.ts'
 import { atomicWaits } from './fixtures/atomic-waits/scenario.ts'
 import { atomicInteger } from './fixtures/atomic-integer/scenario.ts'
+import { mathIntrinsics } from './fixtures/math-intrinsics/scenario.ts'
 import { globalMath } from './fixtures/global-math/scenario.ts'
 import { uriOperations } from './fixtures/uri/scenario.ts'
 import { recordIntegrity } from './fixtures/record-integrity/scenario.ts'
@@ -182,6 +183,7 @@ const cases = [
   ['resizable-buffers/main', resizableBuffers()],
   ['atomic-waits/main', await atomicWaits()],
   ['atomic-integer/main', atomicInteger()],
+  ['math-intrinsics/main', mathIntrinsics()],
   ['global-math/main', globalMath()],
   ['uri/main', uriOperations()],
   ['record-integrity/main', recordIntegrity()],
