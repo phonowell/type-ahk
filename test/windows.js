@@ -66,6 +66,7 @@ import { regexpBackreferences } from './fixtures/regexp-backreferences/scenario.
 import { bigIntegers } from './fixtures/bigint/scenario.ts'
 import { iteration } from './fixtures/iteration/scenario.ts'
 import { internationalization } from './fixtures/intl/scenario.ts'
+import { arraySearch } from './fixtures/array-search/scenario.ts'
 
 async function loadOracle(path) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -182,6 +183,7 @@ const cases = [
   ['bigint/main', bigIntegers()],
   ['iteration/main', iteration()],
   ['intl/main', internationalization()],
+  ['array-search/main', arraySearch()],
 ]
 assert.equal(exercise(), 'first second third')
 assert.equal(exerciseRecords(), 'notes/Workspace/terminal/right')

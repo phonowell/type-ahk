@@ -250,7 +250,7 @@ test('the offline compiler matches the CLI for newer syntax, including suspended
     'async-generator', 'async-disposal', 'top-level-await', 'module-namespace', 'dynamic-import', 'cyclic-modules',
     'loop-closures', 'loop-resources', 'optional-member-calls', 'iterator-protocols', 'iterable-patterns',
     'iterator-results', 'thenables', 'computed-import', 'runtime-classes', 'private-members', 'super-writes', 'member-updates',
-    'keyed-collections',
+    'keyed-collections', 'array-search',
     'computed-class-keys', 'suspended-classes', 'abstract-equality', 'relational-comparison', 'number-special',
     'arithmetic-coercion',
     'suspended-destructuring', 'json-import-attributes', 'project-dynamic-imports', 'standard-decorators', 'object-prototypes',

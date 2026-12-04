@@ -103,6 +103,104 @@ ts_runtime_arrayPop(items, extra*) {
     value := items.Has(length) ? items[length] : ts_runtime_undefined()
     items.Length := length - 1
     return value
+}
+
+ts_runtime_arrayAtIndex(items, index := unset, extra*) {
+    if !(items is Array)
+        throw TypeError("Array.at requires an array receiver")
+    position := IsSet(index) ? ts_runtime_toInteger(index) : 0
+    if position < 0
+        position += items.Length
+    return position >= 0 && position < items.Length ? ts_runtime_arrayAt(items, position) : ts_runtime_undefined()
+}
+
+ts_runtime_arrayReduce(items, callback, initial*) => ts_runtime_arrayFold(items, callback, false, initial*)
+ts_runtime_arrayReduceRight(items, callback, initial*) => ts_runtime_arrayFold(items, callback, true, initial*)
+
+ts_runtime_arrayFold(items, callback, reverse, initial*) {
+    ts_runtime_requireArrayCallback(items, callback)
+    length := items.Length
+    if initial.Length
+        accumulated := initial[1]
+    Loop length {
+        index := reverse ? length - A_Index + 1 : A_Index
+        if !items.Has(index)
+            continue
+        if IsSet(accumulated)
+            accumulated := ts_runtime_callWithReceiver(callback, ts_runtime_undefined(), accumulated, items[index], Float(index - 1), items)
+        else
+            accumulated := items[index]
+    }
+    if !IsSet(accumulated)
+        throw TypeError("Reduce of empty array with no initial value")
+    return accumulated
+}
+
+ts_runtime_arraySome(items, callback, target := unset, extra*) => ts_runtime_arrayQuantify(items, callback, false, target?)
+ts_runtime_arrayEvery(items, callback, target := unset, extra*) => ts_runtime_arrayQuantify(items, callback, true, target?)
+
+ts_runtime_arrayQuantify(items, callback, every, target := unset) {
+    ts_runtime_requireArrayCallback(items, callback)
+    receiver := target ?? ts_runtime_undefined()
+    Loop items.Length {
+        if items.Has(A_Index) {
+            matches := ts_runtime_truthy(ts_runtime_callWithReceiver(callback, receiver, items[A_Index], Float(A_Index - 1), items))
+            if matches != every
+                return !every
+        }
+    }
+    return every
+}
+
+ts_runtime_arrayFindIndex(items, callback, target := unset, extra*) => ts_runtime_arrayFindAt(items, callback, false, true, target?)
+ts_runtime_arrayFindLast(items, callback, target := unset, extra*) => ts_runtime_arrayFindAt(items, callback, true, false, target?)
+ts_runtime_arrayFindLastIndex(items, callback, target := unset, extra*) => ts_runtime_arrayFindAt(items, callback, true, true, target?)
+
+ts_runtime_arrayFindAt(items, callback, reverse, indexResult, target := unset) {
+    ts_runtime_requireArrayCallback(items, callback)
+    receiver := target ?? ts_runtime_undefined()
+    length := items.Length
+    Loop length {
+        index := reverse ? length - A_Index : A_Index - 1
+        value := ts_runtime_arrayAt(items, index)
+        if ts_runtime_truthy(ts_runtime_callWithReceiver(callback, receiver, value, Float(index), items))
+            return indexResult ? Float(index) : value
+    }
+    return indexResult ? -1.0 : ts_runtime_undefined()
+}
+
+ts_runtime_requireArrayCallback(items, callback) {
+    if !(items is Array) || !IsObject(callback) || !HasMethod(callback, "Call") || HasProp(callback, "Prototype")
+        throw TypeError("Expected an array and a callable callback")
+}
+
+ts_runtime_arrayIncludes(items, value := unset, start := unset, extra*) => ts_runtime_arraySearch(items, false, true, value?, start?)
+ts_runtime_arrayIndexOf(items, value := unset, start := unset, extra*) => ts_runtime_arraySearch(items, false, false, value?, start?)
+ts_runtime_arrayLastIndexOf(items, value := unset, start := unset, extra*) => ts_runtime_arraySearch(items, true, false, value?, start?)
+
+ts_runtime_arraySearch(items, reverse, includes, searched := unset, start := unset) {
+    if !(items is Array)
+        throw TypeError("Expected an array receiver")
+    length := items.Length
+    if !length
+        return includes ? false : -1.0
+    position := IsSet(start) ? ts_runtime_toInteger(start) : reverse ? length - 1 : 0
+    if position < 0
+        position += length
+    if reverse
+        position := Min(position, length - 1)
+    else
+        position := Max(position, 0)
+    searched := searched ?? ts_runtime_undefined()
+    while position >= 0 && position < length {
+        if includes || items.Has(position + 1) {
+            value := ts_runtime_arrayAt(items, position)
+            if ts_runtime_strictEqual(value, searched) || (includes && ts_runtime_numberIsNaN(value) && ts_runtime_numberIsNaN(searched))
+                return includes ? true : Float(position)
+        }
+        position += reverse ? -1 : 1
+    }
+    return includes ? false : -1.0
 }`
 
 export const objectEnumerableRuntime = `ts_runtime_objectEnumerable(value, mode) {

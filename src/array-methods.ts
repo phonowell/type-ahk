@@ -1,0 +1,17 @@
+export const arrayMethods: Readonly<Partial<Record<string, string>>> = {
+  at: 'ts_runtime_arrayAtIndex',
+  concat: 'ts_runtime_arrayAppend',
+  every: 'ts_runtime_arrayEvery',
+  find: 'ts_runtime_arrayFind',
+  findIndex: 'ts_runtime_arrayFindIndex',
+  findLast: 'ts_runtime_arrayFindLast',
+  findLastIndex: 'ts_runtime_arrayFindLastIndex',
+  includes: 'ts_runtime_arrayIncludes',
+  indexOf: 'ts_runtime_arrayIndexOf',
+  lastIndexOf: 'ts_runtime_arrayLastIndexOf',
+  pop: 'ts_runtime_arrayPop',
+  reduce: 'ts_runtime_arrayReduce',
+  reduceRight: 'ts_runtime_arrayReduceRight',
+  slice: 'ts_runtime_arraySlice',
+  some: 'ts_runtime_arraySome',
+}
