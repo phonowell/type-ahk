@@ -48,7 +48,7 @@ async function exercise(command, args, stock = false) {
 async function testFixture() {
   const project = join(temp, 'source workspace')
   mkdirSync(project)
-  for (const name of ['main.ts', 'catalog.ts', 'palette.ahk', 'palette.d.ahk.ts', 'windows.ahk', 'windows.d.ahk.ts']) {
+  for (const name of ['main.ts', 'catalog.ts', 'palette.ts', 'windows.ts']) {
     copyFileSync(join(app, name), join(project, name))
   }
   const script = join(project, 'launch.ahk')

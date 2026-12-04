@@ -13,7 +13,7 @@ export const hotkey = {
   },
 }
 
-const workspaceNames = ['main.ts', 'catalog.ts', 'palette.d.ahk.ts', 'windows.d.ahk.ts', 'palette.ahk', 'windows.ahk']
+const workspaceNames = ['main.ts', 'catalog.ts', 'palette.ts', 'windows.ts']
 
 export const workspace = {
   entry: 'main.ts',

@@ -296,7 +296,7 @@ test('NS1, NS2 compile read-only namespace views over live bindings', () => {
 
 test('DI1, DI2 bundle literal dynamic modules once', (t) => {
   const code = assertCode(join(fixtures, 'dynamic-import/main.ts'))
-  assert.match(code, /ts_runtime_importModule\(Float\("\d+"\), ts_module_namespace/)
+  assert.match(code, /ts_runtime_importModule\(\d+\.0, ts_module_namespace/)
   assert.equal(code.match(/ts_runtime_Module\("plugin\.ts"/g)?.length, 1)
   assert.match(code, /ts_runtime_Module\("unused\.ts"/)
   const root = workspace(t)
@@ -566,7 +566,7 @@ test('A3 unsupported array syntax points at the offending source', (t) => {
   writeFileSync(entry, 'const values = [1, 2]\nvalues.filter((value) => value)\n')
   assert.match(assertCode(entry), /ts_runtime_arrayFilter\(ts_values,/)
 
-  writeFileSync(entry, 'const values = [1, 2]\nvalues.reduce((sum, value) => sum + value, 0)\n')
+  writeFileSync(entry, 'const values = [1, 2]\nvalues.toSpliced(0, 1)\n')
   const method = compile({ entry })
   assert.equal(method.ok, false)
   assert.equal(method.diagnostics[0].code, 'AHK1001')
@@ -723,6 +723,16 @@ test('F2 template substitutions preserve function source text', (t) => {
   writeFileSync(entry, 'const callback = () => 0\nconst value = `object = ${callback}`\n')
   const code = assertCode(entry)
   assert.match(code, /ts_runtime_functionSource\(ts_callback(?:_\d+)?\.Bind\(\), "\(\) => 0"\)/)
+  assert.match(code, /^ts_runtime_functionToString\(/m)
+})
+
+test('O3 simple callbacks emit compact float literals and omit function string conversion', (t) => {
+  const entry = join(workspace(t), 'entry.ts')
+  writeFileSync(entry, 'const callback = () => [42, 1.25, 2147483648]\n')
+  const code = assertCode(entry)
+  assert.match(code, /\[42\.0, Float\("1\.25"\), Float\("2147483648"\)\]/)
+  assert.match(code, /^ts_runtime_functionSource\(/m)
+  assert.doesNotMatch(code, /^ts_runtime_functionToString\(/m)
 })
 
 test('V3 native bindings diagnose writes and enforce direct typed calls', (t) => {
