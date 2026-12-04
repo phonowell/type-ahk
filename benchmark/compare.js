@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync, statSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import ts from 'typescript'
 import { record, run } from './report.js'
@@ -38,6 +38,19 @@ export async function compareRuntimes({ fixtures, report, cliBuild, ahk, native,
       args: (script) => ['/ErrorStdOut=UTF-8', script],
     },
   ]
+  const baseline = process.env.TYPE_AHK_BASELINE_CLI
+  if (baseline) {
+    const generated = types.at(-1)
+    types.push({
+      ...generated,
+      name: 'type-ahk-baseline',
+      build(name) {
+        const output = join(fixtures, name + '-baseline.ahk')
+        cliBuild(join(fixtures, name + '.ts'), output, [], resolve(baseline))
+        return output
+      },
+    })
+  }
   const bytes = (path) => statSync(path).size
   const { samples, warmups, idleSeconds } = report.options
   const metrics = ['loop-ms', 'array-ms', 'map-ms']

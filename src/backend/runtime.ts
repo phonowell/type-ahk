@@ -388,7 +388,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayMethods: ['arrayAt', 'arrayConcat', 'callWithReceiver', 'stringCoerce', 'truthy'],
   arrayFilter: ['truthy'],
   objectEnumerable: ['recordKeys', 'looseEqual'],
-  keyedCollections: ['iterator', 'optionalField', 'callWithReceiver', 'numberString'],
+  keyedCollections: ['iterator', 'optionalField', 'callWithReceiver'],
   errors: ['looseEqual', 'optionalField'],
   nativeCallback: ['undefined'],
   nativeNumberOutput: ['undefined'],

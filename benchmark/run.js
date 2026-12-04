@@ -57,9 +57,9 @@ const report = {
 }
 
 const scratch = mkdtempSync(join(tmpdir(), 'type-ahk-benchmark-'))
-function cliBuild(entry, output, flags = []) {
+function cliBuild(entry, output, flags = [], compiler = cli) {
   const start = performance.now()
-  const result = run(process.execPath, ['--import', usage, cli, entry, '-o', output, ...flags], {
+  const result = run(process.execPath, ['--import', usage, compiler, entry, '-o', output, ...flags], {
     cwd: root, timeout: 65_000,
   })
   const wallMs = performance.now() - start

@@ -177,12 +177,14 @@ export class StatementLowering {
       const { initializer, condition, incrementor, statement } = node
       const init = !initializer ? [] : ts.isVariableDeclarationList(initializer)
         ? this.declarations(initializer, scope) : [this.effect(initializer, scope)]
-      const test = []
-      if (condition) {
-        test.push(this.exitUnless(this.context.expressions.truthy(condition, scope), condition))
-      }
+      const test: Expression = condition ? this.context.expressions.truthy(condition, scope) : { kind: 'boolean', value: true }
       const next = incrementor ? [this.effect(incrementor, scope)] : []
-      return [...init, ...this.loopWithPrologue(next, test, this.branch(statement, scope), scope)]
+      const body = this.branch(statement, scope)
+      if (!incrementor || !this.continuesLoop(statement, node)) {
+        return [...init, { kind: 'while', test, body: [...body, ...next],
+          ...(condition && { source: sourcePosition(condition) }) }]
+      }
+      return [...init, ...this.loopWithPrologue(next, condition ? [this.exitUnless(test, condition)] : [], body, scope)]
     }
     if (ts.isForOfStatement(node)) {
       const kind = this.context.values.kind(node.expression)
@@ -300,7 +302,17 @@ export class StatementLowering {
   }
 
   private effect(node: ts.Expression, scope: Scope): Statement {
-    return this.expressionEffect(node, this.context.expressions.lower(node, scope), scope)
+    const bare = this.context.assignments.unwrapAssignmentTarget(node)
+    const value = (ts.isPostfixUnaryExpression(bare) || ts.isPrefixUnaryExpression(bare)) &&
+        (bare.operator === ts.SyntaxKind.PlusPlusToken || bare.operator === ts.SyntaxKind.MinusMinusToken)
+      ? this.context.assignments.updateValue(bare, scope, true) : this.context.expressions.lower(node, scope)
+    return this.expressionEffect(node, value, scope)
+  }
+
+  private continuesLoop(node: ts.Node, loop: ts.ForStatement): boolean {
+    if (ts.isFunctionLike(node)) return false
+    if (ts.isContinueStatement(node)) return jumpDestination(node).target === loop
+    return ts.forEachChild(node, (child) => this.continuesLoop(child, loop) || undefined) ?? false
   }
 
   expressionEffect(node: ts.Node, value: Expression, scope: Scope): Statement {

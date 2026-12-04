@@ -791,3 +791,13 @@ test('K2 handwritten functions type-check inline callback results', (t) => {
   assert.equal(bad.diagnostics[0].code, 'TS2322')
   assert.equal(bad.diagnostics[0].line, 2)
 })
+
+test('PF1 and PF2 put the step at the end of a loop without continue', (t) => {
+  const entry = join(workspace(t), 'numeric-loop.ts')
+  writeFileSync(entry, 'let total = 0\nfor (let index = 0; index < 10; index++) total += index\n')
+  const code = assertCode(entry)
+  assert.doesNotMatch(code, /first_iteration/)
+  assert.match(code, /while \(ts_index < 10\.0\)/)
+  assert.match(code, /ts_total := .*ts_total is Float.*ts_index is Float/)
+  assert.match(code, /ts_index := .*ts_index is Float/)
+})

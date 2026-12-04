@@ -29,11 +29,24 @@ export class AssignmentLowering {
     return node
   }
 
-  updateValue(node: ts.PrefixUnaryExpression | ts.PostfixUnaryExpression, scope: Scope): Expression {
+  updateValue(node: ts.PrefixUnaryExpression | ts.PostfixUnaryExpression, scope: Scope, discard = false): Expression {
     const target = this.unwrapAssignmentTarget(node.operand)
     const increment = node.operator === ts.SyntaxKind.PlusPlusToken
     const prefix = ts.isPrefixUnaryExpression(node)
     this.context.runtime.add('numericUpdate')
+    if ((prefix || discard) && ts.isIdentifier(target) && !this.context.bindings.isUnboundAmbient(target) &&
+        this.context.values.kind(node.operand) === 'number') {
+      const binding = this.assignmentTarget(target, scope)
+      const value = name(binding)
+      const operator = increment ? '+' : '-'
+      return { kind: 'assign-value', name: binding, value: {
+        kind: 'conditional', test: this.context.expressions.binary('is', value, name('Float')),
+        yes: this.context.expressions.binary(operator, value, { kind: 'number', value: 1 }),
+        no: call(name('ts_runtime_stepNumeric'), [
+          call(name('ts_runtime_toNumeric'), [value]), { kind: 'boolean', value: increment },
+        ]),
+      } }
+    }
     return this.modifyTarget(target, scope, (previous, write) => {
       const numeric = this.context.bindings.allocate('numeric')
       const next = call(name('ts_runtime_stepNumeric'), [name(numeric), { kind: 'boolean', value: increment }])
@@ -57,6 +70,22 @@ export class AssignmentLowering {
       return this.writeTarget(left, value, scope)
     }
     const logical = logicalAssignment.get(compound)
+    const operation = arithmeticOperators.get(compound)
+    if ((operation === '+' || operation === '-' || operation === '*') &&
+        ts.isIdentifier(left) && !this.context.bindings.isUnboundAmbient(left) &&
+        this.context.values.kind(node.left) === 'number' && this.context.values.kind(right) === 'number' &&
+        (value.kind === 'number' || value.kind === 'name')) {
+      const binding = this.assignmentTarget(left, scope)
+      const previous = name(binding)
+      const expression = this.context.expressions
+      const isFloat = (operand: Expression) => expression.binary('is', operand, name('Float'))
+      return { kind: 'assign-value', name: binding, value: {
+        kind: 'conditional', test: value.kind === 'number' ? isFloat(previous)
+          : expression.binary('&&', isFloat(previous), isFloat(value)),
+        yes: expression.binary(operation, previous, value),
+        no: this.context.runtimeCall('arithmetic', [{ kind: 'string', value: operation }, previous, value]),
+      } }
+    }
     return this.modifyTarget(left, scope, (previous, write) => {
       if (logical) {
         const check = logical === '??=' ? this.context.expressions.isNullish(previous) : this.context.runtimeCall('truthy', [previous])
