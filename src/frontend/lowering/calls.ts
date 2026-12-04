@@ -521,7 +521,7 @@ export class CallLowering {
     }
     const helper = Object.hasOwn(arrayMethods, method) ? arrayMethods[method] : undefined
     if (helper) {
-      this.context.runtime.add('arrayMethods')
+      this.context.runtime.add(method === 'reduce' || method === 'reduceRight' ? 'arrayReduce' : 'arrayMethods')
       const args = this.arguments(node, scope)
       if (receiver.kind !== 'name' || !args.length) return call(name(helper), [receiver, ...args])
       const saved = this.context.bindings.allocate('array_receiver')

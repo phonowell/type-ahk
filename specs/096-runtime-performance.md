@@ -13,3 +13,10 @@ Array reductions bind their callback receiver once per invocation. Sparse elemen
 | PF5 | Integral reductions preserve the result for offset and scaled ranges. Fractional starting values and sums outside the exact integer range preserve left-to-right rounding. |
 | PF3 | Map and Set distinguish Number, Boolean, BigInt and String keys, preserve adjacent fractional numbers, coalesce NaN and signed zero, and traverse correctly after clear and reinsertion. |
 | PF4 | Windows benchmarks record execution latency together with output bytes, cold startup and idle memory. Runtime output remains verified against Node.js and compared to handwritten AHK. |
+
+The ordered Map and Set runtime stores insertion slots in parallel key and value arrays. The lookup maps a canonical key to the slot index. Deletion removes both payloads immediately, and a slot is never reused before clear. Clear keeps iterator generation semantics. These changes apply to escaped, exported, and iterated collections.
+
+| ID | Expected behavior |
+| --- | --- |
+| PF6 | Lookup, updates, deletion, reinsertion, and clear preserve insertion order and identity when callers share a Map or Set. |
+| PF7 | Benchmark coverage includes runtime-provided inputs and an alternate workload with callback mutation and mixed key types. Optimized handwritten AHK provides the arithmetic-series and fused-traversal references. |

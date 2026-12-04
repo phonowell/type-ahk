@@ -17,3 +17,7 @@ export function BenchResident() {
   // Keep a handle open throughout the sampling window.
   process.stdin.resume()
 }
+
+export function BenchSeed() {
+  return Number(process.argv[2])
+}

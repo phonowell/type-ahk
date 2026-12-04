@@ -116,6 +116,23 @@ jobs:
           BENCHMARK_IDLE_SECONDS: ${{ inputs.benchmark_idle_seconds }}
         run: |
           $env:TYPE_AHK_JS_DLL = (Resolve-Path "$env:RUNNER_TEMP/type-ahk-js/Release/type-ahk-js.dll").Path
+          if ($env:BENCHMARK_COMPARE -eq 'true') {
+            $source = Join-Path $env:RUNNER_TEMP 'type-ahk-baseline'
+            git fetch --depth 1 origin 1060f63cefd5b17bda17a37efdb685487d926330
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            git worktree add --detach $source FETCH_HEAD
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Push-Location $source
+            try {
+              pnpm install --frozen-lockfile
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              pnpm run build
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            } finally {
+              Pop-Location
+            }
+            $env:TYPE_AHK_BASELINE_CLI = Join-Path $source 'dist/cli.js'
+          }
           $mode = if ($env:BENCHMARK_COMPARE -eq 'true') { '--compare' } else { '--windows' }
           pnpm benchmark $mode --samples $env:BENCHMARK_SAMPLES --idle-seconds $env:BENCHMARK_IDLE_SECONDS
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

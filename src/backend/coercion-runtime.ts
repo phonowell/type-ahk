@@ -120,6 +120,7 @@ ts_runtime_numericText(value) {
 
 ts_runtime_primitiveToNumeric(value) {
     switch Type(value) {
+    case "Float": return value
     case "Integer": return Float(value)
     case "String": value := ts_runtime_numericText(value)
     case "ts_runtime_SymbolValue": throw TypeError("Cannot convert a symbol to a number")

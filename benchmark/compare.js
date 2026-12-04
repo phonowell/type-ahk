@@ -29,6 +29,11 @@ export async function compareRuntimes({ fixtures, report, cliBuild, ahk, native,
       args: (script) => ['/ErrorStdOut=UTF-8', script],
     },
     {
+      name: 'ahk-tuned', executable: ahk, clock: 'clock.ahk',
+      build: (name) => join(fixtures, name === 'compute' ? 'compute-tuned.ahk' : name + '.ahk'),
+      args: (script) => ['/ErrorStdOut=UTF-8', script],
+    },
+    {
       name: 'type-ahk', executable: ahk, clock: 'clock.ahk',
       build(name) {
         const output = join(fixtures, name + '-generated.ahk')
@@ -54,18 +59,22 @@ export async function compareRuntimes({ fixtures, report, cliBuild, ahk, native,
   const bytes = (path) => statSync(path).size
   const { samples, warmups, idleSeconds } = report.options
   const metrics = ['loop-ms', 'array-ms', 'map-ms']
+  const workloads = ['compute', 'compute-mixed']
   const variants = types.map(({ build, args, ...variant }) => {
-    const compute = build('compute')
+    const compute = Object.fromEntries(workloads.map((workload) => [workload, build(workload)]))
     const resident = build('resident')
-    for (const [name, entry] of [['compute', compute], ['resident', resident]]) {
+    for (const [name, entry] of [...Object.entries(compute), ['resident', resident]]) {
       const scriptBytes = bytes(entry) + bytes(join(fixtures, variant.clock))
       const workload = name + '-' + variant.name
       record(report, workload, 'script-deployment', 'bytes', [scriptBytes])
       record(report, workload, 'script-with-interpreter', 'bytes', [scriptBytes + bytes(variant.executable)])
     }
     return {
-      ...variant, compute: args(compute), resident: args(resident), startup: [],
-      samples: Object.fromEntries(metrics.map((metric) => [metric, []])),
+      ...variant, compute: Object.fromEntries(Object.entries(compute).map(([workload, file]) => [workload, args(file)])),
+      resident: args(resident), startup: [],
+      samples: Object.fromEntries(workloads.map((workload) => [workload,
+        Object.fromEntries(metrics.map((metric) => [metric, []])),
+      ])),
     }
   })
 
@@ -73,12 +82,16 @@ export async function compareRuntimes({ fixtures, report, cliBuild, ahk, native,
   for (let index = 0; index < samples + warmups; index++) {
     for (let offset = 0; offset < variants.length; offset++) {
       const variant = variants[(index + offset) % variants.length]
-      const output = parseMeasurements(run(variant.executable, variant.compute))
-      assert.equal(output.size, metrics.length, 'Unexpected metric count for ' + variant.name)
-      for (const metric of metrics) {
-        const values = output.get(metric)
-        assert.equal(values?.length, 1, 'Missing or repeated ' + metric + ' in ' + variant.name)
-        if (index >= warmups) variant.samples[metric].push(values[0])
+      for (const workload of workloads) {
+        // Vary the held-out input across rounds. Every variant receives the same seed in a round.
+        const seed = String(17 + index % 7)
+        const output = parseMeasurements(run(variant.executable, [...variant.compute[workload], seed]))
+        assert.equal(output.size, metrics.length, 'Unexpected metric count for ' + workload + '/' + variant.name)
+        for (const metric of metrics) {
+          const values = output.get(metric)
+          assert.equal(values?.length, 1, 'Missing or repeated ' + metric + ' in ' + workload + '/' + variant.name)
+          if (index >= warmups) variant.samples[workload][metric].push(values[0])
+        }
       }
       const resident = start(variant.executable, variant.resident)
       try {
@@ -90,8 +103,10 @@ export async function compareRuntimes({ fixtures, report, cliBuild, ahk, native,
     }
   }
   for (const variant of variants) {
-    for (const [metric, values] of Object.entries(variant.samples)) {
-      record(report, 'compute-' + variant.name, metric, 'ms', values)
+    for (const [workload, metricsByName] of Object.entries(variant.samples)) {
+      for (const [metric, values] of Object.entries(metricsByName)) {
+        record(report, workload + '-' + variant.name, metric, 'ms', values)
+      }
     }
     const workload = 'resident-' + variant.name
     record(report, workload, 'process-to-ready', 'ms', variant.startup)

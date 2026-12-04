@@ -38,7 +38,7 @@ import { stringCoercionRuntime, stringOperationsRuntime } from './string-runtime
 import { dynamicEnumerationRuntime, dynamicRuntime, instanceofRuntime } from './dynamic-runtime.js'
 import { numberFormatRuntime, numberToStringMethodRuntime } from './number-format-runtime.js'
 import { mathRuntime } from './math-runtime.js'
-import { arrayFactoryRuntime, arrayFromRuntime, arrayMethodsRuntime, objectEnumerableRuntime } from './collection-runtime.js'
+import { arrayFactoryRuntime, arrayFromRuntime, arrayMethodsRuntime, arrayReduceRuntime, arrayCallbackCheckRuntime, objectEnumerableRuntime } from './collection-runtime.js'
 
 const arrayIndex = `ts_runtime_arrayIndex(items, index) {
     if (index < 0 || index >= items.Length || index != Floor(index)) {
@@ -68,6 +68,8 @@ const definitions: Record<RuntimeFunction, string> = {
   arrayFactory: arrayFactoryRuntime,
   arrayFrom: arrayFromRuntime,
   arrayMethods: arrayMethodsRuntime,
+  arrayReduce: arrayReduceRuntime,
+  arrayCallbackCheck: arrayCallbackCheckRuntime,
   objectEnumerable: objectEnumerableRuntime,
   keyedCollections: keyedCollectionsRuntime,
   errors: errorRuntime,
@@ -387,7 +389,8 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayGet: ['undefined'],
   arrayFactory: ['looseEqual'],
   arrayFrom: ['looseEqual', 'callWithReceiver', 'optionalField'],
-  arrayMethods: ['arrayAt', 'arrayConcat', 'callWithReceiver', 'stringCoerce', 'truthy'],
+  arrayMethods: ['arrayAt', 'arrayConcat', 'callWithReceiver', 'stringCoerce', 'truthy', 'arrayCallbackCheck'],
+  arrayReduce: ['arrayCallbackCheck', 'callWithReceiver', 'undefined'],
   arrayFilter: ['truthy'],
   objectEnumerable: ['recordKeys', 'looseEqual'],
   keyedCollections: ['iterator', 'optionalField', 'callWithReceiver'],
@@ -412,7 +415,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   intlPluralRules: ['intlLocales'],
   intlRelativeTime: ['intlLocales'],
   unicodeCase: ['stringOperations'],
-  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'stringOperations', 'functionToString'],
+  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'stringOperations', 'functionToString'],
   dynamicEnumeration: ['recordKeys', 'arrayKeys', 'arrayHas', 'stringOperations'],
   instanceOf: ['looseEqual', 'recordMap', 'recordCall', 'truthy'],
   arrayWithHoles: ['arrayAt'],
