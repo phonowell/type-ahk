@@ -63,6 +63,7 @@ jobs:
       - run: pnpm run build
       - name: Execute Test262 on AutoHotkey v2
         shell: pwsh
+        timeout-minutes: 85
         env:
           TEST262_MODE: ${{ inputs.test262 }}
           TEST262_SHARD: ${{ matrix.shard }}
@@ -76,7 +77,7 @@ jobs:
           Expand-Archive -Path $archive -DestinationPath $directory
           $env:AHK_EXE = Join-Path $directory 'AutoHotkey64.exe'
           $options = if ($env:TEST262_MODE -eq 'full') { @('--shard', "$env:TEST262_SHARD/8") } else { @('--filter', 'built-ins/Math/abs/') }
-          node test/test262.js test262 @options > test262-result.json
+          node test/test262.js test262 @options --progress-file test262-progress.ndjson > test262-result.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $summary = Get-Content test262-result.json -Raw | ConvertFrom-Json
           $summary | Select-Object revision, attempted, passed, percentage | ConvertTo-Json
@@ -85,7 +86,9 @@ jobs:
         if: always()
         with:
           name: test262-shard-${{ matrix.shard }}
-          path: test262-result.json
+          path: |
+            test262-result.json
+            test262-progress.ndjson
           if-no-files-found: error
 
   test262-report:

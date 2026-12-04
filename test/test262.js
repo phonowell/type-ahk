@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync, writeSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -12,7 +12,7 @@ const { positionals: [directory], values } = parseArgs({
   allowPositionals: true,
   options: {
     inventory: { type: 'boolean' }, filter: { type: 'string' }, shard: { type: 'string', default: '1/1' },
-    revision: { type: 'string' },
+    revision: { type: 'string' }, 'progress-file': { type: 'string' },
   },
 })
 const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(values.shard)
@@ -142,14 +142,19 @@ function execute(test) {
 }
 
 try {
+  const progress = values['progress-file'] ? openSync(values['progress-file'], 'w') : undefined
   const results = rows.map(test => {
     if (values.inventory) return test
+    let result
     try {
-      return { ...test, ...execute(test) }
+      result = { ...test, ...execute(test) }
     } catch (error) {
-      return { ...test, status: 'execution failure', reason: String(error) }
+      result = { ...test, status: 'execution failure', reason: String(error) }
     }
+    if (progress !== undefined) writeSync(progress, JSON.stringify(result) + '\n')
+    return result
   })
+  if (progress !== undefined) closeSync(progress)
   const attempted = results.filter(({ scope }) => scope === 'included' || scope === 'review').length
   const passed = results.filter(({ status }) => status === 'passed').length
   const counts = Object.fromEntries([...Map.groupBy(results, row => row.status ?? row.scope)]
