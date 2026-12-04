@@ -13,6 +13,7 @@ export function compilerOptions(nativeDeclarations: string, paths?: ts.CompilerO
     strict: true,
     verbatimModuleSyntax: true,
     noEmit: true,
+    allowJs: true,
     allowImportingTsExtensions: true,
     allowArbitraryExtensions: true,
     resolveJsonModule: true,

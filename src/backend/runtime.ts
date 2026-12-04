@@ -23,6 +23,7 @@ import { keyedCollectionsRuntime } from './keyed-runtime.js'
 import { errorRuntime } from './error-runtime.js'
 import { sharedBufferRuntime } from './shared-buffer-runtime.js'
 import { byteArrayRuntime } from './byte-array-runtime.js'
+import { javaScriptRuntime } from './javascript-runtime.js'
 import { dateRuntime } from './date-runtime.js'
 import {
   intlLocaleRuntime, intlLocalesRuntime, intlSegmenterRuntime, intlListFormatRuntime,
@@ -117,6 +118,7 @@ ts_runtime_nativeOutputRef(slot) {
 }`,
   sharedBuffer: sharedBufferRuntime,
   byteArray: byteArrayRuntime,
+  javascriptBridge: javaScriptRuntime,
   date: dateRuntime,
   intlLocale: intlLocaleRuntime,
   intlLocales: intlLocalesRuntime,
@@ -392,6 +394,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   nativeNumberOutput: ['undefined'],
   sharedBuffer: ['errors'],
   byteArray: ['sharedBuffer', 'arrayFrom', 'arrayAt'],
+  javascriptBridge: ['null', 'undefined', 'recordMap', 'numberString'],
   date: ['errors', 'stringCoerce'],
   intlLocale: ['errors'],
   intlLocales: ['intlLocale', 'stringCoerce'],

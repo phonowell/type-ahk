@@ -6,6 +6,7 @@ import type { CompileResult } from './compiler.js'
 import { projectPaths } from './frontend/config.js'
 import { fromTypeScript } from './frontend/diagnostic.js'
 import type { SourceFiles } from './frontend/files.js'
+import type { BundleJavaScript } from './frontend/javascript-imports.js'
 import { withJsonModules } from './frontend/json-modules.js'
 import { compilerOptions } from './frontend/program.js'
 
@@ -19,7 +20,7 @@ export interface CompileOptions {
 }
 
 export function compileFromFiles(
-  { entry, output, sourceMap = false, project }: CompileOptions, files: SourceFiles,
+  { entry, output, sourceMap = false, project }: CompileOptions, files: SourceFiles, bundleJavaScript?: BundleJavaScript,
 ): CompileResult {
   const path = resolve(entry)
   if (!path.endsWith('.ts') || path.endsWith('.d.ts')) {
@@ -34,5 +35,8 @@ export function compileFromFiles(
   const host = withJsonModules(diskHost)
   const program = ts.createProgram([path], options, host)
   const outputPath = output === undefined ? path.replace(/\.ts$/, '.ahk') : resolve(output)
-  return compileProgram(path, outputPath, { program, host, files, nativeDeclarations, moduleFiles: config.moduleFiles }, sourceMap)
+  return compileProgram(path, outputPath, {
+    program, host, files, nativeDeclarations, moduleFiles: config.moduleFiles,
+    ...(bundleJavaScript && { bundleJavaScript }),
+  }, sourceMap)
 }

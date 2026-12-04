@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-function pnpm(cwd, args) {
+export function pnpm(cwd, args) {
   const runner = process.env.npm_execpath
   const options = { cwd, encoding: 'utf8', timeout: 60_000 }
   const result = runner && /\.[cm]?js$/i.test(runner)
