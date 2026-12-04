@@ -72,7 +72,7 @@ ts_runtime_jsonReadContainer(&text, &position, array) {
             if SubStr(text, position, 1) != Chr(34)
                 ts_runtime_jsonSyntax(position)
             key := ts_runtime_jsonReadString(&text, &position)
-            if DllCall("msvcrt\wcslen", "Ptr", StrPtr(key), "CDecl UPtr") != StrLen(key)
+            if ts_runtime_stringHasNul(&key)
                 throw ts_runtime_SyntaxError("JSON property keys containing NUL are unsupported")
             ts_runtime_jsonWhitespace(&text, &position)
             if SubStr(text, position++, 1) != ":"
