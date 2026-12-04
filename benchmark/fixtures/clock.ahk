@@ -20,3 +20,8 @@ BenchAssert(condition) {
 BenchReport(metric, value) {
     FileAppend(metric " " Format("{:.9f}", value) Chr(10), "*", "UTF-8-RAW")
 }
+
+BenchResident() {
+    Persistent()
+    BenchReady()
+}

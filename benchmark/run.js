@@ -13,6 +13,7 @@ const cli = join(root, 'dist', 'cli.js')
 const usage = pathToFileURL(join(root, 'benchmark', 'cli-usage.js')).href
 const { values: options } = parseArgs({ options: {
   windows: { type: 'boolean', default: false },
+  compare: { type: 'boolean', default: false },
   browser: { type: 'boolean', default: false },
   samples: { type: 'string', default: '20' },
   warmups: { type: 'string', default: '2' },
@@ -21,7 +22,7 @@ const { values: options } = parseArgs({ options: {
   help: { type: 'boolean' },
 } })
 if (options.help) {
-  console.log('Usage: pnpm benchmark [--windows] [--browser] [--samples 20] [--warmups 2] [--idle-seconds 60] [--output dist/benchmark.json]')
+  console.log('Usage: pnpm benchmark [--windows | --compare] [--browser] [--samples 20] [--warmups 2] [--idle-seconds 60] [--output dist/benchmark.json]')
   process.exit(0)
 }
 
@@ -35,9 +36,9 @@ function integer(name, minimum, maximum) {
 const samples = integer('samples', 1, 100)
 const warmups = integer('warmups', 0, 20)
 const idleSeconds = integer('idle-seconds', 1, 120)
-if (options.windows) {
-  assert.equal(platform(), 'win32', '--windows requires Windows')
-  assert.ok(process.env.AHK_EXE, '--windows requires AHK_EXE')
+if (options.windows || options.compare) {
+  assert.equal(platform(), 'win32', '--windows and --compare require Windows')
+  assert.ok(process.env.AHK_EXE, '--windows and --compare require AHK_EXE')
 }
 const binary = (path) => run('git', ['hash-object', path], { cwd: root })
 const report = {
@@ -50,7 +51,7 @@ const report = {
     cpu: cpus()[0]?.model, logicalCpus: cpus().length, memoryBytes: totalmem(),
     runnerImage: process.env.ImageOS, runnerImageVersion: process.env.ImageVersion,
   },
-  options: { samples, warmups, idleSeconds, windows: options.windows, browser: options.browser },
+  options: { samples, warmups, idleSeconds, windows: options.windows || options.compare, compare: options.compare, browser: options.browser },
   measurements: [],
   skipped: [],
 }
@@ -118,11 +119,15 @@ try {
   cases['modules-100'] = createModuleGraph()
   cpSync(join(root, 'benchmark', 'fixtures'), join(scratch, 'fixtures'), { recursive: true })
   cases.bridge = join(scratch, 'fixtures', 'bridge.ts')
-  for (const [name, entry] of Object.entries(cases)) compileWorkload(name, entry)
+  if (!options.compare) {
+    for (const [name, entry] of Object.entries(cases)) compileWorkload(name, entry)
+  }
   const playground = join(root, 'dist', 'playground.html')
-  record(report, 'playground', 'offline-html', 'bytes', [statSync(playground).size])
+  if (!options.compare || options.browser) {
+    record(report, 'playground', 'offline-html', 'bytes', [statSync(playground).size])
+  }
   if (options.browser) benchmarkBrowser({ report, playground, samples, warmups })
-  if (options.windows) await benchmarkWindows({ root, scratch, cases, report, cliBuild, binary })
+  if (report.options.windows) await benchmarkWindows({ root, scratch, cases, report, cliBuild, binary })
   const output = resolve(options.output)
   mkdirSync(dirname(output), { recursive: true })
   writeFileSync(output, JSON.stringify(report, null, 2) + '\n')

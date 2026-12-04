@@ -12,3 +12,10 @@
 | BM2 | The recorder requires explicit Windows and browser options. Requested suites fail on bad output or timeout. Missing optional Windows packager or bridge inputs are recorded with their reason. |
 | BM3 | Windows measures responsiveness after checking native outcomes, validates computation checksums, and captures idle CPU time, private bytes and peak working set for resident scripts. |
 | BM4 | JSON specifies the runtime environment, revision, options, sample units and p50/p95. Repeated successful samples exclude warmup runs. Documents link the data, methodology and observed conclusions. |
+
+`pnpm benchmark --compare` runs the three-way comparison on Windows. It rotates execution order among Node.js, generated AHK and handwritten AHK. The runtimes execute the same computation with the same inputs and checksums. A separate resident fixture signals readiness and remains idle in each runtime. Its deployment footprint includes all required local script files and, in a second measurement, the standalone interpreter binary. The resident fixture uses no UI.
+
+| ID | Expected behavior |
+| --- | --- |
+| BM5 | Node.js executes JavaScript emitted from the same compute fixture as type-ahk, with only the timing and validation bindings swapped. All three implementations check the same results. |
+| BM6 | The three resident processes signal readiness and stay live throughout the resource sample. The report records startup, idle CPU and memory, peak working set and deployment bytes for all three. |

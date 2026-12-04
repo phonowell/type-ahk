@@ -4,6 +4,7 @@ import { appendFileSync, copyFileSync, cpSync, mkdirSync, statSync } from 'node:
 import { dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { record, run } from './report.js'
+import { compareRuntimes } from './compare.js'
 
 const errorOutput = '/ErrorStdOut=UTF-8'
 
@@ -50,6 +51,12 @@ function parseMeasurements(output) {
   return metrics
 }
 
+function readResources(native, fixtures, resident, windowMs) {
+  return parseMeasurements(native(join(fixtures, 'resources.ahk'), [String(resident.pid), String(windowMs)], {
+    timeout: windowMs + 10_000,
+  }))
+}
+
 export async function benchmarkWindows({ root, scratch, cases, report, cliBuild, binary }) {
   const ahk = resolve(process.env.AHK_EXE)
   const packager = process.env.AHK2EXE && resolve(process.env.AHK2EXE)
@@ -65,6 +72,12 @@ export async function benchmarkWindows({ root, scratch, cases, report, cliBuild,
   if (packager) report.environment.ahk2ExeBinary = binary(packager)
   if (dll) report.environment.quickJSBridgeBinary = binary(dll)
   record(report, 'autohotkey', 'interpreter', 'bytes', [bytes(ahk)])
+  if (report.options.compare) {
+    report.environment.nodeBinary = binary(process.execPath)
+    record(report, 'node', 'interpreter', 'bytes', [bytes(process.execPath)])
+    await compareRuntimes({ fixtures, report, cliBuild, ahk, native, start, parseMeasurements, readResources })
+    return
+  }
 
   for (const [name, entry] of Object.entries(cases)) {
     if (name === 'bridge' && !dll) {
@@ -111,12 +124,6 @@ export async function benchmarkWindows({ root, scratch, cases, report, cliBuild,
   if (dll) measureProgram('bridge', join(fixtures, 'benchmark.ahk'),
     ['first-ms', 'scalar-ms-per-call', 'record-256-ms-per-call'])
 
-  function readResources(resident, windowMs) {
-    return parseMeasurements(native(fixture('resources'), [String(resident.pid), String(windowMs)], {
-      timeout: windowMs + 10_000,
-    }))
-  }
-
   async function measureResident(name, file, interact) {
     console.log('Start ' + name)
     const startup = []
@@ -130,7 +137,7 @@ export async function benchmarkWindows({ root, scratch, cases, report, cliBuild,
         if (index === count - 1) {
           console.log('Measure ' + name + ' idle resources')
           await delay(1000)
-          const idle = readResources(resident, idleSeconds * 1000)
+          const idle = readResources(native, fixtures, resident, idleSeconds * 1000)
           record(report, name, 'idle-cpu', 'ms', idle.get('cpu-ms'))
           record(report, name, 'idle-window', 'ms', idle.get('window-ms'))
           record(report, name, 'idle-private', 'bytes', idle.get('private-bytes'))
@@ -143,7 +150,7 @@ export async function benchmarkWindows({ root, scratch, cases, report, cliBuild,
             }
           }
           await delay(1000)
-          const after = readResources(resident, 0)
+          const after = readResources(native, fixtures, resident, 0)
           record(report, name, 'final-private', 'bytes', after.get('private-bytes'))
           record(report, name, 'peak-working-set', 'bytes', after.get('peak-working-set-bytes'))
         }
