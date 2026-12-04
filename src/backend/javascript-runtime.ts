@@ -1,12 +1,12 @@
 export const javaScriptRuntime = `ts_runtime_callJavaScript(name, arguments) {
     static engine := ts_runtime_JSRuntime()
-    response := DllCall(engine.Invoke, "AStr", name, "AStr", ts_runtime_encodeJavaScript(arguments), "AStr")
+    response := DllCall(engine.Invoke, "AStr", name, "AStr", ts_runtime_encodeJavaScript(arguments, 0, true), "AStr")
     position := 2
     if SubStr(response, 1, 1) == "e"
         throw Error(ts_runtime_decodeJavaScript(response, &position))
     if SubStr(response, 1, 1) != "r"
         throw Error("The JavaScript engine did not return a result")
-    return ts_runtime_decodeJavaScript(response, &position)
+    return ts_runtime_decodeJavaScript(response, &position, ts_runtime_Uint8Array)
 }
 
 class ts_runtime_JSRuntime {
@@ -59,7 +59,7 @@ class ts_runtime_JSRuntime {
     }
 }`
 
-export const javaScriptValueRuntime = `ts_runtime_encodeJavaScript(value, depth := 0) {
+export const javaScriptValueRuntime = `ts_runtime_encodeJavaScript(value, depth := 0, allowBytes := false) {
     if depth > 64
         throw TypeError("JavaScript bridge data is circular or too deeply nested")
     if value == ts_runtime_undefined()
@@ -79,12 +79,18 @@ export const javaScriptValueRuntime = `ts_runtime_encodeJavaScript(value, depth 
             encoded .= Format("{:04X}", NumGet(StrPtr(value) + 2 * (A_Index - 1), "UShort"))
         return "s" . StrLen(encoded) . ":" . encoded
     }
+    if allowBytes && Type(value) == "ts_runtime_Uint8Array" {
+        encoded := ""
+        Loop value.Count
+            encoded .= Format("{:02X}", NumGet(value.Buffer.Storage, value.Offset + A_Index - 1, "UChar"))
+        return "b" . StrLen(encoded) . ":" . encoded
+    }
     if value is Array {
         encoded := "a" . value.Length . ":"
         Loop value.Length {
             if !value.Has(A_Index)
                 throw TypeError("JavaScript bridge arrays must be dense")
-            encoded .= ts_runtime_encodeJavaScript(value[A_Index], depth + 1)
+            encoded .= ts_runtime_encodeJavaScript(value[A_Index], depth + 1, allowBytes)
         }
         return encoded
     }
@@ -94,7 +100,7 @@ export const javaScriptValueRuntime = `ts_runtime_encodeJavaScript(value, depth 
         for key, item in value {
             if Type(key) != "String"
                 throw TypeError("JavaScript bridge records require string keys")
-            fields .= ts_runtime_encodeJavaScript(key) . ts_runtime_encodeJavaScript(item, depth + 1)
+            fields .= ts_runtime_encodeJavaScript(key) . ts_runtime_encodeJavaScript(item, depth + 1, allowBytes)
             count++
         }
         return "o" . count . ":" . fields
@@ -102,7 +108,7 @@ export const javaScriptValueRuntime = `ts_runtime_encodeJavaScript(value, depth 
     throw TypeError("JavaScript bridge values must be finite numbers or copyable data")
 }
 
-ts_runtime_decodeJavaScript(text, &position) {
+ts_runtime_decodeJavaScript(text, &position, byteArray := false) {
     tag := SubStr(text, position++, 1)
     switch tag {
     case "u": return ts_runtime_undefined()
@@ -118,14 +124,14 @@ ts_runtime_decodeJavaScript(text, &position) {
     if tag == "a" {
         values := []
         Loop size
-            values.Push(ts_runtime_decodeJavaScript(text, &position))
+            values.Push(ts_runtime_decodeJavaScript(text, &position, byteArray))
         return values
     }
     if tag == "o" {
         record := ts_runtime_RecordMap()
         Loop size {
-            key := ts_runtime_decodeJavaScript(text, &position)
-            record[key] := ts_runtime_decodeJavaScript(text, &position)
+            key := ts_runtime_decodeJavaScript(text, &position, byteArray)
+            record[key] := ts_runtime_decodeJavaScript(text, &position, byteArray)
         }
         return record
     }
@@ -133,6 +139,12 @@ ts_runtime_decodeJavaScript(text, &position) {
     position += size
     if tag == "n"
         return chunk == "-0" ? ts_runtime_numberConstant("negativeZero") : Float(chunk)
+    if tag == "b" && byteArray {
+        value := byteArray.Call(Float(size // 2))
+        Loop size // 2
+            NumPut("UChar", Integer("0x" . SubStr(chunk, 2 * A_Index - 1, 2)), value.Buffer.Storage, A_Index - 1)
+        return value
+    }
     if tag == "s" {
         value := ""
         Loop size // 4
