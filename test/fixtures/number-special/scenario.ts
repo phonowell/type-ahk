@@ -22,7 +22,7 @@ export function numberSpecial(): string {
     equal(positive, '+Infinity') && equal(negative, '-Infinity') && equal(positive, '1e500') &&
     !equal(nan, 'NaN') && !equal(positive, 99n)
   const huge = 1e308 * 1e308
-  return `${positive}/${negative}/${nan}/${negativeZero}/${huge}/${zeros}/${invalid}/${power}/${facts}/${conversions}/${numberMethods()}/${numericUpdates()}/${integralReductions()}`
+  return `${positive}/${negative}/${nan}/${negativeZero}/${huge}/${zeros}/${invalid}/${power}/${facts}/${conversions}/${numberMethods()}/${numericUpdates()}/${orderedNumberAccumulation()}`
 }
 
 function numberMethods(): string {
@@ -66,7 +66,7 @@ function numericUpdates(): string {
   return `${Object.is(previous, -0)}|${value}|${text}|${converted}|${result}`
 }
 
-function integralReductions(): string {
+function orderedNumberAccumulation(): string {
   function sum(start: number): number {
     for (let index = 2; index <= 101; ++index) start += index * 3
     return start

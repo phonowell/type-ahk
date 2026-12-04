@@ -8,12 +8,8 @@ Loop 1000
 total := 0
 start := BenchNow()
 Loop 10 {
-    if Abs(total) <= 9007198004765991 && total == Floor(total)
-        total += 1249975000.0
-    else {
-        Loop 50000
-            total += A_Index - 1
-    }
+    Loop 50000
+        total += A_Index - 1
 }
 loopMs := BenchNow() - start
 BenchAssert(total = 12499750000)
