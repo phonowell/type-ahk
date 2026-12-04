@@ -1,6 +1,7 @@
 import type { Expression, FunctionDeclaration, Script, Statement } from '../ahk.js'
 import type { SourceMapping, SourcePosition } from '../diagnostic.js'
 import { runtimeHelpers } from './runtime.js'
+import { encodeNumericFunction, numericKernelRuntime } from './native-numbers.js'
 
 const escapes = new Map([
   ['`', '``'], ['"', '`"'], ['\n', '`n'], ['\r', '`r'], ['\t', '`t'],
@@ -71,7 +72,7 @@ function expression(node: Expression, depth: number, recordConstructor: string):
   }
 }
 
-type WriteLine = ((text: string, source?: SourcePosition) => void) & { recordConstructor: string; sparseArrays: boolean }
+type WriteLine = ((text: string, source?: SourcePosition) => void) & { recordConstructor: string; sparseArrays: boolean; nativeUsed: boolean }
 
 function functionHeader(node: FunctionDeclaration): string {
   const parameters = [...node.parameters.map((parameter) =>
@@ -81,6 +82,25 @@ function functionHeader(node: FunctionDeclaration): string {
 
 function functionBody(node: FunctionDeclaration, depth: number, write: WriteLine): void {
   if (node.globals.length) write(`${indentation(depth)}global ${node.globals.join(', ')}`)
+  const kernel = node.nativeNumbers
+  const code = kernel && encodeNumericFunction(kernel)
+  if (kernel && code) {
+    write.nativeUsed = true
+    const indent = indentation(depth)
+    const source = node.source
+    const { entryBinding, frameBinding, slots } = kernel
+    const numbers = node.parameters.map(({ name }) => name + ' is Float')
+    write(indent + 'static ' + entryBinding + ' := ts_runtime_nativeNumberEntry(' + quote(code) + ')', source)
+    write(indent + 'if (' + [entryBinding, ...numbers].join(' && ') + ') {', source)
+    write(indent + '    local ' + frameBinding + ' := Buffer(' + (slots * 8) + ', 0)', source)
+    if (node.parameters.length) {
+      const data = node.parameters.flatMap(({ name }) => ['"Double"', name])
+      write(indent + '    NumPut(' + [...data, frameBinding, '8'].join(', ') + ')', source)
+    }
+    write(indent + '    if DllCall(' + entryBinding + ', "Ptr", ' + frameBinding + ', "Int")', source)
+    write(indent + '        return NumGet(' + frameBinding + ', 0, "Double")', source)
+    write(indent + '}', source)
+  }
   statements(node.body, depth, write)
 }
 
@@ -208,9 +228,11 @@ export function emit(script: Script, includeMap: boolean): { code: string; sourc
   }
   const ordered = script.runtime.has('recordMap') || script.runtime.has('recordKeys') ||
     script.runtime.has('recordSpread') || script.runtime.has('objectPrototype') || script.runtime.has('propertyDescriptors')
-  statements(script.statements, 0, Object.assign(write, {
+  const writer = Object.assign(write, {
     recordConstructor: ordered ? 'ts_runtime_RecordMap' : 'Map',
-    sparseArrays: script.runtime.has('arrayWithHoles') || script.runtime.has('arrayDelete'),
-  }))
+    sparseArrays: script.runtime.has('arrayWithHoles') || script.runtime.has('arrayDelete'), nativeUsed: false,
+  })
+  statements(script.statements, 0, writer)
+  if (writer.nativeUsed) lines.push('', numericKernelRuntime)
   return { code: lines.join('\n').trimEnd() + '\n', ...(includeMap ? { sourceMap } : {}) }
 }

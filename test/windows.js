@@ -70,6 +70,8 @@ import { internationalization } from './fixtures/intl/scenario.ts'
 import { arraySearch } from './fixtures/array-search/scenario.ts'
 import { byteArrays } from './fixtures/byte-arrays/scenario.ts'
 
+import { nativeNumeric } from './fixtures/native-numeric/scenario.ts'
+
 async function loadOracle(path) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8')
   const { outputText } = ts.transpileModule(source, {
@@ -107,6 +109,7 @@ const runtimeFileHeader = [header.getUint16(0), header.getUint32(2, true), heade
 writeFileSync(join(temp, 'runtime-data.bin'), runtimeFileBytes)
 
 const cases = [
+  ['native-numeric/main', nativeNumeric() + '\n'],
   ['modules/main', 'shared initialized\nloaded left\nloaded right\n'],
   ['closures', 'shadow\nclosures ok\n'],
   ['expressions', '中文 "hi" ` 😀\tÅ\r\nexpressions ok\n'],

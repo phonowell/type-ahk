@@ -802,3 +802,15 @@ test('PF1 and PF2 put the step at the end of a loop without continue', (t) => {
   assert.match(code, /ts_index := .*ts_index is Float/)
   assert.doesNotMatch(code, /ts_total := \(ts_total \+ 45\.0\)/)
 })
+
+
+test('NN2 emits native code only for closed numeric functions with loops', (t) => {
+  const entry = join(workspace(t), 'native-numbers.ts')
+  writeFileSync(entry, 'let offset = 1\nfunction sum(n: number): number {\n' +
+    'let x = 0\nfor (let i = 0; i < n; i++) x += i\nreturn x\n}\n' +
+    'function capture(n: number): number {\nfor (let i = 0; i < n; i++) offset++\nreturn offset\n}\n')
+  const code = assertCode(entry)
+  assert.equal((code.match(/:= ts_runtime_nativeNumberEntry\("/g) ?? []).length, 1)
+  assert.match(code, /if \(ts_native_entry && ts_n is Float\)/)
+  assert.match(code, /while \(ts_i < ts_n\)/)
+})

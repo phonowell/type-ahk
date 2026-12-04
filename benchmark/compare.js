@@ -16,7 +16,45 @@ function emitNode(fixtures, name) {
   return output
 }
 
+function runNumericFunctions({ fixtures, report, cliBuild, ahk, parseMeasurements }) {
+  const entry = join(fixtures, 'numeric-functions.ts')
+  const script = join(fixtures, 'numeric-functions.ahk')
+  const nodeScript = emitNode(fixtures, 'numeric-functions')
+  cliBuild(entry, script)
+  const common = ['/ErrorStdOut=UTF-8', script]
+  const enabled = { ...process.env, TYPE_AHK_DISABLE_NATIVE_NUMBERS: '0' }
+  const disabled = { ...enabled, TYPE_AHK_DISABLE_NATIVE_NUMBERS: '1' }
+  const variants = [
+    { name: 'native', command: ahk, args: common, env: enabled, samples: new Map() },
+    { name: 'interpreted', command: ahk, args: common, env: disabled, samples: new Map() },
+    { name: 'node', command: process.execPath, args: [nodeScript], env: enabled, samples: new Map() },
+  ]
+  const metrics = ['cold-energy-ms', 'energy-ms', 'recurrence-ms', 'grid-ms']
+  const { samples, warmups } = report.options
+  console.log('Compare numeric functions on runtime-provided inputs')
+  for (let index = 0; index < samples + warmups; index++) {
+    for (let offset = 0; offset < variants.length; offset++) {
+      const variant = variants[(index + offset) % variants.length]
+      const output = parseMeasurements(run(variant.command, [...variant.args, String(17 + index % 7)], { env: variant.env }))
+      assert.equal(output.size, metrics.length)
+      for (const metric of metrics) {
+        const sample = output.get(metric)
+        assert.equal(sample?.length, 1)
+        if (index < warmups) continue
+        if (!variant.samples.has(metric)) variant.samples.set(metric, [])
+        variant.samples.get(metric).push(sample[0])
+      }
+    }
+  }
+  for (const { name, samples: values } of variants) {
+    for (const [metric, measurements] of values) record(report, 'numeric-functions-' + name, metric, 'ms', measurements)
+  }
+  record(report, 'numeric-functions-native', 'script-deployment', 'bytes',
+    [statSync(script).size + statSync(join(fixtures, 'clock.ahk')).size])
+}
+
 export async function compareRuntimes({ fixtures, report, cliBuild, ahk, native, start, parseMeasurements, readResources }) {
+  runNumericFunctions({ fixtures, report, cliBuild, ahk, parseMeasurements })
   const types = [
     {
       name: 'node', executable: process.execPath, clock: 'clock.mjs',

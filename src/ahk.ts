@@ -1,4 +1,5 @@
 import type { SourcePosition } from './diagnostic.js'
+import type { NumericFunction } from './numeric-ir.js'
 
 export type Expression =
   | { kind: 'name'; text: string }
@@ -78,6 +79,7 @@ export interface FunctionDeclaration {
   rest?: string
   globals: readonly string[]
   body: readonly Statement[]
+  nativeNumbers?: NumericFunction
   source?: SourcePosition
 }
 
