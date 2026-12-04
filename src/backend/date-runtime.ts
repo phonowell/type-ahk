@@ -16,6 +16,7 @@ export const dateRuntime = String.raw`class ts_runtime_Date {
     }
 
     GetTime(*) => this.Time
+    SetTime(value := unset, *) => this.Time := ts_runtime_dateClip(ts_runtime_dateNumber(value ?? ts_runtime_undefined()))
 
     ToISOString(*) {
         if !ts_runtime_numberIsFinite(this.Time)
@@ -30,11 +31,70 @@ export const dateRuntime = String.raw`class ts_runtime_Date {
 
     ToJSON(*) => ts_runtime_numberIsFinite(this.Time) ? this.ToISOString() : ts_runtime_null()
 
-    UTCField(field, *) {
+    DateField(field, local, *) {
         if !ts_runtime_numberIsFinite(this.Time)
             return this.Time
-        parts := ts_runtime_dateFields(this.Time)
+        time := local ? ts_runtime_dateUTCToLocal(this.Time) : this.Time
+        if field == 0
+            return Float((this.Time - time) / 60000)
+        if !ts_runtime_numberIsFinite(time)
+            return time
+        parts := ts_runtime_dateFields(time)
         return Float(field == 2 ? parts[2] - 1 : parts[field])
+    }
+
+    SetFields(field, count, local, values*) {
+        time := this.Time
+        changes := []
+        finite := true
+        Loop Max(1, Min(count, values.Length)) {
+            number := ts_runtime_dateNumber(values.Has(A_Index) ? values[A_Index] : ts_runtime_undefined())
+            finite := finite && ts_runtime_numberIsFinite(number)
+            changes.Push(number)
+        }
+        if finite && ts_runtime_numberIsFinite(time)
+            time := local ? ts_runtime_dateUTCToLocal(time) : time
+        else if finite && field == 1
+            time := 0.0
+        else
+            time := ts_runtime_numberConstant("nan")
+        if ts_runtime_numberIsFinite(time) {
+            parts := ts_runtime_dateFields(time)
+            parts[2] -= 1
+            for index, changed in changes
+                parts[field + index - 1] := changed
+            time := ts_runtime_datePartsTime(parts, false)
+            if local
+                time := ts_runtime_dateLocalToUTC(time)
+        }
+        this.Time := ts_runtime_dateClip(time)
+        return this.Time
+    }
+
+    FormatDate(method, *) {
+        if !ts_runtime_numberIsFinite(this.Time)
+            return "Invalid Date"
+        local := method != "toUTCString"
+        time := local ? ts_runtime_dateUTCToLocal(this.Time) : this.Time
+        if !ts_runtime_numberIsFinite(time)
+            return "Invalid Date"
+        static weekdays := ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        static months := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        parts := ts_runtime_dateFields(time)
+        day := weekdays[parts[8] + 1]
+        month := months[parts[2]]
+        year := (parts[1] < 0 ? "-" : "") . Format("{:04}", Abs(parts[1]))
+        clock := Format("{:02}:{:02}:{:02}", parts[4], parts[5], parts[6])
+        if !local
+            return day . ", " . Format("{:02}", parts[3]) . " " . month . " " . year . " " . clock . " GMT"
+        offset := Round((time - this.Time) / 60000)
+        suffix := " GMT" . (offset < 0 ? "-" : "+") . Format("{:02}{:02}", Abs(offset) // 60, Mod(Abs(offset), 60))
+        calendar := day . " " . month . " " . Format("{:02}", parts[3]) . " " . year
+        switch method {
+        case "toDateString": return calendar
+        case "toTimeString": return clock . suffix
+        default: return calendar . " " . clock . suffix
+        }
     }
 
     ts_runtime_valueOfMember() => this.Time
@@ -63,7 +123,7 @@ ts_runtime_dateClip(time) {
     return time == 0 ? Float(0) : Float(time < 0 ? Ceil(time) : Floor(time))
 }
 
-ts_runtime_datePartsTime(values) {
+ts_runtime_datePartsTime(values, legacyYear := true) {
     defaults := [ts_runtime_undefined(), Float(0), Float(1), Float(0), Float(0), Float(0), Float(0)]
     parts := []
     finite := true
@@ -75,7 +135,7 @@ ts_runtime_datePartsTime(values) {
     if !finite
         return ts_runtime_numberConstant("nan")
     year := parts[1]
-    if year >= 0 && year < 100
+    if legacyYear && year >= 0 && year < 100
         year += 1900
     month := parts[2]
     year += Floor(Float(month) / 12)
@@ -152,23 +212,28 @@ ts_runtime_dateParse(input := unset, *) {
     return ts_runtime_dateClip(time)
 }
 
-ts_runtime_dateLocalToUTC(time) {
+ts_runtime_dateLocalToUTC(time) => ts_runtime_dateConvertZone(time, false)
+
+ts_runtime_dateUTCToLocal(time) => ts_runtime_dateConvertZone(time, true)
+
+ts_runtime_dateConvertZone(time, toLocal) {
     if !ts_runtime_numberIsFinite(time) || Abs(time) > 8640000086400000
         return ts_runtime_numberConstant("nan")
     parts := ts_runtime_dateFields(time)
     year := parts[1]
     ; Windows timezone conversion accepts SYSTEMTIME years from 1601.
     representative := year < 1601 || year > 9999 ? 2000 + Mod(Mod(year - 2000, 400) + 400, 400) : year
-    localTime := Buffer(16, 0)
-    universalTime := Buffer(16, 0)
+    source := Buffer(16, 0)
+    target := Buffer(16, 0)
     NumPut("UShort", representative, "UShort", parts[2], "UShort", 0, "UShort", parts[3],
-        "UShort", parts[4], "UShort", parts[5], "UShort", parts[6], "UShort", parts[7], localTime)
-    if !DllCall("TzSpecificLocalTimeToSystemTimeEx", "Ptr", 0, "Ptr", localTime, "Ptr", universalTime, "Int")
+        "UShort", parts[4], "UShort", parts[5], "UShort", parts[6], "UShort", parts[7], source)
+    convert := toLocal ? "SystemTimeToTzSpecificLocalTimeEx" : "TzSpecificLocalTimeToSystemTimeEx"
+    if !DllCall(convert, "Ptr", 0, "Ptr", source, "Ptr", target, "Int")
         return ts_runtime_numberConstant("nan")
-    localFile := Buffer(8)
-    universalFile := Buffer(8)
-    if !DllCall("SystemTimeToFileTime", "Ptr", localTime, "Ptr", localFile, "Int")
-        || !DllCall("SystemTimeToFileTime", "Ptr", universalTime, "Ptr", universalFile, "Int")
+    sourceFile := Buffer(8)
+    targetFile := Buffer(8)
+    if !DllCall("SystemTimeToFileTime", "Ptr", source, "Ptr", sourceFile, "Int")
+        || !DllCall("SystemTimeToFileTime", "Ptr", target, "Ptr", targetFile, "Int")
         return ts_runtime_numberConstant("nan")
-    return time + (NumGet(universalFile, 0, "Int64") - NumGet(localFile, 0, "Int64")) // 10000
+    return time + (NumGet(targetFile, 0, "Int64") - NumGet(sourceFile, 0, "Int64")) // 10000
 }`

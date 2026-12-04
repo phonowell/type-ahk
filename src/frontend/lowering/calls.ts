@@ -16,11 +16,8 @@ const arrayCallbacks = {
   filter: 'arrayFilter',
 } as const
 
-const dateFields = new Map([
-  ['getUTCFullYear', 1], ['getUTCMonth', 2], ['getUTCDate', 3],
-  ['getUTCHours', 4], ['getUTCMinutes', 5], ['getUTCSeconds', 6],
-  ['getUTCMilliseconds', 7], ['getUTCDay', 8],
-])
+const dateFields = ['FullYear', 'Month', 'Date', 'Hours', 'Minutes', 'Seconds', 'Milliseconds', 'Day']
+const dateSetterWidths = [3, 2, 1, 4, 3, 2, 1]
 
 const stringMethods = new Set([
   'toString', 'valueOf', 'trim', 'at', 'charAt', 'charCodeAt', 'codePointAt',
@@ -715,10 +712,27 @@ export class CallLowering {
         last: call(name('ts_runtime_intlDateString'), [mode, name(saved), ...args]),
       }
     }
-    const field = dateFields.get(method)
-    if (field !== undefined) return call(memberExpression(value, 'UTCField'), [{ kind: 'number', value: field }, ...args])
+    const access = /^(get|set)(UTC)?(.+)$/.exec(method)
+    const field = access && dateFields.indexOf(access[3]!)
+    if (access && field !== null && field >= 0) {
+      const index = { kind: 'number', value: field + 1 } as const
+      const local = { kind: 'boolean', value: !access[2] } as const
+      if (access[1] === 'get') return call(memberExpression(value, 'DateField'), [index, local, ...args])
+      const width = dateSetterWidths[field]
+      if (width !== undefined) return call(memberExpression(value, 'SetFields'), [
+        index, { kind: 'number', value: width }, local, ...args,
+      ])
+    }
+    if (method === 'getTimezoneOffset') return call(memberExpression(value, 'DateField'), [
+      { kind: 'number', value: 0 }, { kind: 'boolean', value: true }, ...args,
+    ])
     if (method === 'getTime' || method === 'valueOf') return call(memberExpression(value, 'GetTime'), args)
-    if (method === 'toISOString' || method === 'toJSON') return call(memberExpression(value, method), args)
+    if (method === 'toISOString' || method === 'toJSON' || method === 'setTime') return call(memberExpression(value, method), args)
+    if (['toString', 'toDateString', 'toTimeString', 'toUTCString', 'toGMTString'].includes(method)) {
+      return call(memberExpression(value, 'FormatDate'), [
+        { kind: 'string', value: method === 'toGMTString' ? 'toUTCString' : method }, ...args,
+      ])
+    }
     return unsupported(node)
   }
 

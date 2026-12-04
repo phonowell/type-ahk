@@ -98,13 +98,29 @@ export function dateOperations(): string {
   try { invalid.toISOString() } catch (error) { rejected = error instanceof RangeError }
   const local = new Date(2000, 0, 2, 3, 4, 5, 6)
   const parsedLocal = new Date('2000-01-02T03:04:05.006')
+  const rollover = new Date('2024-01-31T01:02:03.004Z')
+  rollover.setUTCMonth(1)
+  rollover.setUTCHours(25, 12)
+  rollover.setUTCSeconds(-1, 250)
+  const recovered = new Date(NaN)
+  recovered.setUTCFullYear(4, 1, 29)
+  const changed = new Date(2000, 0, 2)
+  changed.setFullYear(2024, 1, 28)
+  changed.setDate(29)
+  changed.setHours(12, 34, 56, 78)
+  const reset = new Date()
+  const setTime = reset.setTime(-1)
   return `${clock instanceof Date}|${clock.getTime() >= earlier && clock.getTime() <= later}|` +
     `${Date.UTC(2017)}|${new Date(Date.UTC(99, 13, 0)).toISOString()}|${leap.toISOString()}|` +
     `${leap.getUTCFullYear()}|${leap.getUTCMonth()}|${leap.getUTCDate()}|${leap.getUTCHours()}|` +
     `${leap.getUTCMinutes()}|${leap.getUTCSeconds()}|${leap.getUTCMilliseconds()}|${leap.getUTCDay()}|` +
     `${new Date(leap).getTime() === leap.getTime()}|${beforeEpoch.toISOString()}|${expanded.toISOString()}|` +
     `${new Date('0000-01-01').toISOString()}|${new Date(Date.parse('2024-02-29')).toISOString()}|` +
-    `${Number.isNaN(invalid.getTime())}|${invalid.toJSON()}|${rejected}|${local.valueOf() === parsedLocal.valueOf()}`
+    `${Number.isNaN(invalid.getTime())}|${invalid.toJSON()}|${rejected}|${local.valueOf() === parsedLocal.valueOf()}|` +
+    `${rollover.toISOString()}|${rollover.toUTCString()}|${recovered.toISOString()}|${setTime}|${reset.toISOString()}|` +
+    `${changed.getFullYear()}|${changed.getMonth()}|${changed.getDate()}|${changed.getDay()}|${changed.getHours()}|` +
+    `${changed.getMinutes()}|${changed.getSeconds()}|${changed.getMilliseconds()}|${changed.getTimezoneOffset()}|` +
+    `${changed.toDateString()}|${changed.toTimeString().slice(0, 17)}|${invalid.toDateString()}`
 }
 
 export function unicodeCaseOperations(): string {
