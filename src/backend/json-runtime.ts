@@ -42,10 +42,17 @@ ts_runtime_jsonRead(text, &position) {
             position += 4
             return ts_runtime_null()
         }
-    default:
-        if RegExMatch(text, "\G-?(?:0|[1-9][0-9]*)(?:[.][0-9]+)?(?:[eE][+-]?[0-9]+)?", &number, position) {
-            position += number.Len
-            return DllCall("msvcrt\wcstod", "WStr", number[0], "Ptr", 0, "CDecl Double")
+    case "-", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9":
+        static numberCharacters := "0123456789.eE+-"
+        ; Give PCRE just the candidate token, so its UTF-16 validation is bounded.
+        length := DllCall("msvcrt\wcsspn", "Ptr", StrPtr(text) + (position - 1) * 2,
+            "Ptr", StrPtr(numberCharacters), "CDecl UPtr")
+        number := SubStr(text, position, length)
+        matched := RegExMatch(number, "\A-?(?:0|[1-9][0-9]*)(?:[.][0-9]+)?(?:[eE][+-]?[0-9]+)?")
+        if matched {
+            numeric := SubStr(number, 1, RegExMatch(number, "\A-?(?:0|[1-9][0-9]*)(?:[.][0-9]+)?(?:[eE][+-]?[0-9]+)?", &span) ? span.Len : 0)
+            position += StrLen(numeric)
+            return DllCall("msvcrt\wcstod", "WStr", numeric, "Ptr", 0, "CDecl Double")
         }
     }
     ts_runtime_jsonSyntax(position)
@@ -85,29 +92,27 @@ ts_runtime_jsonReadContainer(text, &position, array) {
 }
 
 ts_runtime_jsonReadString(text, &position) {
+    static stops := ts_runtime_jsonStringStops()
     value := ""
     position++
     length := StrLen(text)
+    start := StrPtr(text)
     while position <= length {
-        matched := false
-        try matched := RegExMatch(text, "\G[^\x00-\x1f\x22\x5c]+", &span, position)
-        if matched {
-            value .= span[0]
-            position += span.Len
+        span := DllCall("msvcrt\wcscspn", "Ptr", start + (position - 1) * 2,
+            "Ptr", StrPtr(stops), "CDecl UPtr")
+        if span {
+            value .= SubStr(text, position, span)
+            position += span
         }
         if position > length
             break
-        code := NumGet(StrPtr(text), (position - 1) * 2, "UShort")
+        code := NumGet(start, (position - 1) * 2, "UShort")
         if code == 34 {
             position++
             return value
         }
         if code < 32
             ts_runtime_jsonSyntax(position)
-        if code != 92 {
-            value .= SubStr(text, position++, 1)
-            continue
-        }
         position++
         escape := SubStr(text, position++, 1)
         switch escape {
@@ -127,6 +132,13 @@ ts_runtime_jsonReadString(text, &position) {
         }
     }
     ts_runtime_jsonSyntax(position)
+}
+
+ts_runtime_jsonStringStops() {
+    stops := Chr(34) . "\"
+    Loop 31
+        stops .= Chr(A_Index)
+    return stops
 }
 
 ts_runtime_jsonRevive(holder, key, reviver) {

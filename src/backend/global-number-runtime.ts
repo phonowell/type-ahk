@@ -46,5 +46,5 @@ ts_runtime_parseDecimal(text) {
         return ts_runtime_numberConstant("negativeInfinity")
     if text == "Infinity" || text == "+Infinity"
         return ts_runtime_numberConstant("positiveInfinity")
-    return DllCall("msvcrt\wcstod", "WStr", text, "Ptr", 0, "CDecl Double")
+    return DllCall("ucrtbase\wcstod", "WStr", text, "Ptr", 0, "CDecl Double")
 }`

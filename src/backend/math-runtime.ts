@@ -11,8 +11,10 @@ export const mathRuntime = `ts_runtime_math(method, args*) {
         right := ts_runtime_mathNumber(args.Length > 1 ? args[2] : ts_runtime_undefined())
         if method == "pow"
             return ts_runtime_numberPower(number, right)
-        if method == "imul"
-            return Float(ts_runtime_int32(ts_runtime_int32(number) * ts_runtime_int32(right)))
+        if method == "imul" {
+            product := (ts_runtime_int32(number) * ts_runtime_int32(right)) & 0xffffffff
+            return Float(product >= 0x80000000 ? product - 0x100000000 : product)
+        }
         return DllCall("ucrtbase\\atan2", "Double", number, "Double", right, "CDecl Double")
     }
     if method == "clz32" {
