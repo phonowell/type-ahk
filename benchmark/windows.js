@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { record, run } from './report.js'
 import { compareRuntimes } from './compare.js'
 import { benchmarkPrograms } from './programs.js'
+import { benchmarkScenarios } from './scenarios.js'
 
 const errorOutput = '/ErrorStdOut=UTF-8'
 
@@ -73,6 +74,12 @@ export async function benchmarkWindows({ root, scratch, cases, report, cliBuild,
   if (packager) report.environment.ahk2ExeBinary = binary(packager)
   if (dll) report.environment.quickJSBridgeBinary = binary(dll)
   record(report, 'autohotkey', 'interpreter', 'bytes', [bytes(ahk)])
+  if (report.options.scenarios) {
+    report.environment.nodeBinary = binary(process.execPath)
+    if (!packager) report.skipped.push({ workload: 'scenarios-exe', reason: 'AHK2EXE is required for EXE packaging' })
+    await benchmarkScenarios({ report, cliBuild, ahk, native, fixtures, start, readResources, packager })
+    return
+  }
   if (report.options.compare) {
     report.environment.nodeBinary = binary(process.execPath)
     record(report, 'node', 'interpreter', 'bytes', [bytes(process.execPath)])
