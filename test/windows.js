@@ -66,6 +66,8 @@ import { regexpBackreferences } from './fixtures/regexp-backreferences/scenario.
 import { bigIntegers } from './fixtures/bigint/scenario.ts'
 import { iteration } from './fixtures/iteration/scenario.ts'
 import { internationalization } from './fixtures/intl/scenario.ts'
+import { arraySearch } from './fixtures/array-search/scenario.ts'
+import { byteArrays } from './fixtures/byte-arrays/scenario.ts'
 
 async function loadOracle(path) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -182,6 +184,8 @@ const cases = [
   ['bigint/main', bigIntegers()],
   ['iteration/main', iteration()],
   ['intl/main', internationalization()],
+  ['array-search/main', arraySearch()],
+  ['byte-arrays/main', byteArrays()],
 ]
 assert.equal(exercise(), 'first second third')
 assert.equal(exerciseRecords(), 'notes/Workspace/terminal/right')
@@ -215,9 +219,11 @@ try {
       const result = compile({ entry })
       assert.equal(result.ok, true, JSON.stringify(result))
       script = join(temp, name.replace('/', '-') + '.ahk')
-      const source = result.code.replace('#Requires AutoHotkey v2.0\n', '#Requires AutoHotkey v2.0\n' + reportErrors)
-      writeFileSync(script, '\ufeff' + source, 'utf8')
+      writeFileSync(script, '\ufeff' + result.code, 'utf8')
     }
+
+    const source = readFileSync(script, 'utf8').replace('#Requires AutoHotkey v2.0\n', '#Requires AutoHotkey v2.0\n' + reportErrors)
+    writeFileSync(script, source, 'utf8')
 
     const run = spawnSync(interpreter, ['/ErrorStdOut=UTF-8', script], {
       encoding: 'utf8',

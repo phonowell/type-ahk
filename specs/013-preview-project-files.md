@@ -9,4 +9,4 @@ The offline playground can open a folder that the user selects. It keeps its rel
 | ID | Expected behavior |
 | --- | --- |
 | D1 | Open a test folder, switch entry, edit a dependency and download output without a network connection. |
-| D2 | The workspace ZIP includes the script and handwritten libraries at the paths required by `#Include`. Windows runs an exported fixture with a Unicode handwritten library. The Hotkey example downloads a single AHK file. |
+| D2 | A project ZIP includes the script and handwritten libraries at the paths required by `#Include`. Windows runs an exported fixture with a Unicode handwritten library. The bundled TypeScript examples download a single AHK file each. |
