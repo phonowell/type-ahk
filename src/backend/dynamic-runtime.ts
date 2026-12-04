@@ -1,3 +1,8 @@
+import { arrayMethods } from '../array-methods.js'
+
+const wrappedArrayMethods = Object.entries(arrayMethods).map(([name, helper]) =>
+  `"${name}", ts_runtime_receiverFunction(${helper})`).join(',\n        ')
+
 export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
     if ts_runtime_isNullish(receiver)
         throw TypeError("Cannot read a property of null or undefined")
@@ -18,8 +23,11 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
     descriptor := ts_runtime_classDescriptor(receiver, member)
     if descriptor && descriptor.HasOwnProp("Call")
         return ts_runtime_receiverFunction(descriptor.Call)
-    if !descriptor && receiver is Array && Type(key) == "String" && (key == "find" || key == "slice")
-        return ts_runtime_arrayMethod(key)
+    if !descriptor && receiver is Array && Type(key) == "String" {
+        methods := ts_runtime_arrayMethods()
+        if methods.Has(key)
+            return methods[key]
+    }
     if !descriptor && Type(key) == "String" && key == "toString" && ts_runtime_canStringifyFunction(receiver) {
         static toString := ts_runtime_receiverFunction(ts_runtime_functionToString)
         return toString
@@ -27,10 +35,11 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
     return ts_runtime_classRead(receiver, member)
 }
 
-ts_runtime_arrayMethod(key) {
-    static find := ts_runtime_receiverFunction(ts_runtime_arrayFind)
-    static slice := ts_runtime_receiverFunction(ts_runtime_arraySlice)
-    return key == "find" ? find : slice
+ts_runtime_arrayMethods() {
+    static methods := Map(
+        ${wrappedArrayMethods}
+    )
+    return methods
 }
 
 ts_runtime_dynamicWrite(receiver, key, value) {
@@ -60,7 +69,7 @@ ts_runtime_dynamicHas(key, receiver) {
     key := ts_runtime_propertyKey(key)
     if receiver is ts_runtime_RecordMap
         return receiver.Has(key)
-    if receiver is Array && Type(key) == "String" && (key == "length" || key == "find" || key == "slice")
+    if receiver is Array && Type(key) == "String" && (key == "length" || ts_runtime_arrayMethods().Has(key))
         return true
     if receiver is Array
         return ts_runtime_arrayHas(key, receiver)

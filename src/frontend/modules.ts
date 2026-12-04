@@ -3,6 +3,7 @@ import ts from 'typescript'
 import { fail, unsupported } from './diagnostic.js'
 import { canonicalPath } from './files.js'
 import type { SourceFiles } from './files.js'
+import { JavaScriptImports } from './javascript-imports.js'
 import { checkImportAttributes, readJsonModule, type JsonValue } from './json-modules.js'
 import { NativeLibraries } from './libraries.js'
 import { projectSpecifiers, wildcardFiles } from './module-specifiers.js'
@@ -42,6 +43,7 @@ function moduleTarget(
   statement: ts.ImportDeclaration | ts.ExportDeclaration,
   program: ts.Program, resolveModule: ts.ModuleResolutionCache,
   libraries: NativeLibraries, files: SourceFiles,
+  javaScript?: JavaScriptImports,
 ) {
   const { moduleSpecifier } = statement
   if (!moduleSpecifier) return
@@ -58,6 +60,16 @@ function moduleTarget(
     if (ts.isExportDeclaration(statement)) return fail(moduleSpecifier, 'Import native functions by name before re-exporting them.')
     libraries.add(moduleSpecifier, statement.importClause)
     return
+  }
+  if (javaScript && !relativeImport && !sourceModulePath(specifier, moduleSpecifier.getSourceFile(), program, resolveModule, files)) {
+    const runtimeOptions: ts.CompilerOptions = { ...program.getCompilerOptions(), noDtsResolution: true, allowJs: true }
+    const path = ts.resolveModuleName(specifier, statement.getSourceFile().fileName, runtimeOptions, files)
+      .resolvedModule?.resolvedFileName
+    if (path && ['.js', '.mjs', '.cjs'].includes(extname(path))) {
+      checkImportAttributes(moduleSpecifier, statement.attributes, false)
+      javaScript.add(statement, moduleSpecifier, files.realpath?.(path) ?? path)
+      return
+    }
   }
   const target = sourceModule(moduleSpecifier, program, resolveModule, files)
   const json = target.fileName.endsWith('.json')
@@ -86,12 +98,13 @@ function sourceModulePath(
 
 export function loadModules(
   entry: ts.SourceFile, program: ts.Program, output: string, files: SourceFiles,
-  moduleFiles: () => readonly string[],
+  moduleFiles: () => readonly string[], jsPackages = false,
 ) {
   const resolutionCache = ts.createModuleResolutionCache(files.getCurrentDirectory(),
     (path) => canonicalPath(path, files.useCaseSensitiveFileNames), program.getCompilerOptions())
   const checker = program.getTypeChecker()
   const libraries = new NativeLibraries(checker, output, files)
+  const javaScript = jsPackages ? new JavaScriptImports(checker) : undefined
   const order: ts.SourceFile[] = []
   const dependencies = new Map<ts.SourceFile, readonly ts.SourceFile[]>()
   const dynamicImports = new Map<ts.CallExpression, readonly DynamicTarget[]>()
@@ -107,7 +120,7 @@ export function loadModules(
     const direct = new Set<ts.SourceFile>()
     for (const statement of file.statements) {
       if ((!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) || !statement.moduleSpecifier) continue
-      const target = moduleTarget(statement, program, resolutionCache, libraries, files)
+      const target = moduleTarget(statement, program, resolutionCache, libraries, files, javaScript)
       if (!target) continue
       direct.add(target)
       visit(target)
@@ -219,7 +232,10 @@ export function loadModules(
   }
   const components = cyclicComponents(order, dependencies)
   const graph: ModuleGraph = { entry, modules: order, dependencies, dynamicImports, projectImports, projectAliases, components, jsonModules }
-  return { graph, includes: [...libraries.includes.values()], libraryFunctions: libraries.functions }
+  return {
+    graph, includes: [...libraries.includes.values()], libraryFunctions: new Map([...libraries.functions, ...javaScript?.functions ?? []]),
+    javaScript: javaScript?.entries ?? [],
+  }
 }
 
 function cyclicComponents(

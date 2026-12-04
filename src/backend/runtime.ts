@@ -22,6 +22,8 @@ import { recordRuntime } from './record-runtime.js'
 import { keyedCollectionsRuntime } from './keyed-runtime.js'
 import { errorRuntime } from './error-runtime.js'
 import { sharedBufferRuntime } from './shared-buffer-runtime.js'
+import { byteArrayRuntime } from './byte-array-runtime.js'
+import { javaScriptRuntime } from './javascript-runtime.js'
 import { dateRuntime } from './date-runtime.js'
 import {
   intlLocaleRuntime, intlLocalesRuntime, intlSegmenterRuntime, intlListFormatRuntime,
@@ -31,7 +33,7 @@ import { intlDateFormatRuntime } from './intl-date-runtime.js'
 import { intlSupportedValuesRuntime, intlUnitsRuntime } from './intl-values-runtime.js'
 import { intlCaseRuntime, intlCollatorRuntime, intlPluralRulesRuntime, intlRelativeTimeRuntime } from './intl-text-runtime.js'
 import { unicodeCaseRuntime } from './unicode-case-runtime.js'
-import { functionSourceRuntime } from './function-source-runtime.js'
+import { functionSourceRuntime, functionToStringRuntime } from './function-source-runtime.js'
 import { stringCoercionRuntime, stringOperationsRuntime } from './string-runtime.js'
 import { dynamicEnumerationRuntime, dynamicRuntime, instanceofRuntime } from './dynamic-runtime.js'
 import { numberFormatRuntime, numberToStringMethodRuntime } from './number-format-runtime.js'
@@ -69,7 +71,43 @@ const definitions: Record<RuntimeFunction, string> = {
   objectEnumerable: objectEnumerableRuntime,
   keyedCollections: keyedCollectionsRuntime,
   errors: errorRuntime,
+  nativeCallback: `ts_runtime_nativeCallback(callback) {
+    if !ObjHasOwnProp(callback, "ts_runtime_nativeCallback")
+        callback.DefineProp("ts_runtime_nativeCallback", {Value: dispatch})
+    return callback.ts_runtime_nativeCallback
+
+    dispatch(args*) {
+        for index, value in args {
+            if Type(value) == "Integer"
+                args[index] := Float(value)
+        }
+        result := callback.Call(args*)
+        return result == ts_runtime_undefined() ? "" : result
+    }
+}`,
+  nativeNumberOutput: `ts_runtime_nativeNumberOutput() {
+    local output
+    slot := {Ref: &output}
+    slot.DefineProp("value", {Get: (*) => IsSet(output) ? Float(output) : ts_runtime_undefined()})
+    return slot
+}`,
+  nativeDllCall: `ts_runtime_nativeDllCall(target, resultType, arguments*) {
+    parameters := []
+    for argument in arguments {
+        type := argument[1]
+        value := argument[2]
+        if type == "Ptr" && Type(value) == "Float"
+            value := Integer(value)
+        else if type == "Char" || type == "UChar" || type == "Short" || type == "UShort" || type == "Int" || type == "UInt"
+            value := Integer(value)
+        parameters.Push(type, value)
+    }
+    parameters.Push(resultType)
+    return DllCall(target, parameters*)
+}`,
   sharedBuffer: sharedBufferRuntime,
+  byteArray: byteArrayRuntime,
+  javascriptBridge: javaScriptRuntime,
   date: dateRuntime,
   intlLocale: intlLocaleRuntime,
   intlLocales: intlLocalesRuntime,
@@ -85,6 +123,7 @@ const definitions: Record<RuntimeFunction, string> = {
   intlRelativeTime: intlRelativeTimeRuntime,
   unicodeCase: unicodeCaseRuntime,
   functionSource: functionSourceRuntime,
+  functionToString: functionToStringRuntime,
   stringCoerce: stringCoercionRuntime,
   stringOperations: stringOperationsRuntime,
   dynamicDispatch: dynamicRuntime,
@@ -340,7 +379,11 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   objectEnumerable: ['recordKeys', 'looseEqual'],
   keyedCollections: ['iterator', 'optionalField', 'callWithReceiver', 'numberString'],
   errors: ['looseEqual', 'optionalField'],
+  nativeCallback: ['undefined'],
+  nativeNumberOutput: ['undefined'],
   sharedBuffer: ['errors'],
+  byteArray: ['sharedBuffer', 'arrayFrom', 'arrayAt'],
+  javascriptBridge: ['null', 'undefined', 'recordMap', 'numberString'],
   date: ['errors', 'stringCoerce'],
   intlLocale: ['errors'],
   intlLocales: ['intlLocale', 'stringCoerce'],
@@ -354,7 +397,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   intlPluralRules: ['intlLocales'],
   intlRelativeTime: ['intlLocales'],
   unicodeCase: ['stringOperations'],
-  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'stringOperations'],
+  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'stringOperations', 'functionToString'],
   dynamicEnumeration: ['recordKeys', 'arrayKeys', 'arrayHas', 'stringOperations'],
   instanceOf: ['looseEqual', 'recordMap', 'recordCall', 'truthy'],
   arrayWithHoles: ['arrayAt'],
@@ -378,7 +421,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   symbol: ['wellKnownSymbol'],
   propertyKey: ['looseEqual'],
   classKey: ['runtimeClass', 'propertyKey', 'defineField'],
-  looseEqual: ['strictEqual', 'isNullish', 'iterator', 'runtimeClass', 'toString', 'bigint', 'numberSpecial', 'functionSource'],
+  looseEqual: ['strictEqual', 'isNullish', 'iterator', 'runtimeClass', 'toString', 'bigint', 'numberSpecial', 'functionToString'],
   arithmetic: ['looseEqual', 'bitwise'],
   numericUpdate: ['looseEqual'],
   relational: ['looseEqual'],
@@ -430,6 +473,9 @@ export function runtimeHelpers(used: ReadonlySet<RuntimeFunction>): string[] {
   for (const helper of all) for (const dependency of dependencies[helper] ?? []) all.add(dependency)
   const output: string[] = []
   if (all.has('arrayGet') || all.has('arraySet')) output.push(arrayIndex, '')
-  for (const helper of all) output.push(definitions[helper], '')
+  for (const helper of all) {
+    const definition = definitions[helper]
+    if (definition) output.push(definition, '')
+  }
   return output
 }

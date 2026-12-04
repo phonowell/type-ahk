@@ -1,5 +1,7 @@
 # Specifications
 
+English · [中文](README.zh.md)
+
 | Milestone | Specification |
 | --- | --- |
 | 001 | [Native compiler foundation](001-native-compiler.md) |
