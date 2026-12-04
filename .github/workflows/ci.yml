@@ -109,6 +109,8 @@ jobs:
         with:
           name: test262-summary
           path: test262-summary.json
+      - name: Require all applicable cases to pass
+        run: node -e "const { passed, applicable } = require('./test262-summary.json'); if (passed !== applicable) process.exitCode = 1"
 
   compiler:
     name: Compiler and CLI

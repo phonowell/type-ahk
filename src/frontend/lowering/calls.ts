@@ -372,6 +372,11 @@ export class CallLowering {
         return this.keyedCollectionCall(node, member, scope, this.context.expressions.lower(member.expression, scope))
       }
       if (kind === 'string' || kind === 'boxed-string') {
+        if (this.context.classes.wellKnownSymbol(member.argumentExpression) === 'iterator') {
+          return this.context.runtimeCall('stringIterator', [
+            this.context.expressions.lower(member.expression, scope), ...this.arguments(node, scope),
+          ])
+        }
         return this.stringCall(node, member, scope, this.context.expressions.lower(member.expression, scope))
       }
       if (kind === 'number' || kind === 'boolean' || kind === 'bigint') {
@@ -498,14 +503,14 @@ export class CallLowering {
       ['split', 'Split'], ['replace', 'Replace'], ['replaceAll', 'ReplaceAll'], ['search', 'Search'],
     ]).get(key.text)
     const unicode = ['trimStart', 'trimEnd', 'normalize', 'isWellFormed', 'toWellFormed'].includes(key.text)
-    const regexpMatch = key.text === 'match'
+    const regexpMatch = key.text === 'match' || key.text === 'matchAll'
     if (regexpMatch) {
       const pattern = node.arguments[0]
       if (!pattern || ts.isSpreadElement(pattern) || this.context.values.kind(pattern) !== 'regexp') return unsupported(node)
     } else if (!localizedCase && !compare && !transform && !unicode && !stringMethods.has(key.text)) return unsupported(key)
     const args = this.arguments(node, scope)
     const invoke = (value: Expression) => {
-      if (regexpMatch) return this.context.runtimeCall('regexpMatch', [value, ...args])
+      if (regexpMatch) return this.context.runtimeCall(key.text === 'matchAll' ? 'regexpMatchAll' : 'regexpMatch', [value, ...args])
       if (transform) {
         this.context.runtime.add('stringTransform')
         return call(name('ts_runtime_string' + transform), [value, ...args])

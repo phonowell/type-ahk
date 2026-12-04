@@ -74,14 +74,34 @@ function moduleWorkspace(sourceFile, source, prefix, workspace) {
   return join(workspace, relative(testRoot, sourceFile).replace(/\.js$/, '.ts'))
 }
 
+function verifyParseFailure(test, file, source) {
+  const prefix = test.mode === 'strict' ? '"use strict";\n' : ''
+  const original = ts.createSourceFile(file, prefix + source, ts.ScriptTarget.ES2024, true, ts.ScriptKind.JS)
+  const syntaxErrors = new Set(original.parseDiagnostics.map(({ code, start }) => {
+    const { line, character } = original.getLineAndCharacterOfPosition(start)
+    return `TS${code}:${line + 2}:${character + 1}`
+  }))
+  if (test.negative.type !== 'SyntaxError' || !syntaxErrors.size) {
+    return { status: 'adaptation failure', reason: 'Early errors without a TypeScript parser diagnostic' }
+  }
+  const entry = join(folder, 'parse.ts')
+  writeFileSync(entry, '// @ts-nocheck\n' + prefix + source)
+  const result = compile({ entry })
+  if (!result.ok && result.diagnostics.some(({ code, line, column }) => syntaxErrors.has(`${code}:${line}:${column}`))) {
+    return { status: 'passed' }
+  }
+  return { status: 'unexpected outcome', reason: 'The compiler did not reject the expected parse error' }
+}
+
 function execute(test) {
   if (test.scope !== 'included') {
     return { status: test.scope === 'review' ? 'adaptation failure' : test.scope }
   }
   const file = join(root, 'test', test.path)
   const source = readFileSync(file, 'utf8')
-  if (test.negative && test.negative.phase !== 'runtime') {
-    return { status: 'adaptation failure', reason: 'Negative parse or module-resolution phase' }
+  if (test.negative?.phase === 'parse') return verifyParseFailure(test, file, source)
+  if (test.negative?.phase === 'resolution') {
+    return { status: 'adaptation failure', reason: 'Negative module-resolution phase' }
   }
   const harness = test.mode === 'raw' ? [] : ['assert.js', 'sta.js', ...test.includes]
   const prelude = harness.map(name => adaptDefaultHarness(name, readFileSync(join(root, 'harness', name), 'utf8'))).join('\n')

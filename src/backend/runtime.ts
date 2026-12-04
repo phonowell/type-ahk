@@ -6,7 +6,7 @@ import { iteratorRuntime, patternIteratorRuntime } from './iterator-runtime.js'
 import { importAttributesRuntime, importMetaRuntime, importProjectRuntime, moduleNamespaceRuntime, moduleRuntime } from './module-runtime.js'
 import { generatorRuntime } from './generator-runtime.js'
 import { asyncDisposalRuntime, disposalRuntime } from './disposal-runtime.js'
-import { regexpMatchRuntime, regexpRuntime } from './regexp-runtime.js'
+import { regexpMatchAllRuntime, regexpMatchRuntime, regexpRuntime } from './regexp-runtime.js'
 import {
   builtinArrayClassRuntime, builtinClassRuntime, builtinErrorClassRuntime, builtinRegExpClassRuntime,
 } from './builtin-class-runtime.js'
@@ -217,6 +217,10 @@ ts_runtime_runContinuation(result) {
   asyncDispose: asyncDisposalRuntime,
   regexp: regexpRuntime,
   regexpMatch: regexpMatchRuntime,
+  regexpMatchAll: regexpMatchAllRuntime,
+  stringIterator: `ts_runtime_stringIterator(receiver, *) {
+    return ts_runtime_ArrayIterator(ts_runtime_stringItems(ts_runtime_stringSource(receiver)))
+}`,
   bigint: bigintRuntime,
   bigintConversion: bigintConversionRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
@@ -531,6 +535,8 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   asyncDispose: ['dispose', 'async'],
   regexp: ['null', 'undefined'],
   regexpMatch: ['regexp', 'stringOperations'],
+  regexpMatchAll: ['stringTransform'],
+  stringIterator: ['iterator', 'stringOperations'],
 }
 
 export function runtimeHelpers(used: ReadonlySet<RuntimeFunction>): string[] {

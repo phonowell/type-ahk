@@ -111,6 +111,7 @@ English · [中文](README.zh.md)
 | 105 | [BigInt construction and width conversion](105-bigint-conversion.md) |
 | 106 | [String construction and reverse search](106-string-construction.md) |
 | 107 | [Date fields, mutation and formatting](107-date-attributes.md) |
+| 108 | [String iteration and regular expression matches](108-string-iterators.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

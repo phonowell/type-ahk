@@ -3,7 +3,7 @@ import { BenchNow, BenchReport } from '../clock.ahk'
 import { ScenarioFinish } from './host.ahk'
 
 const delays = FileRead(A_ScriptDir + '\\sample\\input.txt', 'UTF-8').split('\n')
-const hits: number[] = []
+const hits = new Array<number>(delays.length)
 let remaining = delays.length
 const started = BenchNow()
 function schedule(index: number, delay: number): void {

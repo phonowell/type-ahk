@@ -80,7 +80,8 @@ function classify(
     if (symbol?.name === 'Promise' && symbol.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) {
       return 'promise'
     }
-    if (symbol && ['Generator', 'Iterator', 'IterableIterator', 'ArrayIterator', 'IteratorObject', 'MapIterator', 'SetIterator'].includes(symbol.name) &&
+    if (symbol && ['Generator', 'Iterator', 'IterableIterator', 'ArrayIterator', 'IteratorObject', 'MapIterator',
+      'SetIterator', 'StringIterator', 'RegExpStringIterator'].includes(symbol.name) &&
         symbol.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) return 'iterator'
     if (symbol && ['AsyncGenerator', 'AsyncIterator', 'AsyncIterableIterator'].includes(symbol.name) &&
         symbol.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) return 'async-iterator'
