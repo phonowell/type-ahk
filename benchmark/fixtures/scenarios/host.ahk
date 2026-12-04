@@ -1,3 +1,10 @@
+OnError(ScenarioError)
+
+ScenarioError(error, mode) {
+    FileAppend(error.Message Chr(10) error.Stack Chr(10), "**", "UTF-8-RAW")
+    ExitApp(1)
+}
+
 ScenarioDirectory(path) {
     DirCreate(path)
 }
