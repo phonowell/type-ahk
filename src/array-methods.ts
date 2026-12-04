@@ -17,4 +17,6 @@ export const arrayMethods: Readonly<Partial<Record<string, string>>> = {
   reduceRight: 'ts_runtime_arrayReduceRight',
   slice: 'ts_runtime_arraySlice',
   some: 'ts_runtime_arraySome',
+  sort: 'ts_runtime_arraySort',
+  toSorted: 'ts_runtime_arrayToSorted',
 }

@@ -27,6 +27,13 @@ const stringMethods = new Set([
   'repeat', 'padStart', 'padEnd',
 ])
 
+const dataViewTypes = new Map<string, [string, number]>([
+  ['Int8', ['Char', 1]], ['Uint8', ['UChar', 1]],
+  ['Int16', ['Short', 2]], ['Uint16', ['UShort', 2]],
+  ['Int32', ['Int', 4]], ['Uint32', ['UInt', 4]],
+  ['Float32', ['Float', 4]], ['Float64', ['Double', 8]],
+])
+
 const mathMethods = new Set(['abs', 'floor', 'ceil', 'trunc', 'round', 'sqrt', 'sin', 'cos', 'tan', 'random'])
 
 const intlMethods: ReadonlyMap<ReturnType<Values['kind']>, ReadonlyMap<string, string>> = new Map([
@@ -141,6 +148,9 @@ export class CallLowering {
         this.context.runtime.add('date')
         return call(name(helper), this.arguments(node, scope))
       }
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'JSON')) {
+        return this.jsonCall(node, member.name.text, scope)
+      }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Math')) {
         if (!mathMethods.has(member.name.text)) return unsupported(member.name)
         return this.context.runtimeCall('math', [{ kind: 'string', value: member.name.text }, ...this.arguments(node, scope)])
@@ -211,6 +221,7 @@ export class CallLowering {
           return call(memberExpression(this.context.expressions.lower(member.expression, scope), method), this.arguments(node, scope))
         }
         if (receiver === 'date') return this.dateCall(node, member.name.text, member.expression, scope)
+        if (receiver === 'data-view') return this.dataViewCall(node, member.name.text, member.expression, scope)
         if (receiver === 'byte-array') {
           return this.byteArrayCall(node, member.name.text, this.context.expressions.lower(member.expression, scope), scope)
         }
@@ -275,6 +286,12 @@ export class CallLowering {
     } else if (ts.isElementAccessExpression(calleeNode)) {
       const member = calleeNode
       const kind = this.context.values.kind(member.expression)
+      if (ts.isStringLiteralLike(member.argumentExpression)) {
+        if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'JSON')) {
+          return this.jsonCall(node, member.argumentExpression.text, scope)
+        }
+        if (kind === 'data-view') return this.dataViewCall(node, member.argumentExpression.text, member.expression, scope)
+      }
       if (kind === 'callable' && ts.isStringLiteralLike(member.argumentExpression) &&
           member.argumentExpression.text === 'toString') {
         return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
@@ -399,14 +416,19 @@ export class CallLowering {
     const compare = key.text === 'localeCompare'
     if (localizedCase) this.context.runtime.add('intlCase')
     if (compare) this.context.runtime.add('intlCollator')
+    const transform = key.text === 'split' || key.text === 'replaceAll'
     const regexpMatch = key.text === 'match'
     if (regexpMatch) {
       const pattern = node.arguments[0]
       if (!pattern || ts.isSpreadElement(pattern) || this.context.values.kind(pattern) !== 'regexp') return unsupported(node)
-    } else if (!localizedCase && !compare && !stringMethods.has(key.text)) return unsupported(key)
+    } else if (!localizedCase && !compare && !transform && !stringMethods.has(key.text)) return unsupported(key)
     const args = this.arguments(node, scope)
     const invoke = (value: Expression) => {
       if (regexpMatch) return this.context.runtimeCall('regexpMatch', [value, ...args])
+      if (transform) {
+        this.context.runtime.add('stringTransform')
+        return call(name(key.text === 'split' ? 'ts_runtime_stringSplit' : 'ts_runtime_stringReplaceAll'), [value, ...args])
+      }
       if (localizedCase) return call(name('ts_runtime_intlCase'), [
         { kind: 'boolean', value: key.text === 'toLocaleUpperCase' }, value, ...args,
       ])
@@ -521,7 +543,8 @@ export class CallLowering {
     }
     const helper = Object.hasOwn(arrayMethods, method) ? arrayMethods[method] : undefined
     if (helper) {
-      this.context.runtime.add('arrayMethods')
+      this.context.runtime.add(method === 'reduce' || method === 'reduceRight' ? 'arrayReduce'
+        : method === 'sort' || method === 'toSorted' ? 'arraySort' : 'arrayMethods')
       const args = this.arguments(node, scope)
       if (receiver.kind !== 'name' || !args.length) return call(name(helper), [receiver, ...args])
       const saved = this.context.bindings.allocate('array_receiver')
@@ -550,9 +573,27 @@ export class CallLowering {
     return name('ts_runtime_SharedArrayBuffer')
   }
 
-  byteStorageClass(kind: 'ArrayBuffer' | 'Uint8Array'): Expression {
-    this.context.runtime.add(kind === 'Uint8Array' ? 'byteArray' : 'sharedBuffer')
+  byteStorageClass(kind: string): Expression {
+    this.context.runtime.add(kind === 'DataView' ? 'dataView' : kind === 'Uint8Array' ? 'byteArray' : 'sharedBuffer')
     return name('ts_runtime_' + kind)
+  }
+
+  private jsonCall(node: ts.CallExpression, method: string, scope: Scope): Expression {
+    if (method !== 'parse' && method !== 'stringify') return unsupported(node.expression)
+    this.context.runtime.add('json')
+    return call(name(method === 'parse' ? 'ts_runtime_jsonParse' : 'ts_runtime_jsonStringify'), this.arguments(node, scope))
+  }
+
+  private dataViewCall(node: ts.CallExpression, method: string, object: ts.Expression, scope: Scope): Expression {
+    const setter = method.startsWith('set')
+    const format = (setter || method.startsWith('get')) && dataViewTypes.get(method.slice(3))
+    if (!format) return unsupported(node.expression)
+    this.context.runtime.add('dataView')
+    const [type, width] = format
+    const receiver = this.context.expressions.lower(object, scope)
+    return call(memberExpression(receiver, setter ? 'Write' : 'Read'), [
+      { kind: 'string', value: type }, { kind: 'number', value: width }, ...this.arguments(node, scope),
+    ])
   }
 
   byteArrayCall(node: ts.CallExpression, method: string, receiver: Expression, scope: Scope): Expression {

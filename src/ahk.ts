@@ -34,11 +34,11 @@ export interface MemberValue {
 }
 
 export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
-  | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'objectEnumerable'
+  | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'arrayReduce' | 'arrayCallbackCheck' | 'objectEnumerable'
   | 'keyedCollections' | 'errors'
   | 'nativeCallback' | 'nativeNumberOutput' | 'nativeDllCall' | 'setIconTip'
   | 'javascriptBridge' | 'javascriptValue' | 'webView'
-  | 'sharedBuffer' | 'byteArray' | 'date' | 'unicodeCase' | 'functionSource' | 'functionToString'
+  | 'sharedBuffer' | 'byteArray' | 'dataView' | 'json' | 'stringTransform' | 'arraySort' | 'date' | 'unicodeCase' | 'functionSource' | 'functionToString'
   | 'intlLocale' | 'intlLocales' | 'intlSegmenter' | 'intlListFormat' | 'intlNumberFormat'
   | 'intlDateFormat' | 'intlSupportedValues' | 'intlUnits'
   | 'intlCase' | 'intlCollator' | 'intlPluralRules' | 'intlRelativeTime'

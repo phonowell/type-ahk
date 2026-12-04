@@ -1,0 +1,89 @@
+export function runtimeData(): string {
+  return [jsonCases(), stringCases(), sortCases(), binaryCases()].join('\n')
+}
+
+function jsonCases(): string {
+  const input = '{"b":[true,null,"中文\\u0000\\ud800"],"1":2,"b":[true,null,"中文\\u0000\\ud800"],"__proto__":3}'
+  const order: string[] = []
+  const parsed = JSON.parse(input, function (key, value: unknown) {
+    order.push(key)
+    return key === '0' ? undefined : key === '1' && value === 2 ? 8 : value
+  }) as { b: unknown[]; [key: string]: unknown }
+  const compact = JSON.stringify(parsed)
+  const pretty = JSON['stringify'](parsed, ['__proto__', 'b', '1', 'b'], 2)
+  const hooks: string[] = []
+  const hooked = JSON.stringify({
+    data: { toJSON(key: string) { hooks.push(key); return { a: NaN, b: Infinity, c: undefined } } },
+  }, function (key, value: unknown) {
+    hooks.push(key)
+    return value
+  })
+  const cycle: { self?: unknown } = {}
+  cycle.self = cycle
+  let cyclic = false
+  let syntax = 0
+  try { JSON.stringify(cycle) } catch (error) { cyclic = error instanceof TypeError }
+  for (const invalid of ['[1,]', '01', '"\\u12x4"', 'true0', '{"a":1,}']) {
+    try { JSON.parse(invalid) } catch (error) { if (error instanceof SyntaxError) syntax++ }
+  }
+  return [compact, pretty, order.join('|'), hooks.join('|'), hooked, cyclic, syntax,
+    Object.is(JSON.parse('-0'), -0), JSON.parse('1e400') === Infinity,
+    JSON.stringify({ date: new Date(0) }), JSON.stringify('🌍'), JSON.stringify(undefined) === undefined].join('/')
+}
+
+function stringCases(): string {
+  const flags = /([,-])|(;)/g
+  flags.lastIndex = 3
+  const separated = '甲,乙-丙;'.split(flags)
+  const trace: string[] = []
+  const pattern = /(?<key>[a-z])(\d)?/g
+  pattern.lastIndex = 3
+  const replaced = 'a1 b'.replaceAll(pattern, (whole, key: string, digit: string | undefined, at: number) => {
+    trace.push([whole, key, digit, at].join('-'))
+    return key.toUpperCase()
+  })
+  let nonGlobal = false
+  try { 'a'.replaceAll(/a/, 'b') } catch (error) { nonGlobal = error instanceof TypeError }
+  return [
+    JSON.stringify(separated), flags.lastIndex, replaced, trace.join('|'), pattern.lastIndex,
+    'a::'.split(':').join('|'), 'abc'.split('', 2).join('|'), 'abc'.split(undefined as unknown as string, 0).length,
+    'a🌍b'.split(/(?:)/u).join('|'), '🌍'.replaceAll(/(?:)/gu, '|'),
+    'abcabc'.replaceAll('b', "$$<$&>$`-$'"), 'a1 b'.replaceAll(/(?<key>[a-z])(\d)?/g, '$<key>:$2:$01:$3'),
+    'ABC'.replaceAll('b', '!'), nonGlobal, 'aa'.replaceAll('', 'x'),
+  ].join('/')
+}
+
+function sortCases(): string {
+  const items = [{ n: 1, id: 'a' }, { n: 0, id: 'b' }, { n: 1, id: 'c' }]
+  const sorted = items.toSorted((a, b) => a.n - b.n)
+  const sparse = [3, , undefined, 1]
+  const dense = sparse.toSorted()
+  const same = sparse.sort() === sparse
+  const dynamic: any = [2, 10, 1]
+  return [sorted.map(item => item.id).join(''), items.map(item => item.id).join(''),
+    dense.join('|'), 3 in dense, sparse.join('|'), 3 in sparse, same, dynamic.sort().join('|'),
+    ['中', '丁', 'z', 'a', 'Z'].sort().join('')].join('/')
+}
+
+function binaryCases(): string {
+  const buffer = new ArrayBuffer(20)
+  const bytes = new Uint8Array(buffer)
+  const view = new DataView(buffer, 2, 16)
+  view.setInt16(0, -256)
+  view['setUint32'](2, 0xabcdef01, true)
+  view.setFloat32(6, 1.5, false)
+  view.setFloat64(8, -0, true)
+  const signedZero = Object.is(view.getFloat64(8, true), -0)
+  bytes[2] = 0x80
+  let ranges = 0
+  try { view.getInt32(13) } catch (error) { if (error instanceof RangeError) ranges++ }
+  try { new DataView(buffer, -1) } catch (error) { if (error instanceof RangeError) ranges++ }
+  const readView = new DataView(new SharedArrayBuffer(8))
+  readView.setUint8(0, Infinity)
+  readView.setInt8(1, 255)
+  readView.setFloat32(2, NaN)
+  return [view.buffer === buffer, view instanceof DataView, view.byteOffset, view.byteLength,
+    view.getInt16(0), view.getUint32(2, true), view.getFloat32(6), signedZero, ranges,
+    readView.getUint8(0), readView.getInt8(1), Number.isNaN(readView.getFloat32(2)),
+    Array.from(bytes).join(',')].join('/')
+}
