@@ -44,22 +44,6 @@ export class ClassLowering {
 
   private readonly privateOwners = new Map<ts.ClassLikeDeclaration, string>()
 
-  classKeyTable(): Statement[] {
-    if (!this.context.runtime.has('classKey') && !this.context.runtime.has('objectPrototype') &&
-        !this.context.runtime.has('propertyDescriptors') && !this.context.runtime.has('dynamicDispatch') &&
-        !this.context.runtime.has('arrayKeys') && !this.context.runtime.has('arrayHas') && !this.context.runtime.has('dynamicEnumeration') &&
-        !this.context.runtime.has('recordSpread') && !this.context.runtime.has('recordSpreadInto') &&
-        !this.context.runtime.has('json') && !this.context.runtime.has('objectEntries')) return []
-    const keys: Expression[] = []
-    for (const [source, target] of this.context.bindings.classKeys()) {
-      keys.push({ kind: 'string', value: source }, { kind: 'string', value: target })
-    }
-    return [{
-      kind: 'function', name: 'ts_runtime_classKeys', parameters: [], globals: [],
-      body: [{ kind: 'return', value: call(name('Map'), [{ kind: 'spread', value: { kind: 'array', elements: keys } }]) }],
-    }]
-  }
-
   classBinding(node: ts.ClassDeclaration): string {
     return node.name ? this.context.bindings.identifier(node.name) : this.context.bindings.defaultExport(node)
   }

@@ -104,6 +104,7 @@ export interface Script {
   includes: readonly string[]
   statements: readonly Statement[]
   runtime: ReadonlySet<RuntimeFunction>
+  classKeys: ReadonlyMap<string, string>
 }
 
 type StatementBody =

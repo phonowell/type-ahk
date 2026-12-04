@@ -228,7 +228,10 @@ function statements(nodes: readonly Statement[], depth: number, write: WriteLine
 
 export function emit(script: Script, includeMap: boolean): { code: string; sourceMap?: SourceMapping[] } {
   const includes = script.includes.map((path) => `#Include "%A_ScriptDir%\\${path.replaceAll(';', '`;')}"`)
-  const helpers = runtimeHelpers(script.runtime).flatMap((helper) => helper.split('\n'))
+  const classKeys = [...script.classKeys].flatMap(([key, value]) => [stringExpression(key), stringExpression(value)])
+  const classKeyTable = 'ts_runtime_classKeys() {\n' +
+    '    return ' + collection('Map(', classKeys, ')', 1) + '\n}'
+  const helpers = runtimeHelpers(script.runtime, classKeyTable).flatMap((helper) => helper.split('\n'))
   const lines = ['#Requires AutoHotkey v2.0', ...includes, '', ...helpers]
   const sourceMap: SourceMapping[] = []
   const write = (text: string, source?: SourcePosition) => {

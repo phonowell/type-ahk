@@ -84,7 +84,7 @@ export function compileProgram(
       lowering.runtime.add('javascriptBridge')
       statements.unshift(payload, ...wrappers)
     }
-    const rendered = emit({ includes, statements, runtime: lowering.runtime }, includeMap)
+    const rendered = emit({ includes, statements, runtime: lowering.runtime, classKeys: lowering.bindings.classKeys() }, includeMap)
     let code = rendered.code
     const { sourceMap } = rendered
     if (lowering.webViewPages.length) {

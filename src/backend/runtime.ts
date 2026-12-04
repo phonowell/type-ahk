@@ -555,10 +555,11 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   stringIterator: ['iterator', 'stringOperations'],
 }
 
-export function runtimeHelpers(used: ReadonlySet<RuntimeFunction>): string[] {
+export function runtimeHelpers(used: ReadonlySet<RuntimeFunction>, classKeyTable: string): string[] {
   const all = new Set(used)
   for (const helper of all) for (const dependency of dependencies[helper] ?? []) all.add(dependency)
   const output: string[] = []
+  if (all.has('classKey')) output.push(classKeyTable, '')
   if (all.has('arrayGet') || all.has('arraySet')) output.push(arrayIndex, '')
   for (const helper of all) {
     const definition = definitions[helper]

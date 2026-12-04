@@ -89,7 +89,7 @@ export class Lowering implements LoweringContext {
           value: this.jsonValue(json, original), source: sourcePosition(original.statements[0] ?? original),
         }]
       })
-      return [...this.classes.classKeyTable(), ...this.namespaces.declarations, ...statements]
+      return [...this.namespaces.declarations, ...statements]
     }
     this.runtime.add('moduleEvaluation')
     const declarations: Statement[] = []
@@ -104,7 +104,7 @@ export class Lowering implements LoweringContext {
         { kind: 'number', value: components.get(file) ?? 0 },
       ])
     })
-    return [...this.classes.classKeyTable(), ...this.namespaces.declarations, ...declarations,
+    return [...this.namespaces.declarations, ...declarations,
       { kind: 'expression', expression: call(name('ts_runtime_evaluateModules'), [
         { kind: 'array', elements }, { kind: 'number', value: indices.get(entry)! },
       ]) }]

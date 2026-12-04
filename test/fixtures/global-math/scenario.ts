@@ -1,3 +1,11 @@
+function compareNumerically(left: unknown, right: unknown): boolean {
+  if (left === right) {
+    if (left !== 0) return true
+    return 1 / (left as number) === 1 / (right as number)
+  }
+  return left !== left && right !== right
+}
+
 export function globalMath(): string {
   const approximate = [Math.acos(0.4), Math.acosh(1.5), Math.asin(0.5), Math.asinh(31), Math.atan(3), Math.atanh(0.25),
     Math.atan2(1, -1), Math.cbrt(-50), Math.cosh(0.4), Math.exp(1.8), Math.expm1(1e-7), Math.log(23), Math.log10(23),
@@ -11,5 +19,8 @@ export function globalMath(): string {
     Math.hypot(NaN, Infinity), Math.hypot(), Math.min(), Math.max(), Object.is(Math.min(0, -0), -0),
     Object.is(Math.max(-0, 0), 0), Math.clz32(4), Math.clz32(NaN), Math.imul(0xffffffff, 4),
     Math.imul(0x7fffffff, 0x7fffffff), Math.fround(1 / 3), Math.pow(-2, 7),
-    Math.PI > 3 && Math.PI < Math.SQRT2 * Math.E, ...approximate.map(x => x.toFixed(8))].join('/')
+    Math.PI > 3 && Math.PI < Math.SQRT2 * Math.E,
+    compareNumerically(Math.abs(NaN), NaN), compareNumerically(Math.abs(-0), 0),
+    compareNumerically(Math.abs(-Infinity), Infinity), compareNumerically(-0, 0),
+    ...approximate.map(x => x.toFixed(8))].join('/')
 }
