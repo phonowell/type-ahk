@@ -97,6 +97,7 @@ English · [中文](README.zh.md)
 | 091 | [Array search, reduction and flattening](091-array-search-and-reduction.md) |
 | 092 | [ArrayBuffer and Uint8Array](092-byte-arrays.md) |
 | 093 | [Embedded JavaScript packages](093-embedded-javascript-packages.md) |
+| 095 | [WebView2 windows](095-webview.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

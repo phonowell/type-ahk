@@ -5,7 +5,7 @@ import { call, name } from './ahk.js'
 import type { Statement } from './ahk.js'
 import { CompileError } from './diagnostic.js'
 import type { Diagnostic, SourceMapping } from './diagnostic.js'
-import { fromTypeScript } from './frontend/diagnostic.js'
+import { fail, fromTypeScript } from './frontend/diagnostic.js'
 import type { SourceFiles } from './frontend/files.js'
 import type { BundleJavaScript } from './frontend/javascript-imports.js'
 import { readJsonModule } from './frontend/json-modules.js'
@@ -24,6 +24,7 @@ export interface CompilerSession {
   configErrors?: readonly ts.Diagnostic[]
   moduleFiles(): readonly string[]
   bundleJavaScript?: BundleJavaScript
+  bundleWebView?(pages: readonly ts.StringLiteralLike[]): string
 }
 
 export function compileProgram(
@@ -82,7 +83,15 @@ export function compileProgram(
       lowering.runtime.add('javascriptBridge')
       statements.unshift(payload, ...wrappers)
     }
-    const { code, sourceMap } = emit({ includes, statements, runtime: lowering.runtime }, includeMap)
+    const rendered = emit({ includes, statements, runtime: lowering.runtime }, includeMap)
+    let code = rendered.code
+    const { sourceMap } = rendered
+    if (lowering.webViewPages.length) {
+      if (!session.bundleWebView) {
+        return fail(lowering.webViewPages[0]!, 'Build WebView pages with the type-ahk CLI.')
+      }
+      code += '\n' + session.bundleWebView(lowering.webViewPages) + '\n'
+    }
     const companion = javaScript.length ? { javaScriptPackages: true as const } : {}
     if (!sourceMap) return { ok: true, code, ...companion }
     const base = dirname(outputPath)

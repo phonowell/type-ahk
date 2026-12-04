@@ -55,6 +55,35 @@ Open the generated script with AutoHotkey v2 on Windows and press **Ctrl+Alt+Spa
 
 Windows CI builds the `workspace-windows-x64` artifact. To build an EXE locally on Windows, set `AHK2EXE` to the path to `Ahk2Exe.exe` and `AHK_EXE` to the path to the AutoHotkey v2 executable. Run the same command with `--exe` and an `.exe` destination. [Packaging spec](specs/005-executable-packaging.md)
 
+## WebView2 windows
+
+On x64 Windows, install Microsoft Edge WebView2 Runtime to run WebView2 applications. Put the HTML, CSS and JavaScript in a dedicated page directory. In `main.ts`, pass a literal path relative to that file. Use the CLI or disk compiler API to bundle the page directory, the browser client and the Microsoft loader into the generated `.ahk` or EXE. [WebView2 spec](specs/095-webview.md) · [Microsoft WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
+
+```ts
+import { openWebView } from 'type-ahk/ahk'
+
+await openWebView('./ui/index.html', {
+  title: 'Hello WebView',
+  actions: { greet: (name: string) => 'Hello ' + name },
+})
+```
+
+Create `ui/index.html` with the following content. The compiler supplies `type-ahk-webview.js`.
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<p id="greeting"></p>
+<script type="module">
+  import { callHost } from './type-ahk-webview.js'
+  document.querySelector('#greeting').textContent = await callHost('greet', 'Windows')
+</script>
+```
+
+Build with `pnpm exec type-ahk main.ts -o app.ahk`, or use `pnpm exec type-ahk main.ts --exe -o app.exe` after configuring the Windows packaging tools. The built file can run from another directory. [Packaging spec](specs/005-executable-packaging.md)
+
+The page can register callbacks with `expose()`, and the host can call them with `view.call()`. Use `show()`, `hide()`, `close()`, `minimize()`, `maximize()`, `restore()` and `setSize()` to manage the returned window. Set `hideOnClose` to reopen the same page from the tray. [Workspace launcher example](examples/workspace/webview.ts) · [Windows CI artifacts](https://github.com/phonowell/type-ahk/actions/runs/47285548819#artifacts)
+
 ## Compiler API
 
 ```ts

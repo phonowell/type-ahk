@@ -10,6 +10,7 @@
 | --- | --- |
 | TypeScript 严格语义 | TypeScript 6.0.3 合规语料中符合项目编译条件的 1,208 个用例全部通过，其中装饰器用例 61 个。Windows 差分测试单独验证运行行为。 [语法覆盖与复现](syntax-coverage.zh.md) |
 | 离线预览与安装包 | 可从 CI 下载 `playground.html`，也可构建单文件 HTML。通过 CLI 导出的项目快照可把已安装包的源码一起带到离线预览。 [离线预览](../specs/012-offline-preview.md) · [源码包与项目快照](../specs/090-source-packages.md) |
+| WebView2 窗口 | `openWebView()` 按需打包页面资源。Windows CI 验证了双向调用、窗口缩放、迁移后的 EXE 和工作区启动器。 [验收规范](../specs/095-webview.md) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47285548819) |
 | npm 自动发布 | `0.0.1` 创建 npm 包，`0.0.2` 通过 GitHub Actions 可信发布。后续只递增补丁号，推送标签即可触发验收、发布和 GitHub Release。 [npm 包](https://www.npmjs.com/package/type-ahk) · [v0.0.2 发布记录](https://github.com/phonowell/type-ahk/releases/tag/v0.0.2) · [发布手册](release.zh.md) |
 
 <details>
@@ -93,6 +94,8 @@ node dist/cli.js examples/workspace/main.ts -o examples/workspace/workspace.ahk
 
 在 Windows 上运行生成的 `workspace.ahk`，按 **Ctrl+Alt+Space**。选择 Write 或 Sketch，应用按配置出现在鼠标所在屏幕。编辑 TypeScript 目录即可加入自己的工作区。 [目录配置](../examples/workspace/catalog.ts)
 
+在装有 WebView2 Runtime 的 x64 Windows 上，用同一编译命令把入口换成 `examples/workspace/webview.ts`，即可运行 WebView2 版启动器。配置 `AHK_EXE` 和 `AHK2EXE` 后，运行 `node test/webview-windows.js` 可复验脚本、消息桥和迁移后的 EXE。自动化覆盖中日韩文本往返，输入法候选窗口仍待实机验证。 [WebView2 启动器](../examples/workspace/webview.ts) · [Windows 专项验收](../test/webview-windows.js)
+
 运行 `pnpm preview` 后，浏览器打开终端打印的地址。也可通过 `pnpm run preview:build` 生成可单独分享的 `dist/playground.html`。页面内的 Web Worker 和 CLI 共用编译器。 [预览入口](../preview/index.html)
 
 | 检查 | 覆盖 |
@@ -132,6 +135,7 @@ node dist/cli.js examples/workspace/main.ts -o examples/workspace/workspace.ahk
 | 异步函数、生成器及可挂起循环 | [suspension.ts](../src/frontend/lowering/suspension.ts) · [suspended-loops.ts](../src/frontend/lowering/suspended-loops.ts) |
 | AHK 目标结构与发射 | [ahk.ts](../src/ahk.ts) · [emit.ts](../src/backend/emit.ts) |
 | 诊断源位置与 CLI 输出 | [diagnostic.ts](../src/frontend/diagnostic.ts) · [cli.ts](../src/cli.ts) |
+| WebView2 资源打包、宿主与消息桥 | [webview-bundle.ts](../src/webview-bundle.ts) · [host.ahk](../native/webview/host.ahk) · [client.js](../native/webview/client.js) |
 | 实时预览 | [页面](../preview/index.html) · [代码编辑器](../preview/code-editor.js) · [浏览器编译](../preview/worker.js) · [TypeScript 语言服务](../src/frontend/editor-service.ts) |
 
 - AHK 标识符不分大小写。生成名分配以 TypeScript 符号为准，同一个项目内统一处理大小写碰撞。 [符号分配](../src/frontend/bindings.ts)

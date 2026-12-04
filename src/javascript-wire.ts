@@ -1,5 +1,4 @@
-export const javaScriptWire = `
-globalThis.typeAhkInvoke = (name, payload) => {
+export const javaScriptValueWire = `
   const frame = (tag, text) => tag + text.length + ':' + text
   const encode = (value, depth = 0) => {
     if (depth > 64) throw new TypeError('JavaScript bridge data is circular or too deeply nested')
@@ -29,8 +28,11 @@ globalThis.typeAhkInvoke = (name, payload) => {
     throw new TypeError('JavaScript bridge values must be finite numbers or copyable data')
   }
 
-  let offset = 0
-  const decode = () => {
+  function decodeValue(payload) {
+    let offset = 0
+    return decode()
+
+    function decode() {
     const tag = payload[offset++]
     if (tag === 'u') return undefined
     if (tag === 'z') return null
@@ -47,11 +49,15 @@ globalThis.typeAhkInvoke = (name, payload) => {
     if (tag !== 's') throw new Error('Invalid JavaScript bridge data')
     let value = ''
     for (let index = 0; index < text.length; index += 4) value += String.fromCharCode(parseInt(text.slice(index, index + 4), 16))
-    return value
+      return value
+    }
   }
+`
 
+export const javaScriptWire = javaScriptValueWire + `
+globalThis.typeAhkInvoke = (name, payload) => {
   try {
-    return 'r' + encode(Reflect.apply(typeAhkPackages[name], undefined, decode()))
+    return 'r' + encode(Reflect.apply(typeAhkPackages[name], undefined, decodeValue(payload)))
   } catch (error) {
     return 'e' + encode(error instanceof Error ? String(error.message) : String(error))
   }

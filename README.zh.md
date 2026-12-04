@@ -55,6 +55,35 @@ node dist/cli.js examples/workspace/main.ts -o examples/workspace/workspace.ahk
 
 Windows CI 会构建 `workspace-windows-x64` 产物。在 Windows 上自行构建 EXE 时，把 `AHK2EXE` 和 `AHK_EXE` 分别设为 `Ahk2Exe.exe` 和 AutoHotkey v2 可执行文件的路径。给上面的编译命令加上 `--exe`，并将输出路径改为以 `.exe` 结尾。 [打包规范](specs/005-executable-packaging.md)
 
+## WebView2 窗口
+
+在安装了 Microsoft Edge WebView2 Runtime 的 x64 Windows 上运行 WebView2 应用。把 HTML、CSS 和 JavaScript 放在专用目录，并在 `main.ts` 中传入相对于该文件的字面量路径。编译器按需把页面目录、浏览器端通信脚本和微软加载器打包进 `.ahk` 或 EXE。WebView2 项目使用 CLI 或读取磁盘文件的编译 API 构建。 [WebView2 规范](specs/095-webview.md) · [微软运行时](https://developer.microsoft.com/microsoft-edge/webview2/)
+
+```ts
+import { openWebView } from 'type-ahk/ahk'
+
+await openWebView('./ui/index.html', {
+  title: 'Hello WebView',
+  actions: { greet: (name: string) => 'Hello ' + name },
+})
+```
+
+将下面的内容保存为 `ui/index.html`。编译器会提供 `type-ahk-webview.js`。
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<p id="greeting"></p>
+<script type="module">
+  import { callHost } from './type-ahk-webview.js'
+  document.querySelector('#greeting').textContent = await callHost('greet', 'Windows')
+</script>
+```
+
+运行 `pnpm exec type-ahk main.ts -o app.ahk`，或配置 Windows 打包工具后运行 `pnpm exec type-ahk main.ts --exe -o app.exe`。生成的文件可以脱离源码目录运行。 [打包规范](specs/005-executable-packaging.md)
+
+页面通过 `expose()` 注册函数，宿主通过 `view.call()` 调用。窗口对象提供 `show()`、`hide()`、`close()`、`minimize()`、`maximize()`、`restore()` 和 `setSize()`。托盘应用可以设置 `hideOnClose`，再次打开时继续使用同一页面。 [工作区启动器示例](examples/workspace/webview.ts) · [Windows CI 产物](https://github.com/phonowell/type-ahk/actions/runs/47285548819#artifacts)
+
 ## 编译器 API
 
 ```ts

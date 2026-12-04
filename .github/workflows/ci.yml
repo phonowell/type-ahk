@@ -72,6 +72,8 @@ jobs:
           Add-Content -Path $env:GITHUB_ENV -Value "AHK2EXE=$converter"
       - run: pnpm test
       - run: pnpm run test:windows
+      - name: Run WebView2 acceptance
+        run: node test/webview-windows.js
       - name: Build and verify the optional JavaScript runtime
         shell: pwsh
         run: |
@@ -94,12 +96,18 @@ jobs:
           New-Item -ItemType Directory -Path $release | Out-Null
           node dist/cli.js examples/workspace/main.ts --exe -o "$release/workspace.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node dist/cli.js examples/workspace/webview.ts --exe -o "$release/workspace-webview.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item native/webview/MICROSOFT-*.txt $release
           git archive --format=zip -o "$release/workspace-source.zip" HEAD LICENSE examples/workspace
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Invoke-WebRequest -Uri "https://github.com/AutoHotkey/AutoHotkey/archive/refs/tags/v$env:AHK_VERSION.zip" -OutFile "$release/AutoHotkey-v$env:AHK_VERSION-source.zip"
       - name: Open the stock workspaces
         shell: pwsh
-        run: node test/workspace.js "$env:RUNNER_TEMP/type-ahk-workspace/workspace.exe"
+        run: |
+          node test/workspace.js "$env:RUNNER_TEMP/type-ahk-workspace/workspace.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node test/workspace.js "$env:RUNNER_TEMP/type-ahk-workspace/workspace-webview.exe" webview
       - uses: actions/upload-artifact@v4
         with:
           name: workspace-windows-x64

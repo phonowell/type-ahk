@@ -172,3 +172,32 @@ export const A_TickCount: number
  * @ahkRuntime setIconTip
  */
 export function setIconTip(text: string): void
+
+export type WebViewValue = string | number | boolean | null | undefined
+  | WebViewValue[] | { [key: string]: WebViewValue }
+
+export interface WebViewWindow {
+  readonly Hwnd: number
+  show(): void
+  hide(): void
+  close(): void
+  minimize(): void
+  maximize(): void
+  restore(): void
+  setSize(width: number, height: number): void
+  call(method: string, ...args: WebViewValue[]): Promise<WebViewValue>
+}
+
+export interface WebViewOptions {
+  title?: string
+  width?: number
+  height?: number
+  hidden?: boolean
+  hideOnClose?: boolean
+  actions?: Record<string, (...args: never[]) => WebViewValue | void | Promise<WebViewValue | void>>
+}
+
+/** @ahkName ts_runtime_openWebView
+ * @ahkRuntime webView
+ */
+export function openWebView(page: string, options?: WebViewOptions): Promise<WebViewWindow>

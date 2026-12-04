@@ -28,6 +28,7 @@
     "dist/**/*.js",
     "dist/**/*.d.ts",
     "types",
+    "native/webview",
     "src/backend/UNICODE-LICENSE.txt"
   ],
   "scripts": {
