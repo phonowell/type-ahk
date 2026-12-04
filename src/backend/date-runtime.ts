@@ -31,10 +31,10 @@ export const dateRuntime = String.raw`class ts_runtime_Date {
 
     ToJSON(*) => ts_runtime_numberIsFinite(this.Time) ? this.ToISOString() : ts_runtime_null()
 
-    DateField(field, local, *) {
+    DateField(field, useLocalTime, *) {
         if !ts_runtime_numberIsFinite(this.Time)
             return this.Time
-        time := local ? ts_runtime_dateUTCToLocal(this.Time) : this.Time
+        time := useLocalTime ? ts_runtime_dateUTCToLocal(this.Time) : this.Time
         if field == 0
             return Float((this.Time - time) / 60000)
         if !ts_runtime_numberIsFinite(time)
@@ -43,7 +43,7 @@ export const dateRuntime = String.raw`class ts_runtime_Date {
         return Float(field == 2 ? parts[2] - 1 : parts[field])
     }
 
-    SetFields(field, count, local, values*) {
+    SetFields(field, count, useLocalTime, values*) {
         time := this.Time
         changes := []
         finite := true
@@ -53,7 +53,7 @@ export const dateRuntime = String.raw`class ts_runtime_Date {
             changes.Push(number)
         }
         if finite && ts_runtime_numberIsFinite(time)
-            time := local ? ts_runtime_dateUTCToLocal(time) : time
+            time := useLocalTime ? ts_runtime_dateUTCToLocal(time) : time
         else if finite && field == 1
             time := 0.0
         else
@@ -64,7 +64,7 @@ export const dateRuntime = String.raw`class ts_runtime_Date {
             for index, changed in changes
                 parts[field + index - 1] := changed
             time := ts_runtime_datePartsTime(parts, false)
-            if local
+            if useLocalTime
                 time := ts_runtime_dateLocalToUTC(time)
         }
         this.Time := ts_runtime_dateClip(time)
@@ -74,8 +74,8 @@ export const dateRuntime = String.raw`class ts_runtime_Date {
     FormatDate(method, *) {
         if !ts_runtime_numberIsFinite(this.Time)
             return "Invalid Date"
-        local := method != "toUTCString"
-        time := local ? ts_runtime_dateUTCToLocal(this.Time) : this.Time
+        useLocalTime := method != "toUTCString"
+        time := useLocalTime ? ts_runtime_dateUTCToLocal(this.Time) : this.Time
         if !ts_runtime_numberIsFinite(time)
             return "Invalid Date"
         static weekdays := ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
@@ -85,7 +85,7 @@ export const dateRuntime = String.raw`class ts_runtime_Date {
         month := months[parts[2]]
         year := (parts[1] < 0 ? "-" : "") . Format("{:04}", Abs(parts[1]))
         clock := Format("{:02}:{:02}:{:02}", parts[4], parts[5], parts[6])
-        if !local
+        if !useLocalTime
             return day . ", " . Format("{:02}", parts[3]) . " " . month . " " . year . " " . clock . " GMT"
         offset := Round((time - this.Time) / 60000)
         suffix := " GMT" . (offset < 0 ? "-" : "+") . Format("{:02}{:02}", Abs(offset) // 60, Mod(Abs(offset), 60))
