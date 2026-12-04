@@ -50,6 +50,14 @@ ts_runtime_stringMethod(method, value, first := unset, second := unset, extra*) 
     length := StrLen(text)
     switch method {
     case "toString", "valueOf": return text
+    case "concat":
+        if IsSet(first)
+            text .= ts_runtime_stringCoerce(first)
+        if IsSet(second)
+            text .= ts_runtime_stringCoerce(second)
+        for value in extra
+            text .= ts_runtime_stringCoerce(value)
+        return text
     case "hasOwnProperty":
         return IsSet(first) && ts_runtime_stringGet(value, first) != ts_runtime_undefined()
     case "trim": return ts_runtime_trimNumber(text)
@@ -101,10 +109,15 @@ ts_runtime_stringMethod(method, value, first := unset, second := unset, extra*) 
                 swap := start, start := finish, finish := swap
         }
         return start < finish ? SubStr(text, start + 1, finish - start) : ""
-    case "indexOf", "includes", "startsWith", "endsWith":
-        if method != "indexOf" && IsSet(first) && Type(first) == "ts_runtime_RegExp"
+    case "indexOf", "lastIndexOf", "includes", "startsWith", "endsWith":
+        if method != "indexOf" && method != "lastIndexOf" && IsSet(first) && Type(first) == "ts_runtime_RegExp"
             throw TypeError("Expected a non-RegExp search argument")
         needle := IsSet(first) ? ts_runtime_stringCoerce(first) : "undefined"
+        if method == "lastIndexOf" {
+            from := IsSet(second) ? ts_runtime_toNumeric(second) : ts_runtime_numberConstant("nan")
+            position := ts_runtime_numberIsNaN(from) ? length : Max(0, Min(length, ts_runtime_toInteger(from)))
+            return ts_runtime_stringLastIndexOf(text, needle, position)
+        }
         endSearch := method == "endsWith"
         position := IsSet(second) && (!endSearch || second != ts_runtime_undefined())
             ? ts_runtime_toInteger(second) : (endSearch ? length : 0)
@@ -160,4 +173,16 @@ ts_runtime_stringIndexOf(text, needle, position) {
             return offset + 1
     }
     return 0
+}
+
+ts_runtime_stringLastIndexOf(text, needle, position) {
+    if needle == ""
+        return Float(position)
+    offset := Min(position, StrLen(text) - StrLen(needle))
+    while offset >= 0 {
+        if ts_runtime_stringMatchesAt(text, needle, offset)
+            return Float(offset)
+        offset--
+    }
+    return -1.0
 }`

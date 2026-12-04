@@ -49,6 +49,7 @@ import { dynamicEnumerationRuntime, dynamicRuntime, instanceofRuntime } from './
 import { numberFormatRuntime, numberToStringMethodRuntime } from './number-format-runtime.js'
 import { globalNumberRuntime } from './global-number-runtime.js'
 import { uriRuntime } from './uri-runtime.js'
+import { stringConstructionRuntime } from './string-construction-runtime.js'
 import { recordIntegrityRuntime, reflectRuntime } from './reflect-runtime.js'
 import { mathRuntime } from './math-runtime.js'
 import { arrayFactoryRuntime, arrayFromRuntime, arrayMethodsRuntime, arrayReduceRuntime, arraySliceRuntime, arrayCallbackCheckRuntime, objectEnumerableRuntime } from './collection-runtime.js'
@@ -73,6 +74,7 @@ const definitions: Record<RuntimeFunction, string> = {
   math: mathRuntime,
   globalNumber: globalNumberRuntime,
   uri: uriRuntime,
+  stringConstruct: stringConstructionRuntime,
   recordIntegrity: recordIntegrityRuntime,
   reflect: reflectRuntime,
   symbolRegistry: symbolRegistryRuntime,
@@ -488,6 +490,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   globalNumber: ['stringCoerce', 'bitwise'],
   bigintConversion: ['errors'],
   uri: ['stringCoerce', 'errors'],
+  stringConstruct: ['dynamicDispatch', 'errors'],
   recordIntegrity: ['propertyDescriptors'],
   reflect: ['propertyDescriptors', 'recordDelete', 'dynamicDispatch', 'typeOf'],
   math: ['looseEqual', 'bitwise'],

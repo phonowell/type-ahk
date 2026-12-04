@@ -24,7 +24,7 @@ const dateFields = new Map([
 
 const stringMethods = new Set([
   'toString', 'valueOf', 'trim', 'at', 'charAt', 'charCodeAt', 'codePointAt',
-  'slice', 'substring', 'indexOf', 'includes', 'startsWith', 'endsWith', 'hasOwnProperty',
+  'slice', 'substring', 'indexOf', 'lastIndexOf', 'concat', 'includes', 'startsWith', 'endsWith', 'hasOwnProperty',
   'repeat', 'padStart', 'padEnd',
 ])
 
@@ -156,6 +156,12 @@ export class CallLowering {
       }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'JSON')) {
         return this.jsonCall(node, member.name.text, scope)
+      }
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'String') &&
+          ['fromCharCode', 'fromCodePoint', 'raw'].includes(member.name.text)) {
+        return this.context.runtimeCall('stringConstruct', [
+          { kind: 'string', value: member.name.text }, ...this.arguments(node, scope),
+        ])
       }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Math')) {
         if (!mathMethods.has(member.name.text)) return unsupported(member.name)
