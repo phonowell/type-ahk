@@ -226,7 +226,7 @@ try {
       const build = spawnSync(process.execPath, [cli, join(project, 'main.ts'), '-o', script], { encoding: 'utf8' })
       assert.equal(build.status, 0, build.stderr)
     } else {
-      const result = compile({ entry })
+      const result = compile({ entry, nativeNumbers: name === 'native-numeric/main' })
       assert.equal(result.ok, true, JSON.stringify(result))
       script = join(temp, name.replace('/', '-') + '.ahk')
       writeFileSync(script, '\ufeff' + result.code, 'utf8')

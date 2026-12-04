@@ -17,11 +17,12 @@ export interface CompileOptions {
   entry: string
   output?: string
   sourceMap?: boolean
+  nativeNumbers?: boolean
   project?: string
 }
 
 export function compileFromFiles(
-  { entry, output, sourceMap = false, project }: CompileOptions, files: SourceFiles, bundleJavaScript?: BundleJavaScript,
+  { entry, output, sourceMap = false, nativeNumbers = false, project }: CompileOptions, files: SourceFiles, bundleJavaScript?: BundleJavaScript,
 ): CompileResult {
   const path = resolve(entry)
   if (!path.endsWith('.ts') || path.endsWith('.d.ts')) {
@@ -37,7 +38,7 @@ export function compileFromFiles(
   const program = ts.createProgram([path], options, host)
   const outputPath = output === undefined ? path.replace(/\.ts$/, '.ahk') : resolve(output)
   return compileProgram(path, outputPath, {
-    program, host, files, nativeDeclarations, moduleFiles: config.moduleFiles,
+    program, host, files, nativeDeclarations, nativeNumbers, moduleFiles: config.moduleFiles,
     ...(bundleJavaScript && { bundleJavaScript, bundleWebView }),
   }, sourceMap)
 }

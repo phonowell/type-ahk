@@ -20,7 +20,7 @@ async function runNumericFunctions({ fixtures, report, cliBuild, ahk, parseMeasu
   const entry = join(fixtures, 'numeric-functions.ts')
   const script = join(fixtures, 'numeric-functions.ahk')
   const nodeScript = emitNode(fixtures, 'numeric-functions')
-  cliBuild(entry, script)
+  cliBuild(entry, script, ['--native-numbers'])
   const common = ['/ErrorStdOut=UTF-8', script]
   const enabled = { ...process.env, TYPE_AHK_DISABLE_NATIVE_NUMBERS: '0' }
   const disabled = { ...enabled, TYPE_AHK_DISABLE_NATIVE_NUMBERS: '1' }
@@ -51,12 +51,10 @@ async function runNumericFunctions({ fixtures, report, cliBuild, ahk, parseMeasu
   }
   const deployment = statSync(script).size + statSync(join(fixtures, 'clock.ahk')).size
   record(report, 'numeric-functions-native', 'script-deployment', 'bytes', [deployment])
-  if (process.env.TYPE_AHK_BASELINE_CLI) {
-    const previous = join(fixtures, 'numeric-functions-previous.ahk')
-    cliBuild(entry, previous, [], resolve(process.env.TYPE_AHK_BASELINE_CLI))
-    record(report, 'numeric-functions-previous', 'script-deployment', 'bytes',
-      [statSync(previous).size + statSync(join(fixtures, 'clock.ahk')).size])
-  }
+  const standard = join(fixtures, 'numeric-functions-standard.ahk')
+  cliBuild(entry, standard)
+  record(report, 'numeric-functions-standard', 'script-deployment', 'bytes',
+    [statSync(standard).size + statSync(join(fixtures, 'clock.ahk')).size])
   for (const variant of variants.slice(0, 2)) {
     const resident = start(ahk, [...common, '19', 'hold'], variant.env)
     try {

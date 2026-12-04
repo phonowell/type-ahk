@@ -809,7 +809,10 @@ test('NN2 emits native code only for closed numeric functions with loops', (t) =
   writeFileSync(entry, 'let offset = 1\nfunction sum(n: number): number {\n' +
     'let x = 0\nfor (let i = 0; i < n; i++) x += i\nreturn x\n}\n' +
     'function capture(n: number): number {\nfor (let i = 0; i < n; i++) offset++\nreturn offset\n}\n')
-  const code = assertCode(entry)
+  assert.doesNotMatch(assertCode(entry), /ts_runtime_nativeNumberEntry/)
+  const result = compile({ entry, nativeNumbers: true })
+  assert.equal(result.ok, true, JSON.stringify(result))
+  const code = result.code
   assert.equal((code.match(/:= ts_runtime_nativeNumberEntry\("/g) ?? []).length, 1)
   assert.match(code, /if \(ts_native_entry && ts_n is Float\)/)
   assert.match(code, /while \(ts_i < ts_n\)/)
