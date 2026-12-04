@@ -37,7 +37,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'objectEnumerable'
   | 'keyedCollections' | 'errors'
   | 'nativeCallback' | 'nativeNumberOutput' | 'nativeDllCall' | 'setIconTip'
-  | 'javascriptBridge'
+  | 'javascriptBridge' | 'javascriptValue' | 'webView'
   | 'sharedBuffer' | 'byteArray' | 'date' | 'unicodeCase' | 'functionSource' | 'functionToString'
   | 'intlLocale' | 'intlLocales' | 'intlSegmenter' | 'intlListFormat' | 'intlNumberFormat'
   | 'intlDateFormat' | 'intlSupportedValues' | 'intlUnits'

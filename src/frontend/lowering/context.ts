@@ -88,5 +88,6 @@ export interface LoweringContext {
   readonly calls: CallLowering
   readonly members: MemberLowering
   readonly records: RecordLowering
+  webViewPage(node: ts.CallExpression): Expression
   runtimeCall(helper: RuntimeFunction, args: readonly Expression[]): Expression
 }

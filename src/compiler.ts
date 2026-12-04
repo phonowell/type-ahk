@@ -24,6 +24,7 @@ export interface CompilerSession {
   configErrors?: readonly ts.Diagnostic[]
   moduleFiles(): readonly string[]
   bundleJavaScript?: BundleJavaScript
+  bundleWebView?(pages: readonly ts.StringLiteralLike[]): string
 }
 
 export function compileProgram(
@@ -82,7 +83,19 @@ export function compileProgram(
       lowering.runtime.add('javascriptBridge')
       statements.unshift(payload, ...wrappers)
     }
-    const { code, sourceMap } = emit({ includes, statements, runtime: lowering.runtime }, includeMap)
+    const rendered = emit({ includes, statements, runtime: lowering.runtime }, includeMap)
+    let code = rendered.code
+    const { sourceMap } = rendered
+    if (lowering.webViewPages.length) {
+      if (!session.bundleWebView) {
+        const page = lowering.webViewPages[0]!
+        return { ok: false, diagnostics: [fromTypeScript({
+          file: page.getSourceFile(), start: page.getStart(), length: page.getWidth(),
+          category: ts.DiagnosticCategory.Error, code: 0, messageText: 'Build WebView pages with the type-ahk CLI.',
+        })] }
+      }
+      code += '\n' + session.bundleWebView(lowering.webViewPages) + '\n'
+    }
     const companion = javaScript.length ? { javaScriptPackages: true as const } : {}
     if (!sourceMap) return { ok: true, code, ...companion }
     const base = dirname(outputPath)

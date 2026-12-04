@@ -9,6 +9,7 @@ import type { SourceFiles } from './frontend/files.js'
 import type { BundleJavaScript } from './frontend/javascript-imports.js'
 import { withJsonModules } from './frontend/json-modules.js'
 import { compilerOptions } from './frontend/program.js'
+import { bundleWebView } from './webview-bundle.js'
 
 export const nativeDeclarations = fileURLToPath(new URL('../types/ahk.d.ts', import.meta.url))
 
@@ -37,6 +38,6 @@ export function compileFromFiles(
   const outputPath = output === undefined ? path.replace(/\.ts$/, '.ahk') : resolve(output)
   return compileProgram(path, outputPath, {
     program, host, files, nativeDeclarations, moduleFiles: config.moduleFiles,
-    ...(bundleJavaScript && { bundleJavaScript }),
+    ...(bundleJavaScript && { bundleJavaScript, bundleWebView }),
   }, sourceMap)
 }
