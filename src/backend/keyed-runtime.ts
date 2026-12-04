@@ -32,22 +32,26 @@ class ts_runtime_KeyedCollection {
 
     Store(key, value) {
         indexKey := ts_runtime_collectionKey(key)
-        if this.Lookup.Has(indexKey)
-            this.Slots[this.Lookup[indexKey]].Value := value
+        if (slot := this.Lookup.Get(indexKey, false))
+            slot.Value := value
         else {
-            if Type(key) == "Float" && key == 0
-                key := Float(0)
-            this.Slots.Push({Key: key, Value: value})
-            this.Lookup[indexKey] := this.Slots.Length
+            if key is Float && key == 0
+                key := 0.0
+            slot := {Key: key, Value: value, Active: true}
+            this.Slots.Push(slot)
+            this.Lookup[indexKey] := slot
         }
         return this
     }
 
     Delete(key) {
         indexKey := ts_runtime_collectionKey(key)
-        if !this.Lookup.Has(indexKey)
+        if !(slot := this.Lookup.Get(indexKey, false))
             return false
-        this.Slots[this.Lookup.Delete(indexKey)] := false
+        this.Lookup.Delete(indexKey)
+        slot.Active := false
+        ; Release the deleted key and value while retaining the iterator position.
+        slot.Key := slot.Value := false
         return true
     }
 
@@ -70,7 +74,7 @@ class ts_runtime_KeyedCollection {
         generation := this.Generation
         while index < this.Slots.Length {
             slot := this.Slots[++index]
-            if slot
+            if slot.Active
                 callback.Call(slot.Value, slot.Key, this)
             if generation != this.Generation {
                 generation := this.Generation
@@ -99,7 +103,8 @@ class ts_runtime_JSMap extends ts_runtime_KeyedCollection {
 
     Get(key) {
         indexKey := ts_runtime_collectionKey(key)
-        return this.Lookup.Has(indexKey) ? this.Slots[this.Lookup[indexKey]].Value : ts_runtime_undefined()
+        slot := this.Lookup.Get(indexKey, false)
+        return slot ? slot.Value : ts_runtime_undefined()
     }
 
     Set(key, value) => this.Store(key, value)
@@ -153,7 +158,7 @@ class ts_runtime_KeyedIterator {
         }
         while !this.Done && this.Index < this.Collection.Slots.Length {
             slot := this.Collection.Slots[++this.Index]
-            if !slot
+            if !slot.Active
                 continue
             value := this.Mode == "keys" ? slot.Key : this.Mode == "values" ? slot.Value : [slot.Key, slot.Value]
             return Map("done", false, "value", value)

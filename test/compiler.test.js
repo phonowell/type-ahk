@@ -800,4 +800,5 @@ test('PF1 and PF2 put the step at the end of a loop without continue', (t) => {
   assert.match(code, /while \(ts_index < 10\.0\)/)
   assert.match(code, /ts_total := .*ts_total is Float.*ts_index is Float/)
   assert.match(code, /ts_index := .*ts_index is Float/)
+  assert.match(code, /ts_total := \(ts_total \+ 45\.0\)/)
 })
