@@ -183,6 +183,13 @@ export class CallLowering {
         const predicate = member.name.text === 'isNaN' ? 'IsNaN' : 'IsFinite'
         return call(name('ts_runtime_number' + predicate), this.arguments(node, scope))
       }
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'BigInt') &&
+          (member.name.text === 'asIntN' || member.name.text === 'asUintN')) {
+        this.context.runtime.add('bigintConversion')
+        return call(name('ts_runtime_bigIntWidth'), [
+          { kind: 'boolean', value: member.name.text === 'asIntN' }, ...this.arguments(node, scope),
+        ])
+      }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Object')) {
         if (['freeze', 'seal', 'preventExtensions', 'isFrozen', 'isSealed', 'isExtensible'].includes(member.name.text)) {
           return this.context.runtimeCall('recordIntegrity', [
@@ -393,6 +400,10 @@ export class CallLowering {
     if (identifier && this.context.bindings.isStandard(identifier, 'Number')) {
       this.context.runtime.add('arithmetic')
       return call(name('ts_runtime_numberConvert'), this.arguments(node, scope))
+    }
+    if (identifier && this.context.bindings.isStandard(identifier, 'BigInt')) {
+      this.context.runtime.add('bigintConversion')
+      return call(name('ts_runtime_bigIntConvert'), this.arguments(node, scope))
     }
     if (identifier && this.context.bindings.isStandard(identifier, 'String')) {
       this.context.runtime.add('stringCoerce')

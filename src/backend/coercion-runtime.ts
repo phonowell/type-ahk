@@ -172,6 +172,16 @@ ts_runtime_integerText(text) {
 }
 
 ts_runtime_bigNumberOrder(digits, number) {
+    integer := ts_runtime_doubleIntegralDigits(number, &hasFraction, &negative)
+    if integer == ""
+        return hasFraction ? ts_runtime_undefined() : negative ? 1 : -1
+    if negative && integer != "0"
+        integer := "-" . integer
+    order := ts_runtime_bigDigitsOrder(digits, integer)
+    return !order && hasFraction ? negative ? 1 : -1 : order
+}
+
+ts_runtime_doubleIntegralDigits(number, &hasFraction, &negative) {
     ; Decode the binary64 value to compare its integer part without rounding it to decimal.
     bits := Buffer(8)
     NumPut("Double", number, bits)
@@ -180,8 +190,10 @@ ts_runtime_bigNumberOrder(digits, number) {
     power := ((high >> 20) & 0x7ff) - 1023
     negative := (high >> 31) != 0
     fraction := ((high & 0xfffff) << 32) | low
-    if power == 1024
-        return fraction ? ts_runtime_undefined() : negative ? 1 : -1
+    if power == 1024 {
+        hasFraction := fraction != 0
+        return ""
+    }
     if power < 0 {
         integer := "0"
         hasFraction := number != 0
@@ -196,10 +208,7 @@ ts_runtime_bigNumberOrder(digits, number) {
             hasFraction := false
         }
     }
-    if negative && integer != "0"
-        integer := "-" . integer
-    order := ts_runtime_bigDigitsOrder(digits, integer)
-    return !order && hasFraction ? negative ? 1 : -1 : order
+    return integer
 }`
 
 export const numericUpdateRuntime = `ts_runtime_stepNumeric(value, increment) {

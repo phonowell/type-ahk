@@ -16,7 +16,17 @@ export function bigIntegers(): string {
   assigned >>= 94n
   assigned <<= -1n
   const huge = 10n ** 20n
+  const exactNumber = BigInt(1000000000000000100)
+  const converted = [BigInt('  0xFF '), BigInt(true), BigInt(-0), exactNumber, BigInt(2 ** 160),
+    BigInt.asIntN(8, 255n), BigInt.asUintN(8, -3n), BigInt.asIntN(1, 1n), BigInt.asIntN(0, -3n),
+    BigInt.asUintN(65, -1n), BigInt.asIntN(1000, -3n)]
+  const invalid = [() => BigInt(1.25), () => BigInt(Infinity), () => BigInt('1.2'),
+    () => BigInt.asUintN(-1, 3n), () => BigInt.asIntN(0, 2 as never)].map(test => {
+    try { test(); return 'accepted' }
+    catch (error) { return error instanceof RangeError ? 'range' : error instanceof SyntaxError ? 'syntax' : 'type' }
+  })
   return `${computed}/${quotient}/${remainder}/${same}/${quotient < 0n}/${!zero}/${typeof computed}` +
     `/${wide & mask}/${wide | mask}/${-wide ^ mask}/${-wide & -mask}/${-wide | -mask}/${~wide}/${~-wide}` +
-    `/${-wide >> 94n}/${wide >> -3n}/${-wide >> huge}/${wide << -huge}/${assigned}`
+    `/${-wide >> 94n}/${wide >> -3n}/${-wide >> huge}/${wide << -huge}/${assigned}` +
+    `/${converted.join(',')}/${invalid.join(',')}`
 }

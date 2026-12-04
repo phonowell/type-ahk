@@ -70,7 +70,7 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
 
     Convert(value) {
         if this.IsBigInteger()
-            return ts_runtime_typedBigInt(value)
+            return ts_runtime_coerceBigInt(value)
         else {
             converted := ts_runtime_toNumeric(value)
             if !(converted is Float)
@@ -185,21 +185,6 @@ class ts_runtime_ByteArrayIterator {
     }
 }
 
-ts_runtime_typedBigInt(value) {
-    value := ts_runtime_toPrimitive(value, "number")
-    if value is ts_runtime_BigInt
-        return value
-    if Type(value) == "Integer"
-        return ts_runtime_BigInt(value ? "1" : "0")
-    if Type(value) == "String" {
-        digits := ts_runtime_integerText(ts_runtime_trimNumber(value))
-        if digits == ""
-            throw ts_runtime_SyntaxError("Invalid BigInt text")
-        return ts_runtime_BigInt(digits)
-    }
-    throw TypeError("Cannot convert value to BigInt")
-}
-
 ts_runtime_readBig64(buffer, offset, signed) {
     high := NumGet(buffer, offset + 4, "UInt")
     low := NumGet(buffer, offset, "UInt")
@@ -210,11 +195,7 @@ ts_runtime_readBig64(buffer, offset, signed) {
 }
 
 ts_runtime_writeBig64(buffer, offset, value) {
-    digits := value.Digits
-    negative := SubStr(digits, 1, 1) == "-"
-    reduced := ts_runtime_bigDivide(negative ? SubStr(digits, 2) : digits, "18446744073709551616").remainder
-    if negative && reduced != "0"
-        reduced := ts_runtime_bigSubtract("18446744073709551616", reduced)
+    reduced := ts_runtime_bigModulo(value.Digits, "18446744073709551616")
     words := ts_runtime_bigDivide(reduced, "4294967296")
     NumPut("UInt", Integer(words.remainder), "UInt", Integer(words.quotient), buffer, offset)
 }

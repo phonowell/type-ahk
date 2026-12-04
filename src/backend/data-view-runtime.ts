@@ -49,7 +49,7 @@ class ts_runtime_DataView {
         big := type == "Int64" || type == "UInt64"
         input := value ?? ts_runtime_undefined()
         if big
-            number := ts_runtime_typedBigInt(input)
+            number := ts_runtime_coerceBigInt(input)
         else {
             number := ts_runtime_toNumeric(input)
             if !(number is Float)

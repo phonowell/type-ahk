@@ -108,6 +108,7 @@
 | 102 | [类型化数组元素格式](102-typed-array-elements.md) |
 | 103 | [URI 编解码](103-uri-encoding.md) |
 | 104 | [普通记录的完整性与反射](104-record-integrity-and-reflection.md) |
+| 105 | [BigInt 构造与位宽转换](105-bigint-conversion.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 
