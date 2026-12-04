@@ -51,6 +51,7 @@ import { atomicWaits } from './fixtures/atomic-waits/scenario.ts'
 import { atomicInteger } from './fixtures/atomic-integer/scenario.ts'
 import { mathIntrinsics } from './fixtures/math-intrinsics/scenario.ts'
 import { arrayIntrinsics } from './fixtures/array-intrinsics/scenario.ts'
+import { errorIntrinsics } from './fixtures/error-intrinsics/scenario.ts'
 import { globalMath } from './fixtures/global-math/scenario.ts'
 import { uriOperations } from './fixtures/uri/scenario.ts'
 import { recordIntegrity } from './fixtures/record-integrity/scenario.ts'
@@ -186,6 +187,7 @@ const cases = [
   ['atomic-integer/main', atomicInteger()],
   ['math-intrinsics/main', mathIntrinsics()],
   ['array-intrinsics/main', arrayIntrinsics()],
+  ['error-intrinsics/main', errorIntrinsics()],
   ['global-math/main', globalMath()],
   ['uri/main', uriOperations()],
   ['record-integrity/main', recordIntegrity()],

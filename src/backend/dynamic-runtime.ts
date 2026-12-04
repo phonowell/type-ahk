@@ -8,6 +8,9 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         throw TypeError("Cannot read a property of null or undefined")
     if receiver is ts_runtime_RecordMap
         return receiver[key]
+    if receiver is Error && Type(key) == "String" &&
+        (key == "constructor" || key == "name" || key == "message" || key == "cause" || key == "stack" || key == "errors")
+        return ts_runtime_errorInstanceProperty(receiver, key)
     if receiver is Map
         return receiver.Get(key, ts_runtime_undefined())
     if receiver is Array && Type(key) == "String" {
@@ -104,6 +107,8 @@ export const instanceofRuntime = `ts_runtime_instanceOf(value, target) {
     if !ts_runtime_isObjectValue(value)
         return false
     if target is ts_runtime_RecordMap {
+        if ObjHasOwnProp(target, "NativeErrorClass")
+            return value is target.NativeErrorClass || target.NativeErrorClass == UnsetError && value is UnsetItemError
         prototype := target["prototype"]
         if !ts_runtime_isObjectValue(prototype)
             throw TypeError("Constructor prototype must be an object")

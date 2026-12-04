@@ -146,6 +146,12 @@ export class MemberLowering {
       return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     if (kind === 'error') {
+      const property = ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression
+      if ((ts.isPropertyAccessExpression(node) && ts.isIdentifier(property) || ts.isStringLiteralLike(property)) &&
+          property.text === 'constructor') {
+        this.context.runtime.add('errorIntrinsic')
+        return call(name('ts_runtime_errorInstanceProperty'), [receiver, { kind: 'string', value: 'constructor' }])
+      }
       const key = this.context.calls.errorMember(node)
       if (!key) return unsupported(node)
       return this.context.calls.errorOperation('errorProperty', [receiver, key])

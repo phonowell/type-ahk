@@ -17,6 +17,7 @@ import { atomicIntegerRuntime } from './atomic-integer-runtime.js'
 import { intrinsicFunctionRuntime, mathObjectRuntime } from './math-object-runtime.js'
 import { stringIntrinsicRuntime } from './string-intrinsic-runtime.js'
 import { arrayIntrinsicRuntime } from './array-intrinsic-runtime.js'
+import { errorIntrinsicRuntime } from './error-intrinsic-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
 import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime, utf16OrderRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
@@ -237,6 +238,7 @@ ts_runtime_runContinuation(result) {
   mathObject: mathObjectRuntime,
   stringIntrinsic: stringIntrinsicRuntime,
   arrayIntrinsic: arrayIntrinsicRuntime,
+  errorIntrinsic: errorIntrinsicRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
     index := ts_runtime_arrayIndex(items, index)
     return items.Has(index) ? items[index] : ts_runtime_undefined()
@@ -465,7 +467,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   intlPluralRules: ['intlLocales'],
   intlRelativeTime: ['intlLocales'],
   unicodeCase: ['stringOperations'],
-  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionToString'],
+  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionToString', 'errorIntrinsic'],
   dynamicEnumeration: ['recordKeys', 'arrayKeys', 'arrayHas', 'stringOperations'],
   instanceOf: ['looseEqual', 'objectPrototype', 'recordCall', 'truthy'],
   arrayWithHoles: ['arrayAt'],
@@ -505,6 +507,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   mathObject: ['math', 'intrinsicFunction', 'wellKnownSymbol'],
   stringIntrinsic: ['intrinsicFunction', 'stringConstruct'],
   arrayIntrinsic: ['intrinsicFunction', 'arrayFactory', 'arrayFrom', 'wellKnownSymbol'],
+  errorIntrinsic: ['intrinsicFunction', 'errors'],
   uri: ['stringCoerce', 'errors'],
   stringConstruct: ['dynamicDispatch', 'errors'],
   recordIntegrity: ['propertyDescriptors'],
@@ -525,7 +528,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   recordSpread: ['recordSpreadInto'],
   recordSpreadInto: ['recordMap', 'classKey'],
   recordMap: ['undefined', 'null', 'receiverFunction', 'propertyKey', 'arrayKey'],
-  objectPrototype: ['recordMap', 'propertyKey', 'classKey', 'isNullish', 'arrayKey'],
+  objectPrototype: ['recordMap', 'propertyKey', 'classKey', 'isNullish', 'arrayKey', 'errorIntrinsic'],
   objectConvert: ['recordMap', 'stringOperations'],
   propertyDescriptors: ['objectPrototype', 'truthy', 'sameValue'],
   recordCall: ['receiverFunction'],

@@ -25,6 +25,11 @@ ts_runtime_objectGetPrototype(value) {
         throw TypeError("Cannot get the prototype of null or undefined")
     if value is ts_runtime_RecordMap
         return value.GetPrototype()
+    if value is Error {
+        label := ts_runtime_errorIntrinsicLabel(value)
+        if label != ""
+            return ts_runtime_errorIntrinsic(label)["prototype"]
+    }
     if IsObject(value) && ObjHasOwnProp(value, "ts_runtime_nullClassPrototype")
         return ts_runtime_null()
     if IsObject(value) {

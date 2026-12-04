@@ -3,10 +3,7 @@ export const numberConstants = new Map([
   ['MAX_SAFE_INTEGER', Number.MAX_SAFE_INTEGER], ['MIN_SAFE_INTEGER', Number.MIN_SAFE_INTEGER],
 ])
 
-export const errorConstructors: Readonly<Record<string, string>> = {
-  AggregateError: 'ts_runtime_AggregateError', Error: 'Error', TypeError: 'TypeError', ReferenceError: 'UnsetError', RangeError: 'ts_runtime_RangeError',
-  SyntaxError: 'ts_runtime_SyntaxError', EvalError: 'ts_runtime_EvalError', URIError: 'ts_runtime_URIError',
-}
+export { errorConstructors } from '../../error-intrinsics.js'
 
 export const intlConstructors = {
   Locale: 'intlLocale', Segmenter: 'intlSegmenter', ListFormat: 'intlListFormat', NumberFormat: 'intlNumberFormat',

@@ -482,6 +482,9 @@ export class ExpressionLowering {
     if (this.context.bindings.isStandard(node, 'Math')) return this.context.runtimeCall('mathObject', [])
     if (this.context.bindings.isStandard(node, 'String')) return this.context.runtimeCall('stringIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Array')) return this.context.runtimeCall('arrayIntrinsic', [])
+    if (this.context.calls.errorClass(node)) {
+      return this.context.runtimeCall('errorIntrinsic', [{ kind: 'string', value: node.text }])
+    }
     const native = this.context.bindings.native(node)
     if (native?.kind === 'value') {
       const value = name(native.name)
