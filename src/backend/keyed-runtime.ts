@@ -3,9 +3,9 @@ export const keyedCollectionsRuntime = `ts_runtime_collectionKey(value) {
         case "String": return "string:" . value
         case "Float":
             if Abs(value) <= 9007199254740991 {
-                integer := Integer(value)
-                if integer == value
-                    return integer
+                numberKey := Integer(value)
+                if numberKey == value
+                    return numberKey
             }
             if value != value
                 return "number:nan"
