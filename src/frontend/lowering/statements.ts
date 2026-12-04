@@ -318,7 +318,7 @@ export class StatementLowering {
   expressionEffect(node: ts.Node, value: Expression, scope: Scope): Statement {
     const source = sourcePosition(node)
     if (value.kind === 'call') return { kind: 'expression', expression: value, source }
-    if (value.kind === 'assign-value') return { kind: 'assignment', name: value.name, value: value.value, source }
+    if (value.kind === 'assign-value') return { ...value, kind: 'assignment', source }
     if (value.kind === 'indexed-write') return { kind: 'indexed-assignment', target: value.target, value: value.value, source }
     if (value.kind === 'member-write') return { kind: 'member-assignment', target: value.target, value: value.value, source }
     return { kind: 'declaration', scope: scope.kind, name: this.context.bindings.allocate('discard'), value, source }

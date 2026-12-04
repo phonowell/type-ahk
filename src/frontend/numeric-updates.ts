@@ -14,6 +14,10 @@ function assignmentOperator(kind: ts.SyntaxKind): boolean {
   return kind >= ts.SyntaxKind.FirstAssignment && kind <= ts.SyntaxKind.LastAssignment
 }
 
+function writesBinding(node: ts.Node): boolean {
+  return isUpdate(node) || ts.isBinaryExpression(node) && assignmentOperator(node.operatorToken.kind)
+}
+
 function contains(node: ts.Node, predicate: (child: ts.Node) => boolean): boolean {
   if (ts.isFunctionLike(node) || ts.isTypeNode(node)) return false
   return predicate(node) || !!ts.forEachChild(node, (child) => contains(child, predicate) || undefined)
@@ -55,24 +59,37 @@ export class NumericUpdates {
     }
     visit(file)
 
+    const bindings = new WeakMap<ts.Identifier, ts.Symbol | null>()
     const binding = (node: ts.Node): ts.Symbol | undefined => {
       if (!ts.isIdentifier(node)) return
+      const cached = bindings.get(node)
+      if (cached !== undefined) return cached ?? undefined
       const symbol = this.checker.getSymbolAtLocation(node)
       const declaration = symbol?.valueDeclaration
-      if (!symbol || captured.has(symbol) || !declaration || !ts.isVariableDeclaration(declaration) ||
-          !ts.isVariableDeclarationList(declaration.parent) || !(declaration.parent.flags & ts.NodeFlags.BlockScoped) ||
-          declaration.parent.flags & ts.NodeFlags.Using || owner(node) !== owner(declaration)) return
-      const statement = declaration.parent.parent
-      if (ts.isVariableStatement(statement) && statement.modifiers?.some(({ kind }) =>
-        kind === ts.SyntaxKind.ExportKeyword || kind === ts.SyntaxKind.DeclareKeyword)) return
-      return symbol
+      if (symbol && !captured.has(symbol) && declaration && ts.isVariableDeclaration(declaration) &&
+          ts.isVariableDeclarationList(declaration.parent) && declaration.parent.flags & ts.NodeFlags.BlockScoped &&
+          !(declaration.parent.flags & ts.NodeFlags.Using) && owner(node) === owner(declaration)) {
+        const statement = declaration.parent.parent
+        if (!ts.isVariableStatement(statement) || !statement.modifiers?.some(({ kind }) =>
+          kind === ts.SyntaxKind.ExportKeyword || kind === ts.SyntaxKind.DeclareKeyword)) {
+          bindings.set(node, symbol)
+          return symbol
+        }
+      }
+      bindings.set(node, null)
     }
+    const numericType = new WeakMap<ts.Identifier, boolean>()
     const numeric = (node: ts.Expression, facts: ReadonlySet<ts.Symbol>): boolean => {
       if (ts.isNumericLiteral(node)) return true
       if (ts.isParenthesizedExpression(node)) return numeric(node.expression, facts)
       if (ts.isIdentifier(node)) {
         const symbol = binding(node)
-        return symbol !== undefined && facts.has(symbol)
+        if (!symbol || !facts.has(symbol)) return false
+        const cached = numericType.get(node)
+        if (cached !== undefined) return cached
+        const result = !!(this.checker.getTypeAtLocation(node).flags & ts.TypeFlags.NumberLike)
+        numericType.set(node, result)
+        return result
       }
       if (ts.isPrefixUnaryExpression(node) &&
           (node.operator === ts.SyntaxKind.PlusToken || node.operator === ts.SyntaxKind.MinusToken)) {
@@ -106,15 +123,19 @@ export class NumericUpdates {
           if (mark) this.proven.add(node)
           return true
         }
+        if (symbol && !contains(node.right, writesBinding)) return write(symbol, false, facts)
       }
       if (numeric(node, facts)) return true
-      if (contains(node, (child) => isUpdate(child) ||
-          ts.isBinaryExpression(child) && assignmentOperator(child.operatorToken.kind))) facts.clear()
+      if (contains(node, writesBinding)) facts.clear()
       return false
     }
     const declarations = (list: ts.VariableDeclarationList, facts: Set<ts.Symbol>, mark: boolean): void => {
       for (const declaration of list.declarations) {
         const isNumber = !!declaration.initializer && expression(declaration.initializer, facts, mark)
+        if (!ts.isIdentifier(declaration.name) || list.flags & ts.NodeFlags.Using) {
+          facts.clear()
+          continue
+        }
         const symbol = binding(declaration.name)
         if (symbol) write(symbol, isNumber, facts)
       }

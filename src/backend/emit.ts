@@ -54,7 +54,7 @@ function expression(node: Expression, depth: number, recordConstructor: string):
     case 'binary': return `(${render(node.left)} ${node.operator} ${render(node.right)})`
     case 'conditional': return `(${render(node.test)} ? ${render(node.yes)} : ${render(node.no)})`
     case 'sequence': return `(${render(node.first)}, ${render(node.last)})`
-    case 'assign-value': return `(${node.name} := ${render(node.value)})`
+    case 'assign-value': return `(${node.name} ${node.operator ?? ':'}= ${render(node.value)})`
     case 'indexed-write': return `(${render(node.target)} := ${render(node.value)})`
     case 'member-write': return `(${render(node.target)} := ${render(node.value)})`
     case 'call': return `${render(node.callee)}(${node.args.map(render).join(', ')})`
@@ -126,7 +126,7 @@ function statements(nodes: readonly Statement[], depth: number, write: WriteLine
         mapped(`${node.scope} ${node.name}${node.value ? ' := ' + render(node.value) : ''}`)
         break
       case 'assignment':
-        mapped(`${node.name} := ${render(node.value)}`)
+        mapped(`${node.name} ${node.operator ?? ':'}= ${render(node.value)}`)
         break
       case 'indexed-assignment':
       case 'member-assignment':
