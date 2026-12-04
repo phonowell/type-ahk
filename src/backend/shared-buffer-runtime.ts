@@ -1,37 +1,96 @@
 export const sharedBufferRuntime = `class ts_runtime_ByteBuffer {
-    __New(length := unset) {
-        size := IsSet(length) ? ts_runtime_toInteger(length) : 0
-        if size < 0 || size > 9007199254740991
-            throw ts_runtime_RangeError("Invalid buffer length")
-        try this.Storage := Buffer(Integer(size), 0)
-        catch MemoryError
-            throw ts_runtime_RangeError("Could not allocate buffer")
+    __New(length := unset, options := unset, *) {
+        size := ts_runtime_bufferIndex(length ?? ts_runtime_undefined())
+        maximum := IsSet(options) && options is Map ? ts_runtime_optionalField(options, "maxByteLength") : ts_runtime_undefined()
+        this.DynamicLength := maximum != ts_runtime_undefined()
+        this.Capacity := this.DynamicLength ? ts_runtime_bufferIndex(maximum) : size
+        if size > this.Capacity
+            throw ts_runtime_RangeError("Buffer length exceeds maxByteLength")
+        this.Storage := ts_runtime_allocateBuffer(size)
+        this.Detached := false
     }
 
     ByteLength => Float(this.Storage.Size)
+    MaxByteLength => this.Detached ? 0.0 : Float(this.Capacity)
+
+    RequireAttached() {
+        if this.Detached
+            throw TypeError("Buffer has been detached")
+    }
 
     Slice(start := unset, finish := unset, extra*) {
+        this.RequireAttached()
         length := this.Storage.Size
         first := IsSet(start) ? ts_runtime_relativeIndex(ts_runtime_toInteger(start), length) : 0
         last := IsSet(finish) && finish != ts_runtime_undefined()
             ? ts_runtime_relativeIndex(ts_runtime_toInteger(finish), length) : length
         count := Max(0, last - first)
+        this.RequireAttached()
         result := this.Create(Float(count))
-        if count
-            DllCall("ntdll\\RtlMoveMemory", "Ptr", result.Storage, "Ptr", this.Storage.Ptr + first, "UPtr", count)
+        ts_runtime_copyBuffer(result.Storage, this.Storage, Min(count, Max(0, this.Storage.Size - first)), first)
         return result
     }
 
+    SetSize(size, growing) {
+        if !this.DynamicLength
+            throw TypeError("Buffer has a fixed length")
+        this.RequireAttached()
+        length := this.Storage.Size
+        if size > this.Capacity || (growing && size < length)
+            throw ts_runtime_RangeError("Invalid buffer resize")
+        if size != length {
+            storage := ts_runtime_allocateBuffer(size)
+            ts_runtime_copyBuffer(storage, this.Storage, Min(size, length))
+            this.Storage := storage
+        }
+        return ts_runtime_undefined()
+    }
 }
 
 class ts_runtime_SharedArrayBuffer extends ts_runtime_ByteBuffer {
     Create(length) => ts_runtime_SharedArrayBuffer(length)
+    Growable => this.DynamicLength
+    Grow(length := unset, *) => this.SetSize(ts_runtime_bufferIndex(length ?? ts_runtime_undefined()), true)
     Tag => "SharedArrayBuffer"
     ts_runtime_toStringMember() => "[object SharedArrayBuffer]"
 }
 
 class ts_runtime_ArrayBuffer extends ts_runtime_ByteBuffer {
     Create(length) => ts_runtime_ArrayBuffer(length)
+    Resizable => this.DynamicLength
+    Resize(length := unset, *) => this.SetSize(ts_runtime_bufferIndex(length ?? ts_runtime_undefined()), false)
+    Transfer(length := unset, *) => this.CopyAndDetach(false, length?)
+    TransferToFixedLength(length := unset, *) => this.CopyAndDetach(true, length?)
+
+    CopyAndDetach(fixed, length := unset) {
+        size := !IsSet(length) || length == ts_runtime_undefined() ? this.Storage.Size : ts_runtime_bufferIndex(length)
+        this.RequireAttached()
+        result := this.DynamicLength && !fixed ? ts_runtime_ArrayBuffer(Float(size), Map("maxByteLength", Float(this.Capacity)))
+            : ts_runtime_ArrayBuffer(Float(size))
+        ts_runtime_copyBuffer(result.Storage, this.Storage, Min(size, this.Storage.Size))
+        this.Storage := Buffer(0)
+        this.Detached := true
+        return result
+    }
+
     Tag => "ArrayBuffer"
     ts_runtime_toStringMember() => "[object ArrayBuffer]"
+}
+
+ts_runtime_bufferIndex(value) {
+    size := ts_runtime_toInteger(value)
+    if size < 0 || size > 9007199254740991
+        throw ts_runtime_RangeError("Invalid buffer length")
+    return Integer(size)
+}
+
+ts_runtime_allocateBuffer(size) {
+    try return Buffer(size, 0)
+    catch MemoryError
+        throw ts_runtime_RangeError("Could not allocate buffer")
+}
+
+ts_runtime_copyBuffer(target, source, count, offset := 0) {
+    if count
+        DllCall("ntdll\\RtlMoveMemory", "Ptr", target, "Ptr", source.Ptr + offset, "UPtr", count)
 }`

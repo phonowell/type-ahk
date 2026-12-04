@@ -161,9 +161,6 @@ export class ExpressionLowering {
         return this.context.runtimeCall('objectConvert', this.context.calls.arguments(node, scope))
       }
       if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'SharedArrayBuffer')) {
-        if (node.arguments && (node.arguments.length > 1 || node.arguments.some(ts.isSpreadElement))) {
-          return fail(node, 'SharedArrayBuffer accepts a fixed length in this runtime.')
-        }
         return call(this.context.calls.sharedBufferClass(), this.context.calls.arguments(node, scope))
       }
       if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'String')) {

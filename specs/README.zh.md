@@ -112,6 +112,7 @@
 | 106 | [字符串构造与反向搜索](106-string-construction.md) |
 | 107 | [日期字段、修改与格式化](107-date-attributes.md) |
 | 108 | [字符串迭代与正则匹配](108-string-iterators.md) |
+| 109 | [可调整大小的缓冲区和视图边界](109-resizable-buffers.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 

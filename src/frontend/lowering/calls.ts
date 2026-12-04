@@ -291,8 +291,8 @@ export class CallLowering {
         if (receiver === 'byte-array') {
           return this.byteArrayCall(node, member.name.text, this.context.expressions.lower(member.expression, scope), scope)
         }
-        if (receiver === 'shared-buffer' && member.name.text === 'slice') {
-          return call(memberExpression(this.context.expressions.lower(member.expression, scope), 'Slice'), this.arguments(node, scope))
+        if (receiver === 'shared-buffer' && ['slice', 'resize', 'grow', 'transfer', 'transferToFixedLength'].includes(member.name.text)) {
+          return call(memberExpression(this.context.expressions.lower(member.expression, scope), member.name.text), this.arguments(node, scope))
         }
         if (usesDynamicDispatch(receiver)) {
           return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
@@ -357,6 +357,9 @@ export class CallLowering {
           return this.jsonCall(node, member.argumentExpression.text, scope)
         }
         if (kind === 'data-view') return this.dataViewCall(node, member.argumentExpression.text, member.expression, scope)
+        if (kind === 'shared-buffer' && ['slice', 'resize', 'grow', 'transfer', 'transferToFixedLength'].includes(member.argumentExpression.text)) {
+          return call(memberExpression(this.context.expressions.lower(member.expression, scope), member.argumentExpression.text), this.arguments(node, scope))
+        }
       }
       if (kind === 'callable' && ts.isStringLiteralLike(member.argumentExpression) &&
           member.argumentExpression.text === 'toString') {

@@ -114,13 +114,14 @@ export class MemberLowering {
       if (key === 'toString') return this.context.runtimeCall('numberToStringMethod', [receiver])
     }
     if (kind === 'shared-buffer') {
-      if (ts.isPropertyAccessExpression(node) && node.name.text === 'byteLength') return member(receiver, 'ByteLength')
+      const property = ts.isPropertyAccessExpression(node) ? node.name.text
+        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
+      if (property && ['byteLength', 'maxByteLength', 'resizable', 'growable', 'detached'].includes(property)) {
+        return member(receiver, property)
+      }
       if (ts.isElementAccessExpression(node)) {
         if (this.context.classes.wellKnownSymbol(node.argumentExpression) === 'toStringTag') {
           return member(receiver, 'Tag')
-        }
-        if (ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === 'byteLength') {
-          return member(receiver, 'ByteLength')
         }
       }
       return unsupported(node)

@@ -12,23 +12,28 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
         width := this.Width
         if IsSet(source) && source is ts_runtime_ByteBuffer {
             offset := IsSet(byteOffset) ? ts_runtime_toInteger(byteOffset) : 0
+            source.RequireAttached()
             size := source.Storage.Size
             if offset < 0 || offset > size || Mod(offset, width)
                 throw ts_runtime_RangeError("Invalid typed array offset")
-            if IsSet(length) && length != ts_runtime_undefined()
+            explicitLength := IsSet(length) && length != ts_runtime_undefined()
+            if explicitLength
                 count := ts_runtime_toInteger(length)
             else {
-                if Mod(size - offset, width)
+                if !source.DynamicLength && Mod(size - offset, width)
                     throw ts_runtime_RangeError("Invalid typed array byte length")
                 count := (size - offset) // width
             }
-            if count < 0 || count > (size - offset) // width
+            source.RequireAttached()
+            if count < 0 || offset > source.Storage.Size || count > (source.Storage.Size - offset) // width
                 throw ts_runtime_RangeError("Invalid typed array view bounds")
             this.Buffer := source
             this.Offset := Integer(offset)
-            this.Count := Integer(count)
+            this.FixedCount := !explicitLength && source.DynamicLength ? -1 : Integer(count)
             return
         }
+        if IsSet(source) && source is ts_runtime_TypedArray
+            source.RequireValid()
         if IsSet(source) && source is ts_runtime_TypedArray && this.IsBigInteger() != source.IsBigInteger()
             throw TypeError("Cannot mix Number and BigInt typed arrays")
         fromObject := IsSet(source) && ts_runtime_isObjectValue(source)
@@ -38,17 +43,37 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
             throw ts_runtime_RangeError("Invalid typed array length")
         this.Buffer := ts_runtime_ArrayBuffer(Float(count * width))
         this.Offset := 0
-        this.Count := Integer(count)
+        this.FixedCount := Integer(count)
         for index, value in values
             this.Write(index - 1, value)
     }
 
+    Count {
+        get {
+            if this.OutOfBounds()
+                return 0
+            return this.FixedCount < 0 ? (this.Buffer.Storage.Size - this.Offset) // this.Width : this.FixedCount
+        }
+    }
+
     Length => Float(this.Count)
     ByteLength => Float(this.Count * this.Width)
-    ByteOffset => Float(this.Offset)
+    ByteOffset => this.OutOfBounds() ? 0.0 : Float(this.Offset)
     BytesPerElement => Float(this.Width)
 
     IsBigInteger() => this.Kind == "big-signed" || this.Kind == "big-unsigned"
+
+    OutOfBounds() {
+        if this.Buffer.Detached
+            return true
+        size := this.Buffer.Storage.Size
+        return this.Offset > size || (this.FixedCount >= 0 && this.Offset + this.FixedCount * this.Width > size)
+    }
+
+    RequireValid() {
+        if this.OutOfBounds()
+            throw TypeError("Typed array view is out of bounds")
+    }
 
     Read(index) {
         if index >= 0 && index < this.Count && index == Floor(index) {
@@ -106,15 +131,20 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
     }
 
     At(index := unset, extra*) {
+        this.RequireValid()
         position := ts_runtime_toInteger(index ?? ts_runtime_undefined())
         return this.Read(position < 0 ? position + this.Count : position)
     }
 
     Subarray(start := unset, finish := unset, extra*) {
+        this.RequireValid()
         first := ts_runtime_relativeIndex(ts_runtime_toInteger(start ?? ts_runtime_undefined()), this.Count)
-        last := IsSet(finish) && finish != ts_runtime_undefined()
+        explicitEnd := IsSet(finish) && finish != ts_runtime_undefined()
+        last := explicitEnd
             ? ts_runtime_relativeIndex(ts_runtime_toInteger(finish), this.Count) : this.Count
-        return this.Create(this.Buffer, Float(this.Offset + first * this.Width), Float(Max(0, last - first)))
+        offset := Float(this.Offset + first * this.Width)
+        return this.FixedCount < 0 && !explicitEnd ? this.Create(this.Buffer, offset)
+            : this.Create(this.Buffer, offset, Float(Max(0, last - first)))
     }
 
     Slice(start := unset, finish := unset, extra*) => this.Create(this.Subarray(start?, finish?))
@@ -124,6 +154,9 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
         if offset < 0 || offset > this.Count
             throw ts_runtime_RangeError("Invalid typed array set bounds")
         typed := source is ts_runtime_TypedArray
+        this.RequireValid()
+        if typed
+            source.RequireValid()
         if typed && this.IsBigInteger() != source.IsBigInteger()
             throw TypeError("Cannot mix Number and BigInt typed arrays")
         if ts_runtime_isNullish(source)
@@ -164,12 +197,16 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
 
 class ts_runtime_ByteArrayIterator {
     __New(view, mode) {
+        view.RequireValid()
         this.View := view
         this.Mode := mode
         this.Index := 0
     }
 
     Next(*) {
+        if this.Index < 0
+            return this.Close()
+        this.View.RequireValid()
         if this.Index >= this.View.Count
             return this.Close()
         index := this.Index++
@@ -180,7 +217,7 @@ class ts_runtime_ByteArrayIterator {
     }
 
     Close(*) {
-        this.Index := this.View.Count
+        this.Index := -1
         return Map("done", true, "value", ts_runtime_undefined())
     }
 }

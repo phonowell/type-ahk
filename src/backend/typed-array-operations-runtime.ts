@@ -1,4 +1,5 @@
 export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(method, view, args*) {
+    view.RequireValid()
     length := view.Count
     first := args.Length ? args[1] : ts_runtime_undefined()
     second := args.Length > 1 ? args[2] : ts_runtime_undefined()
@@ -16,7 +17,7 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
         start := ts_runtime_relativeIndex(ts_runtime_toInteger(second), length)
         finish := args.Length > 2 && args[3] != ts_runtime_undefined()
             ? ts_runtime_relativeIndex(ts_runtime_toInteger(args[3]), length) : length
-        Loop Max(0, finish - start)
+        Loop Max(0, Min(finish, view.Count) - start)
             view.Store(start + A_Index - 1, converted)
         return view
     case "copyWithin":
@@ -25,7 +26,9 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
         finish := args.Length > 2 && args[3] != ts_runtime_undefined()
             ? ts_runtime_relativeIndex(ts_runtime_toInteger(args[3]), length) : length
         count := Max(0, Min(length - target, finish - start))
-        if count
+        limit := view.Count
+        count := Min(count, limit - target, limit - start)
+        if count > 0
             view.Move(target, start, count)
         return view
     case "with":
@@ -35,8 +38,14 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
         replacement := view.Convert(second)
         if index < 0 || index >= length
             throw ts_runtime_RangeError("Typed array index is outside the array")
-        output := view.Slice()
-        output.Store(index, replacement)
+        output := view.Create(Float(length))
+        Loop length {
+            position := A_Index - 1
+            if position == index
+                output.Store(position, replacement)
+            else
+                output.Write(position, view.Read(position))
+        }
         return output
     case "reverse", "toReversed":
         output := method == "reverse" ? view : view.Slice()

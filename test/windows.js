@@ -46,6 +46,7 @@ import { bindingsAndTags } from './fixtures/bindings-and-tags/scenario.ts'
 import { objectMethods } from './fixtures/object-methods/scenario.ts'
 import { sparseArrays } from './fixtures/sparse-arrays/scenario.ts'
 import { typedArrayElements, typedArrayOperations } from './fixtures/typed-array-elements/scenario.ts'
+import { resizableBuffers } from './fixtures/resizable-buffers/scenario.ts'
 import { globalMath } from './fixtures/global-math/scenario.ts'
 import { uriOperations } from './fixtures/uri/scenario.ts'
 import { recordIntegrity } from './fixtures/record-integrity/scenario.ts'
@@ -176,6 +177,7 @@ const cases = [
   ['object-methods/main', objectMethods()],
   ['sparse-arrays/main', sparseArrays()],
   ['typed-array-elements/main', typedArrayElements() + '\n' + typedArrayOperations()],
+  ['resizable-buffers/main', resizableBuffers()],
   ['global-math/main', globalMath()],
   ['uri/main', uriOperations()],
   ['record-integrity/main', recordIntegrity()],

@@ -7,19 +7,36 @@ class ts_runtime_DataView {
         if !IsSet(source) || !(source is ts_runtime_ByteBuffer)
             throw TypeError("DataView requires an ArrayBuffer or SharedArrayBuffer")
         offset := IsSet(byteOffset) ? ts_runtime_toInteger(byteOffset) : 0
+        source.RequireAttached()
         size := source.Storage.Size
         if offset < 0 || offset > size
             throw ts_runtime_RangeError("Invalid DataView offset")
-        length := IsSet(byteLength) && byteLength != ts_runtime_undefined()
+        explicitLength := IsSet(byteLength) && byteLength != ts_runtime_undefined()
+        length := explicitLength
             ? ts_runtime_toInteger(byteLength) : size - offset
-        if length < 0 || length > size - offset
+        source.RequireAttached()
+        if length < 0 || offset > source.Storage.Size || length > source.Storage.Size - offset
             throw ts_runtime_RangeError("Invalid DataView length")
         this.Buffer := source
         this.Offset := Integer(offset)
-        this.Count := Integer(length)
+        this.FixedCount := !explicitLength && source.DynamicLength ? -1 : Integer(length)
     }
 
-    ByteOffset => Float(this.Offset)
+    Count {
+        get {
+            this.Buffer.RequireAttached()
+            available := this.Buffer.Storage.Size - this.Offset
+            if available < 0 || this.FixedCount > available
+                throw TypeError("DataView is out of bounds")
+            return this.FixedCount < 0 ? available : this.FixedCount
+        }
+    }
+
+    ByteOffset {
+        get {
+            return Float(this.CheckBounds(0, 0))
+        }
+    }
     ByteLength => Float(this.Count)
 
     CheckBounds(offset, width) {
