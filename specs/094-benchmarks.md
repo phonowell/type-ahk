@@ -8,7 +8,7 @@
 
 | ID | Expected behavior |
 | --- | --- |
-| B1 | Fresh CLI builds produce verified files. The report records byte counts and raw successful samples for elapsed time, CPU time and available peak memory metrics. |
-| B2 | The recorder requires explicit Windows and browser options. Requested suites fail on bad output or timeout. Missing optional Windows packager or bridge inputs are recorded with their reason. |
-| B3 | Windows measures responsiveness after checking native outcomes, validates computation checksums, and captures idle CPU time, private bytes and peak working set for resident scripts. |
-| B4 | JSON specifies the runtime environment, revision, options, sample units and p50/p95. Repeated successful samples exclude warmup runs. Documents link the data, methodology and observed conclusions. |
+| BM1 | Fresh CLI builds produce verified files. The report records byte counts and raw successful samples for elapsed time, CPU time and available peak memory metrics. |
+| BM2 | The recorder requires explicit Windows and browser options. Requested suites fail on bad output or timeout. Missing optional Windows packager or bridge inputs are recorded with their reason. |
+| BM3 | Windows measures responsiveness after checking native outcomes, validates computation checksums, and captures idle CPU time, private bytes and peak working set for resident scripts. |
+| BM4 | JSON specifies the runtime environment, revision, options, sample units and p50/p95. Repeated successful samples exclude warmup runs. Documents link the data, methodology and observed conclusions. |

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { record, run } from './report.js'
 
-async function measureEdits(count) {
+async function measureEdits(offset, count) {
   const status = document.querySelector('#status')
   const output = document.querySelector('#output')
   const examples = document.querySelector('#example')
@@ -27,25 +27,29 @@ async function measureEdits(count) {
       }
     })
   }
-  await update(() => {
-    examples.value = 'workspace'
-    examples.dispatchEvent(new Event('change', { bubbles: true }))
-  }, 'Compiled', 'PaletteInit')
+  if (examples.value !== 'workspace') {
+    await update(() => {
+      examples.value = 'workspace'
+      examples.dispatchEvent(new Event('change', { bubbles: true }))
+    }, 'Compiled', 'PaletteInit')
+  }
 
-  function insert(line) {
+  const workspace = JSON.parse(document.querySelector('#workspace-example').textContent)
+  const source = workspace.files[workspace.entry].trimEnd()
+  function edit(line) {
     const editor = document.querySelector('#source .cm-content')
+    const first = editor.querySelector('.cm-line')
     const last = editor.querySelector('.cm-line:last-child')
     editor.focus()
-    document.getSelection().collapse(last, last.childNodes.length)
-    return document.execCommand('insertText', false, '\n' + line)
+    document.getSelection().setBaseAndExtent(first, 0, last, last.childNodes.length)
+    return document.execCommand('insertText', false, source + '\n' + line)
   }
 
   const compiled = [], diagnostics = []
-  for (let index = 0; index < count; index++) {
+  for (let index = offset; index < offset + count; index++) {
     const marker = 'benchmarkEdit' + index
-    compiled.push(await update(() => insert('const ' + marker + ' = ' + index), 'Compiled', marker))
-    diagnostics.push(await update(() => insert('const benchmarkInvalid: string = 42'), 'Compilation failed', 'TS2322'))
-    await update(() => document.execCommand('undo'), 'Compiled', marker)
+    compiled.push(await update(() => edit('const ' + marker + ' = ' + index), 'Compiled', marker))
+    diagnostics.push(await update(() => edit('const benchmarkInvalid: string = 42'), 'Compilation failed', 'TS2322'))
   }
   return { userAgent: navigator.userAgent, compiled, diagnostics }
 }
@@ -57,11 +61,17 @@ export function benchmarkBrowser({ report, playground, samples, warmups }) {
   try {
     browser(['open', pathToFileURL(playground).href])
     browser(['wait', '--text', 'Compiled'])
-    const result = JSON.parse(browser(['eval', '(' + measureEdits.toString() + ')(' + (samples + warmups) + ')'],
-      { timeout: 6000 * (samples + warmups) + 10_000 }))
-    report.environment.browser = result.userAgent
-    record(report, 'playground', 'edit-to-output', 'ms', result.compiled.slice(warmups))
-    record(report, 'playground', 'edit-to-diagnostic', 'ms', result.diagnostics.slice(warmups))
+    const compiled = [], diagnostics = []
+    for (let offset = 0; offset < samples + warmups; offset += 5) {
+      const count = Math.min(5, samples + warmups - offset)
+      const expression = '(' + measureEdits.toString() + ')(' + offset + ', ' + count + ')'
+      const result = JSON.parse(browser(['eval', expression]))
+      report.environment.browser = result.userAgent
+      compiled.push(...result.compiled)
+      diagnostics.push(...result.diagnostics)
+    }
+    record(report, 'playground', 'edit-to-output', 'ms', compiled.slice(warmups))
+    record(report, 'playground', 'edit-to-diagnostic', 'ms', diagnostics.slice(warmups))
   } finally {
     browser(['close'])
   }

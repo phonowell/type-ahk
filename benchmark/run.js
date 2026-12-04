@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { cpSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { arch, cpus, platform, release, tmpdir, totalmem } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { run, record } from './report.js'
 import { benchmarkWindows } from './windows.js'
@@ -10,7 +10,7 @@ import { benchmarkBrowser } from './browser.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const cli = join(root, 'dist', 'cli.js')
-const usage = join(root, 'benchmark', 'cli-usage.js')
+const usage = pathToFileURL(join(root, 'benchmark', 'cli-usage.js')).href
 const { values: options } = parseArgs({ options: {
   windows: { type: 'boolean', default: false },
   browser: { type: 'boolean', default: false },
