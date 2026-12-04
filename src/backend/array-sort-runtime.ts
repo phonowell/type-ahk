@@ -75,7 +75,10 @@ ts_runtime_stableSort(values, compare) {
 
 ts_runtime_sortAfter(left, right, compare) {
     if compare {
-        order := ts_runtime_toNumeric(compare.Call(left, right))
+        order := compare.Call(left, right)
+        if order is Float
+            return order > 0
+        order := ts_runtime_toNumeric(order)
         if !(order is Float)
             throw TypeError("Cannot convert BigInt comparator result to Number")
         return order > 0

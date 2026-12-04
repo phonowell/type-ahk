@@ -9,8 +9,8 @@ import { capturePreviewProject } from './preview-project.js'
 import { appendSourceMap, findSourcePosition } from './source-map.js'
 
 const usage = [
-  'Usage: type-ahk <entry.ts> [-p <tsconfig.json>] [--source-map] [-o <path.ahk>]',
-  '       type-ahk <entry.ts> [-p <tsconfig.json>] --exe [-o <path.exe>]',
+  'Usage: type-ahk <entry.ts> [-p <tsconfig.json>] [--source-map] [--native-numbers] [-o <path.ahk>]',
+  '       type-ahk <entry.ts> [-p <tsconfig.json>] --exe [--native-numbers] [-o <path.exe>]',
   '       type-ahk <entry.ts> [-p <tsconfig.json>] --preview-project [-o <file.json>]',
   '       type-ahk --locate <path.ahk> <line>',
 ].join('\n')
@@ -71,6 +71,7 @@ function main(args: string[]): number {
         help: { type: 'boolean', short: 'h' },
         exe: { type: 'boolean' },
         'source-map': { type: 'boolean' },
+        'native-numbers': { type: 'boolean' },
         'preview-project': { type: 'boolean' },
         locate: { type: 'boolean' },
       },
@@ -81,12 +82,13 @@ function main(args: string[]): number {
     }
     const [entry, lineText] = positionals
     const map = values['source-map'] ?? false
+    const nativeNumbers = values['native-numbers'] ?? false
     const project = values.project
     const preview = values['preview-project'] ?? false
     if (values.locate) {
       const line = Number(lineText)
       if (positionals.length !== 2 || !entry?.endsWith('.ahk') || !/^[1-9]\d*$/.test(lineText ?? '') ||
-          !Number.isSafeInteger(line) || values.output !== undefined || project !== undefined || values.exe || map || preview) {
+          !Number.isSafeInteger(line) || values.output !== undefined || project !== undefined || values.exe || map || preview || nativeNumbers) {
         return incorrectUsage()
       }
       return locate(entry, line)
@@ -94,7 +96,7 @@ function main(args: string[]): number {
     const extension = preview ? '.json' : values.exe ? '.exe' : '.ahk'
     const output = values.output ?? entry?.replace(/\.ts$/, preview ? '.preview.json' : extension)
     if (positionals.length !== 1 || !entry?.endsWith('.ts') || !output?.endsWith(extension) ||
-        (values.exe && map) || (preview && (map || values.exe)) || project === '') {
+        (values.exe && map) || (preview && (map || values.exe || nativeNumbers)) || project === '') {
       return incorrectUsage()
     }
     const packager = values.exe ? windowsPackager() : undefined
@@ -111,7 +113,7 @@ function main(args: string[]): number {
         return 0
       }
       const script = join(directory, 'script.ahk')
-      if (!compileToFile(script, { entry, output: packager ? script : output, sourceMap: map,
+      if (!compileToFile(script, { entry, output: packager ? script : output, sourceMap: map, nativeNumbers,
         ...(project === undefined ? {} : { project }),
       }, !!packager)) return 1
       const artifact = packager ? join(directory, 'program.exe') : script

@@ -31,7 +31,17 @@ function jsonCases(): string {
   }
   return [compact, pretty, filtered, order.join('|'), hooks.join('|'), hooked, cyclic, syntax,
     Object.is(JSON.parse('-0'), -0), JSON.parse('1e400') === Infinity,
-    JSON.stringify({ date: new Date(0) }), JSON.stringify('🌍'), JSON.stringify(undefined) === undefined].join('/')
+    JSON.stringify({ date: new Date(0) }), JSON.stringify('🌍'), JSON.stringify(undefined) === undefined, jsonStringSpans()].join('/')
+}
+
+function jsonStringSpans(): string {
+  const input = 'plain 中文'.repeat(20) + '"\\' + '\t🌍' + 'plain'.repeat(30)
+  const serialized = JSON.stringify(input)
+  const paired = JSON.parse('"head\\ud83c\\udf0d尾"')
+  const lone = JSON.parse('"head\\ud800尾"')
+  let rejected = false
+  try { JSON.parse('"contains\ncontrol"') } catch (error) { rejected = error instanceof SyntaxError }
+  return [JSON.parse(serialized) === input, paired === 'head🌍尾', JSON.stringify(lone), rejected].join('|')
 }
 
 function stringCases(): string {

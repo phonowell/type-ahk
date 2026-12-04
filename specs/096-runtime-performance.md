@@ -20,3 +20,10 @@ Array callback methods may bind the receiver once per method invocation. Direct 
 | --- | --- |
 | PF6 | Direct slice and reduce calls preserve holes and traversal semantics without pulling in unused array methods. Shared Map aliases observe updates and deletion in the same insertion order. |
 | PF7 | Benchmark coverage includes runtime-provided inputs and an alternate workload with callback mutation and mixed key types. Optimized handwritten AHK includes a fused array traversal. All numeric implementations perform the measured iterations. |
+
+The JSON parser reads ordinary string spans in chunks, while the serializer directly quotes strings that require no escaping. Escaped UTF-16, invalid input positions and the existing parsing and serialization rules remain in effect. The stable sort comparator consumes numeric results directly and uses ordinary coercion for other results.
+
+| ID | Expected behavior |
+| --- | --- |
+| PF8 | The default generated workspace configuration program validates, filters, sorts and rewrites real JSON files. Windows measurements cover complete process latency, artifact bytes and process resources, and compare identical output across compiler revisions. |
+| PF9 | JSON string spans preserve UTF-16 and escape semantics. A numeric sort comparator and a comparator that requires coercion preserve stable order. |

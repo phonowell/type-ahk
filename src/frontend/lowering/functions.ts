@@ -6,12 +6,13 @@ import type { FunctionNode } from '../classes.js'
 import { sourcePosition, unsupported } from '../diagnostic.js'
 import type { Scope, FunctionOptions, LoweringContext } from './context.js'
 import { needsReceiver } from './function-syntax.js'
+import { lowerNativeNumbers } from './native-numbers.js'
 
 export class FunctionLowering {
   constructor(private readonly context: Pick<LoweringContext,
     'assignments' | 'bindings' | 'expressions' | 'runtime' | 'runtimeCall' | 'statements' |
     'suspension' | 'values'
-  >) {}
+  >, private readonly nativeNumbers = false) {}
 
   private readonly receiverBodies = new Map<ts.Node, string>()
 
@@ -150,8 +151,10 @@ export class FunctionLowering {
     if (scope.closureAnchor) statements.unshift({
       kind: 'declaration', scope: 'local', name: scope.closureAnchor, value: { kind: 'boolean', value: false },
     })
+    const nativeNumbers = this.nativeNumbers && ts.isFunctionDeclaration(node) && ts.isBlock(body) && !options.anchor && !options.receiver
+      ? lowerNativeNumbers(node, body, this.context.bindings) : undefined
     return {
-      kind: 'function', name: functionName, parameters, ...(rest && { rest }),
+      kind: 'function', name: functionName, parameters, ...(rest && { rest }), ...(nativeNumbers && { nativeNumbers }),
       globals: [...scope.globals], body: [...scope.callbacks, ...defaults, ...hoisted, ...statements],
       source: sourcePosition(node),
     }
