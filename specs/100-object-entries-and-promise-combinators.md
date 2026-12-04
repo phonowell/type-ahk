@@ -1,0 +1,9 @@
+# 100 · Object entries and Promise combinators
+
+| ID | Expected behavior |
+| --- | --- |
+| OP1 | Object.assign copies enumerable own string and symbol keys in property order, reads each source through its getter, and assigns through setters on the target. Own property names, symbols, and descriptor enumeration include nonenumerable own properties where specified. |
+| OP2 | Object.fromEntries creates data properties from iterable pairs, including symbol keys and keys that shadow inherited members. Object.groupBy and Map.groupBy invoke the callback in iteration order and preserve input values within each group. |
+| OP3 | Promise.race adopts the first fulfillment or rejection and leaves the empty input pending. Promise.any fulfills on the first fulfillment and rejects with an AggregateError in input order when no input fulfills. Promise.withResolvers returns the promise and resolving functions and accepts only the first call that resolves or rejects it. |
+
+Object operations use the property model in specs 077 through 080. Full descriptor enumeration uses ordinary records. Promise combinators operate on the standard runtime Promise constructor.

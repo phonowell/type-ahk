@@ -68,7 +68,7 @@ function classify(
           symbol.name === 'ReadonlyMap' || symbol.name === 'ReadonlySet') return 'keyed-collection'
       if (['RegExpExecArray', 'RegExpMatchArray', 'RegExpIndicesArray'].includes(symbol.name)) return 'array'
       if (symbol.name === 'SuppressedError') return 'suppressed-error'
-      if (['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'EvalError', 'URIError'].includes(symbol.name)) {
+      if (['AggregateError', 'Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'EvalError', 'URIError'].includes(symbol.name)) {
         return 'error'
       }
       if (symbol.name === 'PropertyDescriptor') return 'record'

@@ -168,6 +168,15 @@ export class CallLowering {
         return call(name('ts_runtime_number' + predicate), this.arguments(node, scope))
       }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Object')) {
+        const entryOperation = new Map([
+          ['assign', 'Assign'], ['fromEntries', 'FromEntries'], ['groupBy', 'GroupBy'],
+          ['getOwnPropertyNames', 'GetOwnNames'], ['getOwnPropertySymbols', 'GetOwnSymbols'],
+          ['getOwnPropertyDescriptors', 'GetOwnDescriptors'],
+        ]).get(member.name.text)
+        if (entryOperation) {
+          this.context.runtime.add('objectEntries')
+          return call(name('ts_runtime_object' + entryOperation), this.arguments(node, scope))
+        }
         if (member.name.text === 'is') return this.context.runtimeCall('sameValue', this.arguments(node, scope))
         if (['keys', 'values', 'entries'].includes(member.name.text)) {
           this.context.runtime.add('recordKeys')
@@ -193,6 +202,11 @@ export class CallLowering {
           return call(name('ts_runtime_' + operation), this.arguments(node, scope))
         }
       }
+      if (member.name.text === 'groupBy' && ts.isIdentifier(member.expression) &&
+          this.context.bindings.isStandard(member.expression, 'Map')) {
+        this.context.runtime.add('objectEntries')
+        return call(name('ts_runtime_mapGroupBy'), this.arguments(node, scope))
+      }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Array')) {
         if (member.name.text === 'from') return this.context.runtimeCall('arrayFrom', this.arguments(node, scope))
         if (member.name.text === 'of') return call(name('Array'), this.arguments(node, scope))
@@ -201,10 +215,10 @@ export class CallLowering {
         }
       }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Promise')) {
-        if (member.name.text === 'all' || member.name.text === 'allSettled') {
-          this.context.runtime.add('promiseMethods')
-          const helper = member.name.text === 'all' ? 'ts_runtime_promiseAll' : 'ts_runtime_promiseAllSettled'
-          return call(name(helper), this.arguments(node, scope))
+        const method = member.name.text
+        if (['all', 'allSettled', 'any', 'race', 'withResolvers'].includes(method)) {
+          this.context.runtime.add(method === 'all' || method === 'allSettled' ? 'promiseMethods' : 'promiseCombinators')
+          return call(name('ts_runtime_promise' + method[0]!.toUpperCase() + method.slice(1)), this.arguments(node, scope))
         }
         if (member.name.text !== 'resolve' && member.name.text !== 'reject') return unsupported(member)
         this.context.runtime.add('async')
@@ -654,7 +668,7 @@ export class CallLowering {
   errorMember(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): Expression | undefined {
     const key = ts.isPropertyAccessExpression(node) ? node.name.text
       : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
-    if (!key || !['name', 'message', 'cause', 'stack'].includes(key)) return
+    if (!key || !['name', 'message', 'cause', 'stack', 'errors'].includes(key)) return
     return { kind: 'string', value: key }
   }
 }

@@ -41,7 +41,7 @@ function jsonStringSpans(): string {
   const lone = JSON.parse('"head\\ud800尾"')
   let rejected = false
   try { JSON.parse('"contains\ncontrol"') } catch (error) { rejected = error instanceof SyntaxError }
-  return [JSON.parse(serialized) === input, paired === 'head🌍尾', JSON.stringify(lone), rejected].join('|')
+  return [JSON.parse(serialized) === input, paired === 'head🌍尾', JSON.stringify(lone), JSON.parse('"' + lone + '"') === lone, rejected].join('|')
 }
 
 function stringCases(): string {

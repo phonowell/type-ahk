@@ -89,7 +89,9 @@ ts_runtime_jsonReadString(text, &position) {
     position++
     length := StrLen(text)
     while position <= length {
-        if RegExMatch(text, "\G[^\x00-\x1f\x22\x5c]+", &span, position) {
+        matched := false
+        try matched := RegExMatch(text, "\G[^\x00-\x1f\x22\x5c]+", &span, position)
+        if matched {
             value .= span[0]
             position += span.Len
         }
@@ -264,8 +266,10 @@ ts_runtime_jsonJoin(open, close, items, indent, next) {
 
 ts_runtime_jsonQuote(text) {
     quote := Chr(34)
-    if !RegExMatch(text, "[\x00-\x1f\x22\x5c\x{d800}-\x{dfff}]")
-        return quote . text . quote
+    try {
+        if RegExMatch(text, "\A[\x20-\x21\x23-\x5b\x5d-\x{d7ff}\x{e000}-\x{ffff}]*\z")
+            return quote . text . quote
+    }
     result := quote
     Loop StrLen(text) {
         index := A_Index

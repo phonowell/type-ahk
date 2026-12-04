@@ -1,4 +1,22 @@
-export const errorRuntime = `class ts_runtime_RangeError extends Error {
+export const errorRuntime = `class ts_runtime_AggregateError extends Error {
+    __New(errors, message := unset, options := unset, extra*) {
+        text := !IsSet(message) || message == ts_runtime_undefined() ? "" : ts_runtime_stringCoerce(message)
+        super.__New(text, -1)
+        if IsSet(options) && options is Map && options.Has("cause")
+            this.DefineProp("Cause", {Value: options["cause"]})
+        values := []
+        iterator := ts_runtime_syncIterator(errors)
+        Loop {
+            result := iterator.Next()
+            if ts_runtime_iteratorDone(result)
+                break
+            values.Push(ts_runtime_iteratorValue(result))
+        }
+        this.Errors := values
+    }
+}
+
+class ts_runtime_RangeError extends Error {
 }
 class ts_runtime_SyntaxError extends Error {
 }
@@ -7,7 +25,9 @@ class ts_runtime_EvalError extends Error {
 class ts_runtime_URIError extends Error {
 }
 
-ts_runtime_createError(kind, message := unset, options := unset) {
+ts_runtime_createError(kind, message := unset, options := unset, extra*) {
+    if kind == ts_runtime_AggregateError
+        return kind.Call(message ?? ts_runtime_undefined(), options?, extra*)
     text := !IsSet(message) || message == ts_runtime_undefined() ? ""
         : ts_runtime_toString(ts_runtime_toPrimitive(message, "string"))
     error := kind.Call(text, -1)
@@ -29,6 +49,7 @@ ts_runtime_errorProperty(error, key) {
         switch Type(error) {
             case "TypeError": return "TypeError"
             case "UnsetError", "UnsetItemError": return "ReferenceError"
+            case "ts_runtime_AggregateError": return "AggregateError"
             case "ts_runtime_RangeError": return "RangeError"
             case "ts_runtime_SyntaxError": return "SyntaxError"
             case "ts_runtime_EvalError": return "EvalError"
@@ -36,6 +57,8 @@ ts_runtime_errorProperty(error, key) {
             default: return "Error"
         }
     }
+    if key == "errors"
+        return HasProp(error, "Errors") ? error.Errors : ts_runtime_undefined()
     member := key == "message" ? "Message" : key == "cause" ? "Cause" : "Stack"
     return HasProp(error, member) ? error.%member% : ts_runtime_undefined()
 }
@@ -47,6 +70,8 @@ ts_runtime_errorSet(error, key, value) {
     }
     if HasProp(error, "ts_runtime_errorFields")
         member := error.ts_runtime_errorFields[key]
+    else if key == "errors"
+        member := "Errors"
     else
         member := key == "name" ? "JsName" : key == "message" ? "Message" : key == "cause" ? "Cause" : "Stack"
     error.%member% := value

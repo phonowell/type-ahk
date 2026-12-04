@@ -567,11 +567,14 @@ test('A3 unsupported array syntax points at the offending source', (t) => {
   assert.match(assertCode(entry), /ts_runtime_arrayFilter\(ts_values,/)
 
   writeFileSync(entry, 'const values = [1, 2]\nvalues.toSpliced(0, 1)\n')
+  assert.match(assertCode(entry), /ts_runtime_arrayToSpliced\(ts_array_receiver, 0\.0, 1\.0\)/)
+
+  writeFileSync(entry, 'const values = [1, 2]\nconst factory = Array[Symbol.species]\n')
   const method = compile({ entry })
   assert.equal(method.ok, false)
   assert.equal(method.diagnostics[0].code, 'AHK1001')
   assert.equal(method.diagnostics[0].line, 2)
-  assert.equal(method.diagnostics[0].column, 8)
+  assert.equal(method.diagnostics[0].column, 17)
 })
 
 test('R2 and OP1 report unsupported object operations and emit literal prototypes', (t) => {

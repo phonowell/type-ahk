@@ -1,0 +1,142 @@
+export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols := false) {
+    if source is ts_runtime_RecordMap
+        return ts_runtime_ownRecordKeys(source, symbols)
+    keys := []
+    if source is Array {
+        Loop source.Length {
+            if source.Has(A_Index)
+                keys.Push(String(A_Index - 1))
+        }
+        keys.Push("length")
+    } else if Type(source) == "String" || source is ts_runtime_BoxedString {
+        text := ts_runtime_stringSource(source)
+        Loop StrLen(text)
+            keys.Push(String(A_Index - 1))
+        keys.Push("length")
+    }
+    if ts_runtime_isObjectValue(source)
+        keys.Push(ts_runtime_ownRecordKeys(ts_runtime_classOwnKeys(source), symbols)*)
+    return keys
+}
+
+ts_runtime_objectGetOwnNames(source := unset, extra*) {
+    return ts_runtime_objectOwnKeyKind(source ?? ts_runtime_undefined(), false)
+}
+
+ts_runtime_objectGetOwnSymbols(source := unset, extra*) {
+    return ts_runtime_objectOwnKeyKind(source ?? ts_runtime_undefined(), true)
+}
+
+ts_runtime_objectOwnKeyKind(source, symbols) {
+    if ts_runtime_isNullish(source)
+        throw TypeError("Cannot enumerate null or undefined")
+    result := []
+    for key in ts_runtime_objectOwnKeys(source, symbols) {
+        if IsObject(key) == symbols
+            result.Push(key)
+    }
+    return result
+}
+
+ts_runtime_objectGetOwnDescriptors(source := unset, extra*) {
+    source := source ?? ts_runtime_undefined()
+    ts_runtime_requireDescriptorRecord(source)
+    result := ts_runtime_RecordMap()
+    for key in ts_runtime_ownRecordKeys(source, true)
+        result.SetData(key, ts_runtime_objectGetOwnPropertyDescriptor(source, key))
+    return result
+}
+
+ts_runtime_objectAssign(target := unset, sources*) {
+    if !IsSet(target) || ts_runtime_isNullish(target)
+        throw TypeError("Cannot assign to null or undefined")
+    object := ts_runtime_objectConvert(target)
+    for source in sources {
+        if ts_runtime_isNullish(source)
+            continue
+        for key in ts_runtime_objectOwnKeys(source, true) {
+            if source is ts_runtime_RecordMap {
+                if !source.HasOwnKey(key) || !source.IsEnumerable(key)
+                    continue
+            } else if source is Array {
+                if key == "length"
+                    continue
+                index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
+                if index && !source.Has(index)
+                    continue
+            } else if (Type(source) == "String" || source is ts_runtime_BoxedString) && key == "length"
+                continue
+            value := ts_runtime_dynamicRead(source, key)
+            if object is ts_runtime_BoxedString && ts_runtime_stringGet(object, key) != ts_runtime_undefined()
+                throw TypeError("Cannot assign to a readonly String property")
+            if object is ts_runtime_BoxedString
+                ts_runtime_classWrite(object, ts_runtime_classKey(key), value)
+            else
+                ts_runtime_dynamicWrite(object, key, value)
+        }
+    }
+    return object
+}
+
+ts_runtime_objectFromEntries(source := unset, extra*) {
+    record := ts_runtime_RecordMap()
+    iterator := ts_runtime_syncIterator(source ?? ts_runtime_undefined())
+    Loop {
+        item := iterator.Next()
+        if ts_runtime_iteratorDone(item)
+            return record
+        try {
+            entry := ts_runtime_iteratorValue(item)
+            if !ts_runtime_isObjectValue(entry)
+                throw TypeError("Each entry must be an object")
+            key := ts_runtime_dynamicRead(entry, "0")
+            value := ts_runtime_dynamicRead(entry, "1")
+            record.SetData(ts_runtime_propertyKey(key), value)
+        } catch Any as error {
+            try iterator.Close()
+            throw error
+        }
+    }
+}
+
+ts_runtime_groupBy(source, callback, result, keyAsProperty) {
+    if ts_runtime_isNullish(source) || ts_runtime_typeOf(callback) != "function"
+        throw TypeError("groupBy requires an iterable and a callable callback")
+    callback := ts_runtime_bindReceiver(callback, ts_runtime_undefined())
+    iterator := ts_runtime_syncIterator(source)
+    index := 0.0
+    Loop {
+        item := iterator.Next()
+        if ts_runtime_iteratorDone(item)
+            return result
+        try {
+            if index >= 9007199254740991
+                throw TypeError("Too many groupBy items")
+            value := ts_runtime_iteratorValue(item)
+            key := callback.Call(value, index++)
+            if keyAsProperty {
+                key := ts_runtime_propertyKey(key)
+                if !result.HasOwnKey(key)
+                    result.SetData(key, [])
+                result[key].Push(value)
+            } else {
+                if !result.Has(key)
+                    result.Set(key, [])
+                result.Get(key).Push(value)
+            }
+        } catch Any as error {
+            try iterator.Close()
+            throw error
+        }
+    }
+}
+
+ts_runtime_objectGroupBy(source := unset, callback := unset, extra*) {
+    groups := ts_runtime_RecordMap()
+    groups.PrototypeLink := ts_runtime_null()
+    return ts_runtime_groupBy(source ?? ts_runtime_undefined(), callback ?? ts_runtime_undefined(), groups, true)
+}
+
+ts_runtime_mapGroupBy(source := unset, callback := unset, extra*) {
+    return ts_runtime_groupBy(source ?? ts_runtime_undefined(), callback ?? ts_runtime_undefined(), ts_runtime_JSMap(), false)
+}`

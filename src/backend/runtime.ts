@@ -1,5 +1,6 @@
 import type { RuntimeFunction } from '../ahk.js'
 import { asyncRuntime, promiseMethodsRuntime } from './async-runtime.js'
+import { promiseCombinatorRuntime } from './promise-combinator-runtime.js'
 import { asyncGeneratorRuntime } from './async-generator-runtime.js'
 import { iteratorRuntime, patternIteratorRuntime } from './iterator-runtime.js'
 import { importAttributesRuntime, importMetaRuntime, importProjectRuntime, moduleNamespaceRuntime, moduleRuntime } from './module-runtime.js'
@@ -18,6 +19,7 @@ import { decoratorRuntime, receiverFunctionRuntime } from './decorator-runtime.j
 import { symbolRuntime, symbolRegistryRuntime, symbolPropertiesRuntime } from './symbol-runtime.js'
 import { objectConvertRuntime, prototypeRuntime } from './prototype-runtime.js'
 import { descriptorRuntime } from './descriptor-runtime.js'
+import { objectEntriesRuntime } from './object-entries-runtime.js'
 import { recordRuntime } from './record-runtime.js'
 import { keyedCollectionsRuntime } from './keyed-runtime.js'
 import { errorRuntime } from './error-runtime.js'
@@ -84,6 +86,7 @@ const definitions: Record<RuntimeFunction, string> = {
   arraySlice: arraySliceRuntime,
   arrayCallbackCheck: arrayCallbackCheckRuntime,
   objectEnumerable: objectEnumerableRuntime,
+  objectEntries: objectEntriesRuntime,
   keyedCollections: keyedCollectionsRuntime,
   errors: errorRuntime,
   setIconTip: `ts_runtime_setIconTip(text) {
@@ -160,6 +163,7 @@ ts_runtime_nativeOutputRef(slot) {
   ...generatorRuntime,
   async: asyncRuntime,
   promiseMethods: promiseMethodsRuntime,
+  promiseCombinators: promiseCombinatorRuntime,
   asyncGenerator: asyncGeneratorRuntime,
   iterator: iteratorRuntime,
   runtimeClass: classRuntime,
@@ -406,6 +410,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayReduce: ['arrayCallbackCheck', 'callWithReceiver', 'undefined'],
   arraySlice: ['looseEqual', 'undefined'],
   arrayFilter: ['truthy'],
+  objectEntries: ['propertyDescriptors', 'recordSpreadInto', 'dynamicDispatch', 'objectConvert', 'keyedCollections', 'typeOf', 'iterator'],
   objectEnumerable: ['recordKeys', 'looseEqual'],
   keyedCollections: ['iterator', 'optionalField', 'callWithReceiver'],
   errors: ['looseEqual', 'optionalField'],
@@ -488,6 +493,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   propertyDescriptors: ['objectPrototype', 'truthy', 'sameValue'],
   recordCall: ['receiverFunction'],
   async: ['undefined', 'isNullish', 'continuation', 'recordCall'],
+  promiseCombinators: ['async', 'iterator', 'recordMap', 'errors'],
   promiseMethods: ['async', 'iterator', 'recordMap'],
   moduleEvaluation: ['async', 'toString'],
   importAttributes: ['moduleEvaluation', 'optionalField', 'recordKeys'],

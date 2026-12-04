@@ -5,7 +5,7 @@ export const numberConstants = new Map([
 ])
 
 export const errorConstructors: Readonly<Record<string, string>> = {
-  Error: 'Error', TypeError: 'TypeError', ReferenceError: 'UnsetError', RangeError: 'ts_runtime_RangeError',
+  AggregateError: 'ts_runtime_AggregateError', Error: 'Error', TypeError: 'TypeError', ReferenceError: 'UnsetError', RangeError: 'ts_runtime_RangeError',
   SyntaxError: 'ts_runtime_SyntaxError', EvalError: 'ts_runtime_EvalError', URIError: 'ts_runtime_URIError',
 }
 
