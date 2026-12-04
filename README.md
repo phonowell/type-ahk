@@ -120,7 +120,7 @@ $env:TYPE_AHK_JS_DLL = (Resolve-Path build/type-ahk-js/Release/type-ahk-js.dll).
 pnpm exec type-ahk src/main.ts --exe -o app.exe
 ```
 
-For projects with JavaScript imports, the EXE embeds the DLL and the bundle. The first imported call starts QuickJS and subsequent calls share its module state. The synchronous interface copies primitive values, dense arrays and plain records. JavaScript exceptions become errors in the TypeScript caller, and Node built-in imports produce build diagnostics. JavaScript modules must run with ECMAScript APIs alone. [JavaScript module spec](specs/093-embedded-javascript-packages.md)
+For projects with JavaScript imports, the EXE embeds the DLL and the bundle. The first imported call starts QuickJS and subsequent calls share its module state. The synchronous interface copies primitive values, dense arrays, plain records and Uint8Array views. JavaScript exceptions become errors in the TypeScript caller, and Node built-in imports produce build diagnostics. JavaScript modules must run with ECMAScript APIs alone. [JavaScript module spec](specs/093-embedded-javascript-packages.md)
 
 To open a project with installed TypeScript source dependencies offline, run `pnpm exec type-ahk src/main.ts --preview-project` in the project. Use **Open project snapshot** to load `src/main.preview.json`, which captures the sources and dependencies read by the build.
 

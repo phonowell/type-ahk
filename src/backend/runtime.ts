@@ -42,7 +42,7 @@ import { stringCoercionRuntime, stringOperationsRuntime } from './string-runtime
 import { dynamicEnumerationRuntime, dynamicRuntime, instanceofRuntime } from './dynamic-runtime.js'
 import { numberFormatRuntime, numberToStringMethodRuntime } from './number-format-runtime.js'
 import { mathRuntime } from './math-runtime.js'
-import { arrayFactoryRuntime, arrayFromRuntime, arrayMethodsRuntime, arrayReduceRuntime, arrayCallbackCheckRuntime, objectEnumerableRuntime } from './collection-runtime.js'
+import { arrayFactoryRuntime, arrayFromRuntime, arrayMethodsRuntime, arrayReduceRuntime, arraySliceRuntime, arrayCallbackCheckRuntime, objectEnumerableRuntime } from './collection-runtime.js'
 
 const arrayIndex = `ts_runtime_arrayIndex(items, index) {
     if (index < 0 || index >= items.Length || index != Floor(index)) {
@@ -77,6 +77,7 @@ const definitions: Record<RuntimeFunction, string> = {
   stringTransform: stringTransformRuntime,
   dataView: dataViewRuntime,
   arrayReduce: arrayReduceRuntime,
+  arraySlice: arraySliceRuntime,
   arrayCallbackCheck: arrayCallbackCheckRuntime,
   objectEnumerable: objectEnumerableRuntime,
   keyedCollections: keyedCollectionsRuntime,
@@ -399,6 +400,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayFrom: ['looseEqual', 'callWithReceiver', 'optionalField'],
   arrayMethods: ['arrayAt', 'arrayConcat', 'callWithReceiver', 'stringCoerce', 'truthy', 'arrayCallbackCheck'],
   arrayReduce: ['arrayCallbackCheck', 'callWithReceiver', 'undefined'],
+  arraySlice: ['looseEqual', 'undefined'],
   arrayFilter: ['truthy'],
   objectEnumerable: ['recordKeys', 'looseEqual'],
   keyedCollections: ['iterator', 'optionalField', 'callWithReceiver'],
@@ -409,7 +411,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   byteArray: ['sharedBuffer', 'arrayFrom', 'arrayAt'],
   dataView: ['sharedBuffer', 'truthy'],
   json: ['recordKeys', 'stringOperations', 'typeOf', 'arrayAt', 'errors', 'dynamicDispatch', 'recordSpreadInto'],
-  stringTransform: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'truthy'],
+  stringTransform: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'bitwise'],
   arraySort: ['arrayAt', 'typeOf', 'callWithReceiver', 'stringCoerce'],
   javascriptBridge: ['javascriptValue', 'byteArray'],
   javascriptValue: ['null', 'undefined', 'recordMap', 'numberString'],
@@ -427,7 +429,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   intlPluralRules: ['intlLocales'],
   intlRelativeTime: ['intlLocales'],
   unicodeCase: ['stringOperations'],
-  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySort', 'stringOperations', 'functionToString'],
+  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'stringOperations', 'functionToString'],
   dynamicEnumeration: ['recordKeys', 'arrayKeys', 'arrayHas', 'stringOperations'],
   instanceOf: ['looseEqual', 'recordMap', 'recordCall', 'truthy'],
   arrayWithHoles: ['arrayAt'],
