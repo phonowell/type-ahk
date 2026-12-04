@@ -163,9 +163,9 @@ export class CallLowering {
       }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'String') &&
           ['fromCharCode', 'fromCodePoint', 'raw'].includes(member.name.text)) {
-        return this.context.runtimeCall('stringConstruct', [
-          { kind: 'string', value: member.name.text }, ...this.arguments(node, scope),
-        ])
+        this.context.runtime.add('stringIntrinsic')
+        const method = call(name('ts_runtime_stringStaticMethod'), [{ kind: 'string', value: member.name.text }])
+        return call({ kind: 'group', value: method }, this.arguments(node, scope))
       }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Math')) {
         this.context.runtime.add('mathObject')
@@ -338,7 +338,7 @@ export class CallLowering {
             this.context.expressions.lower(member.expression, scope), ...this.arguments(node, scope),
           ])
         }
-        if (receiver === 'callable' && member.name.text === 'toString') {
+        if (receiver === 'callable') {
           return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
         }
         if (receiver === 'record') return this.callRecordMember(node, member, scope)

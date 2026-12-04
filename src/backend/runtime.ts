@@ -15,6 +15,7 @@ import { bigintConversionRuntime } from './bigint-conversion-runtime.js'
 import { atomicWaitRuntime } from './atomic-wait-runtime.js'
 import { atomicIntegerRuntime } from './atomic-integer-runtime.js'
 import { intrinsicFunctionRuntime, mathObjectRuntime } from './math-object-runtime.js'
+import { stringIntrinsicRuntime } from './string-intrinsic-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
 import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime, utf16OrderRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
@@ -233,6 +234,7 @@ ts_runtime_runContinuation(result) {
   atomicInteger: atomicIntegerRuntime,
   intrinsicFunction: intrinsicFunctionRuntime,
   mathObject: mathObjectRuntime,
+  stringIntrinsic: stringIntrinsicRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
     index := ts_runtime_arrayIndex(items, index)
     return items.Has(index) ? items[index] : ts_runtime_undefined()
@@ -418,16 +420,6 @@ ts_runtime_trackClassField(receiver, key) {
     }
     return sites[site]
 }`,
-  stringRaw: `ts_runtime_stringRaw(template, substitutions*) {
-    raw := template.Raw
-    text := raw[1]
-    Loop raw.Length - 1 {
-        if substitutions.Has(A_Index)
-            text .= ts_runtime_toString(substitutions[A_Index])
-        text .= raw[A_Index + 1]
-    }
-    return text
-}`,
 }
 
 const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
@@ -509,6 +501,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   atomicInteger: ['byteArray'],
   intrinsicFunction: ['objectPrototype'],
   mathObject: ['math', 'intrinsicFunction', 'wellKnownSymbol'],
+  stringIntrinsic: ['intrinsicFunction', 'stringConstruct'],
   uri: ['stringCoerce', 'errors'],
   stringConstruct: ['dynamicDispatch', 'errors'],
   recordIntegrity: ['propertyDescriptors'],
@@ -546,7 +539,6 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   iterator: ['recordCall', 'truthy', 'arrayAt', 'stringItems', 'wellKnownSymbol'],
   patternIterator: ['iterator'],
   yieldFrom: ['generator', 'iterator'],
-  stringRaw: ['toString'],
   dispose: ['isNullish'],
   asyncDispose: ['dispose', 'async'],
   regexp: ['null', 'undefined'],

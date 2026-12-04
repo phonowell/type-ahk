@@ -6,7 +6,11 @@ export const constructionRuntime = `ts_runtime_constructionTargets() {
 ts_runtime_construct(constructor, args*) {
     targets := ts_runtime_constructionTargets()
     targets.Push(constructor)
-    try return constructor.Call(args*)
+    try {
+        if Type(constructor) == "ts_runtime_IntrinsicFunction"
+            return constructor.Construct(args*)
+        return constructor.Call(args*)
+    }
     finally targets.Pop()
 }
 

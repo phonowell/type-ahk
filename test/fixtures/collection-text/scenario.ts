@@ -50,6 +50,16 @@ function stringChanges(): string {
   let invalidCodePoint = false
   try { String.fromCodePoint(1.25) } catch (error) { invalidCodePoint = error instanceof RangeError }
   const raw = { raw: { 0: 'a', 1: 'b', 2: 'c', length: 3 } }
+  const stringValue = String
+  const boxed = new stringValue(42)
+  const rawFunction = stringValue.raw
+  let tagged = ''
+  try {
+    stringValue.raw = () => 'replaced'
+    tagged = String.raw`prefix ${1}`
+  } finally {
+    stringValue.raw = rawFunction
+  }
   return [matchedAt, pattern.lastIndex, replaced, trace.join(','), sticky.lastIndex,
     'aba'.replace('a', 'x'), 'aba'.replace(/a/g, 'x'), 'a1b2'.replace(/(\d)/g, '[$1]'),
     '\uFEFF text \u3000'.trimStart(), '\uFEFF text \u3000'.trimEnd(),
@@ -60,5 +70,7 @@ function stringChanges(): string {
     String.fromCodePoint(0xd800).charCodeAt(0), invalidCodePoint,
     'ababa'.lastIndexOf('aba'), 'ababa'.lastIndexOf('aba', 1), 'ababa'.lastIndexOf('aba', NaN),
     'ababa'.lastIndexOf('', -1), 'ababa'.lastIndexOf('', 99), 'x'.concat('y', 'z', 'α'),
-    String.raw(raw, '1', '2', 'unused'), String.raw(raw, '1')].join('/')
+    String.raw(raw, '1', '2', 'unused'), String.raw(raw, '1'), stringValue(12), boxed.valueOf(),
+    stringValue.fromCodePoint(0x1f30f), stringValue === String, stringValue.prototype === String.prototype,
+    String.prototype.constructor === stringValue, tagged].join('/')
 }

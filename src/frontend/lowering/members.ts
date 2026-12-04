@@ -185,7 +185,8 @@ export class MemberLowering {
       return key ? call(name('ts_runtime_classRead'), [receiver, key]) : this.context.classes.classAccess(node, receiver)
     }
     if (kind === 'record') {
-      if (ts.isElementAccessExpression(node) && this.context.values.kind(node.argumentExpression) === 'symbol') {
+      if (this.context.values.builtInPrototype(node.expression) ||
+          ts.isElementAccessExpression(node) && this.context.values.kind(node.argumentExpression) === 'symbol') {
         return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
       }
       const { target, optional } = this.context.records.recordField(node, receiver, scope)

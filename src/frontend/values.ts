@@ -100,7 +100,7 @@ export class Values {
   ) {}
 
   canConstruct(node: ts.Expression): boolean {
-    return classify(this.checker.getTypeAtLocation(node), this.checker, this.isStandardFile) === 'constructor'
+    return this.checker.getTypeAtLocation(node).getConstructSignatures().length !== 0
   }
 
   isArraySubclass(node: ts.Expression): boolean {

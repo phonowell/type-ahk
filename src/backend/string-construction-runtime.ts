@@ -1,7 +1,7 @@
 export const stringConstructionRuntime = `ts_runtime_stringConstruct(method, values*) {
     if method == "raw" {
         source := values.Length ? values[1] : ts_runtime_undefined()
-        raw := ts_runtime_dynamicRead(source, "raw")
+        raw := source is Array && HasProp(source, "Raw") ? source.Raw : ts_runtime_dynamicRead(source, "raw")
         length := Max(0, Min(9007199254740991, ts_runtime_toInteger(ts_runtime_dynamicRead(raw, "length"))))
         result := ""
         Loop length {

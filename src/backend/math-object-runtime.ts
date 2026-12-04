@@ -25,15 +25,22 @@ ts_runtime_mathMethod(key) {
 }`
 
 export const intrinsicFunctionRuntime = `class ts_runtime_IntrinsicFunction extends ts_runtime_RecordMap {
-    __New(label, arity, implementation) {
+    __New(label, arity, implementation, constructorBody := false) {
         super.__New()
         this.Implementation := implementation
+        this.ConstructorBody := constructorBody
         this.PrototypeLink := ts_runtime_builtInPrototype("Function")
         ts_runtime_intrinsicProperty(this, "length", arity, false, true)
         ts_runtime_intrinsicProperty(this, "name", label, false, true)
     }
 
     Call(args*) => this.Implementation.Call(args*)
+
+    Construct(args*) {
+        if !this.ConstructorBody
+            throw TypeError("Value is not a constructor")
+        return this.ConstructorBody.Call(args*)
+    }
 }
 
 ts_runtime_intrinsicProperty(object, key, value, writable, configurable) {

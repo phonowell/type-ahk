@@ -112,6 +112,10 @@ export class ExpressionLowering {
       if (prototype === 'Object') {
         return this.context.runtimeCall('objectPrototype', [])
       }
+      if (prototype === 'String') {
+        const intrinsic = this.context.runtimeCall('stringIntrinsic', [])
+        return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
+      }
       if (prototype) {
         this.context.runtime.add('objectPrototype')
         return call(name('ts_runtime_builtInPrototype'), [{ kind: 'string', value: prototype }])
@@ -476,6 +480,7 @@ export class ExpressionLowering {
     if (this.context.bindings.isStandard(node, 'NaN')) return this.numberConstant('nan')
     if (this.context.bindings.isStandard(node, 'Infinity')) return this.numberConstant('positiveInfinity')
     if (this.context.bindings.isStandard(node, 'Math')) return this.context.runtimeCall('mathObject', [])
+    if (this.context.bindings.isStandard(node, 'String')) return this.context.runtimeCall('stringIntrinsic', [])
     const native = this.context.bindings.native(node)
     if (native?.kind === 'value') {
       const value = name(native.name)
@@ -533,7 +538,9 @@ export class ExpressionLowering {
     const args = [site, ...spans.map((span) => this.lower(span.expression, scope))]
     if (ts.isPropertyAccessExpression(tag) && ts.isIdentifier(tag.expression) &&
         this.context.bindings.isStandard(tag.expression, 'String') && tag.name.text === 'raw') {
-      return this.context.runtimeCall('stringRaw', args)
+      this.context.runtime.add('stringIntrinsic')
+      const method = call(name('ts_runtime_stringStaticMethod'), [{ kind: 'string', value: 'raw' }])
+      return call({ kind: 'group', value: method }, args)
     }
     if (ts.isPropertyAccessExpression(tag) || ts.isElementAccessExpression(tag)) {
       const kind = this.context.values.kind(tag.expression)
