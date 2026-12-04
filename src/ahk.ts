@@ -48,7 +48,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'functionClassBase'
   | 'numberFormat' | 'numberToStringMethod' | 'math' | 'globalNumber' | 'uri' | 'primitiveOwn' | 'symbolRegistry' | 'symbolProperties'
   | 'recordIntegrity' | 'reflect' | 'bigintConversion' | 'stringConstruct' | 'atomicWait' | 'atomicInteger'
-  | 'intrinsicFunction' | 'mathObject' | 'stringIntrinsic'
+  | 'intrinsicFunction' | 'mathObject' | 'stringIntrinsic' | 'arrayIntrinsic'
   | 'iterator' | 'patternIterator'
   | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'looseEqual' | 'relational' | 'utf16Order' | 'optionalField' | 'unboundName'
   | 'arrayConcat' | 'arraySnapshot'

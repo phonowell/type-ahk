@@ -10,13 +10,13 @@ export const arrayFactoryRuntime = `ts_runtime_arrayCreate(items*) {
 ts_runtime_setArrayLength(items, value) {
     length := ts_runtime_toNumeric(value)
     if !ts_runtime_numberIsFinite(length) || length < 0 || length > 4294967295 || length != Floor(length)
-        throw ValueError("Invalid array length")
+        throw ts_runtime_RangeError("Invalid array length")
     items.Length := Integer(length)
     return value
 }`
 
-export const arrayFromRuntime = `ts_runtime_arrayFrom(source, mapper := unset, receiver := unset) {
-    if ts_runtime_isNullish(source)
+export const arrayFromRuntime = `ts_runtime_arrayFrom(source := unset, mapper := unset, receiver := unset, extra*) {
+    if !IsSet(source) || ts_runtime_isNullish(source)
         throw TypeError("Array.from requires an iterable or array-like value")
     callback := IsSet(mapper) ? mapper : ts_runtime_undefined()
     if callback != ts_runtime_undefined() && (!IsObject(callback) || !HasMethod(callback, "Call"))
@@ -41,7 +41,7 @@ export const arrayFromRuntime = `ts_runtime_arrayFrom(source, mapper := unset, r
         if Type(length) != "Float"
             throw TypeError("Array.from length cannot be a BigInt")
         if length > 4294967295
-            throw ValueError("Invalid array length")
+            throw ts_runtime_RangeError("Invalid array length")
         if length > 0
             Loop Floor(length)
                 append(ts_runtime_optionalField(source, String(A_Index - 1)))

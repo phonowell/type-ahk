@@ -116,6 +116,7 @@
 | 110 | [共享整数视图的等待与通知](110-atomic-waits.md) |
 | 111 | [原子整数操作](111-atomic-integer-operations.md) |
 | 112 | [Math 内置对象与函数的身份](112-math-intrinsics.md) |
+| 113 | [Array 构造器和静态方法的身份](113-array-intrinsics.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 

@@ -103,6 +103,18 @@ export const instanceofRuntime = `ts_runtime_instanceOf(value, target) {
         throw TypeError("The right operand of instanceof must be callable")
     if !ts_runtime_isObjectValue(value)
         return false
+    if target is ts_runtime_RecordMap {
+        prototype := target["prototype"]
+        if !ts_runtime_isObjectValue(prototype)
+            throw TypeError("Constructor prototype must be an object")
+        cursor := ts_runtime_objectGetPrototype(value)
+        while ts_runtime_isObjectValue(cursor) {
+            if cursor == prototype
+                return true
+            cursor := ts_runtime_objectGetPrototype(cursor)
+        }
+        return false
+    }
     if !HasProp(target, "Prototype") || !IsObject(target.Prototype)
         throw TypeError("Constructor prototype must be an object")
     return value is target

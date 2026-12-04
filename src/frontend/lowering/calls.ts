@@ -266,13 +266,6 @@ export class CallLowering {
           return call(name('ts_runtime_isView'), args())
         }
       }
-      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Array')) {
-        if (member.name.text === 'from') return this.context.runtimeCall('arrayFrom', this.arguments(node, scope))
-        if (member.name.text === 'of') return call(name('Array'), this.arguments(node, scope))
-        if (member.name.text === 'isArray' && node.arguments.length === 1) {
-          return this.context.expressions.binary('is', this.context.expressions.lower(node.arguments[0]!, scope), name('Array'))
-        }
-      }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Promise')) {
         const method = member.name.text
         if (['all', 'allSettled', 'any', 'race', 'withResolvers'].includes(method)) {

@@ -112,8 +112,8 @@ export class ExpressionLowering {
       if (prototype === 'Object') {
         return this.context.runtimeCall('objectPrototype', [])
       }
-      if (prototype === 'String') {
-        const intrinsic = this.context.runtimeCall('stringIntrinsic', [])
+      if (prototype === 'String' || prototype === 'Array') {
+        const intrinsic = this.context.runtimeCall(prototype === 'String' ? 'stringIntrinsic' : 'arrayIntrinsic', [])
         return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
       }
       if (prototype) {
@@ -273,7 +273,7 @@ export class ExpressionLowering {
             this.context.runtime.add('regexp')
             return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), name('ts_runtime_RegExp')])
           }
-          if (builtin === 'Array' || builtin === 'Object') {
+          if (builtin === 'Object') {
             return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), name(builtin)])
           }
           if (builtin === 'Function') {
@@ -481,6 +481,7 @@ export class ExpressionLowering {
     if (this.context.bindings.isStandard(node, 'Infinity')) return this.numberConstant('positiveInfinity')
     if (this.context.bindings.isStandard(node, 'Math')) return this.context.runtimeCall('mathObject', [])
     if (this.context.bindings.isStandard(node, 'String')) return this.context.runtimeCall('stringIntrinsic', [])
+    if (this.context.bindings.isStandard(node, 'Array')) return this.context.runtimeCall('arrayIntrinsic', [])
     const native = this.context.bindings.native(node)
     if (native?.kind === 'value') {
       const value = name(native.name)

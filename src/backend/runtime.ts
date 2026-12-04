@@ -16,6 +16,7 @@ import { atomicWaitRuntime } from './atomic-wait-runtime.js'
 import { atomicIntegerRuntime } from './atomic-integer-runtime.js'
 import { intrinsicFunctionRuntime, mathObjectRuntime } from './math-object-runtime.js'
 import { stringIntrinsicRuntime } from './string-intrinsic-runtime.js'
+import { arrayIntrinsicRuntime } from './array-intrinsic-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
 import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime, utf16OrderRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
@@ -235,6 +236,7 @@ ts_runtime_runContinuation(result) {
   intrinsicFunction: intrinsicFunctionRuntime,
   mathObject: mathObjectRuntime,
   stringIntrinsic: stringIntrinsicRuntime,
+  arrayIntrinsic: arrayIntrinsicRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
     index := ts_runtime_arrayIndex(items, index)
     return items.Has(index) ? items[index] : ts_runtime_undefined()
@@ -424,7 +426,7 @@ ts_runtime_trackClassField(receiver, key) {
 
 const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayGet: ['undefined'],
-  arrayFactory: ['looseEqual'],
+  arrayFactory: ['looseEqual', 'errors'],
   arrayFrom: ['looseEqual', 'callWithReceiver', 'optionalField'],
   arrayMethods: ['arrayAt', 'arrayConcat', 'callWithReceiver', 'stringCoerce', 'truthy', 'arrayCallbackCheck'],
   arrayReduce: ['arrayCallbackCheck', 'callWithReceiver', 'undefined'],
@@ -465,7 +467,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   unicodeCase: ['stringOperations'],
   dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionToString'],
   dynamicEnumeration: ['recordKeys', 'arrayKeys', 'arrayHas', 'stringOperations'],
-  instanceOf: ['looseEqual', 'recordMap', 'recordCall', 'truthy'],
+  instanceOf: ['looseEqual', 'objectPrototype', 'recordCall', 'truthy'],
   arrayWithHoles: ['arrayAt'],
   arraySnapshot: ['undefined'],
   arrayHas: ['arrayKey', 'classKey'],
@@ -502,6 +504,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   intrinsicFunction: ['objectPrototype'],
   mathObject: ['math', 'intrinsicFunction', 'wellKnownSymbol'],
   stringIntrinsic: ['intrinsicFunction', 'stringConstruct'],
+  arrayIntrinsic: ['intrinsicFunction', 'arrayFactory', 'arrayFrom'],
   uri: ['stringCoerce', 'errors'],
   stringConstruct: ['dynamicDispatch', 'errors'],
   recordIntegrity: ['propertyDescriptors'],
