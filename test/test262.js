@@ -41,7 +41,13 @@ type_ahk_test262_error(error, *) {
         case "ts_runtime_URIError": kind := "URIError"
         case "ts_runtime_AggregateError": kind := "AggregateError"
     }
-    detail := error is Error ? error.Message . " at AHK line " . error.Line : ""
+    detail := ""
+    try {
+        if HasProp(error, "Message")
+            detail := error.Message
+        if HasProp(error, "Line")
+            detail .= " at AHK line " . error.Line
+    }
     FileAppend("${marker}" . kind . Chr(10) . detail . Chr(10), "**", "UTF-8-RAW")
     ExitApp(70)
 }
