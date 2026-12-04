@@ -376,6 +376,10 @@ export class CallLowering {
         this.context.bindings.isStandard(identifier, identifier.text)) {
       return this.context.runtimeCall('globalNumber', [{ kind: 'string', value: identifier.text }, ...this.arguments(node, scope)])
     }
+    if (identifier && ['encodeURI', 'encodeURIComponent', 'decodeURI', 'decodeURIComponent'].includes(identifier.text) &&
+        this.context.bindings.isStandard(identifier, identifier.text)) {
+      return this.context.runtimeCall('uri', [{ kind: 'string', value: identifier.text }, ...this.arguments(node, scope)])
+    }
     if (identifier && this.context.bindings.isStandard(identifier, 'Number')) {
       this.context.runtime.add('arithmetic')
       return call(name('ts_runtime_numberConvert'), this.arguments(node, scope))

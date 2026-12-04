@@ -47,6 +47,7 @@ import { objectMethods } from './fixtures/object-methods/scenario.ts'
 import { sparseArrays } from './fixtures/sparse-arrays/scenario.ts'
 import { typedArrayElements } from './fixtures/typed-array-elements/scenario.ts'
 import { globalMath } from './fixtures/global-math/scenario.ts'
+import { uriOperations } from './fixtures/uri/scenario.ts'
 import { objectPromise } from './fixtures/object-promise/scenario.ts'
 import { collectionText } from './fixtures/collection-text/scenario.ts'
 import { runtimeData } from './fixtures/runtime-data/scenario.ts'
@@ -175,6 +176,7 @@ const cases = [
   ['sparse-arrays/main', sparseArrays()],
   ['typed-array-elements/main', typedArrayElements()],
   ['global-math/main', globalMath()],
+  ['uri/main', uriOperations()],
   ['object-promise/main', await objectPromise()],
   ['collection-text/main', collectionText()],
   ['runtime-data/main', runtimeData() + '\n' + runtimeFileHeader],

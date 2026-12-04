@@ -1,0 +1,83 @@
+export const uriRuntime = `ts_runtime_uri(method, value := unset, extra*) {
+    text := ts_runtime_stringCoerce(value ?? ts_runtime_undefined())
+    reserved := method == "encodeURI" || method == "decodeURI" ? ";/?:@&=+$,#" : ""
+    return SubStr(method, 1, 6) == "encode" ? ts_runtime_uriEncode(text, reserved) : ts_runtime_uriDecode(text, reserved)
+}
+
+ts_runtime_uriEncode(text, reserved) {
+    buffer := Buffer(5)
+    ascii := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()" . reserved
+    result := ""
+    index := 1
+    while index <= StrLen(text) {
+        start := index
+        code := NumGet(StrPtr(text), (index - 1) * 2, "UShort")
+        index++
+        if code >= 0xD800 && code <= 0xDBFF {
+            if index > StrLen(text)
+                throw ts_runtime_URIError("Unpaired high surrogate")
+            trail := NumGet(StrPtr(text), (index - 1) * 2, "UShort")
+            if trail < 0xDC00 || trail > 0xDFFF
+                throw ts_runtime_URIError("Unpaired high surrogate")
+            index++
+        } else if code >= 0xDC00 && code <= 0xDFFF {
+            throw ts_runtime_URIError("Unpaired low surrogate")
+        }
+        character := SubStr(text, start, index - start)
+        if code > 0 && code < 128 && InStr(ascii, character, true) {
+            result .= character
+        } else if !code {
+            result .= "%00"
+        } else {
+            length := StrPut(character, buffer, "UTF-8") - 1
+            Loop length
+                result .= Format("%{:02X}", NumGet(buffer, A_Index - 1, "UChar"))
+        }
+    }
+    return result
+}
+
+ts_runtime_uriDecode(text, reserved) {
+    result := ""
+    index := 1
+    while index <= StrLen(text) {
+        character := SubStr(text, index, 1)
+        if character != "%" {
+            result .= character
+            index++
+            continue
+        }
+        first := ts_runtime_uriByte(text, index)
+        if first < 0x80 {
+            character := Chr(first)
+            result .= first && InStr(reserved, character, true) ? SubStr(text, index, 3) : character
+            index += 3
+            continue
+        }
+        if first >= 0xC2 && first <= 0xDF
+            length := 2, code := first & 0x1F, minimum := 0x80
+        else if first >= 0xE0 && first <= 0xEF
+            length := 3, code := first & 0x0F, minimum := 0x800
+        else if first >= 0xF0 && first <= 0xF4
+            length := 4, code := first & 0x07, minimum := 0x10000
+        else
+            throw ts_runtime_URIError("Invalid UTF-8 leading byte")
+        Loop length - 1 {
+            follow := ts_runtime_uriByte(text, index + A_Index * 3)
+            if (follow & 0xC0) != 0x80
+                throw ts_runtime_URIError("Invalid UTF-8 continuation byte")
+            code := (code << 6) | (follow & 0x3F)
+        }
+        if code < minimum || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF)
+            throw ts_runtime_URIError("Invalid UTF-8 code point")
+        result .= Chr(code)
+        index += length * 3
+    }
+    return result
+}
+
+ts_runtime_uriByte(text, index) {
+    if !RegExMatch(SubStr(text, index, 3), "^%[0-9A-Fa-f]{2}$")
+        throw ts_runtime_URIError("Malformed URI escape")
+    return Integer("0x" . SubStr(text, index + 1, 2))
+}`

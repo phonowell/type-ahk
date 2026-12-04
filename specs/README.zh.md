@@ -105,6 +105,8 @@
 | 099 | [集合与文本操作](099-collection-and-text-operations.md) |
 | 100 | [对象条目与 Promise 组合](100-object-entries-and-promise-combinators.md) |
 | 101 | [全局数值函数与 Math](101-global-number-and-math.md) |
+| 102 | [类型化数组元素格式](102-typed-array-elements.md) |
+| 103 | [URI 编解码](103-uri-encoding.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 

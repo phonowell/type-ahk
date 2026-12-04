@@ -11,7 +11,7 @@ export function adaptDefaultHarness(name, source) {
   }
   if (name === 'sta.js') {
     // A TS class supplies the constructor for upstream assertion failures.
-    return source.replace(/function Test262Error\(message\) \{[\s\S]+?\n};\n\n(?=function \$DONOTEVALUATE)/,
+    return source.replace(/function Test262Error\(message\) \{[\s\S]+?\r?\n};\r?\n\r?\n(?=function \$DONOTEVALUATE)/,
       'class Test262Error extends Error {\n' +
       '  static thrower(message) { throw new Test262Error(message); }\n' +
       '}\n\n')

@@ -46,6 +46,7 @@ import { stringCoercionRuntime, stringOperationsRuntime } from './string-runtime
 import { dynamicEnumerationRuntime, dynamicRuntime, instanceofRuntime } from './dynamic-runtime.js'
 import { numberFormatRuntime, numberToStringMethodRuntime } from './number-format-runtime.js'
 import { globalNumberRuntime } from './global-number-runtime.js'
+import { uriRuntime } from './uri-runtime.js'
 import { mathRuntime } from './math-runtime.js'
 import { arrayFactoryRuntime, arrayFromRuntime, arrayMethodsRuntime, arrayReduceRuntime, arraySliceRuntime, arrayCallbackCheckRuntime, objectEnumerableRuntime } from './collection-runtime.js'
 
@@ -68,6 +69,7 @@ const definitions: Record<RuntimeFunction, string> = {
   numberToStringMethod: numberToStringMethodRuntime,
   math: mathRuntime,
   globalNumber: globalNumberRuntime,
+  uri: uriRuntime,
   symbolRegistry: symbolRegistryRuntime,
   symbolProperties: symbolPropertiesRuntime,
   primitiveOwn: `ts_runtime_primitiveOwn(value, key := unset, extra*) {
@@ -476,6 +478,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   numberFormat: ['errors', 'looseEqual'],
   numberToStringMethod: ['numberString', 'receiverFunction', 'errors', 'looseEqual'],
   globalNumber: ['stringCoerce', 'bitwise'],
+  uri: ['stringCoerce', 'errors'],
   math: ['looseEqual', 'bitwise'],
   primitiveOwn: ['propertyKey'],
   symbolRegistry: ['symbol', 'stringCoerce'],
