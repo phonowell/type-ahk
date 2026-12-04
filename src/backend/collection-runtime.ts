@@ -167,6 +167,7 @@ ts_runtime_arrayReduceRight(items, callback, initial*) => ts_runtime_arrayFold(i
 
 ts_runtime_arrayFold(items, callback, reverse, initial*) {
     ts_runtime_requireArrayCallback(items, callback)
+    callback := ts_runtime_bindReceiver(callback, ts_runtime_undefined())
     length := items.Length
     if initial.Length
         accumulated := initial[1]
@@ -175,7 +176,7 @@ ts_runtime_arrayFold(items, callback, reverse, initial*) {
         if !items.Has(index)
             continue
         if IsSet(accumulated)
-            accumulated := ts_runtime_callWithReceiver(callback, ts_runtime_undefined(), accumulated, items[index], Float(index - 1), items)
+            accumulated := callback.Call(accumulated, items[index], Float(index - 1), items)
         else
             accumulated := items[index]
     }

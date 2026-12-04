@@ -18,7 +18,7 @@ ts_runtime_numberNegative(value) {
 
 ts_runtime_numberIsNaN(value) => Type(value) == "Float" && value != value
 
-ts_runtime_numberIsFinite(value) => Type(value) == "Float" && Abs(value) < ts_runtime_numberConstant("positiveInfinity")
+ts_runtime_numberIsFinite(value) => value is Float && value - value == 0
 
 ts_runtime_numberDivide(left, right) {
     if right != 0
@@ -35,7 +35,7 @@ ts_runtime_numberRemainder(left, right) {
     if !ts_runtime_numberIsFinite(right) || left == 0
         return left
     result := Mod(left, right)
-    if result == 0 && ts_runtime_numberNegative(left)
+    if result == 0 && left < 0
         return ts_runtime_numberConstant("negativeZero")
     return result
 }

@@ -261,19 +261,21 @@ ts_runtime_utf16Order(left, right) {
 }`
 
 export const arithmeticRuntime = `ts_runtime_arithmetic(operator, left, right) {
-    hint := operator == "+" ? "default" : "number"
-    left := ts_runtime_toPrimitive(left, hint)
-    right := ts_runtime_toPrimitive(right, hint)
-    if operator == "+" && (Type(left) == "String" || Type(right) == "String")
-        return ts_runtime_toString(left) . ts_runtime_toString(right)
-    left := ts_runtime_primitiveToNumeric(left)
-    right := ts_runtime_primitiveToNumeric(right)
-    if (left is ts_runtime_BigInt) != (right is ts_runtime_BigInt)
-        throw TypeError("Cannot mix BigInt and Number in arithmetic")
-    if left is ts_runtime_BigInt {
-        if operator == ">>>"
-            throw TypeError("BigInt does not support unsigned right shift")
-        return ts_runtime_bigints(operator, left, right)
+    if !(left is Float && right is Float) {
+        hint := operator == "+" ? "default" : "number"
+        left := ts_runtime_toPrimitive(left, hint)
+        right := ts_runtime_toPrimitive(right, hint)
+        if operator == "+" && (Type(left) == "String" || Type(right) == "String")
+            return ts_runtime_toString(left) . ts_runtime_toString(right)
+        left := ts_runtime_primitiveToNumeric(left)
+        right := ts_runtime_primitiveToNumeric(right)
+        if (left is ts_runtime_BigInt) != (right is ts_runtime_BigInt)
+            throw TypeError("Cannot mix BigInt and Number in arithmetic")
+        if left is ts_runtime_BigInt {
+            if operator == ">>>"
+                throw TypeError("BigInt does not support unsigned right shift")
+            return ts_runtime_bigints(operator, left, right)
+        }
     }
     switch operator {
     case "+": return left + right

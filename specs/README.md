@@ -99,6 +99,7 @@ English · [中文](README.zh.md)
 | 093 | [Embedded JavaScript packages](093-embedded-javascript-packages.md) |
 | 094 | [Benchmarks](094-benchmarks.md) |
 | 095 | [WebView2 windows](095-webview.md) |
+| 096 | [Runtime performance](096-runtime-performance.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

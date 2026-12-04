@@ -99,6 +99,7 @@
 | 093 | [内嵌 JavaScript 包](093-embedded-javascript-packages.md) |
 | 094 | [基准测试](094-benchmarks.md) |
 | 095 | [WebView2 窗口](095-webview.md) |
+| 096 | [运行性能](096-runtime-performance.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 

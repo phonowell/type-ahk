@@ -1,7 +1,18 @@
 export const keyedCollectionsRuntime = `ts_runtime_collectionKey(value) {
     switch Type(value) {
         case "String": return "string:" . value
-        case "Float": return "number:" . ts_runtime_numberString(value)
+        case "Float":
+            if Abs(value) <= 9007199254740991 {
+                numberKey := Integer(value)
+                if numberKey == value
+                    return numberKey
+            }
+            if value != value
+                return "number:nan"
+            bits := Buffer(8)
+            NumPut("Double", value, bits)
+            return "number:" . NumGet(bits, 0, "Int64")
+        case "Integer": return "boolean:" . value
         case "ts_runtime_BigInt": return "bigint:" . value.Digits
         default: return value
     }
@@ -12,6 +23,7 @@ class ts_runtime_KeyedCollection {
         this.Lookup := Map()
         this.Lookup.CaseSense := "On"
         this.Slots := []
+        this.Generation := 0
     }
 
     Size => Float(this.Lookup.Count)
@@ -20,29 +32,33 @@ class ts_runtime_KeyedCollection {
 
     Store(key, value) {
         indexKey := ts_runtime_collectionKey(key)
-        if this.Lookup.Has(indexKey)
-            this.Slots[this.Lookup[indexKey]].Value := value
+        if (slot := this.Lookup.Get(indexKey, false))
+            slot.Value := value
         else {
-            if Type(key) == "Float" && key == 0
-                key := Float(0)
-            this.Slots.Push({Key: key, Value: value})
-            this.Lookup[indexKey] := this.Slots.Length
+            if key is Float && key == 0
+                key := 0.0
+            slot := {Key: key, Value: value, Active: true}
+            this.Slots.Push(slot)
+            this.Lookup[indexKey] := slot
         }
         return this
     }
 
     Delete(key) {
         indexKey := ts_runtime_collectionKey(key)
-        if !this.Lookup.Has(indexKey)
+        if !(slot := this.Lookup.Get(indexKey, false))
             return false
-        this.Slots[this.Lookup.Delete(indexKey)] := false
+        this.Lookup.Delete(indexKey)
+        slot.Active := false
+        ; Release the deleted key and value while retaining the iterator position.
+        slot.Key := slot.Value := false
         return true
     }
 
     Clear() {
-        for _, index in this.Lookup
-            this.Slots[index] := false
         this.Lookup.Clear()
+        this.Slots := []
+        this.Generation += 1
         return ts_runtime_undefined()
     }
 
@@ -53,12 +69,17 @@ class ts_runtime_KeyedCollection {
     ForEach(callback, receiver := unset) {
         if !IsObject(callback) || !HasMethod(callback, "Call")
             throw TypeError("Collection callback must be callable")
-        target := IsSet(receiver) ? receiver : ts_runtime_undefined()
+        callback := ts_runtime_bindReceiver(callback, receiver ?? ts_runtime_undefined())
         index := 0
+        generation := this.Generation
         while index < this.Slots.Length {
             slot := this.Slots[++index]
-            if slot
-                ts_runtime_callWithReceiver(callback, target, slot.Value, slot.Key, this)
+            if slot.Active
+                callback.Call(slot.Value, slot.Key, this)
+            if generation != this.Generation {
+                generation := this.Generation
+                index := 0
+            }
         }
         return ts_runtime_undefined()
     }
@@ -82,7 +103,8 @@ class ts_runtime_JSMap extends ts_runtime_KeyedCollection {
 
     Get(key) {
         indexKey := ts_runtime_collectionKey(key)
-        return this.Lookup.Has(indexKey) ? this.Slots[this.Lookup[indexKey]].Value : ts_runtime_undefined()
+        slot := this.Lookup.Get(indexKey, false)
+        return slot ? slot.Value : ts_runtime_undefined()
     }
 
     Set(key, value) => this.Store(key, value)
@@ -125,13 +147,18 @@ class ts_runtime_KeyedIterator {
         this.Collection := collection
         this.Mode := mode
         this.Index := 0
+        this.Generation := collection.Generation
         this.Done := false
     }
 
     Next(*) {
+        if this.Generation != this.Collection.Generation {
+            this.Generation := this.Collection.Generation
+            this.Index := 0
+        }
         while !this.Done && this.Index < this.Collection.Slots.Length {
             slot := this.Collection.Slots[++this.Index]
-            if !slot
+            if !slot.Active
                 continue
             value := this.Mode == "keys" ? slot.Key : this.Mode == "values" ? slot.Value : [slot.Key, slot.Value]
             return Map("done", false, "value", value)

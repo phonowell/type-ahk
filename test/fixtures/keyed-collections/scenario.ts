@@ -25,5 +25,25 @@ export function keyedCollections(): string {
   const [[key, value]] = [...set.entries()]
   const [defaultKey] = [...map[Symbol.iterator]()]
   return `${normalizedZero}/${caseOrder}/${map.get(0)}/${map.get(NaN)}/${map.size}/${removed}/${tail}` +
-    `${seen}/${key}/${value}/${defaultKey?.[1]}`
+    `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}`
+}
+
+function keyEdgeCases(): string {
+  const map = new Map<unknown, string>([
+    [0, 'number'], [false, 'boolean'], [0n, 'bigint'], ['0', 'string'],
+    [1.25, 'fraction'], [1.2500000000000002, 'adjacent'],
+    [Number.MIN_VALUE, 'subnormal'], [Infinity, 'infinity'], [-Infinity, 'negative'],
+  ])
+  const distinct = [0, false, 0n, '0', 1.25, 1.2500000000000002, Number.MIN_VALUE, Infinity, -Infinity]
+    .map(key => map.get(key)).join(',')
+  const active = map.values()
+  const completed = new Map<unknown, string>()
+  const done = completed.values()
+  done.next()
+  active.next()
+  map.clear()
+  map.clear()
+  map.set(NaN, 'new')
+  completed.set(1, 'hidden')
+  return `${distinct}|${active.next().value}|${active.next().done}|${done.next().done}`
 }
