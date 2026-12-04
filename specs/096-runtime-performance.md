@@ -32,3 +32,4 @@ The JSON parser reads ordinary string spans in chunks, while the serializer dire
 | PF12 | Literal split checks for embedded NUL once before using native string operations. It preserves case-sensitive delimiters, empty fields and JavaScript limit semantics. Embedded NUL and lone surrogates remain valid UTF-16 code units. |
 | PF13 | ASCII case conversion may use locale-independent native casing. Non-ASCII input retains the pinned Unicode mappings, including expansions and contextual lowercase. |
 | PF14 | Literal replacement reuses the UTF-16 bounds and embedded-NUL check across matches. Trimming uses the ECMAScript whitespace set and preserves other UTF-16 code units. |
+| PF15 | String split, search, replacement and RegExp match iteration include only their required runtime helpers. Programs using only split omit replacement processing and callable replacement support. |

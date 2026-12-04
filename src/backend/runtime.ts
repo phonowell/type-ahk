@@ -25,7 +25,7 @@ import { sharedBufferRuntime } from './shared-buffer-runtime.js'
 import { dataViewRuntime } from './data-view-runtime.js'
 import { jsonRuntime } from './json-runtime.js'
 import { arraySortRuntime } from './array-sort-runtime.js'
-import { stringTransformRuntime } from './string-transform-runtime.js'
+import { advanceStringIndexRuntime, stringReplaceRuntime, stringSplitRuntime } from './string-transform-runtime.js'
 import { byteArrayRuntime } from './byte-array-runtime.js'
 import { javaScriptRuntime, javaScriptValueRuntime } from './javascript-runtime.js'
 import { dateRuntime } from './date-runtime.js'
@@ -75,7 +75,9 @@ const definitions: Record<RuntimeFunction, string> = {
   arrayMethods: arrayMethodsRuntime,
   arraySort: arraySortRuntime,
   json: jsonRuntime,
-  stringTransform: stringTransformRuntime,
+  stringSplit: stringSplitRuntime,
+  stringReplace: stringReplaceRuntime,
+  advanceStringIndex: advanceStringIndexRuntime,
   dataView: dataViewRuntime,
   arrayReduce: arrayReduceRuntime,
   arraySlice: arraySliceRuntime,
@@ -412,7 +414,8 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   byteArray: ['sharedBuffer', 'arrayFrom', 'arrayAt'],
   dataView: ['sharedBuffer', 'truthy'],
   json: ['recordKeys', 'stringOperations', 'typeOf', 'arrayAt', 'errors', 'dynamicDispatch', 'recordSpreadInto'],
-  stringTransform: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'bitwise'],
+  stringSplit: ['stringOperations', 'regexp', 'bitwise', 'advanceStringIndex'],
+  stringReplace: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'advanceStringIndex'],
   arraySort: ['arrayAt', 'typeOf', 'callWithReceiver', 'stringCoerce', 'utf16Order'],
   javascriptBridge: ['javascriptValue', 'byteArray'],
   javascriptValue: ['null', 'undefined', 'recordMap', 'numberString'],
