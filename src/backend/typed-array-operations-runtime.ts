@@ -1,0 +1,160 @@
+export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(method, view, args*) {
+    length := view.Count
+    first := args.Length ? args[1] : ts_runtime_undefined()
+    second := args.Length > 1 ? args[2] : ts_runtime_undefined()
+    switch method {
+    case "join", "toString":
+        separator := method == "toString" || first == ts_runtime_undefined() ? "," : ts_runtime_stringCoerce(first)
+        text := ""
+        Loop length
+            text .= (A_Index == 1 ? "" : separator) . ts_runtime_stringCoerce(view.Read(A_Index - 1))
+        return text
+    case "includes", "indexOf", "lastIndexOf":
+        return ts_runtime_typedArraySearch(view, method, first, args.Length > 1, second)
+    case "fill":
+        converted := view.Convert(first)
+        start := ts_runtime_relativeIndex(ts_runtime_toInteger(second), length)
+        finish := args.Length > 2 && args[3] != ts_runtime_undefined()
+            ? ts_runtime_relativeIndex(ts_runtime_toInteger(args[3]), length) : length
+        Loop Max(0, finish - start)
+            view.Store(start + A_Index - 1, converted)
+        return view
+    case "copyWithin":
+        target := ts_runtime_relativeIndex(ts_runtime_toInteger(first), length)
+        start := ts_runtime_relativeIndex(ts_runtime_toInteger(second), length)
+        finish := args.Length > 2 && args[3] != ts_runtime_undefined()
+            ? ts_runtime_relativeIndex(ts_runtime_toInteger(args[3]), length) : length
+        count := Max(0, Min(length - target, finish - start))
+        if count
+            view.Move(target, start, count)
+        return view
+    case "with":
+        index := ts_runtime_toInteger(first)
+        if index < 0
+            index += length
+        replacement := view.Convert(second)
+        if index < 0 || index >= length
+            throw ts_runtime_RangeError("Typed array index is outside the array")
+        output := view.Slice()
+        output.Store(index, replacement)
+        return output
+    case "reverse", "toReversed":
+        output := method == "reverse" ? view : view.Slice()
+        Loop length // 2 {
+            low := A_Index - 1
+            high := length - A_Index
+            value := output.Read(low)
+            output.Write(low, output.Read(high))
+            output.Write(high, value)
+        }
+        return output
+    case "sort", "toSorted":
+        return ts_runtime_typedArraySort(view, method == "toSorted", first)
+    }
+    return ts_runtime_typedArrayCallback(view, method, args*)
+}
+
+ts_runtime_typedArraySearch(view, method, needle, hasStart, start) {
+    length := view.Count
+    backwards := method == "lastIndexOf"
+    index := hasStart ? ts_runtime_toInteger(start) : backwards ? length - 1 : 0
+    if index < 0
+        index := length + index
+    index := backwards ? Min(length - 1, index) : Max(0, index)
+    while index >= 0 && index < length {
+        candidate := view.Read(index)
+        if ts_runtime_strictEqual(candidate, needle) ||
+            (method == "includes" && ts_runtime_numberIsNaN(candidate) && ts_runtime_numberIsNaN(needle))
+            return method == "includes" ? true : Float(index)
+        index += backwards ? -1 : 1
+    }
+    return method == "includes" ? false : -1.0
+}
+
+ts_runtime_typedArrayCallback(view, method, args*) {
+    callback := args.Length ? args[1] : ts_runtime_undefined()
+    if ts_runtime_typeOf(callback) != "function"
+        throw TypeError("Expected a callable typed array callback")
+    length := view.Count
+    backwards := method == "findLast" || method == "findLastIndex" || method == "reduceRight"
+    reduces := method == "reduce" || method == "reduceRight"
+    initial := args.Length > 1
+    next := initial ? args[2] : ts_runtime_undefined()
+    if reduces && !initial && !length
+        throw TypeError("Reduce of empty typed array with no initial value")
+    bound := ts_runtime_bindReceiver(callback, reduces ? ts_runtime_undefined() : next)
+    if method == "map"
+        output := view.Create(Float(length))
+    else if method == "filter"
+        kept := []
+    Loop length {
+        index := backwards ? length - A_Index : A_Index - 1
+        value := view.Read(index)
+        if reduces {
+            next := initial ? bound.Call(next, value, Float(index), view) : value
+            initial := true
+            continue
+        }
+        result := bound.Call(value, Float(index), view)
+        if method == "map" {
+            output.Write(index, result)
+            continue
+        }
+        if method == "forEach"
+            continue
+        found := ts_runtime_truthy(result)
+        switch method {
+        case "every":
+            if !found
+                return false
+        case "some":
+            if found
+                return true
+        case "find", "findLast":
+            if found
+                return value
+        case "findIndex", "findLastIndex":
+            if found
+                return Float(index)
+        case "filter":
+            if found
+                kept.Push(value)
+        }
+    }
+    switch method {
+    case "map": return output
+    case "filter": return view.Create(kept)
+    case "reduce", "reduceRight": return next
+    case "every": return true
+    case "some": return false
+    case "findIndex", "findLastIndex": return -1.0
+    }
+    return ts_runtime_undefined()
+}
+
+ts_runtime_typedArraySort(view, copy, compare) {
+    if compare != ts_runtime_undefined() && ts_runtime_typeOf(compare) != "function"
+        throw TypeError("Typed array comparator must be callable")
+    compare := compare == ts_runtime_undefined() ? ts_runtime_typedArrayOrder
+        : ts_runtime_bindReceiver(compare, ts_runtime_undefined())
+    values := []
+    Loop view.Count
+        values.Push(view.Read(A_Index - 1))
+    sorted := ts_runtime_stableSort(values, compare)
+    output := copy ? view.Create(Float(view.Count)) : view
+    for index, value in sorted
+        output.Write(index - 1, value)
+    return output
+}
+
+ts_runtime_typedArrayOrder(first, second) {
+    if first is ts_runtime_BigInt
+        return Float(ts_runtime_bigDigitsOrder(first.Digits, second.Digits))
+    if ts_runtime_numberIsNaN(first)
+        return ts_runtime_numberIsNaN(second) ? 0.0 : 1.0
+    if ts_runtime_numberIsNaN(second)
+        return -1.0
+    if first == 0 && second == 0
+        return Float(ts_runtime_numberNegative(second) - ts_runtime_numberNegative(first))
+    return first < second ? -1.0 : first > second ? 1.0 : 0.0
+}`

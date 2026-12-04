@@ -11,3 +11,9 @@ export const typedArrays = {
   BigInt64Array: { format: 'Int64', bytes: 8, kind: 'big-signed' },
   BigUint64Array: { format: 'UInt64', bytes: 8, kind: 'big-unsigned' },
 } as const
+
+export const typedArrayOperations = new Set([
+  'copyWithin', 'every', 'fill', 'filter', 'find', 'findIndex', 'findLast', 'findLastIndex', 'forEach',
+  'includes', 'indexOf', 'join', 'lastIndexOf', 'map', 'reduce', 'reduceRight', 'reverse', 'some',
+  'sort', 'toReversed', 'toSorted', 'toString', 'with',
+])

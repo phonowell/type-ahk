@@ -45,7 +45,7 @@ import { suspendedIterator } from './fixtures/suspended-iterator/scenario.ts'
 import { bindingsAndTags } from './fixtures/bindings-and-tags/scenario.ts'
 import { objectMethods } from './fixtures/object-methods/scenario.ts'
 import { sparseArrays } from './fixtures/sparse-arrays/scenario.ts'
-import { typedArrayElements } from './fixtures/typed-array-elements/scenario.ts'
+import { typedArrayElements, typedArrayOperations } from './fixtures/typed-array-elements/scenario.ts'
 import { globalMath } from './fixtures/global-math/scenario.ts'
 import { uriOperations } from './fixtures/uri/scenario.ts'
 import { objectPromise } from './fixtures/object-promise/scenario.ts'
@@ -174,7 +174,7 @@ const cases = [
   ['async-disposal/main', await asyncDisposal()],
   ['object-methods/main', objectMethods()],
   ['sparse-arrays/main', sparseArrays()],
-  ['typed-array-elements/main', typedArrayElements()],
+  ['typed-array-elements/main', typedArrayElements() + '\n' + typedArrayOperations()],
   ['global-math/main', globalMath()],
   ['uri/main', uriOperations()],
   ['object-promise/main', await objectPromise()],

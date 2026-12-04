@@ -62,8 +62,15 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
     }
 
     Write(index, value) {
+        converted := this.Convert(value)
+        if index >= 0 && index < this.Count && index == Floor(index)
+            this.Store(index, converted)
+        return value
+    }
+
+    Convert(value) {
         if this.IsBigInteger()
-            converted := ts_runtime_typedBigInt(value)
+            return ts_runtime_typedBigInt(value)
         else {
             converted := ts_runtime_toNumeric(value)
             if !(converted is Float)
@@ -81,14 +88,21 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
             } else if this.Kind == "integer"
                 converted := ts_runtime_numberIsFinite(converted) ? Integer(Mod(ts_runtime_toInteger(converted), 2 ** (this.Width * 8))) : 0
         }
-        if index >= 0 && index < this.Count && index == Floor(index) {
-            address := this.Offset + Integer(index) * this.Width
-            if this.IsBigInteger()
-                ts_runtime_writeBig64(this.Buffer.Storage, address, converted)
-            else
-                NumPut(this.Format, converted, this.Buffer.Storage, address)
-        }
-        return value
+        return converted
+    }
+
+    Store(index, converted) {
+        address := this.Offset + Integer(index) * this.Width
+        if this.IsBigInteger()
+            ts_runtime_writeBig64(this.Buffer.Storage, address, converted)
+        else
+            NumPut(this.Format, converted, this.Buffer.Storage, address)
+    }
+
+    Move(target, source, count) {
+        storage := this.Buffer.Storage.Ptr + this.Offset
+        DllCall("ntdll\\RtlMoveMemory", "Ptr", storage + Integer(target) * this.Width,
+            "Ptr", storage + Integer(source) * this.Width, "UPtr", Integer(count) * this.Width)
     }
 
     At(index := unset, extra*) {

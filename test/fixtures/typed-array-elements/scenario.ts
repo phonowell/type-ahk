@@ -28,3 +28,24 @@ export function typedArrayElements(): string {
     ArrayBuffer.isView(buffer), ArrayBuffer.isView(words), ArrayBuffer.isView(view), signed[1], unsigned[0],
     view.getBigInt64(1), view.getBigUint64(1), view.getBigUint64(9, true), ...formats].join('/')
 }
+
+export function typedArrayOperations(): string {
+  const words = new Uint16Array([3, 14, 1, 6, 1])
+  const doubled = words.map((value, index, source) => {
+    if (index === 0 && source === words) source[1] = 7
+    return 2 * value
+  })
+  const numericSort = new Float64Array([NaN, 14, -0, 1, 0, -2]).toSorted()
+  const bigSort = new BigInt64Array([2n, -25n, -1n, 9n]).sort()
+  const callbackOrder: number[] = []
+  words.forEach((value, index) => { callbackOrder.push(value + index) })
+  const mutated = words.slice().fill(257, 2, -1).copyWithin(1, 2).reverse()
+  const copied = words.with(-1, 65537).toReversed().sort((a, b) => b - a)
+  const signedAndNaN = [Object.is(numericSort[1], -0), Object.is(numericSort[2], 0),
+    numericSort.includes(NaN), numericSort.indexOf(NaN)]
+  return [doubled.join(','), words.filter(value => value > 3).toString(), words.find(value => value >= 7),
+    words.findLast(value => value > 1), words.findIndex(value => value === 1), words.findLastIndex(value => value === 1),
+    words.every(value => value > 0), words.some(value => value > 10), words.lastIndexOf(1, -1), words.indexOf(14),
+    words.reduce((sum, value) => sum + value), words.reduceRight((sum, value) => sum + value, ''),
+    numericSort.join(','), bigSort.join(','), callbackOrder.join(','), mutated.join(','), copied.join(','), ...signedAndNaN].join('/')
+}

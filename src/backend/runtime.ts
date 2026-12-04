@@ -31,6 +31,7 @@ import { arraySortRuntime } from './array-sort-runtime.js'
 import { stringUnicodeRuntime } from './string-unicode-runtime.js'
 import { stringTransformRuntime } from './string-transform-runtime.js'
 import { byteArrayRuntime } from './byte-array-runtime.js'
+import { typedArrayOperationsRuntime } from './typed-array-operations-runtime.js'
 import { javaScriptRuntime, javaScriptValueRuntime } from './javascript-runtime.js'
 import { dateRuntime } from './date-runtime.js'
 import {
@@ -141,6 +142,7 @@ ts_runtime_nativeOutputRef(slot) {
 }`,
   sharedBuffer: sharedBufferRuntime,
   byteArray: byteArrayRuntime,
+  typedArrayOperation: typedArrayOperationsRuntime,
   javascriptBridge: javaScriptRuntime,
   javascriptValue: javaScriptValueRuntime,
   webView: '',
@@ -423,6 +425,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   nativeNumberOutput: ['undefined'],
   sharedBuffer: ['errors'],
   byteArray: ['sharedBuffer', 'arrayFrom', 'arrayAt'],
+  typedArrayOperation: ['byteArray', 'arraySort', 'truthy'],
   dataView: ['byteArray', 'truthy'],
   json: ['recordKeys', 'stringOperations', 'typeOf', 'arrayAt', 'errors', 'dynamicDispatch', 'recordSpreadInto'],
   stringUnicode: ['stringOperations'],

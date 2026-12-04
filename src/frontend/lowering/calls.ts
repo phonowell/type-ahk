@@ -2,7 +2,7 @@ import ts from 'typescript'
 import { arrayMethods, arrayMutationMethods } from '../../array-methods.js'
 import { call, member as memberExpression, name } from '../../ahk.js'
 import type { Expression } from '../../ahk.js'
-import { typedArrays } from '../../typed-arrays.js'
+import { typedArrayOperations, typedArrays } from '../../typed-arrays.js'
 import type { NativeCall } from '../bindings.js'
 import { fail, unsupported } from '../diagnostic.js'
 import type { Values } from '../values.js'
@@ -658,6 +658,11 @@ export class CallLowering {
   }
 
   byteArrayCall(node: ts.CallExpression, method: string, receiver: Expression, scope: Scope): Expression {
+    if (typedArrayOperations.has(method)) {
+      return this.context.runtimeCall('typedArrayOperation', [
+        { kind: 'string', value: method }, receiver, ...this.arguments(node, scope),
+      ])
+    }
     if (!['at', 'slice', 'subarray', 'set', 'keys', 'values', 'entries'].includes(method)) return unsupported(node.expression)
     this.context.runtime.add('byteArray')
     return call(memberExpression(receiver, method), this.arguments(node, scope))

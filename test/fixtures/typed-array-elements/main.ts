@@ -1,4 +1,4 @@
 import { FileAppend } from 'type-ahk/ahk'
-import { typedArrayElements } from './scenario.js'
+import { typedArrayElements, typedArrayOperations } from './scenario.js'
 
-FileAppend(typedArrayElements(), '*', 'UTF-8-RAW')
+FileAppend(typedArrayElements() + '\n' + typedArrayOperations(), '*', 'UTF-8-RAW')
