@@ -26,7 +26,7 @@ function jsonCases(): string {
   let cyclic = false
   let syntax = 0
   try { JSON.stringify(cycle) } catch (error) { cyclic = error instanceof TypeError }
-  for (const invalid of ['[1,]', '01', '"\\u12x4"', 'true0', '{"a":1,}']) {
+  for (const invalid of ['[1,]', '01', '"\\u12x4"', 'true0', '{"a":1,}', '[1e+]', '[-.5]', '[1.2.3]', '"raw\u0000null"']) {
     try { JSON.parse(invalid) } catch (error) { if (error instanceof SyntaxError) syntax++ }
   }
   return [compact, pretty, filtered, order.join('|'), hooks.join('|'), hooked, cyclic, syntax,
@@ -39,9 +39,11 @@ function jsonStringSpans(): string {
   const serialized = JSON.stringify(input)
   const paired = JSON.parse('"head\\ud83c\\udf0d尾"')
   const lone = JSON.parse('"head\\ud800尾"')
+  const dataWithSurrogates = JSON.parse('[' + JSON.stringify(serialized) + ',12.5e-2,"' + lone + '",5]')
   let rejected = false
   try { JSON.parse('"contains\ncontrol"') } catch (error) { rejected = error instanceof SyntaxError }
-  return [JSON.parse(serialized) === input, paired === 'head🌍尾', JSON.stringify(lone), JSON.parse('"' + lone + '"') === lone, rejected].join('|')
+  return [JSON.parse(serialized) === input, paired === 'head🌍尾', JSON.stringify(lone), JSON.parse('"' + lone + '"') === lone, rejected,
+    JSON.stringify(dataWithSurrogates)].join('|')
 }
 
 function stringCases(): string {

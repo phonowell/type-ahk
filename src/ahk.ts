@@ -48,7 +48,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'functionClassBase'
   | 'numberFormat' | 'numberToStringMethod' | 'math' | 'globalNumber' | 'primitiveOwn' | 'symbolRegistry' | 'symbolProperties'
   | 'iterator' | 'patternIterator'
-  | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'looseEqual' | 'relational' | 'optionalField' | 'unboundName'
+  | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'looseEqual' | 'relational' | 'utf16Order' | 'optionalField' | 'unboundName'
   | 'arrayConcat' | 'arraySnapshot'
   | 'arrayAt' | 'objectRest'
   | 'defineField' | 'runtimeClass' | 'privateMember' | 'classKey' | 'construct'

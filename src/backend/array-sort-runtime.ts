@@ -85,6 +85,5 @@ ts_runtime_sortAfter(left, right, compare) {
     }
     first := ts_runtime_stringCoerce(left)
     second := ts_runtime_stringCoerce(right)
-    return DllCall("CompareStringOrdinal", "Ptr", StrPtr(first), "Int", StrLen(first),
-        "Ptr", StrPtr(second), "Int", StrLen(second), "Int", false, "Int") == 3
+    return ts_runtime_utf16Order(first, second) > 0
 }`

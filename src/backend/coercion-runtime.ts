@@ -209,11 +209,15 @@ export const numericUpdateRuntime = `ts_runtime_stepNumeric(value, increment) {
 }`
 
 export const relationalRuntime = `ts_runtime_relational(operator, left, right) {
-    left := ts_runtime_toPrimitive(left, "number")
-    right := ts_runtime_toPrimitive(right, "number")
-    order := ts_runtime_relationalOrder(left, right)
-    if IsObject(order)
-        return false
+    if Type(left) == "String" && Type(right) == "String"
+        order := ts_runtime_utf16Order(left, right)
+    else {
+        left := ts_runtime_toPrimitive(left, "number")
+        right := ts_runtime_toPrimitive(right, "number")
+        order := ts_runtime_relationalOrder(left, right)
+        if IsObject(order)
+            return false
+    }
     switch operator {
     case "<": return order < 0
     case "<=": return order <= 0
@@ -249,18 +253,11 @@ ts_runtime_relationalOrder(left, right) {
         return IsObject(order) ? order : -order
     }
     return lhs < rhs ? -1 : lhs > rhs ? 1 : 0
-}
+}`
 
-ts_runtime_utf16Order(left, right) {
-    leftLength := StrLen(left)
-    rightLength := StrLen(right)
-    Loop Min(leftLength, rightLength) {
-        offset := (A_Index - 1) * 2
-        delta := NumGet(StrPtr(left), offset, "UShort") - NumGet(StrPtr(right), offset, "UShort")
-        if delta
-            return delta
-    }
-    return leftLength - rightLength
+export const utf16OrderRuntime = `ts_runtime_utf16Order(left, right) {
+    return DllCall("CompareStringOrdinal", "Ptr", StrPtr(left), "Int", StrLen(left),
+        "Ptr", StrPtr(right), "Int", StrLen(right), "Int", false, "Int") - 2
 }`
 
 export const arithmeticRuntime = `ts_runtime_arithmetic(operator, left, right) {

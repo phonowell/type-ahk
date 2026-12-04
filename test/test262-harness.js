@@ -1,0 +1,20 @@
+export function adaptDefaultHarness(name, source) {
+  if (name === 'assert.js') {
+    // Preserve the upstream comparisons, exception checks, and array assertions.
+    // Add type information and adapt the messages printed when assertions fail.
+    return source
+      .replace('function assert(', 'var assert: any = function (')
+      .replace('function compareArray(', 'var compareArray: any = function (')
+      .replace('typeof JSON !== "undefined"', 'true')
+      .replace('message = message.toString();', 'message = String(message);')
+      .replace('Array.prototype.map.call(arrayLike, String).join(", ")', 'Array.from(arrayLike, value => String(value)).join(", ")')
+  }
+  if (name === 'sta.js') {
+    // A TS class supplies the constructor for upstream assertion failures.
+    return source.replace(/function Test262Error\(message\) \{[\s\S]+?\n};\n\n(?=function \$DONOTEVALUATE)/,
+      'class Test262Error extends Error {\n' +
+      '  static thrower(message) { throw new Test262Error(message); }\n' +
+      '}\n\n')
+  }
+  return source
+}

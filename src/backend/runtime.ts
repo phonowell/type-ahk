@@ -12,7 +12,7 @@ import {
 } from './builtin-class-runtime.js'
 import { bigintRuntime } from './bigint-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
-import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime } from './coercion-runtime.js'
+import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime, utf16OrderRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
 import { classKeyRuntime, classRuntime, constructionRuntime, functionClassBaseRuntime, privateMemberRuntime } from './class-runtime.js'
 import { decoratorRuntime, receiverFunctionRuntime } from './decorator-runtime.js'
@@ -62,6 +62,7 @@ const definitions: Record<RuntimeFunction, string> = {
   arithmetic: arithmeticRuntime,
   numericUpdate: numericUpdateRuntime,
   relational: relationalRuntime,
+  utf16Order: utf16OrderRuntime,
   numberSpecial: numberRuntime,
   numberFormat: numberFormatRuntime,
   numberToStringMethod: numberToStringMethodRuntime,
@@ -425,7 +426,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   stringUnicode: ['stringOperations'],
   stringTransform: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'bitwise'],
   arrayMutation: ['arrayAt', 'looseEqual', 'errors'],
-  arraySort: ['arrayAt', 'typeOf', 'callWithReceiver', 'stringCoerce'],
+  arraySort: ['arrayAt', 'typeOf', 'callWithReceiver', 'stringCoerce', 'utf16Order'],
   javascriptBridge: ['javascriptValue', 'byteArray'],
   javascriptValue: ['null', 'undefined', 'recordMap', 'numberString'],
   webView: ['javascriptValue', 'async', 'callWithReceiver'],
@@ -469,7 +470,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   looseEqual: ['strictEqual', 'isNullish', 'iterator', 'runtimeClass', 'toString', 'bigint', 'numberSpecial', 'functionToString'],
   arithmetic: ['looseEqual', 'bitwise'],
   numericUpdate: ['looseEqual'],
-  relational: ['looseEqual'],
+  relational: ['looseEqual', 'utf16Order'],
   sameValue: ['strictEqual', 'numberSpecial'],
   numberString: ['numberSpecial'],
   numberFormat: ['errors', 'looseEqual'],

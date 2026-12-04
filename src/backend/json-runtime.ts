@@ -1,8 +1,8 @@
 export const jsonRuntime = String.raw`ts_runtime_jsonParse(input := unset, reviver := unset, extra*) {
     input := IsSet(input) ? ts_runtime_stringCoerce(input) : "undefined"
     position := 1
-    value := ts_runtime_jsonRead(input, &position)
-    ts_runtime_jsonWhitespace(input, &position)
+    value := ts_runtime_jsonRead(&input, &position)
+    ts_runtime_jsonWhitespace(&input, &position)
     if position <= StrLen(input)
         ts_runtime_jsonSyntax(position)
     if IsSet(reviver) && ts_runtime_typeOf(reviver) == "function"
@@ -10,7 +10,7 @@ export const jsonRuntime = String.raw`ts_runtime_jsonParse(input := unset, reviv
     return value
 }
 
-ts_runtime_jsonWhitespace(text, &position) {
+ts_runtime_jsonWhitespace(&text, &position) {
     static whitespace := " " . Chr(9) . Chr(10) . Chr(13)
     while position <= StrLen(text) && InStr(whitespace, SubStr(text, position, 1), true)
         position++
@@ -20,13 +20,13 @@ ts_runtime_jsonSyntax(position) {
     throw ts_runtime_SyntaxError("Invalid JSON at position " . (position - 1))
 }
 
-ts_runtime_jsonRead(text, &position) {
-    ts_runtime_jsonWhitespace(text, &position)
+ts_runtime_jsonRead(&text, &position) {
+    ts_runtime_jsonWhitespace(&text, &position)
     token := SubStr(text, position, 1)
     switch token {
-    case Chr(34): return ts_runtime_jsonReadString(text, &position)
-    case "[": return ts_runtime_jsonReadContainer(text, &position, true)
-    case "{": return ts_runtime_jsonReadContainer(text, &position, false)
+    case Chr(34): return ts_runtime_jsonReadString(&text, &position)
+    case "[": return ts_runtime_jsonReadContainer(&text, &position, true)
+    case "{": return ts_runtime_jsonReadContainer(&text, &position, false)
     case "f":
         if SubStr(text, position, 5) == "false" {
             position += 5
@@ -48,50 +48,48 @@ ts_runtime_jsonRead(text, &position) {
         length := DllCall("msvcrt\wcsspn", "Ptr", StrPtr(text) + (position - 1) * 2,
             "Ptr", StrPtr(numberCharacters), "CDecl UPtr")
         number := SubStr(text, position, length)
-        matched := RegExMatch(number, "\A-?(?:0|[1-9][0-9]*)(?:[.][0-9]+)?(?:[eE][+-]?[0-9]+)?")
-        if matched {
-            numeric := SubStr(number, 1, RegExMatch(number, "\A-?(?:0|[1-9][0-9]*)(?:[.][0-9]+)?(?:[eE][+-]?[0-9]+)?", &span) ? span.Len : 0)
-            position += StrLen(numeric)
-            return DllCall("msvcrt\wcstod", "WStr", numeric, "Ptr", 0, "CDecl Double")
+        if RegExMatch(number, "\A-?(?:0|[1-9][0-9]*)(?:[.][0-9]+)?(?:[eE][+-]?[0-9]+)?", &span) {
+            position += span.Len
+            return DllCall("msvcrt\wcstod", "WStr", span[0], "Ptr", 0, "CDecl Double")
         }
     }
     ts_runtime_jsonSyntax(position)
 }
 
-ts_runtime_jsonReadContainer(text, &position, array) {
+ts_runtime_jsonReadContainer(&text, &position, array) {
     value := array ? [] : ts_runtime_RecordMap()
     closing := array ? "]" : "}"
     position++
-    ts_runtime_jsonWhitespace(text, &position)
+    ts_runtime_jsonWhitespace(&text, &position)
     if SubStr(text, position, 1) == closing {
         position++
         return value
     }
     Loop {
         if array
-            value.Push(ts_runtime_jsonRead(text, &position))
+            value.Push(ts_runtime_jsonRead(&text, &position))
         else {
             if SubStr(text, position, 1) != Chr(34)
                 ts_runtime_jsonSyntax(position)
-            key := ts_runtime_jsonReadString(text, &position)
+            key := ts_runtime_jsonReadString(&text, &position)
             if DllCall("msvcrt\wcslen", "Ptr", StrPtr(key), "CDecl UPtr") != StrLen(key)
                 throw ts_runtime_SyntaxError("JSON property keys containing NUL are unsupported")
-            ts_runtime_jsonWhitespace(text, &position)
+            ts_runtime_jsonWhitespace(&text, &position)
             if SubStr(text, position++, 1) != ":"
                 ts_runtime_jsonSyntax(position - 1)
-            value.SetData(key, ts_runtime_jsonRead(text, &position))
+            value.SetData(key, ts_runtime_jsonRead(&text, &position))
         }
-        ts_runtime_jsonWhitespace(text, &position)
+        ts_runtime_jsonWhitespace(&text, &position)
         separator := SubStr(text, position++, 1)
         if separator == closing
             return value
         if separator != ","
             ts_runtime_jsonSyntax(position - 1)
-        ts_runtime_jsonWhitespace(text, &position)
+        ts_runtime_jsonWhitespace(&text, &position)
     }
 }
 
-ts_runtime_jsonReadString(text, &position) {
+ts_runtime_jsonReadString(&text, &position) {
     static stops := ts_runtime_jsonStringStops()
     value := ""
     position++

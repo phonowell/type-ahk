@@ -39,5 +39,9 @@ export function objectPrototypes(): string {
   const computed = { ['__proto__']: 'data' }
   const literals = Object.getPrototypeOf(fromLiteral) === root &&
     Object.getPrototypeOf(computed) === Object.prototype && Object.hasOwn(computed, '__proto__')
-  return `${before}/${own}/${keys}${clone.label}/${clone.fallback}/${inherited}/${identity}/${after}/${cycle}/${bareWorks}/${literals}`
+  const shadow = Object.create(root) as RecordWithPrototype
+  Object.defineProperty(shadow, 'label', { value: undefined, configurable: true })
+  const shadowsWithUndefined = shadow.label === undefined
+  delete shadow.label
+  return `${before}/${own}/${keys}${clone.label}/${clone.fallback}/${inherited}/${identity}/${after}/${cycle}/${bareWorks}/${literals}/${shadowsWithUndefined}/${shadow.label}`
 }

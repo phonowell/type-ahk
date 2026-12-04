@@ -13,6 +13,10 @@ export const recordRuntime = {
 
     __Item[key] {
         get {
+            static missing := {}
+            value := super.Get(key, missing)
+            if value != missing
+                return value
             owner := this.FindOwner(key)
             return owner ? owner.ReadOwn(key, this) : ts_runtime_undefined()
         }
@@ -58,10 +62,10 @@ export const recordRuntime = {
     }
 
     SetData(key, value) {
-        if !this.HasOwnKey(key)
-            this.Order.Push(key)
         if this.Accessors.Has(key)
             this.Accessors.Delete(key)
+        else if !super.Has(key)
+            this.Order.Push(key)
         super[key] := value
     }
 
