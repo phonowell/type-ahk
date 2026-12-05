@@ -122,6 +122,7 @@
 | 116 | [类型化数组构造器和原型的身份](116-typed-array-intrinsics.md) |
 | 117 | [Function 原型上的调用方法](117-function-prototype-invocation.md) |
 | 118 | [自有属性查询](118-own-property-observation.md) |
+| 119 | [构造与 new.target](119-construction.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 

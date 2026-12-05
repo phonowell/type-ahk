@@ -5,7 +5,7 @@ import { hasModifier, rejectDecorators } from '../classes.js'
 import type { FunctionNode } from '../classes.js'
 import { sourcePosition, unsupported } from '../diagnostic.js'
 import type { Scope, FunctionOptions, LoweringContext } from './context.js'
-import { needsReceiver } from './function-syntax.js'
+import { isOrdinaryFunction, needsReceiver, usesFunctionNewTarget } from './function-syntax.js'
 import { lowerNativeNumbers } from './native-numbers.js'
 
 export class FunctionLowering {
@@ -58,10 +58,12 @@ export class FunctionLowering {
     const parameters: FunctionDeclaration['parameters'][number][] =
       options.receiverParameter ? [{ name: options.receiverParameter }] : []
     const defaults: Statement[] = []
-    if (options.captureNewTarget) {
+    const functionNewTarget = usesFunctionNewTarget(node)
+    if (options.captureNewTarget || functionNewTarget) {
       this.context.runtime.add('construct')
       const target = this.context.bindings.allocate('new_target')
-      defaults.push({ kind: 'declaration', scope: 'local', name: target, value: call(name('ts_runtime_newTarget'), []) })
+      const capture = functionNewTarget ? 'ts_runtime_captureFunctionNewTarget' : 'ts_runtime_newTarget'
+      defaults.push({ kind: 'declaration', scope: 'local', name: target, value: call(name(capture), []) })
       scope.newTarget = name(target)
     }
     if (options.expressionSuper) {
@@ -226,11 +228,13 @@ export class FunctionLowering {
       start = scanner.getTokenStart()
     }
     const source = file.text.slice(start, declaration.end)
-    if (/[\u0000\p{Surrogate}]/u.test(source)) return value
-    const sourceText: Expression = source.length <= 2048 ? { kind: 'string', value: source } : {
+    const sourceText: Expression = /[\u0000\p{Surrogate}]/u.test(source) ? { kind: 'boolean', value: false }
+      : source.length <= 2048 ? { kind: 'string', value: source } : {
       kind: 'array', elements: source.match(/[\s\S]{1,2048}/gu)!.map(value => ({ kind: 'string', value })),
     }
-    return this.context.runtimeCall('functionSource', [value, sourceText])
+    const args = [value, sourceText]
+    if (isOrdinaryFunction(declaration)) args.push({ kind: 'number', value: usesFunctionNewTarget(declaration) ? 2 : 1 })
+    return this.context.runtimeCall('functionSource', args)
   }
 
   callback(node: ts.Expression, scope: Scope, preserveSource = true): Expression {

@@ -201,10 +201,8 @@ export class CallLowering {
           { kind: 'boolean', value: member.name.text === 'asIntN' }, ...this.arguments(node, scope),
         ])
       }
-      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Reflect') &&
-          ['apply', 'defineProperty', 'deleteProperty', 'get', 'getOwnPropertyDescriptor', 'getPrototypeOf', 'has',
-            'isExtensible', 'ownKeys', 'preventExtensions', 'set', 'setPrototypeOf'].includes(member.name.text)) {
-        return this.context.runtimeCall('reflect', [{ kind: 'string', value: member.name.text }, ...this.arguments(node, scope)])
+      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Reflect')) {
+        return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
       }
       if (member.name.text === 'groupBy' && ts.isIdentifier(member.expression) &&
           this.context.bindings.isStandard(member.expression, 'Map')) {

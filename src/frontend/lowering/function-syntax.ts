@@ -22,3 +22,18 @@ export function needsReceiver(node: ts.FunctionDeclaration | ts.FunctionExpressi
   }
   return !!node.body && !!visitsThis(node.body)
 }
+
+export function isOrdinaryFunction(node: ts.FunctionLikeDeclaration): boolean {
+  return (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node)) && !node.asteriskToken &&
+    !ts.getModifiers(node)?.some(modifier => modifier.kind === ts.SyntaxKind.AsyncKeyword)
+}
+
+export function usesFunctionNewTarget(node: ts.FunctionLikeDeclaration): boolean {
+  if (!isOrdinaryFunction(node)) return false
+  const visit = (child: ts.Node): true | undefined => {
+    if (ts.isMetaProperty(child) && child.keywordToken === ts.SyntaxKind.NewKeyword) return true
+    if (ts.isTypeNode(child) || ts.isClassLike(child) || ts.isFunctionLike(child) && !ts.isArrowFunction(child)) return
+    return ts.forEachChild(child, visit)
+  }
+  return !!ts.forEachChild(node, visit)
+}

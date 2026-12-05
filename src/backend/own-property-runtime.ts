@@ -27,6 +27,8 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
     }
     if !ts_runtime_isObjectValue(receiver)
         return false
+    if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
+        return ts_runtime_dataDescriptor(ts_runtime_sourcePrototype(receiver), true, false, false)
     if key == "prototype" && ObjHasOwnProp(receiver, "Prototype")
         return ts_runtime_dataDescriptor(receiver.Prototype, false, false, false)
     member := ts_runtime_classKey(key)

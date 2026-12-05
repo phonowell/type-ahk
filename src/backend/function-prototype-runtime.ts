@@ -44,9 +44,13 @@ ts_runtime_functionBind(target, receiver := unset, bound*) {
     label := Type(label) == "String" ? label : ""
     length := Type(length) == "Float" && length == length ? Max(0.0, length - bound.Length) : 0.0
     implementation := ts_runtime_invokeBoundFunction.Bind(target, receiver ?? ts_runtime_undefined(), bound)
-    constructible := target is ts_runtime_IntrinsicFunction ? !!target.ConstructorBody : HasProp(target, "Prototype")
+    constructible := ts_runtime_isConstructor(target)
     construct := constructible ? ts_runtime_constructBoundFunction.Bind(target, bound) : false
     callback := ts_runtime_IntrinsicFunction("bound " . label, length, implementation, construct)
+    if constructible {
+        callback.DefineProp("ts_runtime_boundConstructor", {Value: target})
+        callback.DefineProp("ts_runtime_boundArguments", {Value: bound})
+    }
     callback.PrototypeLink := ts_runtime_objectGetPrototype(target)
     return callback
 }

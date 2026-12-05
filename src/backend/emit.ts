@@ -72,7 +72,7 @@ function expression(node: Expression, depth: number, recordConstructor: string):
   }
 }
 
-type WriteLine = ((text: string, source?: SourcePosition) => void) & { recordConstructor: string; sparseArrays: boolean; nativeUsed: boolean; nativeViewUsed: boolean }
+type WriteLine = ((text: string, source?: SourcePosition) => void) & { recordConstructor: string; nativeUsed: boolean; nativeViewUsed: boolean }
 
 function functionHeader(node: FunctionDeclaration): string {
   const parameters = [...node.parameters.map((parameter) =>
@@ -174,13 +174,10 @@ function statements(nodes: readonly Statement[], depth: number, write: WriteLine
         mapped(`throw ${render(node.value)}`)
         break
       case 'array-loop': {
-        const { arrayName, indexName, itemName, scope } = node
-        mapped(`${scope} ${arrayName} := ${render(node.items)}`)
-        write(`${indent}${scope} ${indexName} := 1`)
-        write(`${indent}while (${indexName} <= ${arrayName}.Length) {`, node.source)
-        const item = write.sparseArrays ? `ts_runtime_arrayAt(${arrayName}, ${indexName} - 1)` : `${arrayName}[${indexName}]`
-        write(`${indent}    ${scope} ${itemName} := ${item}`)
-        write(`${indent}    ${indexName} += 1`)
+        const { valueName, itemName, scope, missing } = node
+        mapped(`for ${valueName} in ${render(node.items)} {`)
+        const value = missing ? `${valueName} ?? ${render(missing)}` : valueName
+        write(`${indent}    ${scope} ${itemName} := ${value}`)
         statements(node.body, depth + 1, write)
         write(`${indent}}`)
         break
@@ -245,7 +242,7 @@ export function emit(script: Script, includeMap: boolean): { code: string; sourc
   const ordered = runtime.has('recordMap') || runtime.has('recordKeys') || runtime.has('recordSpread')
   const writer = Object.assign(write, {
     recordConstructor: ordered ? 'ts_runtime_RecordMap' : 'Map',
-    sparseArrays: script.runtime.has('arrayWithHoles') || script.runtime.has('arrayDelete'), nativeUsed: false, nativeViewUsed: false,
+    nativeUsed: false, nativeViewUsed: false,
   })
   statements(script.statements, 0, writer)
   if (writer.nativeUsed) lines.push('', numericKernelRuntime)

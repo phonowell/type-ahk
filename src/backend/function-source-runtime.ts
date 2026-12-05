@@ -1,5 +1,7 @@
-export const functionSourceRuntime = `ts_runtime_functionSource(callback, source) {
-    if !ObjHasOwnProp(callback, "ts_runtime_sourceText") {
+export const functionSourceRuntime = `ts_runtime_functionSource(callback, source, constructorKind := 0) {
+    if constructorKind && !ObjHasOwnProp(callback, "ts_runtime_sourceConstructor")
+        callback.DefineProp("ts_runtime_sourceConstructor", {Value: constructorKind})
+    if Type(source) != "Integer" && !ObjHasOwnProp(callback, "ts_runtime_sourceText") {
         if source is Array {
             text := ""
             for chunk in source

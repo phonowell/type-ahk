@@ -21,6 +21,8 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return receiver.Description
     if !ts_runtime_isObjectValue(receiver)
         return ts_runtime_undefined()
+    if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
+        return ts_runtime_sourcePrototype(receiver)
     member := ts_runtime_classKey(key)
     descriptor := ts_runtime_classDescriptor(receiver, member)
     if descriptor && descriptor.HasOwnProp("Call")
@@ -43,6 +45,11 @@ ts_runtime_dynamicWrite(receiver, key, value) {
         receiver[key] := value
         return value
     }
+    if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor") {
+        ts_runtime_sourcePrototype(receiver)
+        receiver.ts_runtime_sourcePrototypeValue := value
+        return value
+    }
     if receiver is Array && Type(key) == "String" {
         if key == "length"
             return ts_runtime_setArrayLength(receiver, value)
@@ -63,6 +70,8 @@ ts_runtime_dynamicHas(key, receiver) {
     key := ts_runtime_propertyKey(key)
     if receiver is ts_runtime_RecordMap
         return receiver.Has(key)
+    if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
+        return true
     if receiver is Array
         return ts_runtime_arrayHas(key, receiver) || ts_runtime_builtInPrototype("Array").Has(key)
     if receiver is ts_runtime_BoxedString
@@ -91,14 +100,16 @@ export const instanceofRuntime = `ts_runtime_instanceOf(value, target) {
     }
     if !HasMethod(target, "Call")
         throw TypeError("The right operand of instanceof must be callable")
+    if ObjHasOwnProp(target, "ts_runtime_boundConstructor")
+        return ts_runtime_instanceOf(value, target.ts_runtime_boundConstructor)
     if !ts_runtime_isObjectValue(value)
         return false
-    if target is ts_runtime_RecordMap {
+    if target is ts_runtime_RecordMap || ObjHasOwnProp(target, "ts_runtime_sourceConstructor") {
         if ObjHasOwnProp(target, "NativeErrorClass")
             return value is target.NativeErrorClass || target.NativeErrorClass == UnsetError && value is UnsetItemError
         if ObjHasOwnProp(target, "NativeClass")
             return value is target.NativeClass
-        prototype := target["prototype"]
+        prototype := ts_runtime_constructorPrototype(target)
         if !ts_runtime_isObjectValue(prototype)
             throw TypeError("Constructor prototype must be an object")
         cursor := ts_runtime_objectGetPrototype(value)
@@ -134,6 +145,8 @@ export const dynamicDeleteRuntime = `ts_runtime_dynamicDelete(receiver, key) {
     }
     if !ts_runtime_isObjectValue(receiver)
         return true
+    if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
+        throw TypeError("Cannot delete a constructor prototype")
     if HasProp(receiver, "ts_runtime_jsTypedArrayName") {
         index := ts_runtime_arrayKey(key)
         if index && index <= receiver.Count

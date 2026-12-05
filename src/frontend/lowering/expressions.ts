@@ -132,6 +132,9 @@ export class ExpressionLowering {
       }
       const superKey = this.context.classes.runtimeSuperKey(node, scope)
       if (superKey) return this.context.classes.runtimeSuper(scope, superKey)
+      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Reflect')) {
+        return this.context.members.dynamicOperation('Read', [this.lower(node.expression, scope), this.context.members.dynamicKey(node, scope)])
+      }
       const member = ts.isPropertyAccessExpression(node) && this.context.bindings.namespaceMember(node)
       const constant = this.context.bindings.enumConstant(node)
       if (constant !== undefined) return this.literalValue(constant, node)
@@ -190,7 +193,7 @@ export class ExpressionLowering {
         this.context.runtime.add('arrayFactory')
         return call(name('ts_runtime_arrayCreate'), this.context.calls.arguments(node, scope))
       }
-      if (!this.context.values.canConstruct(node.expression)) return unsupported(node)
+      if (!this.context.values.canConstruct(node.expression) && !usesDynamicDispatch(this.context.values.kind(node.expression))) return unsupported(node)
       const args = this.context.calls.arguments(node, scope)
       const constructor = this.lower(node.expression, scope)
       if (constructor.kind !== 'name' || !args.length) return this.context.runtimeCall('construct', [constructor, ...args])
@@ -485,6 +488,10 @@ export class ExpressionLowering {
   }
 
   reference(node: ts.Identifier, preserveSource = true): Expression {
+    if (this.context.bindings.isStandard(node, 'Reflect')) {
+      this.context.runtime.add('reflect')
+      return call(name('ts_runtime_reflectIntrinsic'), [])
+    }
     if (this.context.bindings.isUndefined(node)) return this.context.runtimeCall('undefined', [])
     if (this.context.bindings.isStandard(node, 'NaN')) return this.numberConstant('nan')
     if (this.context.bindings.isStandard(node, 'Infinity')) return this.numberConstant('positiveInfinity')

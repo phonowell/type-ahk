@@ -4,19 +4,83 @@ export const constructionRuntime = `ts_runtime_constructionTargets() {
 }
 
 ts_runtime_construct(constructor, args*) {
+    return ts_runtime_constructWithTarget(constructor, constructor, args*)
+}
+
+ts_runtime_isConstructor(value) {
+    if !IsObject(value)
+        return false
+    if Type(value) == "ts_runtime_IntrinsicFunction"
+        return !!value.ConstructorBody
+    return value is Class || ObjHasOwnProp(value, "ts_runtime_sourceConstructor") ||
+        ObjHasOwnProp(value, "ts_runtime_generatedClass")
+}
+
+ts_runtime_constructorPrototype(constructor) {
+    if Type(constructor) == "ts_runtime_IntrinsicFunction"
+        return constructor["prototype"]
+    if ObjHasOwnProp(constructor, "ts_runtime_sourceConstructor")
+        return ts_runtime_sourcePrototype(constructor)
+    return HasProp(constructor, "Prototype") ? constructor.Prototype : ts_runtime_undefined()
+}
+
+ts_runtime_sourcePrototype(constructor) {
+    if !ObjHasOwnProp(constructor, "ts_runtime_sourcePrototypeValue") {
+        prototype := ts_runtime_RecordMap()
+        prototype.StoreDescriptor("constructor", Map("value", constructor, "writable", true, "enumerable", false, "configurable", true))
+        constructor.DefineProp("ts_runtime_sourcePrototypeValue", {Value: prototype})
+    }
+    return constructor.ts_runtime_sourcePrototypeValue
+}
+
+ts_runtime_constructWithTarget(constructor, newTarget, args*) {
+    if !ts_runtime_isConstructor(constructor) || !ts_runtime_isConstructor(newTarget)
+        throw TypeError("Expected a constructor")
+    if ObjHasOwnProp(constructor, "ts_runtime_boundConstructor") {
+        target := constructor.ts_runtime_boundConstructor
+        values := constructor.ts_runtime_boundArguments.Clone()
+        values.Push(args*)
+        return ts_runtime_constructWithTarget(target, newTarget == constructor ? target : newTarget, values*)
+    }
+    source := ObjHasOwnProp(constructor, "ts_runtime_sourceConstructor")
+    context := {Target: newTarget, OrdinaryPending: false}
     targets := ts_runtime_constructionTargets()
-    targets.Push(constructor)
+    targets.Push(context)
     try {
-        if Type(constructor) == "ts_runtime_IntrinsicFunction"
-            return constructor.Construct(args*)
-        return constructor.Call(args*)
+        if source {
+            prototype := ts_runtime_constructorPrototype(newTarget)
+            instance := ts_runtime_RecordMap()
+            if ts_runtime_isObjectValue(prototype)
+                instance.PrototypeLink := prototype
+            context.OrdinaryPending := constructor.ts_runtime_sourceConstructor == 2
+            result := ts_runtime_callWithReceiver(constructor, instance, args*)
+            return ts_runtime_isObjectValue(result) ? result : instance
+        }
+        if constructor == newTarget {
+            if Type(constructor) == "ts_runtime_IntrinsicFunction"
+                return constructor.Construct(args*)
+            return constructor.Call(args*)
+        }
+        return ts_runtime_constructClassWithTarget(constructor, newTarget, args*)
     }
     finally targets.Pop()
 }
 
 ts_runtime_newTarget() {
     targets := ts_runtime_constructionTargets()
-    return targets.Length ? targets[targets.Length] : ts_runtime_undefined()
+    return targets.Length ? targets[targets.Length].Target : ts_runtime_undefined()
+}
+
+ts_runtime_captureFunctionNewTarget() {
+    targets := ts_runtime_constructionTargets()
+    if targets.Length {
+        context := targets[targets.Length]
+        if context.OrdinaryPending {
+            context.OrdinaryPending := false
+            return context.Target
+        }
+    }
+    return ts_runtime_undefined()
 }`
 
 export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false, nameKey := "", className := "") {
@@ -33,6 +97,7 @@ export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false
     if nullPrototype
         prototype.DefineProp("ts_runtime_nullClassPrototype", {Value: true})
     classValue.DefineProp("Prototype", {Value: prototype})
+    classValue.DefineProp("ts_runtime_generatedClass", {Value: true})
     classValue.DefineProp("Call", {Call: ts_runtime_constructClass})
     if nameKey != ""
         classValue.DefineProp(nameKey, {Get: ts_runtime_className.Bind(className)})
@@ -46,6 +111,18 @@ ts_runtime_constructClass(classValue, args*) {
     ObjSetBase(instance, classValue.Prototype)
     instance.__New(args*)
     return instance
+}
+
+ts_runtime_constructClassWithTarget(constructor, newTarget, args*) {
+    if !HasProp(constructor, "Prototype") || !HasProp(newTarget, "Prototype")
+        throw TypeError("Incompatible constructor allocation")
+    initializer := ts_runtime_classDescriptor(constructor.Prototype, "__New")
+    if !initializer || !initializer.HasOwnProp("Call")
+        throw TypeError("Incompatible constructor implementation")
+    instance := ts_runtime_allocateClassObject(newTarget.Prototype)
+    ObjSetBase(instance, newTarget.Prototype)
+    result := initializer.Call.Call(instance, args*)
+    return ts_runtime_isObjectValue(result) ? result : instance
 }
 
 ts_runtime_allocateClassObject(prototype) {
