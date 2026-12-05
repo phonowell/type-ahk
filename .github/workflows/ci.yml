@@ -175,6 +175,8 @@ jobs:
         run: |
           git fetch --depth 1 origin cf6659511b465940f2cdb5a1a554139b862bd01d
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git fetch --depth 1 origin b129098fb7c1b27c7d7a98b769ce6d4fc4f8b91c
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node benchmark/numeric-values.js
       - uses: actions/upload-artifact@v4
         with:

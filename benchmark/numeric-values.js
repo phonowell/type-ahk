@@ -7,18 +7,25 @@ import { record, run } from './report.js'
 
 const temp = mkdtempSync(join(tmpdir(), 'type-ahk-numeric-'))
 const baseline = resolve('node_modules/.type-ahk-numeric-values-baseline')
-const report = { samples: 12, warmups: 2, iterations: 50000, measurements: [] }
+const report = { samples: 24, warmups: 2, iterations: 50000, measurements: [] }
 try {
   for (const file of ['numeric-values.ts', 'clock.ahk', 'clock.d.ahk.ts', 'clock.mjs']) {
     cpSync(join('benchmark/fixtures', file), join(temp, file))
   }
-  mkdirSync(baseline, { recursive: true })
-  for (const file of ['dist', 'types', 'package.json']) cpSync(file, join(baseline, file), { recursive: true })
-  const runtime = join(baseline, 'dist/backend/number-runtime.js')
-  const priorRevision = 'cf6659511b465940f2cdb5a1a554139b862bd01d'
-  const priorRuntime = run('git', ['show', priorRevision + ':src/backend/number-runtime.ts'])
-  assert.match(priorRuntime, /ts_runtime_numberConstant/)
-  writeFileSync(runtime, priorRuntime + '\n')
+  const cachedBits = resolve('node_modules/.type-ahk-numeric-values-cached-bits')
+  for (const compiler of [baseline, cachedBits]) {
+    mkdirSync(compiler, { recursive: true })
+    for (const file of ['dist', 'types', 'package.json']) cpSync(file, join(compiler, file), { recursive: true })
+  }
+  const runtimes = [
+    [baseline, 'cf6659511b465940f2cdb5a1a554139b862bd01d'],
+    [cachedBits, 'b129098fb7c1b27c7d7a98b769ce6d4fc4f8b91c'],
+  ]
+  for (const [compiler, revision] of runtimes) {
+    const source = run('git', ['show', revision + ':src/backend/number-runtime.ts'])
+    assert.match(source, /ts_runtime_numberConstant/)
+    writeFileSync(join(compiler, 'dist/backend/number-runtime.js'), source + '\n')
+  }
   const expressions = join(baseline, 'dist/frontend/lowering/expressions.js')
   const output = readFileSync(expressions, 'utf8').replaceAll('\r\n', '\n')
   const direct = /^ +if \(operator === '\/' && right.kind === 'number' && right.value !== 0\) \{[^}]*return \{ kind: 'binary', operator, left, right \};\n +\}\n/m
@@ -27,6 +34,7 @@ try {
   const entry = join(temp, 'numeric-values.ts')
   const variants = [
     ['baseline', join(baseline, 'dist/cli.js')],
+    ['cached-bits', join(cachedBits, 'dist/cli.js')],
     ['current', resolve('dist/cli.js')],
   ].map(([name, compiler]) => {
     const output = join(temp, name + '.ahk')
