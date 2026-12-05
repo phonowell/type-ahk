@@ -2,6 +2,7 @@ import ts from 'typescript'
 import { call, name } from '../../ahk.js'
 import type { Expression } from '../../ahk.js'
 import { typedArrays } from '../../typed-arrays.js'
+import { binaryStorageConstructors } from '../../binary-storage.js'
 import { fail, unsupported } from '../diagnostic.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
 import { prepareRegExp } from '../regexp.js'
@@ -9,6 +10,17 @@ import type { Scope, LoweringContext } from './context.js'
 import { numberConstants, intlConstructors } from './builtins.js'
 import { mathConstants } from '../../math-intrinsics.js'
 import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
+
+function isSimpleOperand(value: Expression): boolean {
+  return value.kind === 'name' || value.kind === 'number' || value.kind === 'boolean' || value.kind === 'string'
+}
+
+function isPlainArithmetic(value: Expression): boolean {
+  if (isSimpleOperand(value)) return value.kind !== 'name' || value.text !== ''
+  if (value.kind === 'unary') return isPlainArithmetic(value.operand)
+  return value.kind === 'binary' && (value.operator === '+' || value.operator === '-' || value.operator === '*') &&
+    isPlainArithmetic(value.left) && isPlainArithmetic(value.right)
+}
 
 export class ExpressionLowering {
   constructor(private readonly context: Pick<LoweringContext,
@@ -102,13 +114,11 @@ export class ExpressionLowering {
       if (symbol) return this.context.classes.symbolValue(symbol)
       const symbolProperty = this.context.members.symbolProperty(node)
       if (symbolProperty) return symbolProperty
-      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'SharedArrayBuffer')) {
-        if (ts.isElementAccessExpression(node) && this.context.classes.wellKnownSymbol(node.argumentExpression) === 'species') {
-          return this.context.calls.sharedBufferClass()
-        }
-        if (ts.isPropertyAccessExpression(node) && node.name.text === 'length') return { kind: 'number', value: 1 }
-      }
       const prototype = this.context.values.builtInPrototype(node)
+      if (prototype && binaryStorageConstructors.has(prototype)) {
+        const intrinsic = this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: prototype }])
+        return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
+      }
       if (prototype === 'Object' || prototype === 'String' || prototype === 'Array' || prototype === 'Symbol') {
         const constructor = { Object: 'objectIntrinsic', String: 'stringIntrinsic', Array: 'arrayIntrinsic', Symbol: 'symbolIntrinsic' } as const
         const intrinsic = this.context.runtimeCall(constructor[prototype], [])
@@ -438,8 +448,9 @@ export class ExpressionLowering {
   ): Expression {
     const leftValue = this.lower(left, scope)
     const rhs = this.lower(right, scope)
-    const saved = leftValue.kind === 'name' && rhs.kind !== 'name' &&
-      rhs.kind !== 'string' && rhs.kind !== 'number' && rhs.kind !== 'boolean'
+    // A suspension can be represented by an empty name until continuation lowering.
+    const saved = leftValue.kind === 'name' && !isSimpleOperand(rhs) &&
+      !(isPlainArithmetic(rhs) && this.context.bindings.isInitializedLocal(left))
       ? this.context.bindings.allocate('left_operand') : undefined
     const result = combine(saved ? name(saved) : leftValue, rhs)
     return saved ? {
@@ -488,6 +499,9 @@ export class ExpressionLowering {
   }
 
   reference(node: ts.Identifier, preserveSource = true): Expression {
+    if (binaryStorageConstructors.has(node.text) && this.context.bindings.isStandard(node, node.text)) {
+      return this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: node.text }])
+    }
     if (this.context.bindings.isStandard(node, 'Symbol')) return this.context.runtimeCall('symbolIntrinsic', [])
     if (['Number', 'Boolean', 'parseInt', 'parseFloat'].includes(node.text) && this.context.bindings.isStandard(node, node.text)) {
       this.context.runtime.add('scalarIntrinsic')

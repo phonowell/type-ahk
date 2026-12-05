@@ -1,3 +1,4 @@
+import { dataViewTypes } from '../../binary-storage.js'
 import ts from 'typescript'
 import { arrayMethods, arrayMutationMethods } from '../../array-methods.js'
 import { call, member as memberExpression, name } from '../../ahk.js'
@@ -27,14 +28,6 @@ const stringMethods = new Set([
   'toString', 'valueOf', 'trim', 'at', 'charAt', 'charCodeAt', 'codePointAt',
   'slice', 'substring', 'indexOf', 'lastIndexOf', 'concat', 'includes', 'startsWith', 'endsWith', 'hasOwnProperty',
   'repeat', 'padStart', 'padEnd',
-])
-
-const dataViewTypes = new Map<string, [string, number]>([
-  ['Int8', ['Char', 1]], ['Uint8', ['UChar', 1]],
-  ['Int16', ['Short', 2]], ['Uint16', ['UShort', 2]],
-  ['Int32', ['Int', 4]], ['Uint32', ['UInt', 4]],
-  ['Float32', ['Float', 4]], ['Float64', ['Double', 8]],
-  ['BigInt64', ['Int64', 8]], ['BigUint64', ['UInt64', 8]],
 ])
 
 const intlMethods: ReadonlyMap<ReturnType<Values['kind']>, ReadonlyMap<string, string>> = new Map([

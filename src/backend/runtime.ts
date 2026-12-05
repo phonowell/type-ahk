@@ -23,6 +23,7 @@ import { symbolIntrinsicRuntime } from './symbol-intrinsic-runtime.js'
 import { errorIntrinsicRuntime } from './error-intrinsic-runtime.js'
 import { objectIntrinsicRuntime } from './object-intrinsic-runtime.js'
 import { typedArrayIntrinsicRuntime } from './typed-array-intrinsic-runtime.js'
+import { binaryIntrinsicRuntime } from './binary-intrinsic-runtime.js'
 import { functionPrototypeRuntime } from './function-prototype-runtime.js'
 import { argumentsRuntime } from './arguments-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
@@ -75,19 +76,22 @@ const arrayIndex = `ts_runtime_arrayIndex(items, index) {
     return Integer(index) + 1
 }`
 
-function arrayValueCallbackRuntime(method: 'Each' | 'Map' | 'Filter'): string {
+function arrayCallbackRuntime(method: 'Each' | 'Map' | 'Filter', valueOnly = false): string {
+  const args = valueOnly ? 'value' : 'value, Float(index - 1), items'
+  const invoke = `callback.Call(${args})`
   const setup = method === 'Each' ? '' : method === 'Map'
-    ? '    result := []\n    result.Length := items.Length\n' : '    result := []\n'
-  const traversal = method === 'Filter' ? `        if !items.Has(A_Index)
-            continue
-        value := items[A_Index]
-        if ts_runtime_truthy(callback.Call(value))
-            result.Push(value)` : `        if items.Has(A_Index)
-            ${method === 'Map' ? 'result[A_Index] := ' : ''}callback.Call(items[A_Index])`
+    ? '    result := []\n    result.Length := length\n' : '    result := []\n'
+  const body = method === 'Each' ? invoke : method === 'Map' ? `result[index] := ${invoke}`
+    : `if ts_runtime_truthy(${invoke})\n            result.Push(value)`
   const finish = method === 'Each' ? '' : '\n    return result'
-  return `ts_runtime_array${method}Value(items, callback) {
-${setup}    Loop items.Length {
-${traversal}
+  return `ts_runtime_array${method}${valueOnly ? 'Value' : ''}(items, callback) {
+    length := items.Length
+${setup}    for index, value in items {
+        if index > length
+            break
+        if !IsSet(value)
+            continue
+        ${body}
     }${finish}
 }`
 }
@@ -277,6 +281,7 @@ ts_runtime_runContinuation(result) {
   errorIntrinsic: errorIntrinsicRuntime,
   objectIntrinsic: objectIntrinsicRuntime,
   typedArrayIntrinsic: typedArrayIntrinsicRuntime,
+  binaryIntrinsic: binaryIntrinsicRuntime,
   functionPrototype: functionPrototypeRuntime,
   argumentsObject: argumentsRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
@@ -291,36 +296,12 @@ ts_runtime_runContinuation(result) {
     items.Push(values*)
     return Float(items.Length)
 }`,
-  arrayEachValue: arrayValueCallbackRuntime('Each'),
-  arrayMapValue: arrayValueCallbackRuntime('Map'),
-  arrayFilterValue: arrayValueCallbackRuntime('Filter'),
-  arrayEach: `ts_runtime_arrayEach(items, callback) {
-    Loop items.Length {
-        if items.Has(A_Index)
-            callback.Call(items[A_Index], Float(A_Index - 1), items)
-    }
-}`,
-  arrayMap: `ts_runtime_arrayMap(items, callback) {
-    result := []
-    result.Length := items.Length
-    Loop items.Length {
-        if items.Has(A_Index)
-            result[A_Index] := callback.Call(items[A_Index], Float(A_Index - 1), items)
-    }
-    return result
-}`,
-  arrayFilter: `ts_runtime_arrayFilter(items, callback) {
-    result := []
-    Loop items.Length {
-        if !items.Has(A_Index)
-            continue
-        value := items[A_Index]
-        if ts_runtime_truthy(callback.Call(value, Float(A_Index - 1), items)) {
-            result.Push(value)
-        }
-    }
-    return result
-}`,
+  arrayEachValue: arrayCallbackRuntime('Each', true),
+  arrayMapValue: arrayCallbackRuntime('Map', true),
+  arrayFilterValue: arrayCallbackRuntime('Filter', true),
+  arrayEach: arrayCallbackRuntime('Each'),
+  arrayMap: arrayCallbackRuntime('Map'),
+  arrayFilter: arrayCallbackRuntime('Filter'),
   null: `ts_runtime_null() {
     static value := Object()
     return value
@@ -479,12 +460,12 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayFilter: ['truthy'],
   arrayFilterValue: ['truthy'],
   objectEntries: ['propertyDescriptors', 'recordSpreadInto', 'dynamicDispatch', 'objectConvert', 'keyedCollections', 'typeOf', 'iterator'],
-  objectEnumerable: ['recordKeys', 'looseEqual'],
+  objectEnumerable: ['objectEntries', 'ownProperty'],
   keyedCollections: ['iterator', 'optionalField', 'callWithReceiver'],
   errors: ['looseEqual', 'optionalField'],
   nativeCallback: ['undefined'],
   nativeNumberOutput: ['undefined'],
-  sharedBuffer: ['errors'],
+  sharedBuffer: ['errors', 'binaryIntrinsic'],
   byteArray: ['sharedBuffer', 'arrayFrom', 'arrayAt', 'bigintConversion'],
   typedArrayOperation: ['byteArray', 'arraySort', 'truthy'],
   dataView: ['byteArray', 'truthy'],
@@ -494,7 +475,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   stringReplace: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'advanceStringIndex'],
   stringSearch: ['stringOperations', 'regexp'],
   arrayMutation: ['arrayAt', 'looseEqual', 'errors'],
-  arraySort: ['arrayAt', 'typeOf', 'callWithReceiver', 'stringCoerce', 'utf16Order'],
+  arraySort: ['undefined', 'typeOf', 'callWithReceiver', 'stringCoerce', 'utf16Order'],
   javascriptBridge: ['javascriptValue', 'byteArray'],
   javascriptValue: ['null', 'undefined', 'recordMap', 'numberString'],
   webView: ['javascriptValue', 'async', 'callWithReceiver'],
@@ -512,7 +493,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   intlRelativeTime: ['intlLocales'],
   unicodeCase: ['stringOperations'],
   dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionPrototype', 'errorIntrinsic', 'scalarIntrinsic', 'symbolIntrinsic'],
-  dynamicEnumeration: ['recordKeys', 'arrayKeys', 'arrayHas', 'stringOperations'],
+  dynamicEnumeration: ['objectEntries', 'ownProperty', 'objectPrototype'],
   dynamicDelete: ['dynamicDispatch', 'recordDelete', 'arrayDelete'],
   instanceOf: ['looseEqual', 'objectPrototype', 'recordCall', 'truthy', 'construct'],
   arrayWithHoles: ['arrayAt'],
@@ -557,6 +538,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   errorIntrinsic: ['intrinsicFunction', 'errors'],
   objectIntrinsic: ['intrinsicFunction', 'objectConvert', 'objectEntries', 'objectEnumerable', 'recordIntegrity', 'sameValue'],
   typedArrayIntrinsic: ['intrinsicFunction', 'byteArray'],
+  binaryIntrinsic: ['intrinsicFunction', 'dataView', 'wellKnownSymbol'],
   functionPrototype: ['intrinsicFunction', 'dynamicDispatch', 'typeOf', 'functionToString', 'construct'],
   argumentsObject: ['intrinsicFunction', 'dynamicDispatch', 'iterator'],
   uri: ['stringCoerce', 'errors'],

@@ -3,6 +3,7 @@ export const dataViewRuntime = `ts_runtime_isView(value := unset, extra*) {
 }
 
 class ts_runtime_DataView {
+    ts_runtime_binaryPrototype() => ts_runtime_binaryIntrinsic("DataView")["prototype"]
     __New(source := unset, byteOffset := unset, byteLength := unset, extra*) {
         if !IsSet(source) || !(source is ts_runtime_ByteBuffer)
             throw TypeError("DataView requires an ArrayBuffer or SharedArrayBuffer")

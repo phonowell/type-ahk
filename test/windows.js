@@ -60,6 +60,8 @@ import { ownPropertyObservation } from './fixtures/own-property-observation/scen
 import { construction } from './fixtures/construction/scenario.ts'
 import { scalarConstructors } from './fixtures/scalar-constructors/scenario.ts'
 import { symbolIntrinsics } from './fixtures/symbol-intrinsics/scenario.ts'
+import { binaryIntrinsics } from './fixtures/binary-intrinsics/scenario.ts'
+import { propertyEnumeration } from './fixtures/property-enumeration/scenario.ts'
 import { globalMath } from './fixtures/global-math/scenario.ts'
 import { uriOperations } from './fixtures/uri/scenario.ts'
 import { recordIntegrity } from './fixtures/record-integrity/scenario.ts'
@@ -204,6 +206,8 @@ const cases = [
   ['construction/main', construction()],
   ['scalar-constructors/main', scalarConstructors()],
   ['symbol-intrinsics/main', symbolIntrinsics()],
+  ['binary-intrinsics/main', binaryIntrinsics()],
+  ['property-enumeration/main', await propertyEnumeration()],
   ['global-math/main', globalMath()],
   ['uri/main', uriOperations()],
   ['record-integrity/main', recordIntegrity()],

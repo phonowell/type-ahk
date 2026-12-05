@@ -1,6 +1,7 @@
 import ts from 'typescript'
 import { fail } from './diagnostic.js'
 import { typedArrays } from '../typed-arrays.js'
+import { binaryStorageConstructors } from '../binary-storage.js'
 
 type Primitive = 'string' | 'number' | 'boolean' | 'bigint'
 type ValueKind = Primitive | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
@@ -9,11 +10,12 @@ type ValueKind = Primitive | 'callable' | 'array' | 'record' | 'union' | 'null' 
   | 'intl-locale' | 'intl-segmenter' | 'intl-list-format' | 'intl-number-format' | 'intl-date-format'
   | 'intl-collator' | 'intl-plural-rules' | 'intl-relative-time'
 
-function isTypedArrayConstructor(type: ts.Type, isStandardFile: (file: ts.SourceFile) => boolean): boolean {
+function isBinaryConstructor(type: ts.Type, isStandardFile: (file: ts.SourceFile) => boolean): boolean {
   const symbol = type.getSymbol()
   const suffix = 'Constructor'
-  return !!symbol?.name.endsWith(suffix) && Object.hasOwn(typedArrays, symbol.name.slice(0, -suffix.length)) &&
-    !!symbol.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))
+  const name = symbol?.name.endsWith(suffix) ? symbol.name.slice(0, -suffix.length) : ''
+  return (Object.hasOwn(typedArrays, name) || binaryStorageConstructors.has(name)) &&
+    !!symbol?.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))
 }
 
 function classify(
@@ -31,7 +33,7 @@ function classify(
   if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.NonPrimitive)) return 'opaque'
   const symbol = type.getSymbol()
   const symbolFlags = symbol?.flags ?? 0
-  if (isTypedArrayConstructor(type, isStandardFile)) return 'callable'
+  if (isBinaryConstructor(type, isStandardFile)) return 'callable'
   if (type.getCallSignatures().length > 0) return 'callable'
   if (type.getConstructSignatures().length > 0) return 'constructor'
   if (type.flags & (ts.TypeFlags.TypeParameter | ts.TypeFlags.IndexedAccess | ts.TypeFlags.Index |
@@ -138,7 +140,7 @@ export class Values {
     if (this.builtInPrototype(node)) return 'record'
     if ((ts.isPropertyAccessExpression(node) && node.name.text === 'prototype' ||
          ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === 'prototype') &&
-        isTypedArrayConstructor(this.typeAt(node.expression), this.isStandardFile)) return 'opaque'
+        isBinaryConstructor(this.typeAt(node.expression), this.isStandardFile)) return 'opaque'
     const type = omitNullish ? this.checker.getNonNullableType(declared) : declared
     const kind = classify(type, this.checker, this.isStandardFile)
     if (kind) return kind
@@ -152,7 +154,7 @@ export class Values {
     const receiver = node.expression
     if (property.text !== 'prototype' || !ts.isIdentifier(receiver) ||
         !(['Object', 'Number', 'Boolean', 'String', 'BigInt', 'Symbol', 'Array', 'Function', 'RegExp', 'Promise']
-          .includes(receiver.text) || Object.hasOwn(typedArrays, receiver.text))) return
+          .includes(receiver.text) || Object.hasOwn(typedArrays, receiver.text) || binaryStorageConstructors.has(receiver.text))) return
     if (this.checker.getSymbolAtLocation(receiver)?.declarations?.some((declaration) =>
       this.isStandardFile(declaration.getSourceFile()))) return receiver.text
   }

@@ -14,27 +14,29 @@ ts_runtime_arraySortValues(items, copy, compare := unset) {
     length := items.Length
     values := []
     undefinedCount := 0
-    Loop length {
-        if !copy && !items.Has(A_Index)
+    missing := ts_runtime_undefined()
+    for index, value in items {
+        if index > length
+            break
+        if !IsSet(value) && !copy
             continue
-        value := ts_runtime_arrayAt(items, A_Index - 1)
-        if value == ts_runtime_undefined()
+        if (value ?? missing) == missing
             undefinedCount++
         else
             values.Push(value)
     }
     values := ts_runtime_stableSort(values, compare)
-    target := copy ? [] : items
-    for index, value in values {
-        if index > target.Length
-            target.Length := index
-        target[index] := value
-    }
-    written := values.Length + undefinedCount
+    count := values.Length
+    target := copy ? values : items
+    written := count + undefinedCount
     if written > target.Length
         target.Length := written
+    if !copy {
+        for index, value in values
+            target[index] := value
+    }
     Loop undefinedCount
-        target[values.Length + A_Index] := ts_runtime_undefined()
+        target[count + A_Index] := missing
     if !copy {
         Loop Max(0, Min(length, target.Length) - written) {
             if target.Has(written + A_Index)

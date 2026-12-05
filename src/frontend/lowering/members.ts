@@ -131,12 +131,13 @@ export class MemberLowering {
           return member(receiver, 'Tag')
         }
       }
-      return unsupported(node)
+      return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     if (kind === 'data-view') {
       const key = ts.isPropertyAccessExpression(node) ? node.name.text
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
-      return key && ['buffer', 'byteOffset', 'byteLength'].includes(key) ? member(receiver, key) : unsupported(node)
+      return key && ['buffer', 'byteOffset', 'byteLength'].includes(key) ? member(receiver, key) 
+        : this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     if (kind === 'byte-array') {
       this.context.runtime.add('byteArray')

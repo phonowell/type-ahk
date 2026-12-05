@@ -48,6 +48,7 @@ export const sharedBufferRuntime = `class ts_runtime_ByteBuffer {
 }
 
 class ts_runtime_SharedArrayBuffer extends ts_runtime_ByteBuffer {
+    ts_runtime_binaryPrototype() => ts_runtime_binaryIntrinsic("SharedArrayBuffer")["prototype"]
     Create(length) => ts_runtime_SharedArrayBuffer(length)
     Growable => this.DynamicLength
     Grow(length := unset, *) => this.SetSize(ts_runtime_bufferIndex(length ?? ts_runtime_undefined()), true)
@@ -56,6 +57,7 @@ class ts_runtime_SharedArrayBuffer extends ts_runtime_ByteBuffer {
 }
 
 class ts_runtime_ArrayBuffer extends ts_runtime_ByteBuffer {
+    ts_runtime_binaryPrototype() => ts_runtime_binaryIntrinsic("ArrayBuffer")["prototype"]
     Create(length) => ts_runtime_ArrayBuffer(length)
     Resizable => this.DynamicLength
     Resize(length := unset, *) => this.SetSize(ts_runtime_bufferIndex(length ?? ts_runtime_undefined()), false)

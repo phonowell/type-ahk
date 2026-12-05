@@ -125,6 +125,8 @@ English · [中文](README.zh.md)
 | 119 | [Construction and new.target](119-construction.md) |
 | 120 | [Number and Boolean constructors](120-scalar-constructors.md) |
 | 121 | [Symbol function and prototype](121-symbol-intrinsics.md) |
+| 122 | [Binary storage constructors](122-binary-storage-intrinsics.md) |
+| 123 | [Property enumeration](123-property-enumeration.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

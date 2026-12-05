@@ -1,6 +1,12 @@
 export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols := false) {
     if source is ts_runtime_RecordMap
         return ts_runtime_ownRecordKeys(source, symbols)
+    if source is Map {
+        ordered := ts_runtime_RecordMap()
+        for key in source
+            ordered.SetData(key, 0)
+        return ts_runtime_ownRecordKeys(ordered, symbols)
+    }
     keys := []
     if source is Array {
         Loop source.Length {
@@ -64,16 +70,7 @@ ts_runtime_objectAssign(target := unset, sources*) {
         if ts_runtime_isNullish(source)
             continue
         for key in ts_runtime_objectOwnKeys(source, true) {
-            if source is ts_runtime_RecordMap {
-                if !source.HasOwnKey(key) || !source.IsEnumerable(key)
-                    continue
-            } else if source is Array {
-                if key == "length"
-                    continue
-                index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
-                if index && !source.Has(index)
-                    continue
-            } else if (Type(source) == "String" || source is ts_runtime_BoxedString) && key == "length"
+            if !ts_runtime_ownEnumerable(source, key)
                 continue
             value := ts_runtime_dynamicRead(source, key)
             if object is ts_runtime_BoxedString && ts_runtime_stringGet(object, key) != ts_runtime_undefined()

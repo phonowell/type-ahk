@@ -210,25 +210,16 @@ export const objectEnumerableRuntime = `ts_runtime_objectEnumerable(mode, value)
     if ts_runtime_isNullish(value)
         throw TypeError("Cannot enumerate null or undefined")
     results := []
-    if value is ts_runtime_RecordMap {
-        for key in ts_runtime_recordKeys(value) {
-            if value.HasOwnKey(key) && value.IsEnumerable(key)
-                results.Push(mode == "keys" ? key : mode == "values" ? value[key] : [key, value[key]])
-        }
-    } else if value is Array {
-        Loop value.Length {
-            if value.Has(A_Index) {
-                key := String(A_Index - 1)
-                results.Push(mode == "keys" ? key : mode == "values" ? value[A_Index] : [key, value[A_Index]])
+    for key in ts_runtime_objectOwnKeys(value) {
+        if ts_runtime_ownEnumerable(value, key) {
+            if mode == "keys"
+                results.Push(key)
+            else {
+                entry := ts_runtime_dynamicRead(value, key)
+                results.Push(mode == "values" ? entry : [key, entry])
             }
         }
-    } else if Type(value) == "String" {
-        Loop StrLen(value) {
-            key := String(A_Index - 1)
-            results.Push(mode == "keys" ? key : mode == "values" ? SubStr(value, A_Index, 1) : [key, SubStr(value, A_Index, 1)])
-        }
-    } else if ts_runtime_isObjectValue(value) && !HasMethod(value, "Call")
-        throw TypeError("Object enumeration requires a record, array, or primitive")
+    }
     return results
 }`
 

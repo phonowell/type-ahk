@@ -109,11 +109,20 @@ function numericUpdates(): string {
     scaled += item * (next + 1)
     replaced += (replaced = 3, item * 2)
   }
+  let ordered = 2
+  const assigned = ordered * ((ordered = 4) + 3)
+  const settings = {
+    get factor(): number {
+      ordered = 9
+      return 2
+    },
+  }
+  const accessed = ordered * (settings.factor + 1)
   let loopMixed = 0
   for (const item of [1, 2]) {
     loopMixed += item * 2
     loopMixed = 'z' as unknown as number
   }
   return [sum === 0.9999999999999999, wide === 9007199254740992, Object.is(zero, -0),
-    previous === 1, next === 1, changed, captured, scaled, replaced, loopMixed].join('/')
+    previous === 1, next === 1, changed, captured, scaled, replaced, loopMixed, assigned, accessed, ordered].join('/')
 }

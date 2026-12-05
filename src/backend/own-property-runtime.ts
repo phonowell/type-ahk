@@ -49,6 +49,12 @@ ts_runtime_dataDescriptor(value, writable := true, enumerable := true, configura
 }
 
 ts_runtime_propertyIsEnumerable(receiver, key := unset, extra*) {
-    descriptor := ts_runtime_ownPropertyDescriptor(receiver, ts_runtime_propertyKey(key ?? ts_runtime_undefined()))
+    return ts_runtime_ownEnumerable(receiver, ts_runtime_propertyKey(key ?? ts_runtime_undefined()))
+}
+
+ts_runtime_ownEnumerable(receiver, key) {
+    if receiver is ts_runtime_RecordMap
+        return receiver.HasOwnKey(key) && receiver.IsEnumerable(key)
+    descriptor := ts_runtime_ownPropertyDescriptor(receiver, key)
     return descriptor ? descriptor["enumerable"] : false
 }`

@@ -27,6 +27,8 @@ ts_runtime_objectGetPrototype(value) {
         return value.GetPrototype()
     if IsObject(value) && HasProp(value, "ts_runtime_jsTypedArrayName")
         return ts_runtime_builtInPrototype(value.ts_runtime_jsTypedArrayName)
+    if IsObject(value) && HasMethod(value, "ts_runtime_binaryPrototype")
+        return value.ts_runtime_binaryPrototype()
     if value is Error {
         label := ts_runtime_errorIntrinsicLabel(value)
         if label != ""

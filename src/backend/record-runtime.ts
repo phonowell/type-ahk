@@ -208,22 +208,6 @@ ts_runtime_ownRecordKeys(record, symbols := false) {
             result.Push(key)
     }
     return result
-}
-
-ts_runtime_recordEnumeration(record) {
-    keys := []
-    seen := Map()
-    while record is ts_runtime_RecordMap {
-        for key in ts_runtime_ownRecordKeys(record) {
-            if seen.Has(key)
-                continue
-            seen[key] := true
-            if record.IsEnumerable(key)
-                keys.Push(key)
-        }
-        record := record.GetPrototype()
-    }
-    return keys
 }`,
   recordSpread: `ts_runtime_recordSpread(records*) {
     result := ts_runtime_RecordMap()

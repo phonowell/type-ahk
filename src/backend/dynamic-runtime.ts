@@ -15,6 +15,11 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         if index
             return receiver.Has(index) ? receiver[index] : ts_runtime_undefined()
     }
+    if IsObject(receiver) && HasProp(receiver, "ts_runtime_jsTypedArrayName") && Type(key) == "String" {
+        index := ts_runtime_arrayKey(key)
+        if index
+            return receiver.Read(index - 1)
+    }
     if Type(receiver) == "String" || receiver is ts_runtime_BoxedString
         return ts_runtime_stringGet(receiver, key)
     if Type(receiver) == "ts_runtime_SymbolValue" ||
@@ -34,6 +39,11 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return ts_runtime_sourcePrototype(receiver)
     member := ts_runtime_classKey(key)
     descriptor := ts_runtime_classDescriptor(receiver, member)
+    if !ObjHasOwnProp(receiver, member) && HasMethod(receiver, "ts_runtime_binaryPrototype") {
+        prototype := receiver.ts_runtime_binaryPrototype()
+        owner := prototype.FindOwner(key)
+        return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
+    }
     if descriptor && descriptor.HasOwnProp("Call")
         return ts_runtime_receiverFunction(descriptor.Call)
     if !descriptor && receiver is Array
@@ -168,26 +178,32 @@ export const dynamicDeleteRuntime = `ts_runtime_dynamicDelete(receiver, key) {
 }`
 
 export const dynamicEnumerationRuntime = `ts_runtime_dynamicEnumeration(value) {
-    if value is ts_runtime_RecordMap
-        return ts_runtime_recordEnumeration(value)
-    if value is Array
-        return ts_runtime_arrayKeys(value)
     keys := []
-    if Type(value) == "String" || value is ts_runtime_BoxedString {
-        text := ts_runtime_stringSource(value)
-        Loop StrLen(text)
-            keys.Push(String(A_Index - 1))
-    } else if ts_runtime_isObjectValue(value)
-        throw TypeError("Property enumeration requires a record or an array")
+    seen := Map()
+    while !ts_runtime_isNullish(value) {
+        for key in ts_runtime_objectOwnKeys(value) {
+            if seen.Has(key)
+                continue
+            seen[key] := true
+            if ts_runtime_ownEnumerable(value, key)
+                keys.Push(key)
+        }
+        value := ts_runtime_objectGetPrototype(value)
+    }
     return keys
 }
 
 ts_runtime_enumerationHas(key, value) {
-    if value is ts_runtime_RecordMap
-        return value.Has(key)
-    if value is Array
-        return ts_runtime_arrayHas(key, value)
-    if Type(value) == "String" || value is ts_runtime_BoxedString
-        return ts_runtime_stringGet(value, key) != ts_runtime_undefined()
+    while !ts_runtime_isNullish(value) {
+        if value is ts_runtime_RecordMap {
+            if value.HasOwnKey(key)
+                return value.IsEnumerable(key)
+        } else {
+            descriptor := ts_runtime_ownPropertyDescriptor(value, key)
+            if descriptor
+                return descriptor["enumerable"]
+        }
+        value := ts_runtime_objectGetPrototype(value)
+    }
     return false
 }`
