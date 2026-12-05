@@ -862,6 +862,13 @@ for (let k = 0; k < 8; k++) captured.push(() => k)
   const code = assertCode(entry)
   assert.match(code, /Loop 32 \{\s+(?:local|global) ts_i := \(A_Index - 1\.0\)/)
   assert.doesNotMatch(code, /Loop (?:16|8) \{/)
+
+  writeFileSync(entry, `import { A_TickCount } from 'type-ahk/ahk'
+for (let i = 0; A_TickCount < 100; i++) {
+  const untouched = i
+}
+`)
+  assert.match(assertCode(entry), /while \(Float\(A_TickCount\) < 100\.0\)/)
 })
 
 test('NN2 emits native code only for closed numeric functions with loops', (t) => {
