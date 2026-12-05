@@ -151,8 +151,9 @@ function statements(nodes: readonly Statement[], depth: number, write: WriteLine
         statements(node.body, depth + 1, write)
         write(`${indent}}`)
         break
+      case 'counted-loop':
       case 'once':
-        mapped('Loop 1 {')
+        mapped(`Loop ${node.kind === 'once' ? 1 : node.count} {`)
         statements(node.body, depth + 1, write)
         write(`${indent}}`)
         break

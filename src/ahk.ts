@@ -118,6 +118,7 @@ type StatementBody =
   | { kind: 'return'; value?: Expression }
   | { kind: 'if'; test: Expression; then: readonly Statement[]; otherwise?: readonly Statement[] }
   | { kind: 'while'; test: Expression; body: readonly Statement[] }
+  | { kind: 'counted-loop'; count: number; body: readonly Statement[] }
   | { kind: 'once'; body: readonly Statement[] }
   | { kind: 'break' | 'continue'; depth?: number }
   | { kind: 'throw'; value: Expression }

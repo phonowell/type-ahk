@@ -848,6 +848,22 @@ function captured() {
   assert.match(code, /ts_left_operand\w* := ts_counter/)
 })
 
+test('PF28 counts only fixed loops whose bodies leave the lexical counter alone', (t) => {
+  const entry = join(workspace(t), 'counted.ts')
+  writeFileSync(entry, `let total = 0
+for (let i = 0; i < 32; ++i) total += i
+for (let j = 0; j < 16; j++) {
+  total += j
+  j++
+}
+const captured: (() => number)[] = []
+for (let k = 0; k < 8; k++) captured.push(() => k)
+`)
+  const code = assertCode(entry)
+  assert.match(code, /Loop 32 \{\s+global ts_i := \(A_Index - 1\.0\)/)
+  assert.doesNotMatch(code, /Loop (?:16|8) \{/)
+})
+
 test('NN2 emits native code only for closed numeric functions with loops', (t) => {
   const entry = join(workspace(t), 'native-numbers.ts')
   writeFileSync(entry, 'let offset = 1\nfunction sum(n: number): number {\n' +

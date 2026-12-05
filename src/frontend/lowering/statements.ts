@@ -9,10 +9,41 @@ import type { Scope, LoweringContext } from './context.js'
 import { isBlockFunction, needsReceiver } from './function-syntax.js'
 import { usesDynamicDispatch } from '../values.js'
 
+function isScalarLoopExpression(value: Expression, counter: string): boolean {
+  switch (value.kind) {
+    case 'name': return value.text.startsWith('ts_')
+    case 'number':
+    case 'boolean': return true
+    case 'unary': return isScalarLoopExpression(value.operand, counter)
+    case 'group': return isScalarLoopExpression(value.value, counter)
+    case 'binary': return isScalarLoopExpression(value.left, counter) && isScalarLoopExpression(value.right, counter)
+    case 'assign-value': return value.name !== counter && value.name.startsWith('ts_') &&
+      isScalarLoopExpression(value.value, counter)
+    case 'sequence': return isScalarLoopExpression(value.first, counter) && isScalarLoopExpression(value.last, counter)
+    default: return false
+  }
+}
+
+function canUseNativeLoop(body: readonly Statement[], counter: string): boolean {
+  return body.every((statement) => {
+    switch (statement.kind) {
+      case 'declaration': return statement.name !== counter && (!statement.value || isScalarLoopExpression(statement.value, counter))
+      case 'assignment': return statement.name !== counter && statement.name.startsWith('ts_') &&
+        isScalarLoopExpression(statement.value, counter)
+      case 'if': return isScalarLoopExpression(statement.test, counter) && canUseNativeLoop(statement.then, counter) &&
+        (!statement.otherwise || canUseNativeLoop(statement.otherwise, counter))
+      case 'while': return isScalarLoopExpression(statement.test, counter) && canUseNativeLoop(statement.body, counter)
+      case 'break':
+      case 'continue': return true
+      default: return false
+    }
+  })
+}
+
 export class StatementLowering {
   constructor(private readonly context: Pick<LoweringContext,
     'assignments' | 'bindings' | 'calls' | 'classes' | 'expressions' | 'functions' | 'records' |
-    'runtime' | 'runtimeCall' | 'suspension' | 'values'
+    'runtime' | 'runtimeCall' | 'suspension' | 'values' | 'numericUpdates'
   >) {}
 
   private readonly emittedEnums = new Set<string>()
@@ -180,6 +211,8 @@ export class StatementLowering {
       const test: Expression = condition ? this.context.expressions.truthy(condition, scope) : { kind: 'boolean', value: true }
       const next = incrementor ? [this.effect(incrementor, scope)] : []
       const body = this.branch(statement, scope)
+      const counted = this.countedLoop(node, body, scope)
+      if (counted) return [counted]
       if (!incrementor || !this.continuesLoop(statement, node)) {
         return [...init, { kind: 'while', test, body: [...body, ...next],
           ...(condition && { source: sourcePosition(condition) }) }]
@@ -313,6 +346,32 @@ export class StatementLowering {
     if (ts.isFunctionLike(node)) return false
     if (ts.isContinueStatement(node)) return jumpDestination(node).target === loop
     return ts.forEachChild(node, (child) => this.continuesLoop(child, loop) || undefined) ?? false
+  }
+
+  private countedLoop(node: ts.ForStatement, body: readonly Statement[], scope: Scope): Statement | undefined {
+    const { initializer, condition, incrementor } = node
+    if (scope.suspensionSites || !initializer || !ts.isVariableDeclarationList(initializer) ||
+        !(initializer.flags & ts.NodeFlags.Let) || initializer.declarations.length !== 1 ||
+        !condition || !ts.isBinaryExpression(condition) || condition.operatorToken.kind !== ts.SyntaxKind.LessThanToken ||
+        !ts.isIdentifier(condition.left) || !ts.isNumericLiteral(condition.right) ||
+        !incrementor || (!ts.isPrefixUnaryExpression(incrementor) && !ts.isPostfixUnaryExpression(incrementor)) ||
+        incrementor.operator !== ts.SyntaxKind.PlusPlusToken || !ts.isIdentifier(incrementor.operand) ||
+        !this.context.numericUpdates.has(incrementor)) return
+    const [declaration] = initializer.declarations
+    if (!declaration || !ts.isIdentifier(declaration.name) || !declaration.initializer ||
+        !ts.isNumericLiteral(declaration.initializer) || Number(declaration.initializer.text) !== 0) return
+    const count = Number(condition.right.text)
+    if (!Number.isSafeInteger(count) || count <= 0) return
+    const counter = this.context.bindings.identifier(declaration.name)
+    if (this.context.bindings.identifier(condition.left) !== counter ||
+        this.context.bindings.identifier(incrementor.operand) !== counter ||
+        !canUseNativeLoop(body, counter)) return
+    // AHK's counted loop index is one-based. The body has only scalar operations.
+    const offset: Expression = { kind: 'binary', operator: '-', left: name('A_Index'), right: { kind: 'number', value: 1 } }
+    return {
+      kind: 'counted-loop', count, source: sourcePosition(condition),
+      body: [this.initializeBinding(counter, offset, scope), ...body],
+    }
   }
 
   expressionEffect(node: ts.Node, value: Expression, scope: Scope): Statement {
