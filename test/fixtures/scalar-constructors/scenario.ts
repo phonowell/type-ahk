@@ -11,7 +11,7 @@ export function scalarConstructors(): string {
     rejected = error instanceof TypeError
   }
   return [Numeric === Number, Logical === Boolean, Numeric('2'), Logical(0), Logical({}),
-    number.valueOf(), number.toString(16), boolean.valueOf(), boolean.toString(),
+    number.valueOf(), number.toString(10), boolean.valueOf(), boolean.toString(),
     number instanceof Numeric, boolean instanceof Logical, Object(1) instanceof Number,
     Object.getPrototypeOf(number) === Number.prototype, Number.prototype.constructor === Numeric,
     Object.getPrototypeOf(boolean) === Boolean.prototype, Boolean.prototype.valueOf(),

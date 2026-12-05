@@ -802,6 +802,10 @@ test('PF1 and PF2 put the step at the end of a loop without continue', (t) => {
   assert.match(code, /ts_index \+= 1\.0/)
   assert.doesNotMatch(code, /ts_runtime_stepNumeric/)
   assert.doesNotMatch(code, /ts_total := \(ts_total \+ 45\.0\)/)
+  writeFileSync(entry, 'let total = 0\nfor (const value of [2, 3]) total += value * 3\n')
+  const traversal = assertCode(entry)
+  assert.match(traversal, /ts_total \+= \(ts_value \* 3\.0\)/)
+  assert.doesNotMatch(traversal, /ts_runtime_arithmetic/)
 })
 
 
