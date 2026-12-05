@@ -136,7 +136,7 @@ type StatementBody =
     items: Expression
     valueName: string
     itemName: string
-    missing?: Expression
+    array?: { sourceName: string; slotName: string; missing: Expression }
     body: readonly Statement[]
   }
 

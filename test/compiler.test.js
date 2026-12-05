@@ -369,8 +369,18 @@ test('A4, A5 compile sparse array holes, membership and traversal', () => {
   const code = assertCode(join(fixtures, 'sparse-arrays/main.ts'))
   assert.match(code, /ts_runtime_arrayWithHoles/)
   assert.match(code, /ts_runtime_arrayDelete/)
-  assert.match(code, /for ts_loop_value(?:_\d+)? in ts_source/)
-  assert.match(code, /ts_loop_value(?:_\d+)? \?\? ts_runtime_undefined\(\)/)
+  assert.match(code, /ts_loop_array := ts_source/)
+  assert.match(code, /for ts_loop_slot, ts_loop_value in ts_loop_array/)
+  assert.match(code, /ts_runtime_arrayLikeGet\(ts_loop_array, ts_loop_slot - 1\)/)
+})
+
+test('PF19 keeps the native loop for arrays in scripts without property helpers', (t) => {
+  const entry = join(workspace(t), 'entry.ts')
+  writeFileSync(entry, 'for (const item of [1, 2]) {}\n')
+  const code = assertCode(entry)
+  assert.match(code, /for ts_loop_value in \[1\.0, 2\.0\]/)
+  assert.match(code, /ts_loop_value \?\? ts_runtime_undefined\(\)/)
+  assert.doesNotMatch(code, /ts_runtime_arrayLikeGet/)
 })
 
 test('RE1, RE2 compile regular expression literals, captures and state', () => {

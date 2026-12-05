@@ -122,12 +122,13 @@ export class SuspendedLoopLowering {
       const child = loop.statement
       const zero: Expression = { kind: 'number', value: 0 }
       const one: Expression = { kind: 'number', value: 1 }
+      const readItem = this.context.runtimeCall(!keys && kind === 'array' ? 'arrayGet' : 'arrayAt', [name(items), name(index)])
       this.context.suspension.continuationPhase(step, iterationScope, (phase) => [
         {
           kind: 'if', test: this.context.expressions.binary('>=', name(index), member(name(items), 'Length')),
           then: this.context.suspension.jump(after),
         },
-        { kind: 'declaration', scope: phase.kind, name: item, value: this.context.runtimeCall('arrayAt', [name(items), name(index)]) },
+        { kind: 'declaration', scope: phase.kind, name: item, value: readItem },
         { kind: 'assignment', name: index, value: this.context.expressions.binary('+', name(index), one) },
         ...(keys ? [{
           kind: 'if' as const,
