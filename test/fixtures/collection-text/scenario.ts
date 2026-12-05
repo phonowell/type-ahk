@@ -1,0 +1,56 @@
+export function collectionText(): string {
+  return arrayChanges() + '\n' + stringChanges()
+}
+
+function shape(list: (number | undefined)[]): string {
+  const parts: string[] = []
+  for (let i = 0; i < list.length; i++) parts.push(i in list ? String(list[i]) : '-')
+  return parts.join(',')
+}
+
+function arrayChanges(): string {
+  const list = [1, , 3, 4]
+  const reference = list
+  const shifted = list.shift()
+  const newLength = list.unshift(0, 1)
+  const removed = list.splice(1, 2, 5)
+  const reversed = list.reverse() === reference
+  list.copyWithin(1, 0, 2)
+  list.fill(8, -2, -1)
+  const sparse = [1, , 3]
+  const copied = sparse.toSpliced(0, undefined as never, 6)
+  const replaced = sparse.with(-1, 9)
+  const reversedCopy = sparse.toReversed()
+  const overlap = [1, , 3, 4]
+  overlap.copyWithin(1, 0, 3)
+  const dynamic: any = [2, 3]
+  dynamic.splice(1, 1, 4)
+  let bounds = false
+  try { sparse.with(Infinity, 0) } catch (error) { bounds = error instanceof RangeError }
+  return [shifted, newLength, shape(removed), reversed, shape(reference),
+    shape(copied), shape(replaced), shape(reversedCopy), shape(sparse), shape(overlap),
+    shape(Array.of(2, 3)), shape(dynamic), bounds, (sparse as any).toSpliced().length,
+    (sparse as any).splice().length, sparse.splice(undefined as never).length].join('/')
+}
+
+function stringChanges(): string {
+  const pattern = /a/g
+  pattern.lastIndex = 2
+  const matchedAt = 'xaba'.search(pattern)
+  const sticky = /a/y
+  sticky.lastIndex = 1
+  const trace: number[] = []
+  const replaced = 'baaa'.replace(sticky, (match, index: number) => {
+    trace.push(index)
+    return match.toUpperCase()
+  })
+  const isolated = '\ud800e\u0301'
+  let invalidForm = false
+  try { 'text'.normalize('nfc' as 'NFC') } catch (error) { invalidForm = error instanceof RangeError }
+  return [matchedAt, pattern.lastIndex, replaced, trace.join(','), sticky.lastIndex,
+    'aba'.replace('a', 'x'), 'aba'.replace(/a/g, 'x'), 'a1b2'.replace(/(\d)/g, '[$1]'),
+    '\uFEFF text \u3000'.trimStart(), '\uFEFF text \u3000'.trimEnd(),
+    'e\u0301'.normalize(), 'é'.normalize('NFD'), '⑴'.normalize('NFKC'),
+    isolated.normalize().charCodeAt(0), isolated.normalize().charCodeAt(1),
+    isolated.isWellFormed(), isolated.toWellFormed(), '🌏'.isWellFormed(), invalidForm].join('/')
+}

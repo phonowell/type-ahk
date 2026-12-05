@@ -21,6 +21,7 @@ export interface CompilerSession {
   host?: ts.CompilerHost
   files: SourceFiles
   nativeDeclarations: string
+  nativeNumbers?: boolean
   configErrors?: readonly ts.Diagnostic[]
   moduleFiles(): readonly string[]
   bundleJavaScript?: BundleJavaScript
@@ -59,7 +60,7 @@ export function compileProgram(
     const { graph, includes, libraryFunctions, javaScript } = loaded
     const lowering = new Lowering(
       program.getTypeChecker(), libraryFunctions, nativeDeclarations, files.useCaseSensitiveFileNames,
-      (file) => program.isSourceFileDefaultLibrary(file),
+      (file) => program.isSourceFileDefaultLibrary(file), session.nativeNumbers ?? false,
     )
     const root = files.realpath?.(dirname(path)) ?? dirname(path)
     const statements = lowering.modules(graph, (file) =>

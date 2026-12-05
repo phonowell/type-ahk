@@ -561,17 +561,13 @@ test('E2 packaging usage and missing tool failures preserve the destination', (t
   assert.equal(readFileSync(output, 'utf8'), 'previous executable')
 })
 
-test('A3 unsupported array syntax points at the offending source', (t) => {
+test('A3 and CT2 compile array filter and copying splice', (t) => {
   const entry = join(workspace(t), 'entry.ts')
   writeFileSync(entry, 'const values = [1, 2]\nvalues.filter((value) => value)\n')
   assert.match(assertCode(entry), /ts_runtime_arrayFilter\(ts_values,/)
 
   writeFileSync(entry, 'const values = [1, 2]\nvalues.toSpliced(0, 1)\n')
-  const method = compile({ entry })
-  assert.equal(method.ok, false)
-  assert.equal(method.diagnostics[0].code, 'AHK1001')
-  assert.equal(method.diagnostics[0].line, 2)
-  assert.equal(method.diagnostics[0].column, 8)
+  assert.match(assertCode(entry), /ts_runtime_arrayToSpliced\(ts_array_receiver, 0\.0, 1\.0\)/)
 })
 
 test('R2 and OP1 report unsupported object operations and emit literal prototypes', (t) => {
@@ -801,4 +797,19 @@ test('PF1 and PF2 put the step at the end of a loop without continue', (t) => {
   assert.match(code, /ts_total := .*ts_total is Float.*ts_index is Float/)
   assert.match(code, /ts_index := .*ts_index is Float/)
   assert.doesNotMatch(code, /ts_total := \(ts_total \+ 45\.0\)/)
+})
+
+
+test('NN2 emits native code only for closed numeric functions with loops', (t) => {
+  const entry = join(workspace(t), 'native-numbers.ts')
+  writeFileSync(entry, 'let offset = 1\nfunction sum(n: number): number {\n' +
+    'let x = 0\nfor (let i = 0; i < n; i++) x += i\nreturn x\n}\n' +
+    'function capture(n: number): number {\nfor (let i = 0; i < n; i++) offset++\nreturn offset\n}\n')
+  assert.doesNotMatch(assertCode(entry), /ts_runtime_nativeNumberEntry/)
+  const result = compile({ entry, nativeNumbers: true })
+  assert.equal(result.ok, true, JSON.stringify(result))
+  const code = result.code
+  assert.equal((code.match(/:= ts_runtime_nativeNumberEntry\("/g) ?? []).length, 1)
+  assert.match(code, /if \(ts_native_entry && ts_n is Float\)/)
+  assert.match(code, /while \(ts_i < ts_n\)/)
 })

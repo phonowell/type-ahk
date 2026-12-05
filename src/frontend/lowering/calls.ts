@@ -1,5 +1,5 @@
 import ts from 'typescript'
-import { arrayMethods } from '../../array-methods.js'
+import { arrayMethods, arrayMutationMethods } from '../../array-methods.js'
 import { call, member as memberExpression, name } from '../../ahk.js'
 import type { Expression } from '../../ahk.js'
 import type { NativeCall } from '../bindings.js'
@@ -195,6 +195,7 @@ export class CallLowering {
       }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Array')) {
         if (member.name.text === 'from') return this.context.runtimeCall('arrayFrom', this.arguments(node, scope))
+        if (member.name.text === 'of') return call(name('Array'), this.arguments(node, scope))
         if (member.name.text === 'isArray' && node.arguments.length === 1) {
           return this.context.expressions.binary('is', this.context.expressions.lower(node.arguments[0]!, scope), name('Array'))
         }
@@ -416,19 +417,23 @@ export class CallLowering {
     const compare = key.text === 'localeCompare'
     if (localizedCase) this.context.runtime.add('intlCase')
     if (compare) this.context.runtime.add('intlCollator')
-    const transform = key.text === 'split' || key.text === 'replaceAll'
+    const transform = new Map([
+      ['split', 'Split'], ['replace', 'Replace'], ['replaceAll', 'ReplaceAll'], ['search', 'Search'],
+    ]).get(key.text)
+    const unicode = ['trimStart', 'trimEnd', 'normalize', 'isWellFormed', 'toWellFormed'].includes(key.text)
     const regexpMatch = key.text === 'match'
     if (regexpMatch) {
       const pattern = node.arguments[0]
       if (!pattern || ts.isSpreadElement(pattern) || this.context.values.kind(pattern) !== 'regexp') return unsupported(node)
-    } else if (!localizedCase && !compare && !transform && !stringMethods.has(key.text)) return unsupported(key)
+    } else if (!localizedCase && !compare && !transform && !unicode && !stringMethods.has(key.text)) return unsupported(key)
     const args = this.arguments(node, scope)
     const invoke = (value: Expression) => {
       if (regexpMatch) return this.context.runtimeCall('regexpMatch', [value, ...args])
       if (transform) {
         this.context.runtime.add('stringTransform')
-        return call(name(key.text === 'split' ? 'ts_runtime_stringSplit' : 'ts_runtime_stringReplaceAll'), [value, ...args])
+        return call(name('ts_runtime_string' + transform), [value, ...args])
       }
+      if (unicode) return this.context.runtimeCall('stringUnicode', [{ kind: 'string', value: key.text }, value, ...args])
       if (localizedCase) return call(name('ts_runtime_intlCase'), [
         { kind: 'boolean', value: key.text === 'toLocaleUpperCase' }, value, ...args,
       ])
@@ -543,9 +548,11 @@ export class CallLowering {
     }
     const helper = Object.hasOwn(arrayMethods, method) ? arrayMethods[method] : undefined
     if (helper) {
-      this.context.runtime.add(method === 'reduce' || method === 'reduceRight' ? 'arrayReduce'
-        : method === 'slice' ? 'arraySlice'
-        : method === 'sort' || method === 'toSorted' ? 'arraySort' : 'arrayMethods')
+      if (Object.hasOwn(arrayMutationMethods, method)) this.context.runtime.add('arrayMutation')
+      else if (method === 'reduce' || method === 'reduceRight') this.context.runtime.add('arrayReduce')
+      else if (method === 'slice') this.context.runtime.add('arraySlice')
+      else if (method === 'sort' || method === 'toSorted') this.context.runtime.add('arraySort')
+      else this.context.runtime.add('arrayMethods')
       const args = this.arguments(node, scope)
       if (receiver.kind !== 'name' || !args.length) return call(name(helper), [receiver, ...args])
       const saved = this.context.bindings.allocate('array_receiver')

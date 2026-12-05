@@ -24,7 +24,9 @@ import { errorRuntime } from './error-runtime.js'
 import { sharedBufferRuntime } from './shared-buffer-runtime.js'
 import { dataViewRuntime } from './data-view-runtime.js'
 import { jsonRuntime } from './json-runtime.js'
+import { arrayMutationRuntime } from './array-mutation-runtime.js'
 import { arraySortRuntime } from './array-sort-runtime.js'
+import { stringUnicodeRuntime } from './string-unicode-runtime.js'
 import { stringTransformRuntime } from './string-transform-runtime.js'
 import { byteArrayRuntime } from './byte-array-runtime.js'
 import { javaScriptRuntime, javaScriptValueRuntime } from './javascript-runtime.js'
@@ -73,8 +75,10 @@ const definitions: Record<RuntimeFunction, string> = {
   arrayFrom: arrayFromRuntime,
   arrayMethods: arrayMethodsRuntime,
   arraySort: arraySortRuntime,
+  arrayMutation: arrayMutationRuntime,
   json: jsonRuntime,
   stringTransform: stringTransformRuntime,
+  stringUnicode: stringUnicodeRuntime,
   dataView: dataViewRuntime,
   arrayReduce: arrayReduceRuntime,
   arraySlice: arraySliceRuntime,
@@ -411,7 +415,9 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   byteArray: ['sharedBuffer', 'arrayFrom', 'arrayAt'],
   dataView: ['sharedBuffer', 'truthy'],
   json: ['recordKeys', 'stringOperations', 'typeOf', 'arrayAt', 'errors', 'dynamicDispatch', 'recordSpreadInto'],
+  stringUnicode: ['stringOperations'],
   stringTransform: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'bitwise'],
+  arrayMutation: ['arrayAt', 'looseEqual', 'errors'],
   arraySort: ['arrayAt', 'typeOf', 'callWithReceiver', 'stringCoerce'],
   javascriptBridge: ['javascriptValue', 'byteArray'],
   javascriptValue: ['null', 'undefined', 'recordMap', 'numberString'],
@@ -429,7 +435,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   intlPluralRules: ['intlLocales'],
   intlRelativeTime: ['intlLocales'],
   unicodeCase: ['stringOperations'],
-  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'stringOperations', 'functionToString'],
+  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionToString'],
   dynamicEnumeration: ['recordKeys', 'arrayKeys', 'arrayHas', 'stringOperations'],
   instanceOf: ['looseEqual', 'recordMap', 'recordCall', 'truthy'],
   arrayWithHoles: ['arrayAt'],

@@ -45,6 +45,7 @@ import { suspendedIterator } from './fixtures/suspended-iterator/scenario.ts'
 import { bindingsAndTags } from './fixtures/bindings-and-tags/scenario.ts'
 import { objectMethods } from './fixtures/object-methods/scenario.ts'
 import { sparseArrays } from './fixtures/sparse-arrays/scenario.ts'
+import { collectionText } from './fixtures/collection-text/scenario.ts'
 import { runtimeData } from './fixtures/runtime-data/scenario.ts'
 import { keyedCollections } from './fixtures/keyed-collections/scenario.ts'
 import { regex } from './fixtures/regex/scenario.ts'
@@ -69,6 +70,8 @@ import { iteration } from './fixtures/iteration/scenario.ts'
 import { internationalization } from './fixtures/intl/scenario.ts'
 import { arraySearch } from './fixtures/array-search/scenario.ts'
 import { byteArrays } from './fixtures/byte-arrays/scenario.ts'
+
+import { nativeNumeric } from './fixtures/native-numeric/scenario.ts'
 
 async function loadOracle(path) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -107,6 +110,7 @@ const runtimeFileHeader = [header.getUint16(0), header.getUint32(2, true), heade
 writeFileSync(join(temp, 'runtime-data.bin'), runtimeFileBytes)
 
 const cases = [
+  ['native-numeric/main', nativeNumeric() + '\n'],
   ['modules/main', 'shared initialized\nloaded left\nloaded right\n'],
   ['closures', 'shadow\nclosures ok\n'],
   ['expressions', '中文 "hi" ` 😀\tÅ\r\nexpressions ok\n'],
@@ -166,6 +170,7 @@ const cases = [
   ['async-disposal/main', await asyncDisposal()],
   ['object-methods/main', objectMethods()],
   ['sparse-arrays/main', sparseArrays()],
+  ['collection-text/main', collectionText()],
   ['runtime-data/main', runtimeData() + '\n' + runtimeFileHeader],
   ['keyed-collections/main', keyedCollections()],
   ['regex/main', regex()],
@@ -223,7 +228,7 @@ try {
       const build = spawnSync(process.execPath, [cli, join(project, 'main.ts'), '-o', script], { encoding: 'utf8' })
       assert.equal(build.status, 0, build.stderr)
     } else {
-      const result = compile({ entry })
+      const result = compile({ entry, nativeNumbers: name === 'native-numeric/main' })
       assert.equal(result.ok, true, JSON.stringify(result))
       script = join(temp, name.replace('/', '-') + '.ahk')
       writeFileSync(script, '\ufeff' + result.code, 'utf8')
@@ -253,6 +258,29 @@ try {
       console.error('FAIL ' + name, error.message)
     }
   }
+  const numericEntry = fileURLToPath(new URL('./fixtures/native-numeric/main.ts', import.meta.url))
+  const checkNumeric = (command, args, env = process.env) => {
+    const result = spawnSync(command, args, { env, encoding: 'utf8', timeout: 10_000, windowsHide: true })
+    assert.equal(result.status, 0, [result.error?.message, result.stdout, result.stderr].join('\n'))
+    assert.equal(result.stdout.replace(/\r\n/g, '\n'), nativeNumeric() + '\n')
+  }
+  const numericScript = join(temp, 'numeric-profile.ahk')
+  const numericBuild = spawnSync(process.execPath, [cli, numericEntry, '--native-numbers', '-o', numericScript], {
+    encoding: 'utf8', timeout: 15_000, windowsHide: true,
+  })
+  assert.equal(numericBuild.status, 0, numericBuild.stderr)
+  assert.match(readFileSync(numericScript, 'utf8'), /ts_runtime_nativeNumberView/)
+  checkNumeric(interpreter, ['/ErrorStdOut=UTF-8', numericScript], { ...process.env, TYPE_AHK_DISABLE_NATIVE_NUMBERS: '1' })
+  if (process.env.AHK2EXE) {
+    const numericExe = join(temp, 'numeric-profile.exe')
+    const packed = spawnSync(process.execPath, [cli, numericEntry, '--native-numbers', '--exe', '-o', numericExe], {
+      encoding: 'utf8', timeout: 60_000, windowsHide: true,
+    })
+    assert.equal(packed.status, 0, packed.stderr)
+    checkNumeric(numericExe, ['/ErrorStdOut=UTF-8'])
+  }
+  console.log('PASS native numeric CLI profile and interpreted fallback')
+
   const mappedProject = join(temp, 'locations')
   cpSync(fileURLToPath(new URL('./fixtures/locations/', import.meta.url)), mappedProject, { recursive: true })
   const mapped = join(mappedProject, 'mapped.ahk')

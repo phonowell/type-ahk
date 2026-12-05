@@ -1,4 +1,5 @@
 import type { SourcePosition } from './diagnostic.js'
+import type { NumericFunction } from './numeric-ir.js'
 
 export type Expression =
   | { kind: 'name'; text: string }
@@ -34,11 +35,11 @@ export interface MemberValue {
 }
 
 export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
-  | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'arrayReduce' | 'arraySlice' | 'arrayCallbackCheck' | 'objectEnumerable'
+  | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'arrayMutation' | 'arrayReduce' | 'arraySlice' | 'arrayCallbackCheck' | 'objectEnumerable'
   | 'keyedCollections' | 'errors'
   | 'nativeCallback' | 'nativeNumberOutput' | 'nativeDllCall' | 'setIconTip'
   | 'javascriptBridge' | 'javascriptValue' | 'webView'
-  | 'sharedBuffer' | 'byteArray' | 'dataView' | 'json' | 'stringTransform' | 'arraySort' | 'date' | 'unicodeCase' | 'functionSource' | 'functionToString'
+  | 'sharedBuffer' | 'byteArray' | 'dataView' | 'json' | 'stringTransform' | 'stringUnicode' | 'arraySort' | 'date' | 'unicodeCase' | 'functionSource' | 'functionToString'
   | 'intlLocale' | 'intlLocales' | 'intlSegmenter' | 'intlListFormat' | 'intlNumberFormat'
   | 'intlDateFormat' | 'intlSupportedValues' | 'intlUnits'
   | 'intlCase' | 'intlCollator' | 'intlPluralRules' | 'intlRelativeTime'
@@ -78,6 +79,7 @@ export interface FunctionDeclaration {
   rest?: string
   globals: readonly string[]
   body: readonly Statement[]
+  nativeNumbers?: NumericFunction
   source?: SourcePosition
 }
 

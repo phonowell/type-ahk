@@ -1,4 +1,17 @@
+export const arrayMutationMethods = {
+  shift: 'ts_runtime_arrayShift',
+  unshift: 'ts_runtime_arrayUnshift',
+  splice: 'ts_runtime_arraySplice',
+  toSpliced: 'ts_runtime_arrayToSpliced',
+  reverse: 'ts_runtime_arrayReverse',
+  toReversed: 'ts_runtime_arrayToReversed',
+  with: 'ts_runtime_arrayWith',
+  fill: 'ts_runtime_arrayFill',
+  copyWithin: 'ts_runtime_arrayCopyWithin',
+} as const
+
 export const arrayMethods: Readonly<Partial<Record<string, string>>> = {
+  ...arrayMutationMethods,
   at: 'ts_runtime_arrayAtIndex',
   concat: 'ts_runtime_arrayAppend',
   every: 'ts_runtime_arrayEvery',

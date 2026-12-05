@@ -21,3 +21,7 @@ export function BenchResident() {
 export function BenchSeed() {
   return Number(process.argv[2])
 }
+
+export function BenchHold() {
+  if (process.argv.length > 3) BenchResident()
+}

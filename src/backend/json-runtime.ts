@@ -11,7 +11,8 @@ export const jsonRuntime = String.raw`ts_runtime_jsonParse(input := unset, reviv
 }
 
 ts_runtime_jsonWhitespace(text, &position) {
-    while position <= StrLen(text) && InStr(" " . Chr(9) . Chr(10) . Chr(13), SubStr(text, position, 1), true)
+    static whitespace := " " . Chr(9) . Chr(10) . Chr(13)
+    while position <= StrLen(text) && InStr(whitespace, SubStr(text, position, 1), true)
         position++
 }
 
@@ -86,17 +87,26 @@ ts_runtime_jsonReadContainer(text, &position, array) {
 ts_runtime_jsonReadString(text, &position) {
     value := ""
     position++
-    while position <= StrLen(text) {
+    length := StrLen(text)
+    while position <= length {
+        if RegExMatch(text, "\G[^\x00-\x1f\x22\x5c]+", &span, position) {
+            value .= span[0]
+            position += span.Len
+        }
+        if position > length
+            break
         code := NumGet(StrPtr(text), (position - 1) * 2, "UShort")
-        character := SubStr(text, position++, 1)
-        if code == 34
+        if code == 34 {
+            position++
             return value
+        }
         if code < 32
-            ts_runtime_jsonSyntax(position - 1)
+            ts_runtime_jsonSyntax(position)
         if code != 92 {
-            value .= character
+            value .= SubStr(text, position++, 1)
             continue
         }
+        position++
         escape := SubStr(text, position++, 1)
         switch escape {
         case Chr(34), "\", "/": value .= escape
@@ -254,6 +264,8 @@ ts_runtime_jsonJoin(open, close, items, indent, next) {
 
 ts_runtime_jsonQuote(text) {
     quote := Chr(34)
+    if !RegExMatch(text, "[\x00-\x1f\x22\x5c\x{d800}-\x{dfff}]")
+        return quote . text . quote
     result := quote
     Loop StrLen(text) {
         index := A_Index
