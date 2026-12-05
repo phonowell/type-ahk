@@ -188,20 +188,9 @@ jobs:
           BENCHMARK_IDLE_SECONDS: ${{ inputs.benchmark_idle_seconds }}
         run: |
           if ($env:BENCHMARK_SCENARIOS -eq 'true' -or $env:BENCHMARK_COMPARE -eq 'true') {
-            $source = Join-Path $env:RUNNER_TEMP 'type-ahk-numeric-baseline'
-            git fetch --depth 1 origin 20d677cd7b8fba1e9ddbaf19951abf7c03cbe026
+            $source = Join-Path (Get-Location) 'node_modules/.type-ahk-baseline'
+            node benchmark/revert-string-runtime.js $source
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            git worktree add --detach $source FETCH_HEAD
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            Push-Location $source
-            try {
-              pnpm install --frozen-lockfile
-              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-              pnpm run build
-              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            } finally {
-              Pop-Location
-            }
             $env:TYPE_AHK_BASELINE_CLI = Join-Path $source 'dist/cli.js'
           }
           $mode = if ($env:BENCHMARK_SCENARIOS -eq 'true') { '--scenarios' } elseif ($env:BENCHMARK_COMPARE -eq 'true') { '--compare' } else { '--windows' }
