@@ -23,7 +23,7 @@ try {
     cpSync(file, join(baseline, file), { recursive: true })
   }
   const runtime = join(baseline, 'dist/backend/data-view-runtime.js')
-  const implementation = readFileSync(runtime, 'utf8')
+  const implementation = readFileSync(runtime, 'utf8').replaceAll('\r\n', '\n')
   assert.match(implementation, /ts_runtime_reverseViewWord/)
   const previous = implementation
     .replace(/ts_runtime_reverseViewWord\(source, index, target, destination, width\) \{[\s\S]*?\n\}\n\n/, '')
