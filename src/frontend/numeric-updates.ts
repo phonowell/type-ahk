@@ -78,25 +78,33 @@ export class NumericUpdates {
       }
       bindings.set(node, null)
     }
-    const numericType = new WeakMap<ts.Identifier, boolean>()
+    const numericType = new WeakMap<ts.Expression, boolean>()
+    const hasNumberType = (node: ts.Expression): boolean => {
+      const cached = numericType.get(node)
+      if (cached !== undefined) return cached
+      const result = !!(this.checker.getTypeAtLocation(node).flags & ts.TypeFlags.NumberLike)
+      numericType.set(node, result)
+      return result
+    }
     const numeric = (node: ts.Expression, facts: ReadonlySet<ts.Symbol>): boolean => {
       if (ts.isNumericLiteral(node)) return true
       if (ts.isParenthesizedExpression(node)) return numeric(node.expression, facts)
       if (ts.isIdentifier(node)) {
         const symbol = binding(node)
-        if (!symbol || !facts.has(symbol)) return false
-        const cached = numericType.get(node)
-        if (cached !== undefined) return cached
-        const result = !!(this.checker.getTypeAtLocation(node).flags & ts.TypeFlags.NumberLike)
-        numericType.set(node, result)
-        return result
+        return !!symbol && facts.has(symbol) && hasNumberType(node)
       }
       if (ts.isPrefixUnaryExpression(node) &&
           (node.operator === ts.SyntaxKind.PlusToken || node.operator === ts.SyntaxKind.MinusToken)) {
         return numeric(node.operand, facts)
       }
-      return ts.isBinaryExpression(node) && floatOperators.has(arithmeticOperators.get(node.operatorToken.kind) ?? '') &&
-        numeric(node.left, facts) && numeric(node.right, facts)
+      if (!ts.isBinaryExpression(node) || !floatOperators.has(arithmeticOperators.get(node.operatorToken.kind) ?? ''))
+        return false
+      const left = numeric(node.left, facts)
+      const right = numeric(node.right, facts)
+      // These operations lower to AHK arithmetic when both operands have Number types.
+      // A successful operation with a Float operand has a Float result.
+      return left && right || (left || right) && hasNumberType(node.left) && hasNumberType(node.right) &&
+        !contains(node, writesBinding)
     }
     const write = (symbol: ts.Symbol, isNumber: boolean, facts: Set<ts.Symbol>): boolean => {
       if (isNumber) facts.add(symbol)
@@ -151,14 +159,25 @@ export class NumericUpdates {
           const yes = statements([node.thenStatement], new Set(facts), mark)
           const no = node.elseStatement ? statements([node.elseStatement], new Set(facts), mark) : facts
           facts = intersect(yes, no)
-        } else if (ts.isForStatement(node) || ts.isWhileStatement(node)) {
+        } else if (ts.isForStatement(node) || ts.isWhileStatement(node) || ts.isForOfStatement(node)) {
           if (contains(node.statement, (child) => ts.isBreakStatement(child) || ts.isContinueStatement(child))) {
             facts = new Set()
             continue
           }
           const initializer = ts.isForStatement(node) ? node.initializer : undefined
-          const condition = ts.isForStatement(node) ? node.condition : node.expression
+          const condition = ts.isForStatement(node) ? node.condition : ts.isWhileStatement(node) ? node.expression : undefined
           const step = ts.isForStatement(node) ? node.incrementor : undefined
+          let iterationBinding: ts.Symbol | undefined
+          if (ts.isForOfStatement(node)) {
+            const declaration = ts.isVariableDeclarationList(node.initializer) && node.initializer.declarations[0]
+            if (node.awaitModifier || !declaration || !ts.isIdentifier(declaration.name) ||
+                !ts.isVariableDeclarationList(node.initializer) || node.initializer.flags & ts.NodeFlags.Using) {
+              facts = new Set()
+              continue
+            }
+            expression(node.expression, facts, mark)
+            iterationBinding = binding(declaration.name)
+          }
           if (initializer) {
             if (ts.isVariableDeclarationList(initializer)) declarations(initializer, facts, mark)
             else expression(initializer, facts, mark)
@@ -166,6 +185,7 @@ export class NumericUpdates {
           // A fact is usable at the loop header only if the entry and back edge agree.
           const iteration = (header: ReadonlySet<ts.Symbol>, record: boolean): Set<ts.Symbol> => {
             const tested = new Set(header)
+            if (iterationBinding) tested.delete(iterationBinding)
             if (condition) expression(condition, tested, record)
             const after = statements([node.statement], tested, record)
             if (step) expression(step, after, record)

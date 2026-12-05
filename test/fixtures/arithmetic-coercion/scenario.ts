@@ -103,6 +103,17 @@ function numericUpdates(): string {
   function rewrite(): void { captured = 'y' as unknown as number }
   rewrite()
   captured += 1
+  let scaled = 0
+  let replaced = 2
+  for (const item of [0.25, 1.5]) {
+    scaled += item * (next + 1)
+    replaced += (replaced = 3, item * 2)
+  }
+  let loopMixed = 0
+  for (const item of [1, 2]) {
+    loopMixed += item * 2
+    loopMixed = 'z' as unknown as number
+  }
   return [sum === 0.9999999999999999, wide === 9007199254740992, Object.is(zero, -0),
-    previous === 1, next === 1, changed, captured].join('/')
+    previous === 1, next === 1, changed, captured, scaled, replaced, loopMixed].join('/')
 }
