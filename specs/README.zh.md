@@ -137,6 +137,7 @@
 | 131 | [未解析标识符的运行时行为](131-unresolved-runtime-identifiers.md) |
 | 132 | [对象与字符串原型方法](132-object-and-string-prototype-methods.md) |
 | 133 | [Map 和 Set 内建对象](133-map-set-intrinsics.md) |
+| 134 | [正则表达式原型方法](134-regexp-prototype-methods.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 

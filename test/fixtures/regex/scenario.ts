@@ -32,5 +32,23 @@ export function regex(): string {
   return `${first[0]}/${first.groups!.head}/${first[2]}/${second[2]}/${second.index}/${matchIndex}/${reset}/${success}/${failure}/${dot}/${pattern.flags}/` +
     `${version[1]}/${version.index}/${absent}/${all}/${all.index}/${letters.lastIndex}/${empty.length}/` +
     `${matchA[0]}/${matchA.groups!.letter}/${matchA.indices![0]![0]}/${matchB.index}/${matchDone}/` +
-    `${global.lastIndex}/${unicodeOffsets}/${nonglobal}/${characters}`
+    `${global.lastIndex}/${unicodeOffsets}/${nonglobal}/${characters}|${prototypeMethods()}`
+}
+
+function prototypeMethods(): string {
+  const pattern = /\p{Bidi_Mirrored}/gu
+  const dynamic = pattern as any
+  const test = RegExp.prototype.test
+  const exec = RegExp.prototype.exec
+  dynamic.lastIndex = '1'
+  const matching = dynamic.test('x(') && dynamic.lastIndex === 2
+  const direct = /12/.test(12 as any) && /undefined/.test(undefined as any)
+  const flags = Object.getOwnPropertyDescriptor(RegExp.prototype, 'flags')!.get!
+  const custom = { source: 'x', flags: 'g', global: true, dotAll: true,
+    exec(input: string) { return input === '42' ? {} : null } }
+  const identity = Object.getPrototypeOf(pattern) === RegExp.prototype && dynamic.test === test && dynamic.exec === exec
+  let brand = false
+  try { exec.call(custom as any, 'x') } catch (error) { brand = error instanceof TypeError }
+  return [matching, direct, identity, brand, test.call(custom as any, 42 as any),
+    flags.call(custom), RegExp.prototype.toString.call(custom), /x/i.toString()].join('/')
 }

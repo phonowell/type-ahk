@@ -8,6 +8,8 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return ts_runtime_errorInstanceProperty(receiver, key)
     if receiver is Map
         return receiver.Get(key, ts_runtime_undefined())
+    if Type(key) == "String" && key == "lastIndex" && receiver is ts_runtime_RegExp
+        return receiver.LastIndex
     if receiver is Array {
         if Type(key) == "String" && key == "length"
             return Float(receiver.Length)
@@ -74,6 +76,8 @@ ts_runtime_readPrototype(prototype, key, receiver) {
 }
 
 ts_runtime_dynamicWrite(receiver, key, value) {
+    if Type(key) == "String" && key == "lastIndex" && receiver is ts_runtime_RegExp
+        return receiver.LastIndex := value
     if !ts_runtime_isObjectValue(receiver) || receiver is ts_runtime_BoxedString
         throw TypeError("Cannot assign to a property of this value")
     if receiver is ts_runtime_RecordMap {

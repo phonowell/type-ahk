@@ -137,6 +137,7 @@ English · [中文](README.zh.md)
 | 131 | [Unresolved runtime identifiers](131-unresolved-runtime-identifiers.md) |
 | 132 | [Object and String prototype methods](132-object-and-string-prototype-methods.md) |
 | 133 | [Map and Set intrinsics](133-map-set-intrinsics.md) |
+| 134 | [Regular expression prototype methods](134-regexp-prototype-methods.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

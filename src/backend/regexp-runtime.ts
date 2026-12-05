@@ -1,4 +1,6 @@
 export const regexpRuntime = `class ts_runtime_RegExp {
+    ts_runtime_intrinsicPrototype() => ts_runtime_builtInPrototype("RegExp")
+
     __New(source, flags, chunks := unset, surrogate := 0) {
         this.Source := source
         this.Flags := flags
@@ -24,7 +26,7 @@ export const regexpRuntime = `class ts_runtime_RegExp {
 
     Exec(input) {
         stateful := this.Global || this.Sticky
-        start := stateful ? Max(Floor(this.LastIndex), 0) + 1 : 1
+        start := stateful ? Max(0, Min(9007199254740991, ts_runtime_toInteger(this.LastIndex))) + 1 : 1
         length := StrLen(input)
         if (this.Unicode || this.UnicodeSets) && start > 1 && start <= length {
             low := NumGet(StrPtr(input), (start - 1) * 2, "UShort")

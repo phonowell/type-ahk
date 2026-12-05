@@ -54,7 +54,6 @@ ts_runtime_objectGetPrototype(value) {
     case "Array": return ts_runtime_builtInPrototype("Array")
     case "Func", "Closure", "BoundFunc", "ts_runtime_ReceiverCallable", "ts_runtime_RecordMethod":
         return ts_runtime_builtInPrototype("Function")
-    case "ts_runtime_RegExp": return ts_runtime_builtInPrototype("RegExp")
     }
     base := ObjGetBase(value)
     if base == Object.Prototype
@@ -77,6 +76,8 @@ ts_runtime_builtInPrototype(kind) {
             ts_runtime_installFunctionPrototype(prototype)
         if kind == "Array"
             ts_runtime_installArrayPrototype(prototype)
+        if kind == "RegExp"
+            ts_runtime_installRegExpPrototype(prototype)
     }
     return prototypes[kind]
 }

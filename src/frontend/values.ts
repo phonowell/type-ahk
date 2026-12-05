@@ -233,5 +233,5 @@ export function usesDynamicDispatch(kind: ReturnType<Values['kind']>): boolean {
 
 export function usesDynamicProperties(kind: ReturnType<Values['kind']>): boolean {
   return usesDynamicDispatch(kind) || kind === 'callable' || kind === 'date' || kind === 'promise' ||
-    kind === 'shared-buffer' || kind === 'keyed-collection'
+    kind === 'shared-buffer' || kind === 'keyed-collection' || kind === 'regexp'
 }

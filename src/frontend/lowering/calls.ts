@@ -196,11 +196,6 @@ export class CallLowering {
           if (!method) return unsupported(member.name)
           return call(memberExpression(this.context.expressions.lower(member.expression, scope), method), this.arguments(node, scope))
         }
-        if (receiver === 'regexp') {
-          const method = { exec: 'Exec', test: 'Test' }[member.name.text]
-          if (!method) return unsupported(member.name)
-          return call(memberExpression(this.context.expressions.lower(member.expression, scope), method), this.arguments(node, scope))
-        }
         if (receiver === 'instance' || receiver === 'constructor') {
           const callee = this.context.classes.classAccess(member, this.context.expressions.lower(member.expression, scope))
           return call(this.context.bindings.isMethod(member.name) ? callee : { kind: 'group', value: callee }, this.arguments(node, scope))

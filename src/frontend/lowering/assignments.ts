@@ -204,10 +204,6 @@ export class AssignmentLowering {
         const index = cache(this.context.expressions.lower(left.argumentExpression, scope))
         target = call(memberExpression(receiver, 'Read'), [index])
         update = (value) => call(memberExpression(receiver, 'Write'), [index, value])
-      } else if (kind === 'regexp' && this.context.members.isRegExpLastIndex(left)) {
-        const member = memberExpression(receiver, 'LastIndex')
-        target = member
-        update = (value) => ({ kind: 'member-write', target: member, value })
       } else return unsupported(left)
     } else return unsupported(left)
     const old = this.context.bindings.allocate('previous')
@@ -281,9 +277,6 @@ export class AssignmentLowering {
         const key = this.context.classes.classBracketKey(node, scope)
         if (key) return call(name('ts_runtime_classWrite'), [receiver, prepare(key), value])
         return { kind: 'member-write', target: this.context.classes.classAccess(node, receiver), value }
-      }
-      if (kind === 'regexp' && this.context.members.isRegExpLastIndex(node)) {
-        return { kind: 'member-write', target: memberExpression(receiver, 'LastIndex'), value }
       }
       this.context.values.require(node.expression, 'record')
       const { target } = this.context.records.recordField(node, receiver, scope)

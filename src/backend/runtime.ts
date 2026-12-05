@@ -1,5 +1,6 @@
 import { objectPrototypeMethodsRuntime } from './object-prototype-methods.js'
 import { stringPrototypeRuntime } from './string-prototype-runtime.js'
+import { regexpPrototypeRuntime } from './regexp-prototype-runtime.js'
 import { arrayPropertyRuntime } from './array-property-runtime.js'
 import { typedArrayIndexRuntime } from './typed-array-index-runtime.js'
 import { arrayLikeRuntime, arrayCallbackRuntime } from './array-like-runtime.js'
@@ -242,6 +243,7 @@ ts_runtime_runContinuation(result) {
   dispose: disposalRuntime,
   asyncDispose: asyncDisposalRuntime,
   regexp: regexpRuntime,
+  regexpPrototype: regexpPrototypeRuntime,
   regexpMatch: regexpMatchRuntime,
   regexpMatchAll: regexpMatchAllRuntime,
   stringIterator: `ts_runtime_stringIterator(receiver, *) {
@@ -551,7 +553,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   objectPrototypeMethods: ['intrinsicFunction', 'objectConvert', 'typeOf', 'wellKnownSymbol'],
   stringPrototype: ['intrinsicFunction', 'stringIterator', 'stringSplit', 'stringReplace', 'stringSearch',
     'stringUnicode', 'regexpMatch', 'regexpMatchAll', 'unicodeCase', 'intlCase', 'intlCollator'],
-  objectPrototype: ['recordMap', 'propertyKey', 'classKey', 'isNullish', 'arrayKey', 'errorIntrinsic', 'functionPrototype', 'arrayPrototype'],
+  objectPrototype: ['recordMap', 'propertyKey', 'classKey', 'isNullish', 'arrayKey', 'errorIntrinsic', 'functionPrototype', 'arrayPrototype', 'regexpPrototype'],
   objectConvert: ['recordMap', 'stringOperations'],
   propertyDescriptors: ['objectEntries', 'typedArrayIndex', 'objectPrototype', 'truthy', 'sameValue'],
   recordCall: ['receiverFunction'],
@@ -570,7 +572,8 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   yieldFrom: ['generator', 'iterator'],
   dispose: ['isNullish'],
   asyncDispose: ['dispose', 'async'],
-  regexp: ['null', 'undefined'],
+  regexp: ['null', 'undefined', 'objectPrototype', 'looseEqual'],
+  regexpPrototype: ['regexp', 'intrinsicFunction', 'stringCoerce', 'dynamicDispatch', 'typeOf'],
   regexpMatch: ['regexp', 'stringOperations'],
   regexpMatchAll: ['regexp', 'stringOperations', 'advanceStringIndex'],
   stringIterator: ['iterator', 'stringOperations'],

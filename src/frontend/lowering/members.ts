@@ -170,16 +170,6 @@ export class MemberLowering {
       const property = { error: 'Error', suppressed: 'Suppressed', message: 'Message' }[node.name.text]
       return property ? member(receiver, property) : unsupported(node.name)
     }
-    if (kind === 'regexp') {
-      const key = ts.isPropertyAccessExpression(node) ? node.name.text
-        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
-      const property = {
-        source: 'Source', flags: 'Flags', lastIndex: 'LastIndex', global: 'Global',
-        ignoreCase: 'IgnoreCase', multiline: 'Multiline', dotAll: 'DotAll', sticky: 'Sticky',
-        unicode: 'Unicode', unicodeSets: 'UnicodeSets', hasIndices: 'HasIndices',
-      }[key ?? '']
-      return property ? member(receiver, property) : unsupported(node)
-    }
     if (kind === 'enum') {
       const index = ts.isPropertyAccessExpression(node)
         ? this.context.records.recordKey(node.name) : this.context.runtimeCall('enumKey', [this.context.expressions.lower(node.argumentExpression, scope)])
@@ -258,11 +248,6 @@ export class MemberLowering {
       : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
     return key !== undefined && ['constructor', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable',
       'toLocaleString', 'toString', 'valueOf', '__proto__'].includes(key)
-  }
-
-  isRegExpLastIndex(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): boolean {
-    if (ts.isPropertyAccessExpression(node)) return node.name.text === 'lastIndex'
-    return ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === 'lastIndex'
   }
 
   isArrayLength(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): boolean {
