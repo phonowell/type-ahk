@@ -26,10 +26,32 @@ export function arrayPropertyMethods(): string {
   Object.defineProperty(Array.prototype, '1', { value: 5, configurable: true, writable: true })
   const inherited = [values[1], 1 in values, values.map(value => value! + 1).join(',')]
   delete (Array.prototype as any)[1]
+  const changed = [1, 2, 3, 4, 5] as (number | undefined)[]
+  const alias = changed
+  const visits: string[] = []
+  const result = changed.map((value, index) => {
+    visits.push(index + ':' + String(value))
+    if (index === 0) {
+      delete alias[1]
+      Object.defineProperty(alias, '2', { configurable: true, get() { return 30 } })
+      alias[3] = undefined
+      alias.length = 4
+    }
+    return value
+  })
+  const foldSource = new Array<number>(4)
+  foldSource[1] = 10
+  foldSource[3] = 20
+  const fold = foldSource.reduce((sum, value, index, items) => {
+    items.push(100)
+    visits.push('fold:' + index)
+    return sum + value
+  })
   return [
     mapped.join(','), visited.join(','), found, visitedSearch.join(','), sliced.join(','), 0 in sliced,
     filtered.join(','), folded, first, second, done, stillDone, inherited.join(','),
     Array.prototype.values === Array.prototype[Symbol.iterator], Array.prototype.map.length,
     values.reduceRight((left, right) => left! - right!, 10),
+    visits.join(','), 1 in result, 3 in result, fold,
   ].join('|')
 }

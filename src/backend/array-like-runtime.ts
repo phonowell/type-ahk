@@ -35,6 +35,28 @@ ts_runtime_arrayLikeHas(value, index) {
     return ts_runtime_dynamicHas(key, value)
 }
 
+ts_runtime_arrayLikeReadPresent(value, index, &item) {
+    slot := index + 1
+    if value is Array && value.Has(slot) {
+        item := ObjHasOwnProp(value, "ts_runtime_arrayPropertyState")
+            ? ts_runtime_arrayReadOwn(value, String(index), slot, value)
+            : value[slot]
+        return true
+    }
+    key := String(index)
+    if Type(value) == "Array" && index < 4294967295 {
+        owner := ts_runtime_builtInPrototype("Array").FindOwner(key)
+        if !owner
+            return false
+        item := owner.ReadOwn(key, value)
+        return true
+    }
+    if !ts_runtime_dynamicHas(key, value)
+        return false
+    item := ts_runtime_dynamicRead(value, key)
+    return true
+}
+
 ts_runtime_arrayIteratorMethod(mode, receiver, *) {
     return ts_runtime_ArrayIterator(ts_runtime_arrayLike(receiver), mode)
 }`
@@ -61,9 +83,8 @@ ts_runtime_arrayVisit(mode, items, callback := unset, target := unset) {
         ts_runtime_setArrayLength(result, Float(length))
     Loop length {
         index := A_Index - 1
-        if !ts_runtime_arrayLikeHas(items, index)
+        if !ts_runtime_arrayLikeReadPresent(items, index, &value)
             continue
-        value := ts_runtime_arrayLikeGet(items, index)
         mapped := callback.Call(value, Float(index), items)
         if mode == "map"
             result[index + 1] := mapped
