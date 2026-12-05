@@ -15,6 +15,8 @@
 
 `pnpm benchmark --compare` runs the three-way comparison on Windows. It rotates execution order among Node.js, generated AHK and handwritten AHK. The runtimes execute the same computation with the same inputs and checksums. A separate resident fixture signals readiness and remains idle in each runtime. Its deployment footprint includes all required local script files and, in a second measurement, the standalone interpreter binary. The resident fixture uses no UI.
 
+When comparing correct implementations with similar deployment sizes, prefer the one with a repeatable runtime performance advantage. Report artifact size alongside p50 and p95 so the tradeoff is visible.
+
 | ID | Expected behavior |
 | --- | --- |
 | BM5 | Node.js executes JavaScript emitted from the same compute fixture as type-ahk, with only the timing and validation bindings swapped. All three implementations check the same results. |

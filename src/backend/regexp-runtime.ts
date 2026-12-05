@@ -174,7 +174,6 @@ class ts_runtime_RegExpStringIterator {
     }
 
     ts_runtime_iteratorNext(*) => this.Next()
-    ts_runtime_symbol_iterator(*) => this
 
     Close(*) {
         this.Complete := true
