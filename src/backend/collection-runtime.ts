@@ -36,17 +36,14 @@ export const arrayFromRuntime = `ts_runtime_arrayFrom(source := unset, mapper :=
                 throw error
             }
         }
-    } else if source is Map {
-        length := ts_runtime_toNumeric(ts_runtime_optionalField(source, "length"))
-        if Type(length) != "Float"
-            throw TypeError("Array.from length cannot be a BigInt")
+    } else {
+        source := ts_runtime_arrayLike(source)
+        length := ts_runtime_arrayLikeLength(source)
         if length > 4294967295
             throw ts_runtime_RangeError("Invalid array length")
-        if length > 0
-            Loop Floor(length)
-                append(ts_runtime_optionalField(source, String(A_Index - 1)))
-    } else if ts_runtime_isObjectValue(source)
-        throw TypeError("Array.from array-like objects must be records")
+        Loop length
+            append(ts_runtime_arrayLikeGet(source, A_Index - 1))
+    }
     return values
 
     append(value) {
@@ -62,18 +59,8 @@ export const arrayMethodsRuntime = `ts_runtime_arrayAppend(items, values*) {
     return ts_runtime_arrayConcat(parts*)
 }
 
-ts_runtime_arrayFind(items, callback := unset, receiver := unset, extra*) {
-    if !(items is Array) || !IsSet(callback) || !IsObject(callback) ||
-        !HasMethod(callback, "Call") || HasProp(callback, "Prototype")
-        throw TypeError("Array.find requires an array and callable predicate")
-    callback := ts_runtime_bindReceiver(callback, receiver ?? ts_runtime_undefined())
-    Loop items.Length {
-        index := A_Index - 1
-        value := ts_runtime_arrayAt(items, index)
-        if ts_runtime_truthy(callback.Call(value, Float(index), items))
-            return value
-    }
-    return ts_runtime_undefined()
+ts_runtime_arrayFind(items, callback := unset, receiver := unset, *) {
+    return ts_runtime_arrayFindAt(items, callback ?? ts_runtime_undefined(), false, false, receiver?)
 }
 
 ts_runtime_arrayPop(items, extra*) {
@@ -88,13 +75,12 @@ ts_runtime_arrayPop(items, extra*) {
 }
 
 ts_runtime_arrayAtIndex(items, index := unset, extra*) {
-    if !(items is Array)
-        throw TypeError("Array.at requires an array receiver")
-    length := items.Length
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
     position := IsSet(index) ? ts_runtime_toInteger(index) : 0
     if position < 0
         position += length
-    return position >= 0 && position < length ? ts_runtime_arrayAt(items, position) : ts_runtime_undefined()
+    return position >= 0 && position < length ? ts_runtime_arrayLikeGet(items, Integer(position)) : ts_runtime_undefined()
 }
 
 ts_runtime_arrayJoin(items, separator := unset, extra*) {
@@ -107,23 +93,26 @@ ts_runtime_arrayJoin(items, separator := unset, extra*) {
 }
 
 ts_runtime_arrayFlat(items, depth := unset, extra*) {
-    if !(items is Array)
-        throw TypeError("Array.flat requires an array receiver")
-    length := items.Length
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
     remaining := IsSet(depth) && depth != ts_runtime_undefined() ? ts_runtime_toInteger(depth) : 1
     result := []
     ts_runtime_arrayFlattenInto(result, items, length, remaining)
     return result
 }
 
-ts_runtime_arrayFlatMap(items, callback, target := unset, extra*) {
-    ts_runtime_requireArrayCallback(items, callback)
+ts_runtime_arrayFlatMap(items, callback := unset, target := unset, extra*) {
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
+    callback := callback ?? ts_runtime_undefined()
+    ts_runtime_requireArrayCallback(callback)
     callback := ts_runtime_bindReceiver(callback, target ?? ts_runtime_undefined())
     result := []
-    Loop items.Length {
-        if !items.Has(A_Index)
+    Loop length {
+        index := A_Index - 1
+        if !ts_runtime_arrayLikeHas(items, index)
             continue
-        mapped := callback.Call(items[A_Index], Float(A_Index - 1), items)
+        mapped := callback.Call(ts_runtime_arrayLikeGet(items, index), Float(index), items)
         if mapped is Array
             ts_runtime_arrayFlattenInto(result, mapped, mapped.Length, 0)
         else
@@ -134,9 +123,10 @@ ts_runtime_arrayFlatMap(items, callback, target := unset, extra*) {
 
 ts_runtime_arrayFlattenInto(result, items, length, depth) {
     Loop length {
-        if !items.Has(A_Index)
+        index := A_Index - 1
+        if !ts_runtime_arrayLikeHas(items, index)
             continue
-        item := items[A_Index]
+        item := ts_runtime_arrayLikeGet(items, index)
         if depth > 0 && item is Array
             ts_runtime_arrayFlattenInto(result, item, item.Length, depth - 1)
         else
@@ -144,15 +134,18 @@ ts_runtime_arrayFlattenInto(result, items, length, depth) {
     }
 }
 
-ts_runtime_arraySome(items, callback, target := unset, extra*) => ts_runtime_arrayQuantify(items, callback, false, target?)
-ts_runtime_arrayEvery(items, callback, target := unset, extra*) => ts_runtime_arrayQuantify(items, callback, true, target?)
+ts_runtime_arraySome(items, callback := unset, target := unset, extra*) => ts_runtime_arrayQuantify(items, callback ?? ts_runtime_undefined(), false, target?)
+ts_runtime_arrayEvery(items, callback := unset, target := unset, extra*) => ts_runtime_arrayQuantify(items, callback ?? ts_runtime_undefined(), true, target?)
 
 ts_runtime_arrayQuantify(items, callback, every, target := unset) {
-    ts_runtime_requireArrayCallback(items, callback)
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
+    ts_runtime_requireArrayCallback(callback)
     callback := ts_runtime_bindReceiver(callback, target ?? ts_runtime_undefined())
-    Loop items.Length {
-        if items.Has(A_Index) {
-            matches := ts_runtime_truthy(callback.Call(items[A_Index], Float(A_Index - 1), items))
+    Loop length {
+        index := A_Index - 1
+        if ts_runtime_arrayLikeHas(items, index) {
+            matches := ts_runtime_truthy(callback.Call(ts_runtime_arrayLikeGet(items, index), Float(index), items))
             if matches != every
                 return !every
         }
@@ -160,17 +153,18 @@ ts_runtime_arrayQuantify(items, callback, every, target := unset) {
     return every
 }
 
-ts_runtime_arrayFindIndex(items, callback, target := unset, extra*) => ts_runtime_arrayFindAt(items, callback, false, true, target?)
-ts_runtime_arrayFindLast(items, callback, target := unset, extra*) => ts_runtime_arrayFindAt(items, callback, true, false, target?)
-ts_runtime_arrayFindLastIndex(items, callback, target := unset, extra*) => ts_runtime_arrayFindAt(items, callback, true, true, target?)
+ts_runtime_arrayFindIndex(items, callback := unset, target := unset, extra*) => ts_runtime_arrayFindAt(items, callback ?? ts_runtime_undefined(), false, true, target?)
+ts_runtime_arrayFindLast(items, callback := unset, target := unset, extra*) => ts_runtime_arrayFindAt(items, callback ?? ts_runtime_undefined(), true, false, target?)
+ts_runtime_arrayFindLastIndex(items, callback := unset, target := unset, extra*) => ts_runtime_arrayFindAt(items, callback ?? ts_runtime_undefined(), true, true, target?)
 
 ts_runtime_arrayFindAt(items, callback, reverse, indexResult, target := unset) {
-    ts_runtime_requireArrayCallback(items, callback)
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
+    ts_runtime_requireArrayCallback(callback)
     callback := ts_runtime_bindReceiver(callback, target ?? ts_runtime_undefined())
-    length := items.Length
     Loop length {
         index := reverse ? length - A_Index : A_Index - 1
-        value := ts_runtime_arrayAt(items, index)
+        value := ts_runtime_arrayLikeGet(items, index)
         if ts_runtime_truthy(callback.Call(value, Float(index), items))
             return indexResult ? Float(index) : value
     }
@@ -182,9 +176,8 @@ ts_runtime_arrayIndexOf(items, value := unset, start := unset, extra*) => ts_run
 ts_runtime_arrayLastIndexOf(items, value := unset, start := unset, extra*) => ts_runtime_arraySearch(items, true, false, value?, start?)
 
 ts_runtime_arraySearch(items, reverse, includes, searched := unset, start := unset) {
-    if !(items is Array)
-        throw TypeError("Expected an array receiver")
-    length := items.Length
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
     if !length
         return includes ? false : -1.0
     position := IsSet(start) ? ts_runtime_toInteger(start) : reverse ? length - 1 : 0
@@ -196,8 +189,9 @@ ts_runtime_arraySearch(items, reverse, includes, searched := unset, start := uns
         position := Max(position, 0)
     searched := searched ?? ts_runtime_undefined()
     while position >= 0 && position < length {
-        if includes || items.Has(position + 1) {
-            value := ts_runtime_arrayAt(items, position)
+        index := Integer(position)
+        if includes || ts_runtime_arrayLikeHas(items, index) {
+            value := ts_runtime_arrayLikeGet(items, index)
             if ts_runtime_strictEqual(value, searched) || (includes && ts_runtime_numberIsNaN(value) && ts_runtime_numberIsNaN(searched))
                 return includes ? true : Float(position)
         }
@@ -223,53 +217,53 @@ export const objectEnumerableRuntime = `ts_runtime_objectEnumerable(mode, value)
     return results
 }`
 
-export const arrayReduceRuntime = `ts_runtime_arrayReduce(items, callback, initial*) => ts_runtime_arrayFold(items, callback, false, initial*)
-ts_runtime_arrayReduceRight(items, callback, initial*) => ts_runtime_arrayFold(items, callback, true, initial*)
+export const arrayReduceRuntime = `ts_runtime_arrayReduce(items, callback := unset, initial*) => ts_runtime_arrayFold(items, callback ?? ts_runtime_undefined(), false, initial*)
+ts_runtime_arrayReduceRight(items, callback := unset, initial*) => ts_runtime_arrayFold(items, callback ?? ts_runtime_undefined(), true, initial*)
 
 ts_runtime_arrayFold(items, callback, reverse, initial*) {
-    ts_runtime_requireArrayCallback(items, callback)
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
+    ts_runtime_requireArrayCallback(callback)
     callback := ts_runtime_bindReceiver(callback, ts_runtime_undefined())
-    length := items.Length
-    index := reverse ? length : 1
+    index := reverse ? length - 1 : 0
     step := reverse ? -1 : 1
-    end := reverse ? 0 : length + 1
+    end := reverse ? -1 : length
     if initial.Length
         accumulated := initial[1]
     else {
-        while index != end && !items.Has(index)
+        while index != end && !ts_runtime_arrayLikeHas(items, index)
             index += step
         if index == end
             throw TypeError("Reduce of empty array with no initial value")
-        accumulated := items[index]
+        accumulated := ts_runtime_arrayLikeGet(items, index)
         index += step
     }
     while index != end {
-        if items.Has(index)
-            accumulated := callback.Call(accumulated, items[index], Float(index - 1), items)
+        if ts_runtime_arrayLikeHas(items, index)
+            accumulated := callback.Call(accumulated, ts_runtime_arrayLikeGet(items, index), Float(index), items)
         index += step
     }
     return accumulated
 }`
 
-export const arrayCallbackCheckRuntime = `ts_runtime_requireArrayCallback(items, callback) {
-    if !(items is Array) || !IsObject(callback) || !HasMethod(callback, "Call") || HasProp(callback, "Prototype")
-        throw TypeError("Expected an array and a callable callback")
+export const arrayCallbackCheckRuntime = `ts_runtime_requireArrayCallback(callback) {
+    if !IsObject(callback) || !HasMethod(callback, "Call") || HasProp(callback, "Prototype")
+        throw TypeError("Expected a callable callback")
 }`
 
 export const arraySliceRuntime = `ts_runtime_arraySlice(items, start := unset, finish := unset, extra*) {
-    if !(items is Array)
-        throw TypeError("Array.slice requires an array receiver")
-    length := items.Length
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
     first := IsSet(start) ? ts_runtime_toInteger(start) : 0
     last := IsSet(finish) && finish != ts_runtime_undefined() ? ts_runtime_toInteger(finish) : length
     first := ts_runtime_relativeIndex(first, length)
     last := ts_runtime_relativeIndex(last, length)
     result := []
-    result.Length := Max(0, last - first)
+    ts_runtime_setArrayLength(result, Float(Max(0, last - first)))
     Loop result.Length {
-        index := first + A_Index
-        if items.Has(index)
-            result[A_Index] := items[index]
+        index := Integer(first) + A_Index - 1
+        if ts_runtime_arrayLikeHas(items, index)
+            result[A_Index] := ts_runtime_arrayLikeGet(items, index)
     }
     return result
 }`

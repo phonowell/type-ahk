@@ -60,6 +60,7 @@ import { ownPropertyObservation } from './fixtures/own-property-observation/scen
 import { construction } from './fixtures/construction/scenario.ts'
 import { scalarConstructors } from './fixtures/scalar-constructors/scenario.ts'
 import { symbolIntrinsics } from './fixtures/symbol-intrinsics/scenario.ts'
+import { arrayPropertyMethods } from './fixtures/array-property-methods/scenario.ts'
 import { datePromiseIntrinsics } from './fixtures/date-promise-intrinsics/scenario.ts'
 import { binaryIntrinsics } from './fixtures/binary-intrinsics/scenario.ts'
 import { propertyEnumeration } from './fixtures/property-enumeration/scenario.ts'
@@ -141,7 +142,8 @@ const cases = [
   ['callback-lifetime', 'callback identity ok\n'],
   ['native/main', '[editor][terminal]\n'],
   ['collections/main', exercise() + '\n' + exerciseRecords() + '\n' + exerciseLoops()],
-  ['collections/bounds', /Array index must be a whole number from 0 to length - 1/, 70],
+  ['collections/bounds', 'true|true|5|false|end|negative|fraction'],
+  ['array-property-methods/main', arrayPropertyMethods()],
   ['automation/main', 'native API ok\n'],
   ['composition/main', 'initialized once\nbefore after after\ntrue|true|true|true|entry|undefined\n'],
   ['function-values/main', 'arrow values ok\n'],

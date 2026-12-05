@@ -1,3 +1,4 @@
+import { arrayLikeRuntime, arrayCallbackRuntime } from './array-like-runtime.js'
 import { dateIntrinsicRuntime } from './date-intrinsic-runtime.js'
 import { promiseIntrinsicRuntime } from './promise-intrinsic-runtime.js'
 import type { RuntimeFunction } from '../ahk.js'
@@ -70,36 +71,6 @@ import { stringConstructionRuntime } from './string-construction-runtime.js'
 import { recordIntegrityRuntime, reflectRuntime } from './reflect-runtime.js'
 import { mathRuntime } from './math-runtime.js'
 import { arrayFactoryRuntime, arrayFromRuntime, arrayMethodsRuntime, arrayReduceRuntime, arraySliceRuntime, arrayCallbackCheckRuntime, objectEnumerableRuntime } from './collection-runtime.js'
-
-const arrayIndex = `ts_runtime_arrayIndex(items, index) {
-    if (index < 0 || index >= items.Length || index != Floor(index)) {
-        throw IndexError("Array index must be a whole number from 0 to length - 1", -2, index)
-    }
-    return Integer(index) + 1
-}`
-
-function arrayValueCallbackRuntime(method: 'Each' | 'Map' | 'Filter'): string {
-  const setup = method === 'Each' ? '' : method === 'Map'
-    ? '    result := []\n    result.Length := items.Length\n' : '    result := []\n'
-  const traversal = method === 'Filter' ? `        if !items.Has(A_Index)
-            continue
-        value := items[A_Index]
-        if ts_runtime_truthy(callback.Call(value))
-            result.Push(value)` : `        if items.Has(A_Index)
-            ${method === 'Map' ? 'result[A_Index] := ' : ''}callback.Call(items[A_Index])`
-  const finish = method === 'Each' ? '' : '\n    return result'
-  return `ts_runtime_array${method}Value(items, callback) {
-${setup}    Loop items.Length {
-${traversal}
-    }${finish}
-}`
-}
-
-const generalArrayCallbacks = new Map<RuntimeFunction, RuntimeFunction>([
-  ['arrayEachValue', 'arrayEach'],
-  ['arrayMapValue', 'arrayMap'],
-  ['arrayFilterValue', 'arrayFilter'],
-])
 
 const definitions: Record<RuntimeFunction, string> = {
   ...primitiveRuntime,
@@ -285,47 +256,17 @@ ts_runtime_runContinuation(result) {
   binaryIntrinsic: binaryIntrinsicRuntime,
   functionPrototype: functionPrototypeRuntime,
   argumentsObject: argumentsRuntime,
+  arrayLike: arrayLikeRuntime,
+  arrayCallbacks: arrayCallbackRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
-    index := ts_runtime_arrayIndex(items, index)
-    return items.Has(index) ? items[index] : ts_runtime_undefined()
+    return ts_runtime_dynamicRead(items, ts_runtime_propertyKey(index))
 }`,
   arraySet: `ts_runtime_arraySet(items, index, value) {
-    items[ts_runtime_arrayIndex(items, index)] := value
-    return value
+    return ts_runtime_dynamicWrite(items, ts_runtime_propertyKey(index), value)
 }`,
   arrayPush: `ts_runtime_arrayPush(items, values*) {
     items.Push(values*)
     return Float(items.Length)
-}`,
-  arrayEachValue: arrayValueCallbackRuntime('Each'),
-  arrayMapValue: arrayValueCallbackRuntime('Map'),
-  arrayFilterValue: arrayValueCallbackRuntime('Filter'),
-  arrayEach: `ts_runtime_arrayEach(items, callback) {
-    Loop items.Length {
-        if items.Has(A_Index)
-            callback.Call(items[A_Index], Float(A_Index - 1), items)
-    }
-}`,
-  arrayMap: `ts_runtime_arrayMap(items, callback) {
-    result := []
-    result.Length := items.Length
-    Loop items.Length {
-        if items.Has(A_Index)
-            result[A_Index] := callback.Call(items[A_Index], Float(A_Index - 1), items)
-    }
-    return result
-}`,
-  arrayFilter: `ts_runtime_arrayFilter(items, callback) {
-    result := []
-    Loop items.Length {
-        if !items.Has(A_Index)
-            continue
-        value := items[A_Index]
-        if ts_runtime_truthy(callback.Call(value, Float(A_Index - 1), items)) {
-            result.Push(value)
-        }
-    }
-    return result
 }`,
   null: `ts_runtime_null() {
     static value := Object()
@@ -394,7 +335,11 @@ ts_runtime_runContinuation(result) {
 }`,
   arrayHas: `ts_runtime_arrayHas(key, items) {
     index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
-    return index ? items.Has(index) : HasProp(items, ts_runtime_classKey(key))
+    if Type(key) == "String" && key == "length"
+        return true
+    if index && index <= items.Length && items.Has(index)
+        return true
+    return HasProp(items, ts_runtime_classKey(key)) || ts_runtime_builtInPrototype("Array").Has(key)
 }`,
   stringItems: `ts_runtime_stringItems(text) {
     result := []
@@ -467,14 +412,15 @@ ts_runtime_trackClassField(receiver, key) {
 }
 
 const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
-  arrayGet: ['undefined'],
+  arrayGet: ['dynamicDispatch'],
+  arraySet: ['dynamicDispatch'],
+  arrayLike: ['dynamicDispatch', 'objectConvert', 'iterator'],
+  arrayCallbacks: ['arrayLike', 'arrayCallbackCheck', 'truthy'],
   arrayFactory: ['looseEqual', 'errors'],
-  arrayFrom: ['looseEqual', 'callWithReceiver', 'optionalField'],
-  arrayMethods: ['arrayAt', 'arrayConcat', 'callWithReceiver', 'stringCoerce', 'truthy', 'arrayCallbackCheck'],
-  arrayReduce: ['arrayCallbackCheck', 'callWithReceiver', 'undefined'],
-  arraySlice: ['looseEqual', 'undefined'],
-  arrayFilter: ['truthy'],
-  arrayFilterValue: ['truthy'],
+  arrayFrom: ['arrayLike', 'looseEqual', 'callWithReceiver', 'optionalField'],
+  arrayMethods: ['arrayLike', 'arrayAt', 'arrayConcat', 'callWithReceiver', 'stringCoerce', 'truthy', 'arrayCallbackCheck'],
+  arrayReduce: ['arrayLike', 'arrayCallbackCheck', 'callWithReceiver', 'undefined'],
+  arraySlice: ['arrayLike', 'looseEqual', 'undefined'],
   objectEntries: ['propertyDescriptors', 'recordSpreadInto', 'dynamicDispatch', 'objectConvert', 'keyedCollections', 'typeOf', 'iterator'],
   objectEnumerable: ['objectEntries', 'ownProperty'],
   keyedCollections: ['iterator', 'optionalField', 'callWithReceiver'],
@@ -516,7 +462,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   instanceOf: ['looseEqual', 'objectPrototype', 'recordCall', 'truthy', 'construct'],
   arrayWithHoles: ['arrayAt'],
   arraySnapshot: ['undefined'],
-  arrayHas: ['arrayKey', 'classKey'],
+  arrayHas: ['arrayKey', 'classKey', 'objectPrototype'],
   arrayDelete: ['arrayKey', 'arrayAt'],
   arrayAt: ['undefined'],
   isNullish: ['null', 'undefined'],
@@ -550,7 +496,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   mathObject: ['math', 'intrinsicFunction', 'wellKnownSymbol'],
   stringIntrinsic: ['intrinsicFunction', 'stringConstruct'],
   arrayIntrinsic: ['intrinsicFunction', 'arrayFactory', 'arrayFrom', 'wellKnownSymbol'],
-  arrayPrototype: ['intrinsicFunction', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'arrayPush'],
+  arrayPrototype: ['arrayCallbacks', 'arrayLike', 'intrinsicFunction', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'arrayPush'],
   scalarIntrinsic: ['intrinsicFunction', 'objectConvert', 'arithmetic', 'globalNumber', 'numberToStringMethod', 'truthy'],
   errorIntrinsic: ['intrinsicFunction', 'errors'],
   objectIntrinsic: ['intrinsicFunction', 'objectConvert', 'objectEntries', 'objectEnumerable', 'recordIntegrity', 'sameValue'],
@@ -594,7 +540,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   moduleNamespace: ['recordMap'],
   generator: ['undefined', 'continuation'],
   asyncGenerator: ['async', 'iterator'],
-  iterator: ['recordCall', 'truthy', 'arrayAt', 'stringItems', 'wellKnownSymbol'],
+  iterator: ['arrayLike', 'recordCall', 'truthy', 'arrayAt', 'stringItems', 'wellKnownSymbol'],
   patternIterator: ['iterator'],
   yieldFrom: ['generator', 'iterator'],
   dispose: ['isNullish'],
@@ -614,12 +560,8 @@ export function resolveRuntime(used: ReadonlySet<RuntimeFunction>): ReadonlySet<
 export function runtimeHelpers(all: ReadonlySet<RuntimeFunction>, classKeyTable: string): string[] {
   const output: string[] = []
   if (all.has('classKey')) output.push(classKeyTable, '')
-  if (all.has('arrayGet') || all.has('arraySet')) output.push(arrayIndex, '')
   for (const helper of all) {
-    const general = generalArrayCallbacks.get(helper)
-    const definition = general && all.has(general)
-      ? `ts_runtime_${helper}(items, callback) => ts_runtime_${general}(items, callback)`
-      : definitions[helper]
+    const definition = definitions[helper]
     if (definition) output.push(definition, '')
   }
   return output

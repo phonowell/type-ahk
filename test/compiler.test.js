@@ -811,6 +811,23 @@ test('PF1 and PF2 put the step at the end of a loop without continue', (t) => {
 })
 
 
+test('PF24 proves native numeric updates in try blocks and retains checks across exceptional entry', (t) => {
+  const entry = join(workspace(t), 'native-float.ts')
+  writeFileSync(entry, `import { Buffer, NumGet } from 'type-ahk/ahk'
+const bytes = new Buffer(4)
+let total = 0
+try {
+  for (let index = 0; index < bytes.Size; index++) total += NumGet(bytes, index, 'UChar')
+} finally {
+  total += 1
+}
+`)
+  const code = assertCode(entry)
+  assert.match(code, /ts_total \+= Float\(NumGet\(ts_bytes, Integer\(ts_index\), "UChar"\)\)/)
+  assert.match(code, /ts_index \+= 1\.0/)
+  assert.match(code, /finally \{\s+ts_total := \(\(ts_total is Float\)/)
+})
+
 test('NN2 emits native code only for closed numeric functions with loops', (t) => {
   const entry = join(workspace(t), 'native-numbers.ts')
   writeFileSync(entry, 'let offset = 1\nfunction sum(n: number): number {\n' +

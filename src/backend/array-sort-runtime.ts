@@ -83,7 +83,6 @@ ts_runtime_sortAfter(left, right, compare) {
             throw TypeError("Cannot convert BigInt comparator result to Number")
         return order > 0
     }
-    first := ts_runtime_stringCoerce(left)
-    second := ts_runtime_stringCoerce(right)
-    return ts_runtime_utf16Order(first, second) > 0
+    return ts_runtime_utf16Order(left is String ? left : ts_runtime_stringCoerce(left),
+        right is String ? right : ts_runtime_stringCoerce(right)) > 0
 }`

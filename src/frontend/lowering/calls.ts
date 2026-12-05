@@ -11,12 +11,6 @@ import type { Scope, LoweringContext } from './context.js'
 import { errorConstructors, intlConstructors } from './builtins.js'
 import { usesDynamicDispatch } from '../values.js'
 
-const arrayCallbacks = {
-  forEach: ['arrayEach', 'arrayEachValue'],
-  map: ['arrayMap', 'arrayMapValue'],
-  filter: ['arrayFilter', 'arrayFilterValue'],
-} as const
-
 const atomicIntegerOperations = new Map([
   ['load', 'load'], ['store', 'store'], ['exchange', 'exchange'], ['compareExchange', 'compareExchange'],
   ['add', '+'], ['sub', '-'], ['and', '&'], ['or', '|'], ['xor', '^'],
@@ -244,7 +238,8 @@ export class CallLowering {
           return call(memberExpression(this.context.expressions.lower(member.expression, scope), member.argumentExpression.text), this.arguments(node, scope))
         }
       }
-      if (kind === 'callable' || kind === 'date' || kind === 'promise' || kind === 'shared-buffer' || kind === 'symbol' || usesDynamicDispatch(kind) || this.context.values.builtInPrototype(member.expression)) {
+      if (kind === 'array' && this.context.classes.wellKnownSymbol(member.argumentExpression) !== 'iterator' ||
+          kind === 'callable' || kind === 'date' || kind === 'promise' || kind === 'shared-buffer' || kind === 'symbol' || usesDynamicDispatch(kind) || this.context.values.builtInPrototype(member.expression)) {
         return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
       }
       if (kind === 'keyed-collection') {
@@ -515,6 +510,7 @@ export class CallLowering {
     if (helper) {
       if (Object.hasOwn(arrayMutationMethods, method)) this.context.runtime.add('arrayMutation')
       else if (method === 'reduce' || method === 'reduceRight') this.context.runtime.add('arrayReduce')
+      else if (method === 'map' || method === 'filter' || method === 'forEach') this.context.runtime.add('arrayCallbacks')
       else if (method === 'slice') this.context.runtime.add('arraySlice')
       else if (method === 'sort' || method === 'toSorted') this.context.runtime.add('arraySort')
       else this.context.runtime.add('arrayMethods')
@@ -532,17 +528,7 @@ export class CallLowering {
       })
       return this.context.runtimeCall('arrayPush', [receiver, ...values])
     }
-    if (method !== 'forEach' && method !== 'map' && method !== 'filter') return unsupported(member.name)
-    const [callback] = node.arguments
-    if (!callback || node.arguments.length !== 1) {
-      return fail(node, `Array ${method} takes one callback.`)
-    }
-    this.context.values.kind(node)
-    const inlineArrow = ts.isArrowFunction(callback)
-    const valueOnly = inlineArrow && callback.parameters.length <= 1 && !callback.parameters[0]?.dotDotDotToken
-    const [standard, compact] = arrayCallbacks[method]
-    const callable = this.context.functions.callback(callback, scope, !inlineArrow)
-    return this.context.runtimeCall(valueOnly ? compact : standard, [receiver, callable])
+    return unsupported(member.name)
   }
 
   sharedBufferClass(): Expression {

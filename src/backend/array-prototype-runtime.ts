@@ -12,4 +12,15 @@ const installMethods = Object.entries(methods).map(([key, target]) =>
 
 export const arrayPrototypeRuntime = `ts_runtime_installArrayPrototype(prototype) {
 ${installMethods}
+    for mode in ["entries", "keys", "values"] {
+        method := ts_runtime_IntrinsicFunction(mode, 0.0, ts_runtime_arrayIteratorMethod.Bind(mode), false, true)
+        ts_runtime_intrinsicProperty(prototype, mode, method, true, true)
+    }
+    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("iterator"), prototype["values"], true, true)
+    names := ts_runtime_RecordMap()
+    names.PrototypeLink := ts_runtime_null()
+    for key in ["at", "copyWithin", "entries", "fill", "find", "findIndex", "findLast", "findLastIndex",
+        "flat", "flatMap", "includes", "keys", "toReversed", "toSorted", "toSpliced", "values"]
+        names.SetData(key, true)
+    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("unscopables"), names, false, true)
 }`

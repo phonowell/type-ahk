@@ -12,8 +12,8 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         if key == "length"
             return Float(receiver.Length)
         index := ts_runtime_arrayKey(key)
-        if index
-            return receiver.Has(index) ? receiver[index] : ts_runtime_undefined()
+        if index && index <= receiver.Length && receiver.Has(index)
+            return receiver[index]
     }
     if IsObject(receiver) && HasProp(receiver, "ts_runtime_jsTypedArrayName") && Type(key) == "String" {
         index := ts_runtime_arrayKey(key)
@@ -46,8 +46,10 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
     }
     if descriptor && descriptor.HasOwnProp("Call")
         return ts_runtime_classMethodValue(descriptor.Owner, member, descriptor)
-    if !descriptor && receiver is Array
-        return ts_runtime_builtInPrototype("Array")[key]
+    if !descriptor && receiver is Array {
+        owner := ts_runtime_builtInPrototype("Array").FindOwner(key)
+        return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
+    }
     if !descriptor && ts_runtime_canStringifyFunction(receiver) {
         prototype := ts_runtime_builtInPrototype("Function")
         owner := prototype.FindOwner(key)
@@ -92,7 +94,7 @@ ts_runtime_dynamicHas(key, receiver) {
     if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
         return true
     if receiver is Array
-        return ts_runtime_arrayHas(key, receiver) || ts_runtime_builtInPrototype("Array").Has(key)
+        return ts_runtime_arrayHas(key, receiver)
     if receiver is ts_runtime_BoxedString
         return ts_runtime_stringGet(receiver, key) != ts_runtime_undefined()
     return HasProp(receiver, ts_runtime_classKey(key))

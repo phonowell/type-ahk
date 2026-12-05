@@ -131,6 +131,7 @@ English · [中文](README.zh.md)
 | 125 | [Test262 early errors](125-test262-early-errors.md) |
 | 126 | [Date and Promise intrinsics](126-date-promise-intrinsics.md) |
 | 127 | [Buffer feature detection](127-buffer-feature-detection.md) |
+| 128 | [Array properties and generic methods](128-array-property-and-generic-methods.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 
