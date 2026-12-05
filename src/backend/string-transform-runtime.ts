@@ -6,11 +6,11 @@ export const stringSplitRuntime = String.raw`ts_runtime_stringSplit(receiver, se
         return ts_runtime_dynamicInvoke(callback, separator, receiver, limit)
     text := ts_runtime_stringCoerce(receiver)
     count := ts_runtime_splitLimit(limit)
+    if separator == ts_runtime_undefined()
+        return count ? [text] : []
+    separator := ts_runtime_stringCoerce(separator)
     if !count
         return []
-    if separator == ts_runtime_undefined()
-        return [text]
-    separator := ts_runtime_stringCoerce(separator)
     length := StrLen(text)
     width := StrLen(separator)
     if !width {
