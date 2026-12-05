@@ -592,8 +592,8 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   asyncDispose: ['dispose', 'async'],
   regexp: ['null', 'undefined', 'objectPrototype', 'looseEqual', 'regexpIntrinsic'],
   regexpIntrinsic: ['regexp', 'intrinsicFunction', 'errors', 'stringCoerce', 'dynamicDispatch', 'wellKnownSymbol'],
-  regexpPrototype: ['regexp', 'intrinsicFunction', 'stringCoerce', 'dynamicDispatch', 'typeOf'],
-  regexpMatch: ['regexp', 'stringOperations'],
+  regexpPrototype: ['regexp', 'intrinsicFunction', 'stringCoerce', 'dynamicDispatch', 'typeOf', 'regexpMatch', 'regexpMatchAll'],
+  regexpMatch: ['regexp', 'stringOperations', 'advanceStringIndex'],
   regexpMatchAll: ['regexp', 'stringOperations', 'advanceStringIndex'],
   stringIterator: ['iterator', 'stringOperations'],
 }

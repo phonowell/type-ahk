@@ -24,6 +24,28 @@ ts_runtime_regexpIsPattern(value) {
     return marker == ts_runtime_undefined() ? value is ts_runtime_RegExp : ts_runtime_truthy(marker)
 }
 
+ts_runtime_stringMatch(method, receiver, pattern := unset, *) {
+    if ts_runtime_isNullish(receiver)
+        throw TypeError("A string method requires a receiver")
+    pattern := pattern ?? ts_runtime_undefined()
+    all := method == "matchAll"
+    symbol := ts_runtime_wellKnownSymbol(method)
+    if !ts_runtime_isNullish(pattern) {
+        if all && ts_runtime_regexpIsPattern(pattern) {
+            flags := ts_runtime_dynamicRead(pattern, "flags")
+            if ts_runtime_isNullish(flags) || !InStr(ts_runtime_stringCoerce(flags), "g", true)
+                throw TypeError("String.matchAll requires a global regular expression")
+        }
+        callback := ts_runtime_dynamicRead(pattern, symbol)
+        if !ts_runtime_isNullish(callback)
+            return ts_runtime_dynamicInvoke(callback, pattern, receiver)
+    }
+    text := ts_runtime_stringCoerce(receiver)
+    regex := ts_runtime_regexpConstruct(pattern, all ? "g" : "")
+    callback := ts_runtime_dynamicRead(regex, symbol)
+    return ts_runtime_dynamicInvoke(callback, regex, text)
+}
+
 ts_runtime_regexpCall(pattern := unset, flags := unset, *) {
     pattern := pattern ?? ts_runtime_undefined()
     isPattern := ts_runtime_regexpIsPattern(pattern)

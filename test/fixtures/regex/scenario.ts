@@ -50,7 +50,22 @@ function prototypeMethods(): string {
   let brand = false
   try { exec.call(custom as any, 'x') } catch (error) { brand = error instanceof TypeError }
   return [matching, direct, identity, brand, test.call(custom as any, 42 as any),
-    flags.call(custom), RegExp.prototype.toString.call(custom), /x/i.toString(), constructorValues()].join('/')
+    flags.call(custom), RegExp.prototype.toString.call(custom), /x/i.toString(), constructorValues(), matchProtocols()].join('/')
+}
+
+function matchProtocols(): string {
+  const receiver = { toString() { return 'coerced' } }
+  const custom = {
+    flags: 'g',
+    [Symbol.match](value: unknown) { return this === custom && value === receiver ? 'match' : 'wrong' },
+    [Symbol.matchAll](value: unknown) { return this === custom && value === receiver ? 'all' : 'wrong' },
+  }
+  const one = /a/[Symbol.matchAll]('aa')
+  const overridden = { flags: 'i', exec(text: string) { return [text] } }
+  const result = RegExp.prototype[Symbol.match].call(overridden as any, 'override')
+  return [(String.prototype.match as any).call(receiver, custom), (String.prototype.matchAll as any).call(receiver, custom),
+    'xaby'.match('ab')![0], Array.from('ab ab'.matchAll('ab' as any), item => item[0]).join(','),
+    one.next().value![0], one.next().done, result![0]].join(',')
 }
 
 function constructorValues(): string {

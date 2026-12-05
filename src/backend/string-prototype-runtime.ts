@@ -48,6 +48,8 @@ ts_runtime_stringPrototypeIterator(receiver, *) {
 ts_runtime_stringPrototypeMethod(method, basic, receiver, args*) {
     if method == "toString" || method == "valueOf"
         return ts_runtime_stringSource(receiver)
+    if method == "match" || method == "matchAll"
+        return ts_runtime_stringMatch(method, receiver, args*)
     text := ts_runtime_stringReceiver(receiver)
     if basic
         return ts_runtime_stringMethod(method, text, args*)
@@ -56,8 +58,6 @@ ts_runtime_stringPrototypeMethod(method, basic, receiver, args*) {
     case "replace": return ts_runtime_stringReplace(text, args*)
     case "replaceAll": return ts_runtime_stringReplaceAll(text, args*)
     case "search": return ts_runtime_stringSearch(text, args*)
-    case "match": return ts_runtime_regexpMatch(text, args*)
-    case "matchAll": return ts_runtime_regexpMatchAll(text, args*)
     case "toUpperCase", "toLowerCase": return ts_runtime_unicodeCase(text, method == "toUpperCase", args*)
     case "toLocaleUpperCase", "toLocaleLowerCase": return ts_runtime_intlCase(method == "toLocaleUpperCase", text, args*)
     case "localeCompare": return ts_runtime_intlCompare(text, args*)

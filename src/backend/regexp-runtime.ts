@@ -112,25 +112,23 @@ export const regexpRuntime = `class ts_runtime_RegExp {
     }
 }`
 
-export const regexpMatchRuntime = `ts_runtime_regexpMatch(receiver, pattern, extra*) {
-    input := ts_runtime_stringSource(receiver)
-    if !pattern.Global
-        return pattern.Exec(input)
+export const regexpMatchRuntime = `ts_runtime_regexpMatch(pattern, value := unset, *) {
+    if !ts_runtime_isObjectValue(pattern)
+        throw TypeError("RegExp matching requires an object receiver")
+    input := ts_runtime_stringCoerce(value ?? ts_runtime_undefined())
+    flags := ts_runtime_stringCoerce(ts_runtime_dynamicRead(pattern, "flags"))
+    if !InStr(flags, "g", true)
+        return ts_runtime_regexpExecResult(pattern, input)
     matches := []
-    pattern.LastIndex := Float(0)
-    while (result := pattern.Exec(input)) != ts_runtime_null() {
-        matched := result[1]
+    ts_runtime_dynamicWrite(pattern, "lastIndex", 0.0)
+    unicode := InStr(flags, "u", true) || InStr(flags, "v", true)
+    while (result := ts_runtime_regexpExecResult(pattern, input)) != ts_runtime_null() {
+        matched := ts_runtime_stringCoerce(ts_runtime_dynamicRead(result, "0"))
         matches.Push(matched)
-        if StrLen(matched)
-            continue
-        next := Integer(pattern.LastIndex)
-        if (pattern.Unicode || pattern.UnicodeSets) && next + 1 < StrLen(input) {
-            first := NumGet(StrPtr(input), next * 2, "UShort")
-            second := NumGet(StrPtr(input), (next + 1) * 2, "UShort")
-            if first >= 0xD800 && first <= 0xDBFF && second >= 0xDC00 && second <= 0xDFFF
-                next += 1
+        if !StrLen(matched) {
+            index := Max(0, Min(9007199254740991, ts_runtime_toInteger(ts_runtime_dynamicRead(pattern, "lastIndex"))))
+            ts_runtime_dynamicWrite(pattern, "lastIndex", Float(ts_runtime_advanceStringIndex(input, index, unicode)))
         }
-        pattern.LastIndex := Float(next + 1)
     }
     if !matches.Length
         return ts_runtime_null()
@@ -142,10 +140,10 @@ export const regexpMatchRuntime = `ts_runtime_regexpMatch(receiver, pattern, ext
     return matches
 }`
 
-export const regexpMatchAllRuntime = `ts_runtime_regexpMatchAll(receiver, pattern, extra*) {
-    if !(pattern is ts_runtime_RegExp) || !pattern.Global
-        throw TypeError("String.matchAll requires a global regular expression")
-    text := ts_runtime_stringSource(receiver)
+export const regexpMatchAllRuntime = `ts_runtime_regexpMatchAll(pattern, value := unset, *) {
+    if !(pattern is ts_runtime_RegExp)
+        throw TypeError("RegExp matching requires a regular expression")
+    text := ts_runtime_stringCoerce(value ?? ts_runtime_undefined())
     matcher := ts_runtime_RegExp(pattern.Source, pattern.Flags, [], pattern.Surrogate)
     matcher.Pattern := pattern.Pattern
     matcher.LastIndex := Max(0, Min(9007199254740991, ts_runtime_toInteger(pattern.LastIndex)))
@@ -164,7 +162,9 @@ class ts_runtime_RegExpStringIterator {
             matcher := this.Matcher
             result := matcher.Exec(this.Text)
             if result != ts_runtime_null() {
-                if !StrLen(result[1])
+                if !matcher.Global
+                    this.Complete := true
+                else if !StrLen(result[1])
                     matcher.LastIndex := Float(ts_runtime_advanceStringIndex(this.Text, Integer(matcher.LastIndex),
                         matcher.Unicode || matcher.UnicodeSets))
                 return Map("done", false, "value", result)
@@ -172,6 +172,9 @@ class ts_runtime_RegExpStringIterator {
         }
         return this.Close()
     }
+
+    ts_runtime_iteratorNext(*) => this.Next()
+    ts_runtime_symbol_iterator(*) => this
 
     Close(*) {
         this.Complete := true

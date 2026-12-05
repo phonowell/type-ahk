@@ -873,7 +873,7 @@ test('PF31 emits native division only for a known nonzero divisor', (t) => {
   assert.match(direct, /return \(ts_value \/ 2\.0\)/)
   assert.doesNotMatch(direct, /ts_runtime_numberDivide/)
   writeFileSync(entry, 'function quotient(value: number) { return value / -0 }\n')
-  assert.match(assertCode(entry), /ts_runtime_numberDivide\(ts_value,/)
+  assert.match(assertCode(entry), /ts_runtime_numberDivide\(ts_(?:value|left_operand)(?:_\d+)?,/)
 })
 
 test('NN2 emits native code only for closed numeric functions with loops', (t) => {

@@ -18,6 +18,10 @@ export const regexpPrototypeRuntime = `ts_runtime_installRegExpPrototype(prototy
 ${flagGetters}
     ts_runtime_installRegExpGetter(prototype, "source", ts_runtime_regexpSource.Bind(prototype))
     ts_runtime_installRegExpGetter(prototype, "flags", ts_runtime_regexpFlags)
+    matcher := ts_runtime_IntrinsicFunction("[Symbol.match]", 1.0, ts_runtime_regexpMatch, false, true)
+    matchAll := ts_runtime_IntrinsicFunction("[Symbol.matchAll]", 1.0, ts_runtime_regexpMatchAll, false, true)
+    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("match"), matcher, true, true)
+    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("matchAll"), matchAll, true, true)
 }
 
 ts_runtime_installRegExpGetter(prototype, key, implementation) {
@@ -35,15 +39,17 @@ ts_runtime_regexpTest(receiver, input := unset, *) {
     if !ts_runtime_isObjectValue(receiver)
         throw TypeError("RegExp.test requires an object receiver")
     text := ts_runtime_stringCoerce(input ?? ts_runtime_undefined())
+    return ts_runtime_regexpExecResult(receiver, text) != ts_runtime_null()
+}
+
+ts_runtime_regexpExecResult(receiver, text) {
     exec := ts_runtime_dynamicRead(receiver, "exec")
     if ts_runtime_typeOf(exec) != "function"
-        return ts_runtime_regexpExec(receiver, text) != ts_runtime_null()
+        return ts_runtime_regexpExec(receiver, text)
     result := ts_runtime_dynamicInvoke(exec, receiver, text)
-    if result == ts_runtime_null()
-        return false
-    if !ts_runtime_isObjectValue(result)
+    if result != ts_runtime_null() && !ts_runtime_isObjectValue(result)
         throw TypeError("RegExp exec must return an object or null")
-    return true
+    return result
 }
 
 ts_runtime_regexpString(receiver, *) {
