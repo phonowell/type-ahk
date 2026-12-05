@@ -4,6 +4,7 @@ import type { Expression, IndexedValue } from '../../ahk.js'
 import { unsupported } from '../diagnostic.js'
 import type { Scope, LoweringContext } from './context.js'
 import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
+import { arrayMethods } from '../../array-methods.js'
 
 export class MemberLowering {
   constructor(private readonly context: Pick<LoweringContext,
@@ -113,6 +114,11 @@ export class MemberLowering {
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
       if (key === 'toString') return this.context.runtimeCall('numberToStringMethod', [receiver])
     }
+    if (kind === 'symbol') {
+      const key = ts.isPropertyAccessExpression(node) ? node.name.text
+        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
+      if (key === 'description') return member(receiver, 'Description')
+    }
     if (kind === 'shared-buffer') {
       const property = ts.isPropertyAccessExpression(node) ? node.name.text
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
@@ -220,6 +226,9 @@ export class MemberLowering {
         if (property) return member(receiver, property)
       }
       if (node.name.text === 'groups' && this.context.values.isRegExpIndices(node.expression)) return member(receiver, 'Groups')
+      if (node.name.text === 'push' || Object.hasOwn(arrayMethods, node.name.text)) {
+        return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
+      }
     }
     if (kind === 'string' || kind === 'boxed-string') {
       if (ts.isPropertyAccessExpression(node)) {

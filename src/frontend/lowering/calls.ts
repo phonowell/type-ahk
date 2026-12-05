@@ -280,7 +280,7 @@ export class CallLowering {
           const callee = this.context.classes.classAccess(member, this.context.expressions.lower(member.expression, scope))
           return call(this.context.bindings.isMethod(member.name) ? callee : { kind: 'group', value: callee }, this.arguments(node, scope))
         }
-        if (receiver === 'callable' || this.context.values.builtInPrototype(member.expression) === 'Function') {
+        if (receiver === 'callable' || this.context.values.builtInPrototype(member.expression)) {
           return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
         }
         if (receiver === 'record') return this.callRecordMember(node, member, scope)
@@ -314,7 +314,7 @@ export class CallLowering {
       if (kind === 'date' && ts.isStringLiteralLike(member.argumentExpression)) {
         return this.dateCall(node, member.argumentExpression.text, member.expression, scope)
       }
-      if (kind === 'callable' || usesDynamicDispatch(kind) || this.context.values.builtInPrototype(member.expression) === 'Function') {
+      if (kind === 'callable' || usesDynamicDispatch(kind) || this.context.values.builtInPrototype(member.expression)) {
         return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
       }
       if (kind === 'keyed-collection') {
@@ -604,10 +604,11 @@ export class CallLowering {
       return fail(node, `Array ${method} takes one callback.`)
     }
     this.context.values.kind(node)
-    const valueOnly = ts.isArrowFunction(callback) && callback.parameters.length <= 1 &&
-      !callback.parameters[0]?.dotDotDotToken
+    const inlineArrow = ts.isArrowFunction(callback)
+    const valueOnly = inlineArrow && callback.parameters.length <= 1 && !callback.parameters[0]?.dotDotDotToken
     const [standard, compact] = arrayCallbacks[method]
-    return this.context.runtimeCall(valueOnly ? compact : standard, [receiver, this.context.functions.callback(callback, scope)])
+    const callable = this.context.functions.callback(callback, scope, !inlineArrow)
+    return this.context.runtimeCall(valueOnly ? compact : standard, [receiver, callable])
   }
 
   sharedBufferClass(): Expression {

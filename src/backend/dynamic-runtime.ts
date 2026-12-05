@@ -1,8 +1,3 @@
-import { arrayMethods } from '../array-methods.js'
-
-const wrappedArrayMethods = Object.entries(arrayMethods).map(([name, helper]) =>
-  `"${name}", ts_runtime_receiverFunction(${helper})`).join(',\n        ')
-
 export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
     if ts_runtime_isNullish(receiver)
         throw TypeError("Cannot read a property of null or undefined")
@@ -22,17 +17,16 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
     }
     if Type(receiver) == "String" || receiver is ts_runtime_BoxedString
         return ts_runtime_stringGet(receiver, key)
+    if Type(receiver) == "ts_runtime_SymbolValue" && key == "description"
+        return receiver.Description
     if !ts_runtime_isObjectValue(receiver)
         return ts_runtime_undefined()
     member := ts_runtime_classKey(key)
     descriptor := ts_runtime_classDescriptor(receiver, member)
     if descriptor && descriptor.HasOwnProp("Call")
         return ts_runtime_receiverFunction(descriptor.Call)
-    if !descriptor && receiver is Array && Type(key) == "String" {
-        methods := ts_runtime_arrayMethods()
-        if methods.Has(key)
-            return methods[key]
-    }
+    if !descriptor && receiver is Array
+        return ts_runtime_builtInPrototype("Array")[key]
     if !descriptor && ts_runtime_canStringifyFunction(receiver) {
         prototype := ts_runtime_builtInPrototype("Function")
         owner := prototype.FindOwner(key)
@@ -40,13 +34,6 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
             return owner.ReadOwn(key, receiver)
     }
     return ts_runtime_classRead(receiver, member)
-}
-
-ts_runtime_arrayMethods() {
-    static methods := Map(
-        ${wrappedArrayMethods}
-    )
-    return methods
 }
 
 ts_runtime_dynamicWrite(receiver, key, value) {
@@ -76,10 +63,8 @@ ts_runtime_dynamicHas(key, receiver) {
     key := ts_runtime_propertyKey(key)
     if receiver is ts_runtime_RecordMap
         return receiver.Has(key)
-    if receiver is Array && Type(key) == "String" && (key == "length" || ts_runtime_arrayMethods().Has(key))
-        return true
     if receiver is Array
-        return ts_runtime_arrayHas(key, receiver)
+        return ts_runtime_arrayHas(key, receiver) || ts_runtime_builtInPrototype("Array").Has(key)
     if receiver is ts_runtime_BoxedString
         return ts_runtime_stringGet(receiver, key) != ts_runtime_undefined()
     return HasProp(receiver, ts_runtime_classKey(key))

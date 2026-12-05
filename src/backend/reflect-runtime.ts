@@ -40,6 +40,11 @@ export const reflectRuntime = `ts_runtime_reflect(method, target := unset, first
         arguments := ts_runtime_argumentList(second)
         return ts_runtime_callWithReceiver(target, first, arguments*)
     }
+    if method == "getOwnPropertyDescriptor" {
+        if !ts_runtime_isObjectValue(target)
+            throw TypeError("Reflect.getOwnPropertyDescriptor requires an object")
+        return ts_runtime_objectGetOwnPropertyDescriptor(target, first)
+    }
     ts_runtime_requireDescriptorRecord(target)
     switch method {
     case "getPrototypeOf": return ts_runtime_objectGetPrototype(target)
@@ -63,6 +68,5 @@ export const reflectRuntime = `ts_runtime_reflect(method, target := unset, first
             return false
         return ts_runtime_recordDelete(target, key)
     case "defineProperty": return ts_runtime_tryDefineDescriptor(target, key, ts_runtime_toPropertyDescriptor(second))
-    case "getOwnPropertyDescriptor": return ts_runtime_objectGetOwnPropertyDescriptor(target, key)
     }
 }`

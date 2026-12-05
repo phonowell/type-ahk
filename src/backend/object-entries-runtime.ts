@@ -8,6 +8,11 @@ export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols :=
                 keys.Push(String(A_Index - 1))
         }
         keys.Push("length")
+    } else if IsObject(source) && HasProp(source, "ts_runtime_jsTypedArrayName") {
+        Loop source.Count
+            keys.Push(String(A_Index - 1))
+    } else if Type(source) == "ts_runtime_RegExp" {
+        keys.Push("lastIndex")
     } else if Type(source) == "String" || source is ts_runtime_BoxedString {
         text := ts_runtime_stringSource(source)
         Loop StrLen(text)
@@ -40,10 +45,14 @@ ts_runtime_objectOwnKeyKind(source, symbols) {
 
 ts_runtime_objectGetOwnDescriptors(source := unset, extra*) {
     source := source ?? ts_runtime_undefined()
-    ts_runtime_requireDescriptorRecord(source)
+    if ts_runtime_isNullish(source)
+        throw TypeError("Cannot inspect the properties of null or undefined")
     result := ts_runtime_RecordMap()
-    for key in ts_runtime_ownRecordKeys(source, true)
-        result.SetData(key, ts_runtime_objectGetOwnPropertyDescriptor(source, key))
+    for key in ts_runtime_objectOwnKeys(source, true) {
+        descriptor := ts_runtime_objectGetOwnPropertyDescriptor(source, key)
+        if descriptor != ts_runtime_undefined()
+            result.SetData(key, descriptor)
+    }
     return result
 }
 

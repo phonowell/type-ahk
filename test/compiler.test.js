@@ -564,7 +564,7 @@ test('E2 packaging usage and missing tool failures preserve the destination', (t
 test('A3 and AI4 compile array methods and the species getter', (t) => {
   const entry = join(workspace(t), 'entry.ts')
   writeFileSync(entry, 'const values = [1, 2]\nvalues.filter((value) => value)\n')
-  assert.match(assertCode(entry), /ts_runtime_arrayFilter(?:Value)?\(ts_values,/)
+  assert.match(assertCode(entry), /ts_runtime_arrayFilterValue\(ts_values,/)
 
   writeFileSync(entry, 'const values = [1, 2]\nvalues.toSpliced(0, 1)\n')
   assert.match(assertCode(entry), /ts_runtime_arrayToSpliced\(ts_array_receiver, 0\.0, 1\.0\)/)

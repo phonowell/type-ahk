@@ -33,13 +33,13 @@ class ts_runtime_KeyedCollection {
     Store(key, value) {
         indexKey := ts_runtime_collectionKey(key)
         if (slot := this.Lookup.Get(indexKey, false))
-            this.Slots[slot + 1] := value
+            slot[2] := value
         else {
             if key is Float && key == 0
                 key := 0.0
-            slots := this.Slots
-            slots.Push(key, value)
-            this.Lookup[indexKey] := slots.Length - 1
+            slot := [key, value]
+            this.Slots.Push(slot)
+            this.Lookup[indexKey] := slot
         }
         return this
     }
@@ -49,8 +49,7 @@ class ts_runtime_KeyedCollection {
         if !(slot := this.Lookup.Get(indexKey, false))
             return false
         this.Lookup.Delete(indexKey)
-        this.Slots.Delete(slot)
-        this.Slots.Delete(slot + 1)
+        slot.Length := 0
         return true
     }
 
@@ -69,15 +68,15 @@ class ts_runtime_KeyedCollection {
         if !IsObject(callback) || !HasMethod(callback, "Call")
             throw TypeError("Collection callback must be callable")
         callback := ts_runtime_bindReceiver(callback, receiver ?? ts_runtime_undefined())
-        index := 1
+        index := 0
         generation := this.Generation
         while index < this.Slots.Length {
-            if this.Slots.Has(index)
-                callback.Call(this.Slots[index + 1], this.Slots[index], this)
-            index += 2
+            slot := this.Slots[++index]
+            if slot.Length
+                callback.Call(slot[2], slot[1], this)
             if generation != this.Generation {
                 generation := this.Generation
-                index := 1
+                index := 0
             }
         }
         return ts_runtime_undefined()
@@ -102,7 +101,7 @@ class ts_runtime_JSMap extends ts_runtime_KeyedCollection {
 
     Get(key) {
         slot := this.Lookup.Get(ts_runtime_collectionKey(key), false)
-        return slot ? this.Slots[slot + 1] : ts_runtime_undefined()
+        return slot ? slot[2] : ts_runtime_undefined()
     }
 
     Set(key, value) => this.Store(key, value)
@@ -144,7 +143,7 @@ class ts_runtime_KeyedIterator {
     __New(collection, mode) {
         this.Collection := collection
         this.Mode := mode
-        this.Index := 1
+        this.Index := 0
         this.Generation := collection.Generation
         this.Done := false
     }
@@ -152,16 +151,13 @@ class ts_runtime_KeyedIterator {
     Next(*) {
         if this.Generation != this.Collection.Generation {
             this.Generation := this.Collection.Generation
-            this.Index := 1
+            this.Index := 0
         }
-        slots := this.Collection.Slots
-        while !this.Done && this.Index < slots.Length {
-            index := this.Index
-            this.Index += 2
-            if !slots.Has(index)
+        while !this.Done && this.Index < this.Collection.Slots.Length {
+            slot := this.Collection.Slots[++this.Index]
+            if !slot.Length
                 continue
-            value := this.Mode == "keys" ? slots[index] : this.Mode == "values" ? slots[index + 1]
-                : [slots[index], slots[index + 1]]
+            value := this.Mode == "keys" ? slot[1] : this.Mode == "values" ? slot[2] : [slot[1], slot[2]]
             return Map("done", false, "value", value)
         }
         this.Done := true

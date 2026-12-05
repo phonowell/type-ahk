@@ -233,7 +233,7 @@ export class FunctionLowering {
     return this.context.runtimeCall('functionSource', [value, sourceText])
   }
 
-  callback(node: ts.Expression, scope: Scope): Expression {
+  callback(node: ts.Expression, scope: Scope, preserveSource = true): Expression {
     this.context.values.require(node, 'callable')
     if (!ts.isArrowFunction(node) && !ts.isFunctionExpression(node)) return this.context.expressions.lower(node, scope)
     if (node.modifiers?.some((modifier) => modifier.kind !== ts.SyntaxKind.AsyncKeyword)) return unsupported(node)
@@ -256,6 +256,7 @@ export class FunctionLowering {
       ...(receiver && { receiver }), ...(superHome && { superHome }), ...(newTarget && { newTarget }),
       ...(argumentsObject && { argumentsObject }),
     }))
-    return this.withFunctionSource({ kind: 'bind', name: callback }, node)
+    const reference: Expression = { kind: 'bind', name: callback }
+    return preserveSource ? this.withFunctionSource(reference, node) : reference
   }
 }

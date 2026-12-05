@@ -1,4 +1,8 @@
 export function adaptDefaultHarness(name, source) {
+  if (name === 'testTypedArray.js' || name === 'resizableArrayBufferUtils.js') {
+    // ES2024 leaves this global absent. The upstream helper probes for it with typeof.
+    return 'declare const Float16Array: undefined;\n' + source
+  }
   if (name === 'assert.js') {
     // Preserve the upstream comparisons, exception checks, and array assertions.
     // Add type information and adapt the messages printed when assertions fail.

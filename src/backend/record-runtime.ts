@@ -167,22 +167,13 @@ ts_runtime_createObjectPrototype() {
     root.PrototypeLink := ts_runtime_null()
     root.StoreDescriptor("hasOwnProperty", Map("value", ts_runtime_receiverFunction(ts_runtime_recordHasOwnProperty),
         "writable", true, "enumerable", false, "configurable", true))
+    root.StoreDescriptor("propertyIsEnumerable", Map("value", ts_runtime_receiverFunction(ts_runtime_propertyIsEnumerable),
+        "writable", true, "enumerable", false, "configurable", true))
     return root
 }
 
 ts_runtime_recordHasOwnProperty(receiver, key := unset, extra*) {
-    key := ts_runtime_propertyKey(key ?? ts_runtime_undefined())
-    if ts_runtime_isNullish(receiver)
-        throw TypeError("Cannot inspect the properties of null or undefined")
-    if receiver is ts_runtime_RecordMap
-        return receiver.HasOwnKey(key)
-    if (receiver is Array || Type(receiver) == "String") && Type(key) == "String" {
-        if key == "length"
-            return true
-        index := ts_runtime_arrayKey(key)
-        return index > 0 && (receiver is Array ? receiver.Has(index) : index <= StrLen(receiver))
-    }
-    return false
+    return !!ts_runtime_ownPropertyDescriptor(receiver, ts_runtime_propertyKey(key ?? ts_runtime_undefined()))
 }
 
 ts_runtime_ownRecordKeys(record, symbols := false) {

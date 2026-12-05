@@ -6,8 +6,9 @@ export const descriptorRuntime = `ts_runtime_objectDefineProperty(record, key, a
 }
 
 ts_runtime_objectGetOwnPropertyDescriptor(record, key) {
-    ts_runtime_requireDescriptorRecord(record)
-    descriptor := record.OwnDescriptor(ts_runtime_propertyKey(key))
+    if ts_runtime_isNullish(record)
+        throw TypeError("Cannot inspect the properties of null or undefined")
+    descriptor := ts_runtime_ownPropertyDescriptor(record, ts_runtime_propertyKey(key))
     if !descriptor
         return ts_runtime_undefined()
     result := ts_runtime_RecordMap()

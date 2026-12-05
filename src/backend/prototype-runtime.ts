@@ -76,6 +76,8 @@ ts_runtime_builtInPrototype(kind) {
         }
         if kind == "Function"
             ts_runtime_installFunctionPrototype(prototype)
+        if kind == "Array"
+            ts_runtime_installArrayPrototype(prototype)
     }
     return prototypes[kind]
 }
@@ -115,23 +117,7 @@ ts_runtime_trySetPrototype(value, prototype) {
 ts_runtime_objectHasOwn(value, key) {
     if ts_runtime_isNullish(value)
         throw TypeError("Cannot inspect the properties of null or undefined")
-    key := ts_runtime_propertyKey(key)
-    if value is ts_runtime_RecordMap
-        return value.HasOwnKey(key)
-    if (value is Array || Type(value) == "String") && Type(key) == "String" {
-        if key == "length"
-            return true
-        index := ts_runtime_arrayKey(key)
-        if index
-            return value is Array ? value.Has(index) : index <= StrLen(value)
-    }
-    if !IsObject(value) || Type(value) == "ts_runtime_BigInt" || Type(value) == "ts_runtime_SymbolValue"
-        return false
-    if Type(value) == "ts_runtime_RegExp"
-        return Type(key) == "String" && key == "lastIndex"
-    if Type(key) == "String" && key == "prototype" && ObjHasOwnProp(value, "Prototype")
-        return true
-    return ObjHasOwnProp(value, ts_runtime_classKey(key))
+    return !!ts_runtime_ownPropertyDescriptor(value, ts_runtime_propertyKey(key))
 }
 
 ts_runtime_literalPrototype(record, prototype) {
