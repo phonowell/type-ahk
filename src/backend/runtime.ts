@@ -18,6 +18,7 @@ import { intrinsicFunctionRuntime, mathObjectRuntime } from './math-object-runti
 import { stringIntrinsicRuntime } from './string-intrinsic-runtime.js'
 import { arrayIntrinsicRuntime } from './array-intrinsic-runtime.js'
 import { errorIntrinsicRuntime } from './error-intrinsic-runtime.js'
+import { objectIntrinsicRuntime } from './object-intrinsic-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
 import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime, utf16OrderRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
@@ -239,6 +240,7 @@ ts_runtime_runContinuation(result) {
   stringIntrinsic: stringIntrinsicRuntime,
   arrayIntrinsic: arrayIntrinsicRuntime,
   errorIntrinsic: errorIntrinsicRuntime,
+  objectIntrinsic: objectIntrinsicRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
     index := ts_runtime_arrayIndex(items, index)
     return items.Has(index) ? items[index] : ts_runtime_undefined()
@@ -508,6 +510,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   stringIntrinsic: ['intrinsicFunction', 'stringConstruct'],
   arrayIntrinsic: ['intrinsicFunction', 'arrayFactory', 'arrayFrom', 'wellKnownSymbol'],
   errorIntrinsic: ['intrinsicFunction', 'errors'],
+  objectIntrinsic: ['intrinsicFunction', 'objectConvert', 'objectEntries', 'objectEnumerable', 'recordIntegrity', 'sameValue'],
   uri: ['stringCoerce', 'errors'],
   stringConstruct: ['dynamicDispatch', 'errors'],
   recordIntegrity: ['propertyDescriptors'],

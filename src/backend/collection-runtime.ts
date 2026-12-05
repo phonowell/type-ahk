@@ -206,7 +206,7 @@ ts_runtime_arraySearch(items, reverse, includes, searched := unset, start := uns
     return includes ? false : -1.0
 }`
 
-export const objectEnumerableRuntime = `ts_runtime_objectEnumerable(value, mode) {
+export const objectEnumerableRuntime = `ts_runtime_objectEnumerable(mode, value) {
     if ts_runtime_isNullish(value)
         throw TypeError("Cannot enumerate null or undefined")
     results := []

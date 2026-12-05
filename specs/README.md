@@ -118,6 +118,7 @@ English · [中文](README.zh.md)
 | 112 | [Math intrinsic identity](112-math-intrinsics.md) |
 | 113 | [Array constructor identity](113-array-intrinsics.md) |
 | 114 | [Error constructor identity](114-error-intrinsics.md) |
+| 115 | [Object constructor and static method identity](115-object-intrinsics.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

@@ -586,7 +586,7 @@ test('R2 and OP1 report unsupported object operations and emit literal prototype
   assert.match(assertCode(entry), /ts_runtime_literalPrototype\(ts_record, ts_prototype\)/)
 
   writeFileSync(entry, 'const prototype = {}\nconst record: object = Object.create(prototype, {})\n')
-  assert.match(assertCode(entry), /ts_runtime_objectCreateWithDescriptors\(ts_prototype,/)
+  assert.match(assertCode(entry), /ts_runtime_dynamicInvoke\(ts_runtime_dynamicRead\(ts_member_receiver\w*, "create"\), ts_member_receiver\w*, ts_prototype,/)
 })
 
 test('M1, M3 line maps are portable and locate callback statements after moving output', (t) => {

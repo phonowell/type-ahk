@@ -118,6 +118,7 @@
 | 112 | [Math 内置对象与函数的身份](112-math-intrinsics.md) |
 | 113 | [Array 构造器和静态方法的身份](113-array-intrinsics.md) |
 | 114 | [Error 构造器的身份](114-error-intrinsics.md) |
+| 115 | [Object 构造器和静态方法的身份](115-object-intrinsics.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 

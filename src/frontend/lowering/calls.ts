@@ -201,46 +201,6 @@ export class CallLowering {
           { kind: 'boolean', value: member.name.text === 'asIntN' }, ...this.arguments(node, scope),
         ])
       }
-      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Object')) {
-        if (['freeze', 'seal', 'preventExtensions', 'isFrozen', 'isSealed', 'isExtensible'].includes(member.name.text)) {
-          return this.context.runtimeCall('recordIntegrity', [
-            { kind: 'string', value: member.name.text }, ...this.arguments(node, scope),
-          ])
-        }
-        const entryOperation = new Map([
-          ['assign', 'Assign'], ['fromEntries', 'FromEntries'], ['groupBy', 'GroupBy'],
-          ['getOwnPropertyNames', 'GetOwnNames'], ['getOwnPropertySymbols', 'GetOwnSymbols'],
-          ['getOwnPropertyDescriptors', 'GetOwnDescriptors'],
-        ]).get(member.name.text)
-        if (entryOperation) {
-          this.context.runtime.add('objectEntries')
-          return call(name('ts_runtime_object' + entryOperation), this.arguments(node, scope))
-        }
-        if (member.name.text === 'is') return this.context.runtimeCall('sameValue', this.arguments(node, scope))
-        if (['keys', 'values', 'entries'].includes(member.name.text)) {
-          this.context.runtime.add('recordKeys')
-          return this.context.runtimeCall('objectEnumerable', [...this.arguments(node, scope), {
-            kind: 'string', value: member.name.text,
-          }])
-        }
-        const operation = new Map([
-          ['create', 'objectCreate'], ['getPrototypeOf', 'objectGetPrototype'],
-          ['setPrototypeOf', 'objectSetPrototype'], ['hasOwn', 'objectHasOwn'],
-        ]).get(member.name.text)
-        const descriptorOperation = member.name.text === 'create' && node.arguments.length === 2
-          ? 'objectCreateWithDescriptors' : new Map([
-            ['defineProperty', 'objectDefineProperty'], ['defineProperties', 'objectDefineProperties'],
-            ['getOwnPropertyDescriptor', 'objectGetOwnPropertyDescriptor'],
-          ]).get(member.name.text)
-        if (descriptorOperation) {
-          this.context.runtime.add('propertyDescriptors')
-          return call(name('ts_runtime_' + descriptorOperation), this.arguments(node, scope))
-        }
-        if (operation) {
-          this.context.runtime.add('objectPrototype')
-          return call(name('ts_runtime_' + operation), this.arguments(node, scope))
-        }
-      }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Reflect') &&
           ['apply', 'defineProperty', 'deleteProperty', 'get', 'getOwnPropertyDescriptor', 'getPrototypeOf', 'has',
             'isExtensible', 'ownKeys', 'preventExtensions', 'set', 'setPrototypeOf'].includes(member.name.text)) {
@@ -362,14 +322,10 @@ export class CallLowering {
           return call(memberExpression(this.context.expressions.lower(member.expression, scope), member.argumentExpression.text), this.arguments(node, scope))
         }
       }
-      if (kind === 'callable' && ts.isStringLiteralLike(member.argumentExpression) &&
-          member.argumentExpression.text === 'toString') {
-        return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
-      }
       if (kind === 'date' && ts.isStringLiteralLike(member.argumentExpression)) {
         return this.dateCall(node, member.argumentExpression.text, member.expression, scope)
       }
-      if (usesDynamicDispatch(kind)) {
+      if (kind === 'callable' || usesDynamicDispatch(kind)) {
         return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
       }
       if (kind === 'keyed-collection') {
