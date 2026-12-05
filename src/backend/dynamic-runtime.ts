@@ -33,9 +33,11 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         if methods.Has(key)
             return methods[key]
     }
-    if !descriptor && Type(key) == "String" && key == "toString" && ts_runtime_canStringifyFunction(receiver) {
-        static toString := ts_runtime_receiverFunction(ts_runtime_functionToString)
-        return toString
+    if !descriptor && ts_runtime_canStringifyFunction(receiver) {
+        prototype := ts_runtime_builtInPrototype("Function")
+        owner := prototype.FindOwner(key)
+        if owner
+            return owner.ReadOwn(key, receiver)
     }
     return ts_runtime_classRead(receiver, member)
 }

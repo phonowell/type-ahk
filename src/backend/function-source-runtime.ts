@@ -23,6 +23,6 @@ ts_runtime_canStringifyFunction(value) {
     case "Func", "Closure", "BoundFunc", "Class", "ts_runtime_RecordMethod", "ts_runtime_ReceiverCallable":
         return true
     default:
-        return IsObject(value) && HasProp(value, "Prototype") && HasMethod(value, "Call")
+        return IsObject(value) && (HasProp(value, "Prototype") || value is Map) && HasMethod(value, "Call")
     }
 }`

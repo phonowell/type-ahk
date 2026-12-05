@@ -35,12 +35,9 @@ export const reflectRuntime = `ts_runtime_reflect(method, target := unset, first
     first := first ?? ts_runtime_undefined()
     second := second ?? ts_runtime_undefined()
     if method == "apply" {
-        if ts_runtime_typeOf(target) != "function" || !ts_runtime_isObjectValue(second)
+        if ts_runtime_typeOf(target) != "function"
             throw TypeError("Reflect.apply requires a callable target and an array-like object")
-        length := Max(0, Min(9007199254740991, ts_runtime_toInteger(ts_runtime_dynamicRead(second, "length"))))
-        arguments := []
-        Loop length
-            arguments.Push(ts_runtime_dynamicRead(second, String(A_Index - 1)))
+        arguments := ts_runtime_argumentList(second)
         return ts_runtime_callWithReceiver(target, first, arguments*)
     }
     ts_runtime_requireDescriptorRecord(target)

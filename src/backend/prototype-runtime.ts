@@ -68,14 +68,14 @@ ts_runtime_objectGetPrototype(value) {
 ts_runtime_builtInPrototype(kind) {
     static prototypes := Map()
     if !prototypes.Has(kind) {
-        prototype := ts_runtime_RecordMap()
-        if kind == "Array" || kind == "String" || kind == "Function" {
+        prototype := kind == "Function" ? ts_runtime_FunctionPrototype() : ts_runtime_RecordMap()
+        prototypes[kind] := prototype
+        if kind == "Array" || kind == "String" {
             prototype.StoreDescriptor("length", Map("value", Float(0), "writable", kind == "Array",
-                "configurable", kind == "Function", "enumerable", false))
+                "configurable", false, "enumerable", false))
         }
         if kind == "Function"
-            prototype.StoreDescriptor("name", Map("value", "", "writable", false, "configurable", true, "enumerable", false))
-        prototypes[kind] := prototype
+            ts_runtime_installFunctionPrototype(prototype)
     }
     return prototypes[kind]
 }

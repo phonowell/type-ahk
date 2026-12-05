@@ -120,6 +120,7 @@ English · [中文](README.zh.md)
 | 114 | [Error constructor identity](114-error-intrinsics.md) |
 | 115 | [Object constructor and static method identity](115-object-intrinsics.md) |
 | 116 | [Typed array constructor and prototype identity](116-typed-array-intrinsics.md) |
+| 117 | [Function prototype invocation](117-function-prototype-invocation.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

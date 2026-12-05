@@ -280,12 +280,7 @@ export class CallLowering {
           const callee = this.context.classes.classAccess(member, this.context.expressions.lower(member.expression, scope))
           return call(this.context.bindings.isMethod(member.name) ? callee : { kind: 'group', value: callee }, this.arguments(node, scope))
         }
-        if (receiver === 'callable' && ts.isIdentifier(member.name) && this.context.bindings.isStandard(member.name, 'call')) {
-          return this.context.runtimeCall('callWithReceiver', [
-            this.context.expressions.lower(member.expression, scope), ...this.arguments(node, scope),
-          ])
-        }
-        if (receiver === 'callable') {
+        if (receiver === 'callable' || this.context.values.builtInPrototype(member.expression) === 'Function') {
           return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
         }
         if (receiver === 'record') return this.callRecordMember(node, member, scope)
@@ -319,7 +314,7 @@ export class CallLowering {
       if (kind === 'date' && ts.isStringLiteralLike(member.argumentExpression)) {
         return this.dateCall(node, member.argumentExpression.text, member.expression, scope)
       }
-      if (kind === 'callable' || usesDynamicDispatch(kind)) {
+      if (kind === 'callable' || usesDynamicDispatch(kind) || this.context.values.builtInPrototype(member.expression) === 'Function') {
         return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
       }
       if (kind === 'keyed-collection') {
