@@ -369,7 +369,8 @@ test('A4, A5 compile sparse array holes, membership and traversal', () => {
   const code = assertCode(join(fixtures, 'sparse-arrays/main.ts'))
   assert.match(code, /ts_runtime_arrayWithHoles/)
   assert.match(code, /ts_runtime_arrayDelete/)
-  assert.match(code, /ts_runtime_arrayAt/)
+  assert.match(code, /for ts_loop_value(?:_\d+)? in ts_source/)
+  assert.match(code, /ts_loop_value(?:_\d+)? \?\? ts_runtime_undefined\(\)/)
 })
 
 test('RE1, RE2 compile regular expression literals, captures and state', () => {

@@ -391,7 +391,7 @@ export class StatementLowering {
       {
         kind: 'array-loop', scope: scope.kind,
         items: this.enumerationKeys(kind, name(record)),
-        arrayName: this.context.bindings.allocate('keys'), indexName: this.context.bindings.allocate('key_index'), itemName: key,
+        valueName: this.context.bindings.allocate('loop_value'), itemName: key,
         body: [{
           kind: 'if', test: this.enumerationHas(kind, name(key), name(record)),
           then: [...prepare, ...this.branch(node.statement, scope)],
@@ -486,7 +486,8 @@ export class StatementLowering {
     const itemName = identifier ? this.context.bindings.identifier(identifier) : this.context.bindings.allocate('item')
     return {
       kind: 'array-loop', scope: scope.kind, items: kind === 'string' ? this.context.runtimeCall('stringItems', [value]) : value,
-      arrayName: this.context.bindings.allocate('loop_items'), indexName: this.context.bindings.allocate('loop_index'),
+      valueName: this.context.bindings.allocate('loop_value'),
+      ...(kind === 'array' && { missing: this.context.runtimeCall('undefined', []) }),
       itemName, body: [
         ...(identifier ? [] : this.iterationBinding(binding, name(itemName), scope)),
         ...this.branch(node.statement, scope),

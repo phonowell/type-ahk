@@ -131,9 +131,9 @@ type StatementBody =
     kind: 'array-loop'
     scope: 'local' | 'global'
     items: Expression
-    arrayName: string
-    indexName: string
+    valueName: string
     itemName: string
+    missing?: Expression
     body: readonly Statement[]
   }
 

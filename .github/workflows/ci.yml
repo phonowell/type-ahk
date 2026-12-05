@@ -181,7 +181,7 @@ jobs:
         run: |
           if ($env:BENCHMARK_SCENARIOS -eq 'true' -or $env:BENCHMARK_COMPARE -eq 'true') {
             $source = Join-Path $env:RUNNER_TEMP 'type-ahk-numeric-baseline'
-            git fetch --depth 1 origin a624f66000a24ef2982bb4ed876305c9169cc820
+            git fetch --depth 1 origin 9f321838dd3b90c513880ef22b0affaa2ae8a405
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             git worktree add --detach $source FETCH_HEAD
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

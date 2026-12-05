@@ -51,7 +51,7 @@ function collectionMethods(): string {
   const sparseKeys = Object.keys(holes)
   let invalid = false
   try { holes.length = 1.5 } catch { invalid = true }
-  return `${first?.[0]},${third?.[1]},${keys[2]},${dense[1]},${arrayLike[0]},${arrayLike[1]},${visits},${filtered[0]},${0 in merged},${merged[3]},${filled.length},${values[0]},${entries[1]?.[0]},${sparseKeys[0]},${invalid && Array.isArray(holes)},${dynamicIteration()}`
+  return `${first?.[0]},${third?.[1]},${keys[2]},${dense[1]},${arrayLike[0]},${arrayLike[1]},${visits},${filtered[0]},${0 in merged},${merged[3]},${filled.length},${values[0]},${entries[1]?.[0]},${sparseKeys[0]},${invalid && Array.isArray(holes)},${dynamicIteration()},${liveArrayIteration()}`
 }
 
 function dynamicIteration(): string {
@@ -72,4 +72,24 @@ function dynamicIteration(): string {
   const empty = popHole.pop()
   const last = popHole.pop()
   return `${visited}|${0 in sliced}|${0 in copied}|${selected}|${dynamicSlice[0]}|${[...text].length}|${errors}|${empty}|${last}|${popHole.length}|${0 in popHole}`
+}
+
+function liveArrayIteration(): string {
+  let input: Array<number | undefined> = [1, 2, 3]
+  const original = input
+  let trace = ''
+  outer: for (const item of input) {
+    for (const marker of ['+']) trace += marker
+    trace += item === undefined ? '_' : String(item)
+    if (item === 1) {
+      input = [9]
+      delete original[1]
+      original.push(4, 5)
+      continue outer
+    }
+    if (item === 4) original.length = 4
+  }
+  const holes = new Array<number>(2)
+  for (const value of holes) trace += value === undefined ? 'h' : '?'
+  return trace
 }
