@@ -15,10 +15,16 @@ try {
   mkdirSync(baseline, { recursive: true })
   for (const file of ['dist', 'types', 'package.json']) cpSync(file, join(baseline, file), { recursive: true })
   const runtime = join(baseline, 'dist/backend/keyed-runtime.js')
-  const text = readFileSync(runtime, 'utf8').replaceAll('\r\n', '\n')
-  const branch = /^    if Type\(source\) == "Array" && !HasMethod\(source, "Next"\) \{[\s\S]*?^    \}\n/m
-  assert.match(text, branch)
-  writeFileSync(runtime, text.replace(branch, ''))
+  const priorRevision = 'cae5f5f4060f5f2004846cc730f7ebb93504fd48'
+  const oldKeyedRuntime = run('git', ['show', priorRevision + ':src/backend/keyed-runtime.ts'])
+  assert.match(oldKeyedRuntime, /ts_runtime_fillKeyedCollection/)
+  writeFileSync(runtime, oldKeyedRuntime + '\n')
+  const commonRuntime = join(baseline, 'dist/backend/runtime.js')
+  const commonText = readFileSync(commonRuntime, 'utf8').replaceAll('\r\n', '\n')
+  const cached = '    position := Integer(index) + 1\n    return items.Has(position) ? items[position] : ts_runtime_undefined()'
+  assert.ok(commonText.includes(cached))
+  writeFileSync(commonRuntime, commonText.replace(cached,
+    '    return items.Has(Integer(index) + 1) ? items[Integer(index) + 1] : ts_runtime_undefined()'))
   const entry = join(temp, 'keyed-input.ts')
   const variants = [
     ['baseline', join(baseline, 'dist/cli.js')],

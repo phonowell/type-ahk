@@ -171,7 +171,11 @@ jobs:
           Add-Content -Path $env:GITHUB_ENV -Value "AHK2EXE=$converter"
       - run: pnpm run build
       - name: Measure array sources for keyed collections
-        run: node benchmark/keyed-input.js
+        shell: pwsh
+        run: |
+          git fetch --depth 1 origin cae5f5f4060f5f2004846cc730f7ebb93504fd48
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node benchmark/keyed-input.js
       - uses: actions/upload-artifact@v4
         with:
           name: type-ahk-keyed-input-windows
@@ -189,7 +193,7 @@ jobs:
         run: |
           if ($env:BENCHMARK_SCENARIOS -eq 'true' -or $env:BENCHMARK_COMPARE -eq 'true') {
             $source = Join-Path $env:RUNNER_TEMP 'type-ahk-binary-baseline'
-            git fetch --depth 1 origin 45b27758a88f6e0858e7014c1c514ec7a9292d55
+            git fetch --depth 1 origin cae5f5f4060f5f2004846cc730f7ebb93504fd48
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             git worktree add --detach $source FETCH_HEAD
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

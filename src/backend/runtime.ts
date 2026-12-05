@@ -370,7 +370,8 @@ ts_runtime_runContinuation(result) {
     return true
 }`,
   arrayAt: `ts_runtime_arrayAt(items, index) {
-    return items.Has(Integer(index) + 1) ? items[Integer(index) + 1] : ts_runtime_undefined()
+    position := Integer(index) + 1
+    return items.Has(position) ? items[position] : ts_runtime_undefined()
 }`,
   objectRest: `ts_runtime_objectRest(record, excluded*) {
     if HasMethod(record, "HasOwnKey") {
