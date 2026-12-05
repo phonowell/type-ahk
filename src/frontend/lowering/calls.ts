@@ -23,7 +23,7 @@ const dateFields = new Map([
 
 const stringMethods = new Set([
   'toString', 'valueOf', 'trim', 'at', 'charAt', 'charCodeAt', 'codePointAt',
-  'slice', 'substring', 'indexOf', 'includes', 'startsWith', 'endsWith', 'hasOwnProperty',
+  'slice', 'substring', 'indexOf', 'lastIndexOf', 'includes', 'startsWith', 'endsWith', 'hasOwnProperty',
   'repeat', 'padStart', 'padEnd',
 ])
 

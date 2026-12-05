@@ -169,6 +169,13 @@ jobs:
           $converter = Join-Path $directory 'Ahk2Exe.exe'
           if (-not (Test-Path -LiteralPath $converter)) { throw 'Ahk2Exe executable missing' }
           Add-Content -Path $env:GITHUB_ENV -Value "AHK2EXE=$converter"
+      - name: Verify reverse search and collect samples
+        run: node benchmark/reverse-search-probe.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reverse-search-samples
+          path: dist/reverse-search.json
+          if-no-files-found: error
       - name: Collect Windows benchmark
         if: inputs.benchmark || inputs.benchmark_compare || inputs.benchmark_scenarios
         shell: pwsh

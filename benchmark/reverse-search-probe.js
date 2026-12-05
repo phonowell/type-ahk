@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { stringOperationsRuntime } from '../dist/backend/string-runtime.js'
+
+const current = 'ts_runtime_stringLastIndexOf'
+const baseline = 'previousLastIndexOf'
+const functionStart = stringOperationsRuntime.indexOf(current + '(text, needle, position) {')
+const fastPath = /^    if offset >= 0[^\n]+\n        return Float\(InStr[^\n]+\n/m
+const original = stringOperationsRuntime.slice(functionStart)
+assert.match(original, fastPath)
+const cases = [
+  ['absent', 'a'.repeat(16_384), 'z', 16_384],
+  ['near-start', '::' + '中'.repeat(16_384), '::', 16_386],
+  ['near-end', 'β'.repeat(16_384) + '::', '::', 16_386],
+  ['overlap', 'ab'.repeat(8192) + 'a', 'aba', 4095],
+  ['nul', 'a'.repeat(8192) + '\0' + 'b'.repeat(8192), '\0b', 16_385],
+]
+const directory = mkdtempSync(join(tmpdir(), 'type-ahk-reverse-'))
+try {
+  const script = join(directory, 'reverse.ahk')
+  const quote = (text) => '"' + text.replaceAll('\0', '" . Chr(0) . "') + '"'
+  const result = {}
+  const iterations = 96
+  for (const [label, text, needle, offset] of cases) {
+    const expected = text.lastIndexOf(needle, offset)
+    const commands = []
+    for (let sample = 0; sample < 14; sample++) {
+      const order = sample % 2 ? [baseline, current] : [current, baseline]
+      for (const search of order) commands.push(`measure(${search}, ${expected})`)
+    }
+    writeFileSync(script, '\uFEFF' + stringOperationsRuntime + '\n' +
+      original.replace(fastPath, '').replace(current, baseline) + '\n' +
+      `text := ${quote(text)}\nneedle := ${quote(needle)}\n` +
+      commands.join('\n') + '\nExitApp()\n' +
+      `measure(search, expected) {
+    global text, needle
+    sum := 0.0
+    DllCall("QueryPerformanceCounter", "Int64*", &start := 0)
+    Loop ${iterations}
+        sum += search(text, needle, ${offset})
+    DllCall("QueryPerformanceCounter", "Int64*", &finish := 0)
+    DllCall("QueryPerformanceFrequency", "Int64*", &frequency := 0)
+    if sum != expected * ${iterations}
+        throw Error("Unexpected result", -1, sum)
+    FileAppend(search.Name . "," . ((finish - start) * 1000.0 / frequency) . Chr(10), "*")
+}\n`)
+    const lines = execFileSync(process.env.AHK_EXE, ['/ErrorStdOut', script], { encoding: 'utf8' }).trim().split(/\r?\n/)
+    assert.equal(lines.length, commands.length)
+    const samples = { baseline: [], current: [] }
+    for (const line of lines.slice(4)) {
+      const [search, wall] = line.split(',')
+      const target = search === baseline ? samples.baseline : samples.current
+      const duration = Number(wall)
+      assert.ok(Number.isFinite(duration) && duration > 0, line)
+      target.push(duration)
+    }
+    result[label] = { length: text.length, offset, expected, iterations, samples }
+  }
+  mkdirSync('dist', { recursive: true })
+  writeFileSync('dist/reverse-search.json', JSON.stringify(result, null, 2) + '\n')
+} finally {
+  rmSync(directory, { recursive: true, force: true })
+}

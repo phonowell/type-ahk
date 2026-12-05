@@ -88,7 +88,14 @@ function stringSearchBoundaries(): string {
   const limit = { valueOf() { trace.push('limit'); return 2 } }
   const fields = 'a::b::c'.split(delimiter as unknown as string, limit as unknown as number)
   'a::b'.split(delimiter as unknown as string, 0)
-  return JSON.stringify([fields, trace, String('a\0\uD800')])
+  const long = 'a'.repeat(8192) + '\0' + 'b'.repeat(8192)
+  return JSON.stringify([
+    fields, trace, String('a\0\uD800'), 'ababa'.lastIndexOf('aba', 0),
+    'ababa'.lastIndexOf('aba', 1), 'ababa'.lastIndexOf('aba', 2),
+    'xAyA'.lastIndexOf('a'), 'a'.lastIndexOf('ab'), '🌍x🌍'.lastIndexOf('🌍', 2),
+    'a\0b\0b'.lastIndexOf('\0b', 2), 'a\uD800a'.lastIndexOf('\uD800'),
+    long.lastIndexOf('a', 8192), 'x' + 'a'.repeat(16384).lastIndexOf('z'),
+  ])
 }
 
 function sortCases(): string {

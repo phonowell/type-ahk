@@ -101,10 +101,15 @@ ts_runtime_stringMethod(method, value, first := unset, second := unset, extra*) 
                 swap := start, start := finish, finish := swap
         }
         return start < finish ? SubStr(text, start + 1, finish - start) : ""
-    case "indexOf", "includes", "startsWith", "endsWith":
-        if method != "indexOf" && IsSet(first) && Type(first) == "ts_runtime_RegExp"
+    case "indexOf", "lastIndexOf", "includes", "startsWith", "endsWith":
+        if method != "indexOf" && method != "lastIndexOf" && IsSet(first) && Type(first) == "ts_runtime_RegExp"
             throw TypeError("Expected a non-RegExp search argument")
         needle := IsSet(first) ? ts_runtime_stringCoerce(first) : "undefined"
+        if method == "lastIndexOf" {
+            from := IsSet(second) ? ts_runtime_toNumeric(second) : ts_runtime_numberConstant("nan")
+            position := ts_runtime_numberIsNaN(from) ? length : Max(0, Min(length, ts_runtime_toInteger(from)))
+            return ts_runtime_stringLastIndexOf(text, needle, position)
+        }
         endSearch := method == "endsWith"
         position := IsSet(second) && (!endSearch || second != ts_runtime_undefined())
             ? ts_runtime_toInteger(second) : (endSearch ? length : 0)
@@ -166,4 +171,17 @@ ts_runtime_stringIndexOf(&text, &needle, position, nulFree := unset) {
     }
     return 0
 }
-`
+ts_runtime_stringLastIndexOf(text, needle, position) {
+    width := StrLen(needle)
+    if !width
+        return Float(position)
+    offset := Min(position, StrLen(text) - width)
+    if offset >= 0 && !ts_runtime_stringHasNul(&text) && !ts_runtime_stringHasNul(&needle)
+        return Float(InStr(text, needle, true, Integer(offset) + width, -1) - 1)
+    while offset >= 0 {
+        if ts_runtime_stringMatchesAt(text, needle, offset)
+            return Float(offset)
+        offset--
+    }
+    return -1.0
+}`
