@@ -124,7 +124,11 @@ ts_runtime_dynamicHas(key, receiver) {
         return ts_runtime_validTypedIndex(receiver, index)
     if receiver is ts_runtime_BoxedString
         return ts_runtime_stringGet(receiver, key) != ts_runtime_undefined()
-    return HasProp(receiver, ts_runtime_classKey(key))
+    if HasProp(receiver, ts_runtime_classKey(key))
+        return true
+    if HasMethod(receiver, "ts_runtime_intrinsicPrototype")
+        return !!receiver.ts_runtime_intrinsicPrototype().FindOwner(key)
+    return false
 }
 
 ts_runtime_dynamicInvoke(callback, receiver, args*) {

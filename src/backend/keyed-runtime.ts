@@ -31,12 +31,15 @@ class ts_runtime_KeyedCollection {
 
     Store(key, value) {
         indexKey := ts_runtime_collectionKey(key)
+        if indexKey == 0 {
+            key := 0.0
+            if this is ts_runtime_JSSet
+                value := key
+        }
         lookup := this.Lookup
         if (slot := lookup.Get(indexKey, false))
             slot[2] := value
         else {
-            if indexKey == 0
-                key := 0.0
             slot := [key, value]
             this.Slots.Push(slot)
             lookup[indexKey] := slot
@@ -108,12 +111,7 @@ class ts_runtime_JSMap extends ts_runtime_KeyedCollection {
 class ts_runtime_JSSet extends ts_runtime_KeyedCollection {
     ts_runtime_intrinsicPrototype() => ts_runtime_keyedIntrinsic("Set")["prototype"]
 
-    Add(value) {
-        if value is Float && value == 0
-            value := 0.0
-        return this.Store(value, value)
-    }
-
+    Add(value) => this.Store(value, value)
     ts_runtime_symbol_iterator() => this.Values()
 }
 

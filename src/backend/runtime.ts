@@ -10,6 +10,7 @@ import type { RuntimeFunction } from '../ahk.js'
 import { asyncRuntime, promiseMethodsRuntime } from './async-runtime.js'
 import { promiseCombinatorRuntime } from './promise-combinator-runtime.js'
 import { asyncGeneratorRuntime } from './async-generator-runtime.js'
+import { generatorPrototypeRuntime } from './generator-prototype-runtime.js'
 import { iteratorRuntime, patternIteratorRuntime } from './iterator-runtime.js'
 import { importAttributesRuntime, importMetaRuntime, importProjectRuntime, moduleNamespaceRuntime, moduleRuntime } from './module-runtime.js'
 import { generatorRuntime } from './generator-runtime.js'
@@ -203,6 +204,7 @@ ts_runtime_nativeOutputRef(slot) {
   promiseMethods: promiseMethodsRuntime,
   promiseCombinators: promiseCombinatorRuntime,
   asyncGenerator: asyncGeneratorRuntime,
+  generatorPrototype: generatorPrototypeRuntime,
   iterator: iteratorRuntime,
   runtimeClass: classRuntime,
   functionClassBase: functionClassBaseRuntime,
@@ -573,8 +575,9 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   importProject: ['importAttributes'],
   importMeta: ['recordMap', 'null'],
   moduleNamespace: ['recordMap'],
-  generator: ['undefined', 'continuation'],
-  asyncGenerator: ['async', 'iterator'],
+  generator: ['undefined', 'continuation', 'generatorPrototype'],
+  asyncGenerator: ['async', 'iterator', 'generatorPrototype'],
+  generatorPrototype: ['generator', 'asyncGenerator', 'intrinsicFunction', 'wellKnownSymbol'],
   iterator: ['arrayLike', 'recordCall', 'truthy', 'arrayAt', 'stringItems', 'wellKnownSymbol'],
   patternIterator: ['iterator'],
   yieldFrom: ['generator', 'iterator'],
