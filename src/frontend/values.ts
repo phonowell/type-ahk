@@ -81,6 +81,7 @@ function classify(
         return 'error'
       }
       if (symbol.name === 'PropertyDescriptor') return 'record'
+      if (symbol.name === 'IArguments') return 'opaque'
       if (/^Class(?:Method|Getter|Setter|Accessor|Field)?DecoratorContext$/.test(symbol.name)) return 'record'
     }
     if (symbol?.name === 'TemplateStringsArray' && symbol.declarations?.some((declaration) =>

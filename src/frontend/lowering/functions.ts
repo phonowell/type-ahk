@@ -52,6 +52,7 @@ export class FunctionLowering {
       ...(options.superHome && { superHome: options.superHome }),
       ...(options.newTarget && { newTarget: options.newTarget }),
     }
+    const argumentCapture = this.captureArguments(node, scope, options)
     if (options.afterSuper) scope.afterSuper = () => options.initialize?.(scope) ?? []
     const hoisted = this.context.statements.hoistVars(body, scope)
     const parameters: FunctionDeclaration['parameters'][number][] =
@@ -102,6 +103,8 @@ export class FunctionLowering {
       }
       if (!identifier) defaults.push(...this.context.assignments.unpackBinding(parameter.name, name(binding), scope))
     }
+    if (argumentCapture && !rest) rest = this.context.bindings.allocate('remaining_arguments')
+    const capture = argumentCapture?.(parameters.slice(options.receiverParameter ? 1 : 0), rest) ?? []
 
     const isGenerator = 'asteriskToken' in node && !!node.asteriskToken
     const isAsync = hasModifier(node, ts.SyntaxKind.AsyncKeyword)
@@ -113,7 +116,7 @@ export class FunctionLowering {
       if (options.anchor) defaults.unshift({ kind: 'assignment', name: options.anchor, value: name(options.anchor) })
       return {
         kind: 'function', name: functionName, parameters, ...(rest && { rest }), globals: [...scope.globals],
-        body: [...scope.callbacks, ...defaults, ...hoisted, step, {
+        body: [...scope.callbacks, ...capture, ...defaults, ...hoisted, step, {
           kind: 'return', value: call(name(isAsync ? 'ts_runtime_AsyncGenerator' : 'ts_runtime_Generator'), [name(step.name)]),
         }], source: sourcePosition(node),
       }
@@ -126,7 +129,7 @@ export class FunctionLowering {
       this.context.runtime.add('async')
       return {
         kind: 'function', name: functionName, parameters, ...(rest && { rest }), globals: [...scope.globals],
-        body: [...scope.callbacks, ...hoisted, start, {
+        body: [...scope.callbacks, ...capture, ...hoisted, start, {
           kind: 'return', value: call(name('ts_runtime_asyncRun'), [name(start.name)]),
         }],
         source: sourcePosition(node),
@@ -153,8 +156,38 @@ export class FunctionLowering {
       ? lowerNativeNumbers(node, body, this.context.bindings) : undefined
     return {
       kind: 'function', name: functionName, parameters, ...(rest && { rest }), ...(nativeNumbers && { nativeNumbers }),
-      globals: [...scope.globals], body: [...scope.callbacks, ...defaults, ...hoisted, ...statements],
+      globals: [...scope.globals], body: [...scope.callbacks, ...capture, ...defaults, ...hoisted, ...statements],
       source: sourcePosition(node),
+    }
+  }
+
+  private captureArguments(node: FunctionNode, scope: Scope, options: FunctionOptions) {
+    if (ts.isArrowFunction(node)) {
+      if (options.argumentsObject) scope.argumentsObject = options.argumentsObject
+      return
+    }
+    const usesArguments = (child: ts.Node): true | undefined => {
+      if (ts.isIdentifier(child) && this.context.bindings.isImplicitArguments(child)) return true
+      if (ts.isTypeNode(child) || ts.isFunctionLike(child) && !ts.isArrowFunction(child)) return
+      return ts.forEachChild(child, usesArguments)
+    }
+    if (!node.parameters.some(usesArguments) && !(node.body && usesArguments(node.body))) return
+    const capture = this.context.bindings.allocate('arguments')
+    scope.argumentsObject = name(capture)
+    return (parameters: FunctionDeclaration['parameters'], rest?: string): Statement[] => {
+      const values = this.context.bindings.allocate('argument_values')
+      const array = name(values)
+      const append = (items: readonly Expression[]): Statement => ({ kind: 'expression', expression: call({
+        kind: 'member', object: array, property: 'Push',
+      }, items) })
+      const statements: Statement[] = [{ kind: 'declaration', scope: 'local', name: values, value: { kind: 'array', elements: [] } }]
+      for (const parameter of parameters) {
+        const argument = name(parameter.name)
+        statements.push({ kind: 'if', test: call(name('IsSet'), [argument]), then: [append([argument])] })
+      }
+      if (rest) statements.push(append([{ kind: 'spread', value: name(rest) }]))
+      statements.push({ kind: 'declaration', scope: 'local', name: capture, value: this.context.runtimeCall('argumentsObject', [array]) })
+      return statements
     }
   }
 
@@ -218,8 +251,10 @@ export class FunctionLowering {
     const receiver = ts.isArrowFunction(node) ? scope.receiver : undefined
     const superHome = ts.isArrowFunction(node) ? scope.superHome : undefined
     const newTarget = ts.isArrowFunction(node) ? scope.newTarget : undefined
+    const argumentsObject = ts.isArrowFunction(node) ? scope.argumentsObject : undefined
     scope.callbacks.push(this.lower(callback, node, node.body, {
       ...(receiver && { receiver }), ...(superHome && { superHome }), ...(newTarget && { newTarget }),
+      ...(argumentsObject && { argumentsObject }),
     }))
     return this.withFunctionSource({ kind: 'bind', name: callback }, node)
   }

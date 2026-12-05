@@ -186,6 +186,7 @@ export class ClassLowering {
       ...(scope.receiver && { receiver: scope.receiver }),
       ...(scope.superHome && { superHome: scope.superHome }),
       ...(scope.newTarget && { newTarget: scope.newTarget }),
+      ...(scope.argumentsObject && { argumentsObject: scope.argumentsObject }),
     }
     const evaluateElement = hasSuspendedElements ? pass : local
     if (extras) {

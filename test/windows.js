@@ -55,6 +55,7 @@ import { errorIntrinsics } from './fixtures/error-intrinsics/scenario.ts'
 import { objectIntrinsics } from './fixtures/object-intrinsics/scenario.ts'
 import { typedArrayIntrinsics } from './fixtures/typed-array-intrinsics/scenario.ts'
 import { functionPrototypeInvocation } from './fixtures/function-prototype-invocation/scenario.ts'
+import { strictArguments } from './fixtures/strict-arguments/scenario.ts'
 import { globalMath } from './fixtures/global-math/scenario.ts'
 import { uriOperations } from './fixtures/uri/scenario.ts'
 import { recordIntegrity } from './fixtures/record-integrity/scenario.ts'
@@ -194,6 +195,7 @@ const cases = [
   ['object-intrinsics/main', objectIntrinsics()],
   ['typed-array-intrinsics/main', typedArrayIntrinsics()],
   ['function-prototype-invocation/main', functionPrototypeInvocation()],
+  ['strict-arguments/main', await strictArguments()],
   ['global-math/main', globalMath()],
   ['uri/main', uriOperations()],
   ['record-integrity/main', recordIntegrity()],

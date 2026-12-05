@@ -72,9 +72,8 @@ class ts_runtime_KeyedCollection {
         index := 1
         generation := this.Generation
         while index < this.Slots.Length {
-            slots := this.Slots
-            if slots.Has(index)
-                callback.Call(slots[index + 1], slots[index], this)
+            if this.Slots.Has(index)
+                callback.Call(this.Slots[index + 1], this.Slots[index], this)
             index += 2
             if generation != this.Generation {
                 generation := this.Generation

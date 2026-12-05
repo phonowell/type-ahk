@@ -21,6 +21,7 @@ import { errorIntrinsicRuntime } from './error-intrinsic-runtime.js'
 import { objectIntrinsicRuntime } from './object-intrinsic-runtime.js'
 import { typedArrayIntrinsicRuntime } from './typed-array-intrinsic-runtime.js'
 import { functionPrototypeRuntime } from './function-prototype-runtime.js'
+import { argumentsRuntime } from './arguments-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
 import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime, utf16OrderRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
@@ -69,6 +70,25 @@ const arrayIndex = `ts_runtime_arrayIndex(items, index) {
     }
     return Integer(index) + 1
 }`
+
+function arrayCallbackRuntime(method: 'Each' | 'Map' | 'Filter', valueOnly = false): string {
+  const suffix = valueOnly ? 'Value' : ''
+  const args = valueOnly ? 'value' : 'value, Float(A_Index - 1), items'
+  const invoke = `callback.Call(${args})`
+  const body = method === 'Each' ? invoke : method === 'Map' ? 'result[A_Index] := ' + invoke
+    : 'if ts_runtime_truthy(' + invoke + ')\n            result.Push(value)'
+  const setup = method === 'Each' ? '' : method === 'Map'
+    ? '    result := []\n    result.Length := items.Length\n' : '    result := []\n'
+  const finish = method === 'Each' ? '' : '\n    return result'
+  return `ts_runtime_array${method}${suffix}(items, callback) {
+${setup}    Loop items.Length {
+        if !items.Has(A_Index)
+            continue
+        value := items[A_Index]
+        ${body}
+    }${finish}
+}`
+}
 
 const definitions: Record<RuntimeFunction, string> = {
   ...primitiveRuntime,
@@ -245,6 +265,7 @@ ts_runtime_runContinuation(result) {
   objectIntrinsic: objectIntrinsicRuntime,
   typedArrayIntrinsic: typedArrayIntrinsicRuntime,
   functionPrototype: functionPrototypeRuntime,
+  argumentsObject: argumentsRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
     index := ts_runtime_arrayIndex(items, index)
     return items.Has(index) ? items[index] : ts_runtime_undefined()
@@ -257,33 +278,12 @@ ts_runtime_runContinuation(result) {
     items.Push(values*)
     return Float(items.Length)
 }`,
-  arrayEach: `ts_runtime_arrayEach(items, callback) {
-    Loop items.Length {
-        if items.Has(A_Index)
-            callback.Call(items[A_Index], Float(A_Index - 1), items)
-    }
-}`,
-  arrayMap: `ts_runtime_arrayMap(items, callback) {
-    result := []
-    result.Length := items.Length
-    Loop items.Length {
-        if items.Has(A_Index)
-            result[A_Index] := callback.Call(items[A_Index], Float(A_Index - 1), items)
-    }
-    return result
-}`,
-  arrayFilter: `ts_runtime_arrayFilter(items, callback) {
-    result := []
-    Loop items.Length {
-        if !items.Has(A_Index)
-            continue
-        value := items[A_Index]
-        if ts_runtime_truthy(callback.Call(value, Float(A_Index - 1), items)) {
-            result.Push(value)
-        }
-    }
-    return result
-}`,
+  arrayEachValue: arrayCallbackRuntime('Each', true),
+  arrayMapValue: arrayCallbackRuntime('Map', true),
+  arrayFilterValue: arrayCallbackRuntime('Filter', true),
+  arrayEach: arrayCallbackRuntime('Each'),
+  arrayMap: arrayCallbackRuntime('Map'),
+  arrayFilter: arrayCallbackRuntime('Filter'),
   null: `ts_runtime_null() {
     static value := Object()
     return value
@@ -440,6 +440,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayReduce: ['arrayCallbackCheck', 'callWithReceiver', 'undefined'],
   arraySlice: ['looseEqual', 'undefined'],
   arrayFilter: ['truthy'],
+  arrayFilterValue: ['truthy'],
   objectEntries: ['propertyDescriptors', 'recordSpreadInto', 'dynamicDispatch', 'objectConvert', 'keyedCollections', 'typeOf', 'iterator'],
   objectEnumerable: ['recordKeys', 'looseEqual'],
   keyedCollections: ['iterator', 'optionalField', 'callWithReceiver'],
@@ -517,6 +518,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   objectIntrinsic: ['intrinsicFunction', 'objectConvert', 'objectEntries', 'objectEnumerable', 'recordIntegrity', 'sameValue'],
   typedArrayIntrinsic: ['intrinsicFunction', 'byteArray'],
   functionPrototype: ['intrinsicFunction', 'dynamicDispatch', 'typeOf', 'functionToString', 'construct'],
+  argumentsObject: ['intrinsicFunction', 'dynamicDispatch', 'iterator'],
   uri: ['stringCoerce', 'errors'],
   stringConstruct: ['dynamicDispatch', 'errors'],
   recordIntegrity: ['propertyDescriptors'],

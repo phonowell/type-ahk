@@ -35,6 +35,7 @@ export interface MemberValue {
 }
 
 export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
+  | 'arrayEachValue' | 'arrayMapValue' | 'arrayFilterValue'
   | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'arrayMutation' | 'arrayReduce' | 'arraySlice' | 'arrayCallbackCheck' | 'objectEnumerable' | 'objectEntries'
   | 'keyedCollections' | 'errors'
   | 'nativeCallback' | 'nativeNumberOutput' | 'nativeDllCall' | 'setIconTip'
@@ -48,7 +49,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'functionClassBase'
   | 'numberFormat' | 'numberToStringMethod' | 'math' | 'globalNumber' | 'uri' | 'primitiveOwn' | 'symbolRegistry' | 'symbolProperties'
   | 'recordIntegrity' | 'reflect' | 'bigintConversion' | 'stringConstruct' | 'atomicWait' | 'atomicInteger'
-  | 'intrinsicFunction' | 'functionPrototype' | 'mathObject' | 'stringIntrinsic' | 'arrayIntrinsic' | 'errorIntrinsic' | 'objectIntrinsic' | 'typedArrayIntrinsic'
+  | 'intrinsicFunction' | 'functionPrototype' | 'argumentsObject' | 'mathObject' | 'stringIntrinsic' | 'arrayIntrinsic' | 'errorIntrinsic' | 'objectIntrinsic' | 'typedArrayIntrinsic'
   | 'iterator' | 'patternIterator'
   | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'looseEqual' | 'relational' | 'utf16Order' | 'optionalField' | 'unboundName'
   | 'arrayConcat' | 'arraySnapshot'

@@ -23,6 +23,7 @@ export interface Scope {
   globals: Set<string>
   closureAnchor?: string
   receiver?: Expression
+  argumentsObject?: Expression
   superHome?: Expression
   newTarget?: Expression
   afterSuper?: () => Statement[]
@@ -56,6 +57,7 @@ export interface SuspensionCleanup {
 export interface FunctionOptions {
   anchor?: string
   receiver?: Expression
+  argumentsObject?: Expression
   initialize?: (scope: Scope) => Statement[]
   afterSuper?: boolean
   receiverParameter?: string

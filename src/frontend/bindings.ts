@@ -183,6 +183,12 @@ export class Bindings {
     return node.text === 'undefined' && this.symbol(node).valueDeclaration === undefined
   }
 
+  isImplicitArguments(node: ts.Identifier): boolean {
+    if (node.text !== 'arguments') return false
+    const symbol = this.checker.getSymbolAtLocation(node)
+    return !!symbol && !symbol.declarations?.length && !!(symbol.flags & ts.SymbolFlags.Transient)
+  }
+
   isParameter(node: ts.Identifier): boolean {
     const declaration = this.symbol(node).valueDeclaration
     return !!declaration && ts.isParameter(declaration)

@@ -137,7 +137,10 @@ export class ExpressionLowering {
       if (constant !== undefined) return this.literalValue(constant, node)
       return member ? this.reference(member) : this.context.members.readMember(node, scope, this.lower(node.expression, scope))
     }
-    if (ts.isIdentifier(node)) return this.reference(node)
+    if (ts.isIdentifier(node)) {
+      if (scope.argumentsObject && this.context.bindings.isImplicitArguments(node)) return scope.argumentsObject
+      return this.reference(node)
+    }
     if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return this.context.functions.callback(node, scope)
     if (ts.isCallExpression(node)) return this.context.calls.lower(node, scope)
     if (ts.isNewExpression(node)) {
