@@ -31,10 +31,10 @@ export function keyedCollections(): string {
 function keyEdgeCases(): string {
   const map = new Map<unknown, string>([
     [0, 'number'], [false, 'boolean'], [0n, 'bigint'], ['0', 'string'],
-    [1.25, 'fraction'], [1.2500000000000002, 'adjacent'],
+    [1.25, 'fraction'], [1.2500000000000002, 'adjacent'], [':bigint:0', 'prefix'],
     [Number.MIN_VALUE, 'subnormal'], [Infinity, 'infinity'], [-Infinity, 'negative'],
   ])
-  const distinct = [0, false, 0n, '0', 1.25, 1.2500000000000002, Number.MIN_VALUE, Infinity, -Infinity]
+  const distinct = [0, false, 0n, '0', 1.25, 1.2500000000000002, ':bigint:0', Number.MIN_VALUE, Infinity, -Infinity]
     .map(key => map.get(key)).join(',')
   const active = map.values()
   const completed = new Map<unknown, string>()

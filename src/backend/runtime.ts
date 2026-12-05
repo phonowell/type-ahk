@@ -51,19 +51,22 @@ const arrayIndex = `ts_runtime_arrayIndex(items, index) {
     return Integer(index) + 1
 }`
 
-function arrayValueCallbackRuntime(method: 'Each' | 'Map' | 'Filter'): string {
+function arrayCallbackRuntime(method: 'Each' | 'Map' | 'Filter', valueOnly = false): string {
+  const args = valueOnly ? 'value' : 'value, Float(index - 1), items'
+  const invoke = `callback.Call(${args})`
   const setup = method === 'Each' ? '' : method === 'Map'
-    ? '    result := []\n    result.Length := items.Length\n' : '    result := []\n'
-  const traversal = method === 'Filter' ? `        if !items.Has(A_Index)
-            continue
-        value := items[A_Index]
-        if ts_runtime_truthy(callback.Call(value))
-            result.Push(value)` : `        if items.Has(A_Index)
-            ${method === 'Map' ? 'result[A_Index] := ' : ''}callback.Call(items[A_Index])`
+    ? '    result := []\n    result.Length := length\n' : '    result := []\n'
+  const body = method === 'Each' ? invoke : method === 'Map' ? `result[index] := ${invoke}`
+    : `if ts_runtime_truthy(${invoke})\n            result.Push(value)`
   const finish = method === 'Each' ? '' : '\n    return result'
-  return `ts_runtime_array${method}Value(items, callback) {
-${setup}    Loop items.Length {
-${traversal}
+  return `ts_runtime_array${method}${valueOnly ? 'Value' : ''}(items, callback) {
+    length := items.Length
+${setup}    for index, value in items {
+        if index > length
+            break
+        if !IsSet(value)
+            continue
+        ${body}
     }${finish}
 }`
 }
@@ -235,36 +238,12 @@ ts_runtime_runContinuation(result) {
     items.Push(values*)
     return Float(items.Length)
 }`,
-  arrayEachValue: arrayValueCallbackRuntime('Each'),
-  arrayMapValue: arrayValueCallbackRuntime('Map'),
-  arrayFilterValue: arrayValueCallbackRuntime('Filter'),
-  arrayEach: `ts_runtime_arrayEach(items, callback) {
-    Loop items.Length {
-        if items.Has(A_Index)
-            callback.Call(items[A_Index], Float(A_Index - 1), items)
-    }
-}`,
-  arrayMap: `ts_runtime_arrayMap(items, callback) {
-    result := []
-    result.Length := items.Length
-    Loop items.Length {
-        if items.Has(A_Index)
-            result[A_Index] := callback.Call(items[A_Index], Float(A_Index - 1), items)
-    }
-    return result
-}`,
-  arrayFilter: `ts_runtime_arrayFilter(items, callback) {
-    result := []
-    Loop items.Length {
-        if !items.Has(A_Index)
-            continue
-        value := items[A_Index]
-        if ts_runtime_truthy(callback.Call(value, Float(A_Index - 1), items)) {
-            result.Push(value)
-        }
-    }
-    return result
-}`,
+  arrayEachValue: arrayCallbackRuntime('Each', true),
+  arrayMapValue: arrayCallbackRuntime('Map', true),
+  arrayFilterValue: arrayCallbackRuntime('Filter', true),
+  arrayEach: arrayCallbackRuntime('Each'),
+  arrayMap: arrayCallbackRuntime('Map'),
+  arrayFilter: arrayCallbackRuntime('Filter'),
   null: `ts_runtime_null() {
     static value := Object()
     return value
@@ -443,7 +422,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   json: ['recordKeys', 'stringOperations', 'typeOf', 'arrayAt', 'errors', 'dynamicDispatch', 'recordSpreadInto'],
   stringSplit: ['stringOperations', 'regexp', 'bitwise', 'advanceStringIndex'],
   stringReplace: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'advanceStringIndex'],
-  arraySort: ['arrayAt', 'typeOf', 'callWithReceiver', 'stringCoerce', 'utf16Order'],
+  arraySort: ['undefined', 'typeOf', 'callWithReceiver', 'stringCoerce', 'utf16Order'],
   javascriptBridge: ['javascriptValue', 'byteArray'],
   javascriptValue: ['null', 'undefined', 'recordMap', 'numberString'],
   webView: ['javascriptValue', 'async', 'callWithReceiver'],
