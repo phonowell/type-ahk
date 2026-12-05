@@ -81,7 +81,21 @@ export function arithmeticCoercion(): string {
   } catch {
     trace += 'unsigned-error/'
   }
-  return `${trace}${joined}/${product}/${numeric}/${big}/${shifted}/${scalar}/${absent}/${unary}/${target as string}/${failed.value}/${numericUpdates()}`
+  return `${trace}${joined}/${product}/${numeric}/${big}/${shifted}/${scalar}/${absent}/${unary}/${target as string}/${failed.value}/${numericUpdates()}/${numericConstants()}`
+}
+
+function numericConstants(): string {
+  function divide(value: number): number { return value / 2 }
+  let samples = ''
+  for (const value of [7, Infinity, -Infinity, NaN, -0, 5e-324]) {
+    const quotient = divide(value)
+    samples += String(quotient) + ':' + Object.is(quotient, -0) + '/'
+  }
+  return samples + [
+    Number.isNaN(divide(NaN)), divide(Infinity) === Infinity,
+    Object.is(divide(-0), -0), Object.is(-4 % 2, -0), Object.is(-6 % 2, -0),
+    1 / 0 === Infinity, -1 / 0 === -Infinity, Number.isNaN(0 / 0),
+  ].join('/')
 }
 
 function numericUpdates(): string {

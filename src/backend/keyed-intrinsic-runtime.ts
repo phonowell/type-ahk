@@ -4,6 +4,7 @@ const commonMethods = [
 ] as const
 const mapMethods = [['get', 'Get', 1], ['set', 'Set', 2], ['keys', 'Keys', 0]] as const
 const setMethods = [['add', 'Add', 1]] as const
+const weakMethods = [['has', 'Has', 1], ['delete', 'Delete', 1]] as const
 
 function installMethods(methods: readonly (readonly [string, string, number])[], indent = '    '): string {
   return methods.map(([key, implementation, length]) =>
@@ -19,14 +20,25 @@ export const keyedIntrinsicRuntime = `ts_runtime_keyedIntrinsic(label) {
 }
 
 ts_runtime_newKeyedIntrinsic(label) {
-    isMap := label == "Map"
-    native := isMap ? ts_runtime_JSMap : ts_runtime_JSSet
+    static classes := Map("Map", ts_runtime_JSMap, "Set", ts_runtime_JSSet,
+        "WeakMap", ts_runtime_JSWeakMap, "WeakSet", ts_runtime_JSWeakSet)
+    native := classes[label]
     constructor := ts_runtime_IntrinsicFunction(label, 0.0, ts_runtime_keyedRequiresNew, native)
     constructor.NativeClass := native
     prototype := ts_runtime_builtInPrototype(label)
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
     ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
     ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("toStringTag"), label, false, true)
+    if label == "WeakMap" || label == "WeakSet" {
+${installMethods(weakMethods, '        ')}
+        if label == "WeakMap" {
+${installMethods(mapMethods.slice(0, 2), '            ')}
+        } else {
+${installMethods(setMethods, '            ')}
+        }
+        return constructor
+    }
+    isMap := label == "Map"
     size := ts_runtime_IntrinsicFunction("get size", 0.0, ts_runtime_keyedSize.Bind(native), false, true)
     prototype.StoreDescriptor("size", Map("get", size, "set", ts_runtime_undefined(), "enumerable", false, "configurable", true))
     species := ts_runtime_IntrinsicFunction("get [Symbol.species]", 0.0, ts_runtime_keyedSpecies, false, true)

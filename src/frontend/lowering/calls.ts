@@ -129,9 +129,6 @@ export class CallLowering {
           return call(name('ts_runtime_intl' + constructor + 'SupportedLocales'), this.arguments(node, scope))
         }
       }
-      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'JSON')) {
-        return this.jsonCall(node, member.name.text, scope)
-      }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Atomics')) {
         const operation = atomicIntegerOperations.get(member.name.text)
         if (operation !== undefined) {
@@ -223,9 +220,6 @@ export class CallLowering {
       const member = calleeNode
       const kind = this.context.values.kind(member.expression)
       if (ts.isStringLiteralLike(member.argumentExpression)) {
-        if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'JSON')) {
-          return this.jsonCall(node, member.argumentExpression.text, scope)
-        }
         if (kind === 'data-view') return this.dataViewCall(node, member.argumentExpression.text, member.expression, scope)
         if (kind === 'shared-buffer' && ['slice', 'resize', 'grow', 'transfer', 'transferToFixedLength'].includes(member.argumentExpression.text)) {
           return call(memberExpression(this.context.expressions.lower(member.expression, scope), member.argumentExpression.text), this.arguments(node, scope))
@@ -511,12 +505,6 @@ export class CallLowering {
   byteStorageClass(kind: string): Expression {
     this.context.runtime.add(kind === 'DataView' ? 'dataView' : kind === 'ArrayBuffer' ? 'sharedBuffer' : 'byteArray')
     return name('ts_runtime_' + kind)
-  }
-
-  private jsonCall(node: ts.CallExpression, method: string, scope: Scope): Expression {
-    if (method !== 'parse' && method !== 'stringify') return unsupported(node.expression)
-    this.context.runtime.add('json')
-    return call(name(method === 'parse' ? 'ts_runtime_jsonParse' : 'ts_runtime_jsonStringify'), this.arguments(node, scope))
   }
 
   private dataViewCall(node: ts.CallExpression, method: string, object: ts.Expression, scope: Scope): Expression {

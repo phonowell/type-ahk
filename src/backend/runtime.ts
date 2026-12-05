@@ -48,10 +48,11 @@ import { objectEntriesRuntime } from './object-entries-runtime.js'
 import { recordRuntime } from './record-runtime.js'
 import { keyedCollectionsRuntime } from './keyed-runtime.js'
 import { keyedIntrinsicRuntime } from './keyed-intrinsic-runtime.js'
+import { weakCollectionRuntime } from './weak-collection-runtime.js'
 import { errorRuntime } from './error-runtime.js'
 import { sharedBufferRuntime } from './shared-buffer-runtime.js'
 import { dataViewRuntime } from './data-view-runtime.js'
-import { jsonRuntime } from './json-runtime.js'
+import { jsonIntrinsicRuntime, jsonRuntime } from './json-runtime.js'
 import { arrayMutationRuntime } from './array-mutation-runtime.js'
 import { arraySortRuntime } from './array-sort-runtime.js'
 import { stringUnicodeRuntime } from './string-unicode-runtime.js'
@@ -109,6 +110,7 @@ const definitions: Record<RuntimeFunction, string> = {
   arraySort: arraySortRuntime,
   arrayMutation: arrayMutationRuntime,
   json: jsonRuntime,
+  jsonIntrinsic: jsonIntrinsicRuntime,
   stringSplit: stringSplitRuntime,
   stringReplace: stringReplaceRuntime,
   stringSearch: stringSearchRuntime,
@@ -122,6 +124,7 @@ const definitions: Record<RuntimeFunction, string> = {
   objectEntries: objectEntriesRuntime,
   keyedCollections: keyedCollectionsRuntime,
   keyedIntrinsic: keyedIntrinsicRuntime,
+  weakCollections: weakCollectionRuntime,
   errors: errorRuntime,
   setIconTip: `ts_runtime_setIconTip(text) {
     A_IconTip := text
@@ -457,7 +460,8 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   objectEntries: ['propertyDescriptors', 'recordSpreadInto', 'dynamicDispatch', 'objectConvert', 'keyedCollections', 'typeOf', 'iterator'],
   objectEnumerable: ['objectEntries', 'ownProperty'],
   keyedCollections: ['iterator', 'optionalField', 'callWithReceiver', 'keyedIntrinsic'],
-  keyedIntrinsic: ['keyedCollections', 'intrinsicFunction', 'objectEntries', 'wellKnownSymbol'],
+  keyedIntrinsic: ['keyedCollections', 'weakCollections', 'intrinsicFunction', 'objectEntries', 'wellKnownSymbol'],
+  weakCollections: ['iterator', 'dynamicDispatch', 'typeOf'],
   errors: ['looseEqual', 'optionalField'],
   nativeCallback: ['undefined'],
   nativeNumberOutput: ['undefined'],
@@ -466,6 +470,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   typedArrayOperation: ['byteArray', 'arraySort', 'truthy'],
   dataView: ['byteArray', 'truthy'],
   json: ['recordKeys', 'stringOperations', 'typeOf', 'arrayAt', 'errors', 'dynamicDispatch', 'recordSpreadInto'],
+  jsonIntrinsic: ['json', 'intrinsicFunction', 'wellKnownSymbol'],
   stringUnicode: ['stringOperations'],
   stringSplit: ['stringOperations', 'regexp', 'bitwise', 'advanceStringIndex'],
   stringReplace: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'advanceStringIndex'],

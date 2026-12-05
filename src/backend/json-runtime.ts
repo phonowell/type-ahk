@@ -1,3 +1,16 @@
+export const jsonIntrinsicRuntime = `ts_runtime_jsonIntrinsic() {
+    static instance := ts_runtime_newJsonIntrinsic()
+    return instance
+}
+
+ts_runtime_newJsonIntrinsic() {
+    object := ts_runtime_RecordMap()
+    ts_runtime_intrinsicProperty(object, "parse", ts_runtime_IntrinsicFunction("parse", 2.0, ts_runtime_jsonParse), true, true)
+    ts_runtime_intrinsicProperty(object, "stringify", ts_runtime_IntrinsicFunction("stringify", 3.0, ts_runtime_jsonStringify), true, true)
+    ts_runtime_intrinsicProperty(object, ts_runtime_wellKnownSymbol("toStringTag"), "JSON", false, true)
+    return object
+}`
+
 export const jsonRuntime = String.raw`ts_runtime_jsonParse(input := unset, reviver := unset, extra*) {
     input := IsSet(input) ? ts_runtime_stringCoerce(input) : "undefined"
     position := 1

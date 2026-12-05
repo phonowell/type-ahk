@@ -3,6 +3,7 @@ import { call, name } from '../../ahk.js'
 import type { Expression } from '../../ahk.js'
 import { typedArrays } from '../../typed-arrays.js'
 import { binaryStorageConstructors } from '../../binary-storage.js'
+import { keyedConstructors } from '../../keyed-collections.js'
 import { fail, unsupported } from '../diagnostic.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
 import { prepareRegExp } from '../regexp.js'
@@ -114,7 +115,7 @@ export class ExpressionLowering {
       const symbolProperty = this.context.members.symbolProperty(node)
       if (symbolProperty) return symbolProperty
       const prototype = this.context.values.builtInPrototype(node)
-      if (prototype === 'Map' || prototype === 'Set') {
+      if (prototype && keyedConstructors.has(prototype)) {
         const constructor = this.context.runtimeCall('keyedIntrinsic', [{ kind: 'string', value: prototype }])
         return this.context.members.dynamicOperation('Read', [constructor, { kind: 'string', value: 'prototype' }])
       }
@@ -490,6 +491,9 @@ export class ExpressionLowering {
         }
       }
       case '/': case '%': case '**': {
+        if (operator === '/' && right.kind === 'number' && right.value !== 0) {
+          return { kind: 'binary', operator, left, right }
+        }
         this.context.runtime.add('numberSpecial')
         const operation = { '/': 'Divide', '%': 'Remainder', '**': 'Power' }[operator]
         return call(name('ts_runtime_number' + operation), [left, right])
@@ -505,7 +509,7 @@ export class ExpressionLowering {
     if (binaryStorageConstructors.has(node.text) && this.context.bindings.isStandard(node, node.text)) {
       return this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: node.text }])
     }
-    if ((node.text === 'Map' || node.text === 'Set') && this.context.bindings.isStandard(node, node.text)) {
+    if (keyedConstructors.has(node.text) && this.context.bindings.isStandard(node, node.text)) {
       return this.context.runtimeCall('keyedIntrinsic', [{ kind: 'string', value: node.text }])
     }
     if (this.context.bindings.isStandard(node, 'Date')) return this.context.runtimeCall('dateIntrinsic', [])
@@ -524,6 +528,7 @@ export class ExpressionLowering {
     if (this.context.bindings.isStandard(node, 'NaN')) return this.numberConstant('nan')
     if (this.context.bindings.isStandard(node, 'Infinity')) return this.numberConstant('positiveInfinity')
     if (this.context.bindings.isStandard(node, 'Math')) return this.context.runtimeCall('mathObject', [])
+    if (this.context.bindings.isStandard(node, 'JSON')) return this.context.runtimeCall('jsonIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'String')) return this.context.runtimeCall('stringIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Array')) return this.context.runtimeCall('arrayIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Object')) return this.context.runtimeCall('objectIntrinsic', [])

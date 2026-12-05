@@ -2,6 +2,7 @@ import ts from 'typescript'
 import { fail } from './diagnostic.js'
 import { typedArrays } from '../typed-arrays.js'
 import { binaryStorageConstructors } from '../binary-storage.js'
+import { keyedConstructors } from '../keyed-collections.js'
 
 type Primitive = 'string' | 'number' | 'boolean' | 'bigint'
 type ValueKind = Primitive | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
@@ -34,7 +35,8 @@ function classify(
   const symbol = type.getSymbol()
   const symbolFlags = symbol?.flags ?? 0
   if (isBinaryConstructor(type, isStandardFile) || symbol &&
-      ['PromiseConstructor', 'MapConstructor', 'SetConstructor'].includes(symbol.name) &&
+      (symbol.name === 'PromiseConstructor' || symbol.name.endsWith('Constructor') &&
+        keyedConstructors.has(symbol.name.slice(0, -'Constructor'.length))) &&
       symbol.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))) return 'callable'
   if (type.getCallSignatures().length > 0) return 'callable'
   if (type.getConstructSignatures().length > 0) return 'constructor'
@@ -81,7 +83,7 @@ function classify(
       if (symbol.name === 'Collator') return 'intl-collator'
       if (symbol.name === 'PluralRules') return 'intl-plural-rules'
       if (symbol.name === 'RelativeTimeFormat') return 'intl-relative-time'
-      if (symbol.name === 'Map' || symbol.name === 'Set' ||
+      if (keyedConstructors.has(symbol.name) ||
           symbol.name === 'ReadonlyMap' || symbol.name === 'ReadonlySet') return 'keyed-collection'
       if (['RegExpExecArray', 'RegExpMatchArray', 'RegExpIndicesArray'].includes(symbol.name)) return 'array'
       if (symbol.name === 'SuppressedError') return 'suppressed-error'
@@ -158,8 +160,9 @@ export class Values {
     if ((!ts.isIdentifier(property) || !ts.isPropertyAccessExpression(node)) && !ts.isStringLiteralLike(property)) return
     const receiver = node.expression
     if (property.text !== 'prototype' || !ts.isIdentifier(receiver) ||
-        !(['Object', 'Number', 'Boolean', 'String', 'BigInt', 'Symbol', 'Array', 'Function', 'RegExp', 'Promise', 'Date', 'Map', 'Set']
-          .includes(receiver.text) || Object.hasOwn(typedArrays, receiver.text) || binaryStorageConstructors.has(receiver.text))) return
+        !(['Object', 'Number', 'Boolean', 'String', 'BigInt', 'Symbol', 'Array', 'Function', 'RegExp', 'Promise', 'Date']
+          .includes(receiver.text) || keyedConstructors.has(receiver.text) || Object.hasOwn(typedArrays, receiver.text) ||
+          binaryStorageConstructors.has(receiver.text))) return
     if (this.checker.getSymbolAtLocation(receiver)?.declarations?.some((declaration) =>
       this.isStandardFile(declaration.getSourceFile()))) return receiver.text
   }

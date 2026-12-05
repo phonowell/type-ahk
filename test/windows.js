@@ -74,6 +74,7 @@ import { objectPromise } from './fixtures/object-promise/scenario.ts'
 import { collectionText } from './fixtures/collection-text/scenario.ts'
 import { runtimeData } from './fixtures/runtime-data/scenario.ts'
 import { keyedCollections } from './fixtures/keyed-collections/scenario.ts'
+import { weakCollections } from './fixtures/weak-collections/scenario.ts'
 import { regex } from './fixtures/regex/scenario.ts'
 import { unicodeRegex } from './fixtures/unicode-regex/scenario.ts'
 import { abstractEquality } from './fixtures/abstract-equality/scenario.ts'
@@ -226,6 +227,7 @@ const cases = [
   ['collection-text/main', collectionText()],
   ['runtime-data/main', runtimeData() + '\n' + runtimeFileHeader],
   ['keyed-collections/main', keyedCollections()],
+  ['weak-collections/main', weakCollections()],
   ['regex/main', regex()],
   ['unicode-regex/main', unicodeRegex()],
   ['abstract-equality/main', abstractEquality()],
