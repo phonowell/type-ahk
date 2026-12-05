@@ -47,7 +47,7 @@ export class AssignmentLowering {
       }
     }
     this.context.runtime.add('numericUpdate')
-    if ((prefix || discard) && ts.isIdentifier(target) && !this.context.bindings.isUnboundAmbient(target) &&
+    if ((prefix || discard) && ts.isIdentifier(target) && !this.context.bindings.isRuntimeUnbound(target) &&
         this.context.values.kind(node.operand) === 'number') {
       const binding = this.assignmentTarget(target, scope)
       const value = name(binding)
@@ -89,7 +89,7 @@ export class AssignmentLowering {
       return { kind: 'assign-value', name: this.assignmentTarget(left, scope), value, operator: operation }
     }
     if ((operation === '+' || operation === '-' || operation === '*') &&
-        ts.isIdentifier(left) && !this.context.bindings.isUnboundAmbient(left) &&
+        ts.isIdentifier(left) && !this.context.bindings.isRuntimeUnbound(left) &&
         this.context.values.kind(node.left) === 'number' && this.context.values.kind(right) === 'number' &&
         (value.kind === 'number' || value.kind === 'name')) {
       const binding = this.assignmentTarget(left, scope)
@@ -139,7 +139,7 @@ export class AssignmentLowering {
       update = (value) => this.context.classes.runtimeSuperWrite(scope, key, value)
     } else if (ts.isIdentifier(left) || namespace) {
       const identifier = namespace || left as ts.Identifier
-      if (this.context.bindings.isUnboundAmbient(identifier)) {
+      if (this.context.bindings.isRuntimeUnbound(identifier)) {
         target = this.context.expressions.unboundName(identifier)
         update = (value) => this.context.expressions.unboundName(identifier, [value])
       } else {
@@ -236,7 +236,7 @@ export class AssignmentLowering {
       if (member) return this.writeTarget(member, value, scope, prepare)
     }
     if (ts.isIdentifier(node)) {
-      if (this.context.bindings.isUnboundAmbient(node)) return this.context.expressions.unboundName(node, [value])
+      if (this.context.bindings.isRuntimeUnbound(node)) return this.context.expressions.unboundName(node, [value])
       return { kind: 'assign-value', name: this.assignmentTarget(node, scope), value }
     }
     if (ts.isElementAccessExpression(node) &&

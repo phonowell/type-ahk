@@ -7,7 +7,7 @@ export const typedArrayIndexRuntime = `ts_runtime_canonicalTypedIndex(key, &inde
     }
     direct := ts_runtime_arrayKey(key)
     if direct {
-        index := direct - 1
+        index := Float(direct - 1)
         return true
     }
     number := ts_runtime_toNumeric(key)

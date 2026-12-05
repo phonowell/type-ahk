@@ -29,10 +29,14 @@ function expressionExport(symbol: ts.Symbol): ts.ExportAssignment | undefined {
     ts.isExportAssignment(declaration) && !declaration.isExportEquals)
 }
 
-export function resolvedSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts.Symbol {
-  const symbol = ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node
+function identifierSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts.Symbol | undefined {
+  return ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node
     ? checker.getShorthandAssignmentValueSymbol(node.parent)
     : checker.getSymbolAtLocation(node)
+}
+
+export function resolvedSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts.Symbol {
+  const symbol = identifierSymbol(checker, node)
   if (!symbol) return fail(node, `Unresolved value ${node.text}.`)
   return aliasTarget(checker, symbol)
 }
@@ -248,8 +252,10 @@ export class Bindings {
     return binding
   }
 
-  isUnboundAmbient(node: ts.Identifier): boolean {
-    const symbol = this.symbol(node)
+  isRuntimeUnbound(node: ts.Identifier): boolean {
+    const raw = identifierSymbol(this.checker, node)
+    if (!raw) return true
+    const symbol = aliasTarget(this.checker, raw)
     const declaration = symbol.valueDeclaration
     if (!declaration || this.libraryFunctions.has(symbol)) return false
     const file = declaration.getSourceFile()

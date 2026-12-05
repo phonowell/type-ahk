@@ -12,15 +12,27 @@ ts_runtime_arrayLikeLength(value) {
 }
 
 ts_runtime_arrayLikeGet(value, index) {
-    if value is Array && index < value.Length && value.Has(index + 1)
+    if value is Array && index < value.Length && value.Has(index + 1) {
+        if !ObjHasOwnProp(value, "ts_runtime_arrayPropertyState")
+            return value[index + 1]
         return ts_runtime_arrayReadOwn(value, String(index), index + 1, value)
-    return ts_runtime_dynamicRead(value, String(index))
+    }
+    key := String(index)
+    if Type(value) == "Array" && index < 4294967295 {
+        prototype := ts_runtime_builtInPrototype("Array")
+        owner := prototype.FindOwner(key)
+        return owner ? owner.ReadOwn(key, value) : ts_runtime_undefined()
+    }
+    return ts_runtime_dynamicRead(value, key)
 }
 
 ts_runtime_arrayLikeHas(value, index) {
     if value is Array && index < value.Length && value.Has(index + 1)
         return true
-    return ts_runtime_dynamicHas(String(index), value)
+    key := String(index)
+    if Type(value) == "Array" && index < 4294967295
+        return ts_runtime_builtInPrototype("Array").Has(key)
+    return ts_runtime_dynamicHas(key, value)
 }
 
 ts_runtime_arrayIteratorMethod(mode, receiver, *) {

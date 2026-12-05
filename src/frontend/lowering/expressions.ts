@@ -168,6 +168,9 @@ export class ExpressionLowering {
     if (ts.isNewExpression(node)) {
       const constructorName = ts.isIdentifier(node.expression) ? node.expression
         : ts.isPropertyAccessExpression(node.expression) ? this.context.bindings.namespaceMember(node.expression) : undefined
+      if (constructorName && this.context.bindings.isRuntimeUnbound(constructorName)) {
+        return this.unboundName(constructorName)
+      }
       const native = constructorName && this.context.bindings.native(constructorName)
       if (native?.kind === 'constructor') {
         return call(name(native.name), this.context.calls.arguments(node, scope, native))
@@ -238,7 +241,7 @@ export class ExpressionLowering {
     }
     if (ts.isTypeOfExpression(node)) {
       const target = this.context.assignments.unwrapAssignmentTarget(node.expression)
-      if (ts.isIdentifier(target) && this.context.bindings.isUnboundAmbient(target)) {
+      if (ts.isIdentifier(target) && this.context.bindings.isRuntimeUnbound(target)) {
         return { kind: 'string', value: 'undefined' }
       }
       return this.context.runtimeCall('typeOf', [this.lower(node.expression, scope)])
@@ -493,6 +496,7 @@ export class ExpressionLowering {
   }
 
   reference(node: ts.Identifier, preserveSource = true): Expression {
+    if (this.context.bindings.isRuntimeUnbound(node)) return this.unboundName(node)
     if (binaryStorageConstructors.has(node.text) && this.context.bindings.isStandard(node, node.text)) {
       return this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: node.text }])
     }
@@ -527,7 +531,6 @@ export class ExpressionLowering {
       return this.context.values.kind(node) === 'number' ? call(name('Float'), [value]) : value
     }
     if (native || this.context.bindings.libraryFunction(node)) return fail(node, 'Use native functions in direct calls.')
-    if (this.context.bindings.isUnboundAmbient(node)) return this.unboundName(node)
     const symbol = this.context.bindings.symbol(node)
     const member = symbol.valueDeclaration
     if (member && ts.isSourceFile(member) && this.context.project.files.has(member)) return this.context.namespaces.value(symbol)

@@ -8,4 +8,6 @@
 | AD4 | Typed array element descriptors apply only to valid canonical numeric indices. Attempting to change unsupported attributes, define an accessor or create an out-of-bounds element is rejected. |
 | AD5 | Descriptor attributes may come from any object. DefineProperties reads own enumerable descriptor entries before applying changes. |
 
+Native array scans skip generation of a dynamic member name for each numeric hole. They still consult the live array prototype.
+
 [ECMAScript 2024 ordinary and exotic objects](https://tc39.es/ecma262/2024/multipage/ordinary-and-exotic-objects-behaviours.html)

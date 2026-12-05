@@ -134,6 +134,7 @@ English · [中文](README.zh.md)
 | 128 | [Array properties and generic methods](128-array-property-and-generic-methods.md) |
 | 129 | [TypedArray prototype methods](129-typed-array-prototype-methods.md) |
 | 130 | [Array and typed array property descriptors](130-array-and-typed-array-descriptors.md) |
+| 131 | [Unresolved runtime identifiers](131-unresolved-runtime-identifiers.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

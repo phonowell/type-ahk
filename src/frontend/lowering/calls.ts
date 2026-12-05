@@ -48,6 +48,9 @@ export class CallLowering {
 
   lower(node: ts.CallExpression, scope: Scope): Expression {
     const calleeNode = this.callTargetSyntax(node.expression)
+    if (ts.isIdentifier(calleeNode) && this.context.bindings.isRuntimeUnbound(calleeNode)) {
+      return this.context.expressions.unboundName(calleeNode)
+    }
     if (calleeNode.kind === ts.SyntaxKind.SuperKeyword && scope.runSuper) {
       return scope.runSuper(this.arguments(node, scope))
     }
