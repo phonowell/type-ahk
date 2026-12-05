@@ -239,19 +239,24 @@ ts_runtime_arrayFold(items, callback, reverse, initial*) {
     ts_runtime_requireArrayCallback(items, callback)
     callback := ts_runtime_bindReceiver(callback, ts_runtime_undefined())
     length := items.Length
+    index := reverse ? length : 1
+    step := reverse ? -1 : 1
+    end := reverse ? 0 : length + 1
     if initial.Length
         accumulated := initial[1]
-    Loop length {
-        index := reverse ? length - A_Index + 1 : A_Index
-        if !items.Has(index)
-            continue
-        if IsSet(accumulated)
-            accumulated := callback.Call(accumulated, items[index], Float(index - 1), items)
-        else
-            accumulated := items[index]
+    else {
+        while index != end && !items.Has(index)
+            index += step
+        if index == end
+            throw TypeError("Reduce of empty array with no initial value")
+        accumulated := items[index]
+        index += step
     }
-    if !IsSet(accumulated)
-        throw TypeError("Reduce of empty array with no initial value")
+    while index != end {
+        if items.Has(index)
+            accumulated := callback.Call(accumulated, items[index], Float(index - 1), items)
+        index += step
+    }
     return accumulated
 }`
 

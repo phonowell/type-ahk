@@ -1,6 +1,6 @@
 import type { Expression, FunctionDeclaration, Script, Statement } from '../ahk.js'
 import type { SourceMapping, SourcePosition } from '../diagnostic.js'
-import { runtimeHelpers } from './runtime.js'
+import { resolveRuntime, runtimeHelpers } from './runtime.js'
 import { encodeNumericFunction, numericKernelRuntime, numericViewRuntime } from './native-numbers.js'
 
 const escapes = new Map([
@@ -232,7 +232,8 @@ export function emit(script: Script, includeMap: boolean): { code: string; sourc
   const classKeys = [...script.classKeys].flatMap(([key, value]) => [stringExpression(key), stringExpression(value)])
   const classKeyTable = 'ts_runtime_classKeys() {\n' +
     '    return ' + collection('Map(', classKeys, ')', 1) + '\n}'
-  const helpers = runtimeHelpers(script.runtime, classKeyTable).flatMap((helper) => helper.split('\n'))
+  const runtime = resolveRuntime(script.runtime)
+  const helpers = runtimeHelpers(runtime, classKeyTable).flatMap((helper) => helper.split('\n'))
   const lines = ['#Requires AutoHotkey v2.0', ...includes, '', ...helpers]
   const sourceMap: SourceMapping[] = []
   const write = (text: string, source?: SourcePosition) => {
@@ -241,8 +242,7 @@ export function emit(script: Script, includeMap: boolean): { code: string; sourc
       if (includeMap && source) sourceMap.push({ generatedLine: lines.length, ...source })
     }
   }
-  const ordered = script.runtime.has('recordMap') || script.runtime.has('recordKeys') ||
-    script.runtime.has('recordSpread') || script.runtime.has('objectPrototype') || script.runtime.has('propertyDescriptors')
+  const ordered = runtime.has('recordMap') || runtime.has('recordKeys') || runtime.has('recordSpread')
   const writer = Object.assign(write, {
     recordConstructor: ordered ? 'ts_runtime_RecordMap' : 'Map',
     sparseArrays: script.runtime.has('arrayWithHoles') || script.runtime.has('arrayDelete'), nativeUsed: false, nativeViewUsed: false,

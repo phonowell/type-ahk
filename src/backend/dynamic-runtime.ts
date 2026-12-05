@@ -109,6 +109,8 @@ export const instanceofRuntime = `ts_runtime_instanceOf(value, target) {
     if target is ts_runtime_RecordMap {
         if ObjHasOwnProp(target, "NativeErrorClass")
             return value is target.NativeErrorClass || target.NativeErrorClass == UnsetError && value is UnsetItemError
+        if ObjHasOwnProp(target, "NativeClass")
+            return value is target.NativeClass
         prototype := target["prototype"]
         if !ts_runtime_isObjectValue(prototype)
             throw TypeError("Constructor prototype must be an object")

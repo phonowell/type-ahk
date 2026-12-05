@@ -9,6 +9,13 @@ type ValueKind = Primitive | 'callable' | 'array' | 'record' | 'union' | 'null' 
   | 'intl-locale' | 'intl-segmenter' | 'intl-list-format' | 'intl-number-format' | 'intl-date-format'
   | 'intl-collator' | 'intl-plural-rules' | 'intl-relative-time'
 
+function isTypedArrayConstructor(type: ts.Type, isStandardFile: (file: ts.SourceFile) => boolean): boolean {
+  const symbol = type.getSymbol()
+  const suffix = 'Constructor'
+  return !!symbol?.name.endsWith(suffix) && Object.hasOwn(typedArrays, symbol.name.slice(0, -suffix.length)) &&
+    !!symbol.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))
+}
+
 function classify(
   type: ts.Type, checker: ts.TypeChecker, isStandardFile: (file: ts.SourceFile) => boolean,
 ): ValueKind | undefined {
@@ -24,6 +31,7 @@ function classify(
   if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.NonPrimitive)) return 'opaque'
   const symbol = type.getSymbol()
   const symbolFlags = symbol?.flags ?? 0
+  if (isTypedArrayConstructor(type, isStandardFile)) return 'callable'
   if (type.getCallSignatures().length > 0) return 'callable'
   if (type.getConstructSignatures().length > 0) return 'constructor'
   if (type.flags & (ts.TypeFlags.TypeParameter | ts.TypeFlags.IndexedAccess | ts.TypeFlags.Index |
@@ -130,6 +138,9 @@ export class Values {
   kind(node: ts.Node, omitNullish = false): ValueKind {
     const declared = this.typeAt(node)
     if (this.builtInPrototype(node)) return 'record'
+    if ((ts.isPropertyAccessExpression(node) && node.name.text === 'prototype' ||
+         ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === 'prototype') &&
+        isTypedArrayConstructor(this.typeAt(node.expression), this.isStandardFile)) return 'opaque'
     const type = omitNullish ? this.checker.getNonNullableType(declared) : declared
     const kind = classify(type, this.checker, this.isStandardFile)
     if (kind) return kind
@@ -142,8 +153,8 @@ export class Values {
     if ((!ts.isIdentifier(property) || !ts.isPropertyAccessExpression(node)) && !ts.isStringLiteralLike(property)) return
     const receiver = node.expression
     if (property.text !== 'prototype' || !ts.isIdentifier(receiver) ||
-        !['Object', 'Number', 'Boolean', 'String', 'BigInt', 'Symbol', 'Array', 'Function', 'RegExp', 'Promise']
-          .includes(receiver.text)) return
+        !(['Object', 'Number', 'Boolean', 'String', 'BigInt', 'Symbol', 'Array', 'Function', 'RegExp', 'Promise']
+          .includes(receiver.text) || Object.hasOwn(typedArrays, receiver.text))) return
     if (this.checker.getSymbolAtLocation(receiver)?.declarations?.some((declaration) =>
       this.isStandardFile(declaration.getSourceFile()))) return receiver.text
   }

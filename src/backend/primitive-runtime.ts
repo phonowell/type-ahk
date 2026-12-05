@@ -1,12 +1,12 @@
 export const primitiveRuntime = {
   truthy: `ts_runtime_truthy(value) {
-    if Type(value) == "ts_runtime_BigInt"
-        return value.Digits != "0"
-    if IsObject(value)
-        return !ts_runtime_isNullish(value)
-    if Type(value) == "String"
-        return StrLen(value) != 0
-    return value != 0 && value == value
+    switch Type(value) {
+    case "Integer": return value != 0
+    case "Float": return value != 0 && value == value
+    case "String": return StrLen(value) != 0
+    case "ts_runtime_BigInt": return value.Digits != "0"
+    default: return !ts_runtime_isNullish(value)
+    }
 }`,
   typeOf: `ts_runtime_typeOf(value) {
     switch Type(value) {

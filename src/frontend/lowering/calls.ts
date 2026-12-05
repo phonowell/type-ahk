@@ -2,7 +2,7 @@ import ts from 'typescript'
 import { arrayMethods, arrayMutationMethods } from '../../array-methods.js'
 import { call, member as memberExpression, name } from '../../ahk.js'
 import type { Expression } from '../../ahk.js'
-import { typedArrayOperations, typedArrays } from '../../typed-arrays.js'
+import { typedArrayOperations } from '../../typed-arrays.js'
 import type { NativeCall } from '../bindings.js'
 import { fail, unsupported } from '../diagnostic.js'
 import type { Values } from '../values.js'
@@ -214,12 +214,6 @@ export class CallLowering {
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, member.expression.text)) {
         const owner = member.expression.text
         const args = () => this.arguments(node, scope)
-        if (Object.hasOwn(typedArrays, owner) && member.name.text === 'of') {
-          return call(this.byteStorageClass(owner), [call(name('Array'), args())])
-        }
-        if (Object.hasOwn(typedArrays, owner) && member.name.text === 'from') {
-          return call(this.byteStorageClass(owner), [this.context.runtimeCall('arrayFrom', args())])
-        }
         if (owner === 'ArrayBuffer' && member.name.text === 'isView') {
           this.context.runtime.add('byteArray')
           this.context.runtime.add('dataView')

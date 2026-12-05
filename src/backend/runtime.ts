@@ -19,6 +19,7 @@ import { stringIntrinsicRuntime } from './string-intrinsic-runtime.js'
 import { arrayIntrinsicRuntime } from './array-intrinsic-runtime.js'
 import { errorIntrinsicRuntime } from './error-intrinsic-runtime.js'
 import { objectIntrinsicRuntime } from './object-intrinsic-runtime.js'
+import { typedArrayIntrinsicRuntime } from './typed-array-intrinsic-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
 import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime, utf16OrderRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
@@ -241,6 +242,7 @@ ts_runtime_runContinuation(result) {
   arrayIntrinsic: arrayIntrinsicRuntime,
   errorIntrinsic: errorIntrinsicRuntime,
   objectIntrinsic: objectIntrinsicRuntime,
+  typedArrayIntrinsic: typedArrayIntrinsicRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
     index := ts_runtime_arrayIndex(items, index)
     return items.Has(index) ? items[index] : ts_runtime_undefined()
@@ -511,6 +513,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayIntrinsic: ['intrinsicFunction', 'arrayFactory', 'arrayFrom', 'wellKnownSymbol'],
   errorIntrinsic: ['intrinsicFunction', 'errors'],
   objectIntrinsic: ['intrinsicFunction', 'objectConvert', 'objectEntries', 'objectEnumerable', 'recordIntegrity', 'sameValue'],
+  typedArrayIntrinsic: ['intrinsicFunction', 'byteArray'],
   uri: ['stringCoerce', 'errors'],
   stringConstruct: ['dynamicDispatch', 'errors'],
   recordIntegrity: ['propertyDescriptors'],
@@ -556,9 +559,13 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   stringIterator: ['iterator', 'stringOperations'],
 }
 
-export function runtimeHelpers(used: ReadonlySet<RuntimeFunction>, classKeyTable: string): string[] {
+export function resolveRuntime(used: ReadonlySet<RuntimeFunction>): ReadonlySet<RuntimeFunction> {
   const all = new Set(used)
   for (const helper of all) for (const dependency of dependencies[helper] ?? []) all.add(dependency)
+  return all
+}
+
+export function runtimeHelpers(all: ReadonlySet<RuntimeFunction>, classKeyTable: string): string[] {
   const output: string[] = []
   if (all.has('classKey')) output.push(classKeyTable, '')
   if (all.has('arrayGet') || all.has('arraySet')) output.push(arrayIndex, '')

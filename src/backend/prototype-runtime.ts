@@ -25,6 +25,8 @@ ts_runtime_objectGetPrototype(value) {
         throw TypeError("Cannot get the prototype of null or undefined")
     if value is ts_runtime_RecordMap
         return value.GetPrototype()
+    if IsObject(value) && HasProp(value, "ts_runtime_jsTypedArrayName")
+        return ts_runtime_builtInPrototype(value.ts_runtime_jsTypedArrayName)
     if value is Error {
         label := ts_runtime_errorIntrinsicLabel(value)
         if label != ""

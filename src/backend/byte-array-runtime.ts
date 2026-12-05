@@ -1,6 +1,7 @@
 import { typedArrays } from '../typed-arrays.js'
 
 const classes = Object.entries(typedArrays).map(([name, element]) => `class ts_runtime_${name} extends ts_runtime_TypedArray {
+    ts_runtime_jsTypedArrayName => "${name}"
     Format => "${element.format}"
     Width => ${element.bytes}
     Kind => "${element.kind}"

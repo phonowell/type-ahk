@@ -114,6 +114,10 @@ export class ExpressionLowering {
         const intrinsic = this.context.runtimeCall(constructor[prototype], [])
         return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
       }
+      if (prototype && Object.hasOwn(typedArrays, prototype)) {
+        const intrinsic = this.context.runtimeCall('typedArrayIntrinsic', [{ kind: 'string', value: prototype }])
+        return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
+      }
       if (prototype) {
         this.context.runtime.add('objectPrototype')
         return call(name('ts_runtime_builtInPrototype'), [{ kind: 'string', value: prototype }])
@@ -481,6 +485,9 @@ export class ExpressionLowering {
     if (this.context.bindings.isStandard(node, 'String')) return this.context.runtimeCall('stringIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Array')) return this.context.runtimeCall('arrayIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Object')) return this.context.runtimeCall('objectIntrinsic', [])
+    if (Object.hasOwn(typedArrays, node.text) && this.context.bindings.isStandard(node, node.text)) {
+      return this.context.runtimeCall('typedArrayIntrinsic', [{ kind: 'string', value: node.text }])
+    }
     if (this.context.calls.errorClass(node)) {
       return this.context.runtimeCall('errorIntrinsic', [{ kind: 'string', value: node.text }])
     }
