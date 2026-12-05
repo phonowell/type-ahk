@@ -7,6 +7,7 @@
 | AD3 | Array integrity operations account for length, indices and named properties. Reflect operations return the corresponding success boolean and Object operations raise TypeError on rejected changes. |
 | AD4 | Typed array element descriptors apply only to valid canonical numeric indices. Attempting to change unsupported attributes, define an accessor or create an out-of-bounds element is rejected. |
 | AD5 | Descriptor attributes may come from any object. DefineProperties reads own enumerable descriptor entries before applying changes. |
+| AD6 | Array for-of reads each index as it is visited, including across suspension. It calls own and inherited getters with the original array as receiver, observes descriptors installed during iteration, and propagates getter errors. |
 
 Native array scans skip generation of a dynamic member name for each numeric hole. They still consult the live array prototype.
 

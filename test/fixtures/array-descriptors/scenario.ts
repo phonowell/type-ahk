@@ -50,5 +50,59 @@ export function arrayDescriptors(): string {
     before, mapped, borrowed, seen, named.value, named.writable, truncated, values.length, length.writable,
     blocked, keys, Reflect.has(values, '3'), Object.isFrozen(frozen), readonly, frozen[0], includes,
     value, flags, signedZero, deletion, descriptor.value, descriptor.configurable, strict, generic[0],
+    iterateDescriptors(),
   ].join('|')
+}
+
+function iterateDescriptors(): string {
+  const values = [1, 2, 3, 4]
+  let receivers = ''
+  Object.defineProperty(values, '0', {
+    get(this: number[]) {
+      receivers += this === values ? 'a' : '?'
+      return 7
+    },
+  })
+  let direct = ''
+  for (const item of values) {
+    direct += String(item)
+    if (item === 7) {
+      Object.defineProperty(values, '1', {
+        get(this: number[]) {
+          receivers += this === values ? 'b' : '?'
+          return 8
+        },
+      })
+    }
+  }
+
+  function* suspended(): Generator<number, void, undefined> {
+    for (const item of values) yield item
+  }
+  const iterator = suspended()
+  const first = iterator.next().value
+  Object.defineProperty(values, '1', {
+    get(this: number[]) {
+      receivers += this === values ? 'c' : '?'
+      return 9
+    },
+    configurable: true,
+  })
+  const second = iterator.next().value
+  Object.defineProperty(values, '2', { get() { throw 'getter error' } })
+  let error = ''
+  try { iterator.next() } catch (caught) { error = String(caught) }
+
+  const sparse = [1, 2, 3, 4, ,]
+  Object.defineProperty(Array.prototype, '4', {
+    get(this: number[]) { return this === sparse ? 5 : 0 },
+    configurable: true,
+  })
+  let inherited = ''
+  try {
+    for (const item of sparse) inherited += String(item)
+  } finally {
+    Reflect.deleteProperty(Array.prototype, '4')
+  }
+  return [direct, first, second, receivers, error, inherited].join('/')
 }

@@ -72,7 +72,9 @@ function expression(node: Expression, depth: number, recordConstructor: string):
   }
 }
 
-type WriteLine = ((text: string, source?: SourcePosition) => void) & { recordConstructor: string; nativeUsed: boolean; nativeViewUsed: boolean }
+type WriteLine = ((text: string, source?: SourcePosition) => void) & {
+  recordConstructor: string; arrayLike: boolean; nativeUsed: boolean; nativeViewUsed: boolean
+}
 
 function functionHeader(node: FunctionDeclaration): string {
   const parameters = [...node.parameters.map((parameter) =>
@@ -175,9 +177,19 @@ function statements(nodes: readonly Statement[], depth: number, write: WriteLine
         mapped(`throw ${render(node.value)}`)
         break
       case 'array-loop': {
-        const { valueName, itemName, scope, missing } = node
-        mapped(`for ${valueName} in ${render(node.items)} {`)
-        const value = missing ? `${valueName} ?? ${render(missing)}` : valueName
+        const { valueName, itemName, scope, array } = node
+        let value = valueName
+        if (array && write.arrayLike) {
+          const { sourceName, slotName } = array
+          mapped(`${scope} ${sourceName} := ${render(node.items)}`)
+          mapped(`for ${slotName}, ${valueName} in ${sourceName} {`)
+          // An earlier iteration can create a descriptor. Check the live array at each slot.
+          const plain = `IsSet(${valueName}) && !ObjHasOwnProp(${sourceName}, "ts_runtime_arrayPropertyState")`
+          value = `(${plain} ? ${valueName} : ts_runtime_arrayLikeGet(${sourceName}, ${slotName} - 1))`
+        } else {
+          mapped(`for ${valueName} in ${render(node.items)} {`)
+          if (array) value = `${valueName} ?? ${render(array.missing)}`
+        }
         write(`${indent}    ${scope} ${itemName} := ${value}`)
         statements(node.body, depth + 1, write)
         write(`${indent}}`)
@@ -243,6 +255,7 @@ export function emit(script: Script, includeMap: boolean): { code: string; sourc
   const ordered = runtime.has('recordMap') || runtime.has('recordKeys') || runtime.has('recordSpread')
   const writer = Object.assign(write, {
     recordConstructor: ordered ? 'ts_runtime_RecordMap' : 'Map',
+    arrayLike: runtime.has('arrayLike'),
     nativeUsed: false, nativeViewUsed: false,
   })
   statements(script.statements, 0, writer)
