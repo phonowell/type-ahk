@@ -59,12 +59,21 @@ ts_runtime_stableSort(values, compare) {
             right := middle
             end := Min(middle + width, size + 1)
             index := first
-            while index < end {
-                if right == end || (left < middle && !ts_runtime_sortAfter(values[left], values[right], compare))
-                    buffer[index++] := values[left++]
-                else
-                    buffer[index++] := values[right++]
+            while left < middle && right < end {
+                leftValue := values[left]
+                rightValue := values[right]
+                if ts_runtime_sortAfter(leftValue, rightValue, compare) {
+                    buffer[index++] := rightValue
+                    right++
+                } else {
+                    buffer[index++] := leftValue
+                    left++
+                }
             }
+            Loop middle - left
+                buffer[index++] := values[left++]
+            Loop end - right
+                buffer[index++] := values[right++]
             first := end
         }
         swap := values, values := buffer, buffer := swap
