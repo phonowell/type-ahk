@@ -1,6 +1,7 @@
 import { objectPrototypeMethodsRuntime } from './object-prototype-methods.js'
 import { stringPrototypeRuntime } from './string-prototype-runtime.js'
 import { regexpPrototypeRuntime } from './regexp-prototype-runtime.js'
+import { regexpIntrinsicRuntime } from './regexp-intrinsic-runtime.js'
 import { arrayPropertyRuntime } from './array-property-runtime.js'
 import { typedArrayIndexRuntime } from './typed-array-index-runtime.js'
 import { arrayLikeRuntime, arrayCallbackRuntime } from './array-like-runtime.js'
@@ -250,6 +251,7 @@ ts_runtime_runContinuation(result) {
   asyncDispose: asyncDisposalRuntime,
   regexp: regexpRuntime,
   regexpPrototype: regexpPrototypeRuntime,
+  regexpIntrinsic: regexpIntrinsicRuntime,
   regexpMatch: regexpMatchRuntime,
   regexpMatchAll: regexpMatchAllRuntime,
   stringIterator: `ts_runtime_stringIterator(receiver, *) {
@@ -588,7 +590,8 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   yieldFrom: ['generator', 'iterator'],
   dispose: ['isNullish'],
   asyncDispose: ['dispose', 'async'],
-  regexp: ['null', 'undefined', 'objectPrototype', 'looseEqual'],
+  regexp: ['null', 'undefined', 'objectPrototype', 'looseEqual', 'regexpIntrinsic'],
+  regexpIntrinsic: ['regexp', 'intrinsicFunction', 'errors', 'stringCoerce', 'dynamicDispatch', 'wellKnownSymbol'],
   regexpPrototype: ['regexp', 'intrinsicFunction', 'stringCoerce', 'dynamicDispatch', 'typeOf'],
   regexpMatch: ['regexp', 'stringOperations'],
   regexpMatchAll: ['regexp', 'stringOperations', 'advanceStringIndex'],

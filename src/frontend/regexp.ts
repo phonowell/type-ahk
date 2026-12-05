@@ -38,25 +38,26 @@ function prepareBackreferences(pattern: string, flags: string): string {
 
 export function prepareRegExp(node: ts.RegularExpressionLiteral) {
   const close = node.text.lastIndexOf('/')
-  const source = node.text.slice(1, close)
-  const flags = [...node.text.slice(close + 1)].sort().join('')
-  if (/[^dgimsuvy]/.test(flags)) return fail(node, 'This regular expression uses an unsupported flag.')
+  try {
+    return prepareRegExpPattern(node.text.slice(1, close), node.text.slice(close + 1))
+  } catch (error) {
+    return fail(node, error instanceof Error ? error.message : 'This regular expression could not be translated.')
+  }
+}
+
+export function prepareRegExpPattern(source: string, flagText: string) {
+  const flags = [...flagText].sort().join('')
+  if (/[^dgimsuvy]|(.)\1|uv/.test(flags)) throw new SyntaxError('This regular expression uses an invalid flag.')
   const unicode = /[uv]/.test(flags)
   const literal = unicode && /^\\u(?:\{([\da-fA-F]+)\}|([\da-fA-F]{4}))$/.exec(source)
   if (literal) {
     const unit = Number.parseInt((literal[1] ?? literal[2])!, 16)
     if (unit >= 0xd800 && unit <= 0xdfff) return { source, flags, surrogate: unit }
   }
-  let rewritten: string
-  try {
-    rewritten = unicode ? rewritePattern(source, flags, {
+  const rewritten = prepareBackreferences(unicode ? rewritePattern(source, flags, {
       unicodePropertyEscapes: 'transform',
       unicodeSetsFlag: 'transform',
-    }) : source
-    rewritten = prepareBackreferences(rewritten, flags.replace('v', 'u'))
-  } catch (error) {
-    return fail(node, error instanceof Error ? error.message : 'This regular expression could not be translated.')
-  }
+    }) : source, flags.replace('v', 'u'))
   if (!unicode)
     return { source, flags, chunks: rewritten === source ? undefined : rewritten.match(/.{1,4096}/gsu) }
 
@@ -66,7 +67,7 @@ export function prepareRegExp(node: ts.RegularExpressionLiteral) {
       const digits = token[2] === '{' ? token.slice(3, -1) : token.slice(2)
       const point = Number.parseInt(digits, 16)
       if (point >= 0xd800 && point <= 0xdfff) {
-        return fail(node, 'A Unicode regular expression cannot match an unpaired surrogate in AutoHotkey.')
+        throw new SyntaxError('A Unicode regular expression cannot match an unpaired surrogate in AutoHotkey.')
       }
       return '\\x{' + digits + '}'
     }

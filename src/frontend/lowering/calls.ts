@@ -48,6 +48,8 @@ export class CallLowering {
 
   lower(node: ts.CallExpression, scope: Scope): Expression {
     const calleeNode = this.callTargetSyntax(node.expression)
+    const regexp = this.context.expressions.staticRegExp(node, calleeNode)
+    if (regexp) return regexp
     if (ts.isIdentifier(calleeNode) && this.context.bindings.isRuntimeUnbound(calleeNode)) {
       return this.context.expressions.unboundName(calleeNode)
     }

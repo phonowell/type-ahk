@@ -6,7 +6,7 @@ import { binaryStorageConstructors } from '../../binary-storage.js'
 import { keyedConstructors } from '../../keyed-collections.js'
 import { fail, unsupported } from '../diagnostic.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
-import { prepareRegExp } from '../regexp.js'
+import { prepareRegExp, prepareRegExpPattern } from '../regexp.js'
 import type { Scope, LoweringContext } from './context.js'
 import { numberConstants, intlConstructors } from './builtins.js'
 import { mathConstants } from '../../math-intrinsics.js'
@@ -68,14 +68,7 @@ export class ExpressionLowering {
     if (node.kind === ts.SyntaxKind.SuperKeyword) return scope.receiver ? name('super') : unsupported(node)
     if (node.kind === ts.SyntaxKind.NullKeyword) return this.context.runtimeCall('null', [])
     if (ts.isRegularExpressionLiteral(node)) {
-      const { source, flags, chunks, surrogate } = prepareRegExp(node)
-      this.context.runtime.add('regexp')
-      const args: Expression[] = [{ kind: 'string', value: source }, { kind: 'string', value: flags }]
-      if (chunks || surrogate !== undefined) {
-        args.push({ kind: 'array', elements: (chunks ?? []).map((value) => ({ kind: 'string', value })) })
-      }
-      if (surrogate !== undefined) args.push({ kind: 'number', value: surrogate })
-      return call(name('ts_runtime_RegExp'), args)
+      return this.regexpLiteral(prepareRegExp(node))
     }
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return this.stringValue(node)
     if (ts.isTemplateExpression(node)) return this.template(node, scope)
@@ -123,8 +116,9 @@ export class ExpressionLowering {
         const intrinsic = this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: prototype }])
         return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
       }
-      if (prototype === 'Date' || prototype === 'Promise') {
-        const intrinsic = this.context.runtimeCall(prototype === 'Date' ? 'dateIntrinsic' : 'promiseIntrinsic', [])
+      if (prototype === 'Date' || prototype === 'Promise' || prototype === 'RegExp') {
+        const helper = { Date: 'dateIntrinsic', Promise: 'promiseIntrinsic', RegExp: 'regexpIntrinsic' } as const
+        const intrinsic = this.context.runtimeCall(helper[prototype], [])
         return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
       }
       if (prototype === 'Object' || prototype === 'String' || prototype === 'Array' || prototype === 'Symbol') {
@@ -170,6 +164,8 @@ export class ExpressionLowering {
     if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return this.context.functions.callback(node, scope, bindingName)
     if (ts.isCallExpression(node)) return this.context.calls.lower(node, scope)
     if (ts.isNewExpression(node)) {
+      const regexp = this.staticRegExp(node, node.expression)
+      if (regexp) return regexp
       const constructorName = ts.isIdentifier(node.expression) ? node.expression
         : ts.isPropertyAccessExpression(node.expression) ? this.context.bindings.namespaceMember(node.expression) : undefined
       if (constructorName && this.context.bindings.isRuntimeUnbound(constructorName)) {
@@ -299,10 +295,6 @@ export class ExpressionLowering {
         if (errorClass) return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), errorClass])
         if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, node.right.text)) {
           const builtin = node.right.text
-          if (builtin === 'RegExp') {
-            this.context.runtime.add('regexp')
-            return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), name('ts_runtime_RegExp')])
-          }
           if (builtin === 'Object') {
             return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), name(builtin)])
           }
@@ -504,6 +496,35 @@ export class ExpressionLowering {
     }
   }
 
+  staticRegExp(node: ts.CallExpression | ts.NewExpression, callee: ts.Expression): Expression | undefined {
+    if (!ts.isIdentifier(callee) || !this.context.bindings.isStandard(callee, 'RegExp')) return
+    const [pattern, flags, ...rest] = node.arguments ?? []
+    if (!pattern || !ts.isStringLiteralLike(pattern) || flags && !ts.isStringLiteralLike(flags) || rest.length) return
+    const text = flags?.text ?? ''
+    try {
+      const source = new RegExp(pattern.text, text).source
+      const compiled = prepareRegExpPattern(pattern.text, text)
+      if (!compiled.chunks && (source !== compiled.source || !compiled.source)) {
+        return this.regexpLiteral({ ...compiled, source, chunks: [compiled.source] })
+      }
+      return this.regexpLiteral({ ...compiled, source })
+    } catch {
+      return undefined
+    }
+  }
+
+  private regexpLiteral({ source, flags, chunks, surrogate }: {
+    source: string; flags: string; chunks?: readonly string[] | null | undefined; surrogate?: number
+  }): Expression {
+    this.context.runtime.add('regexp')
+    const args: Expression[] = [{ kind: 'string', value: source }, { kind: 'string', value: flags }]
+    if (chunks || surrogate !== undefined) {
+      args.push({ kind: 'array', elements: (chunks ?? []).map((value) => ({ kind: 'string', value })) })
+    }
+    if (surrogate !== undefined) args.push({ kind: 'number', value: surrogate })
+    return call(name('ts_runtime_RegExp'), args)
+  }
+
   reference(node: ts.Identifier, preserveSource = true): Expression {
     if (this.context.bindings.isRuntimeUnbound(node)) return this.unboundName(node)
     if (binaryStorageConstructors.has(node.text) && this.context.bindings.isStandard(node, node.text)) {
@@ -513,6 +534,7 @@ export class ExpressionLowering {
       return this.context.runtimeCall('keyedIntrinsic', [{ kind: 'string', value: node.text }])
     }
     if (this.context.bindings.isStandard(node, 'Date')) return this.context.runtimeCall('dateIntrinsic', [])
+    if (this.context.bindings.isStandard(node, 'RegExp')) return this.context.runtimeCall('regexpIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Promise')) return this.context.runtimeCall('promiseIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Symbol')) return this.context.runtimeCall('symbolIntrinsic', [])
     if (['Number', 'Boolean', 'parseInt', 'parseFloat'].includes(node.text) && this.context.bindings.isStandard(node, node.text)) {

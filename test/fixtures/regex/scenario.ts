@@ -50,5 +50,27 @@ function prototypeMethods(): string {
   let brand = false
   try { exec.call(custom as any, 'x') } catch (error) { brand = error instanceof TypeError }
   return [matching, direct, identity, brand, test.call(custom as any, 42 as any),
-    flags.call(custom), RegExp.prototype.toString.call(custom), /x/i.toString()].join('/')
+    flags.call(custom), RegExp.prototype.toString.call(custom), /x/i.toString(), constructorValues()].join('/')
+}
+
+function constructorValues(): string {
+  const native = RegExp
+  const original = /a.b/gi
+  original.lastIndex = 3
+  const copy = new native(original)
+  const same = native(original)
+  const withFlags = new native(original, 'sdi')
+  const raw = new native('a/b')
+  const escaped = new native('\\u0061', 'u')
+  const property = new RegExp('\\p{Script=Greek}', 'u')
+  const flags = native[Symbol.species] === native && raw.constructor === native && copy instanceof native
+  const rejects = (pattern: string, flags?: string) => {
+    try { native(pattern, flags) } catch (error) { return error instanceof SyntaxError }
+    return false
+  }
+  const objectPattern = { [Symbol.match]: true, source: 'ab', flags: 'i' }
+  return [same === original, copy !== original, copy.lastIndex, original.lastIndex, withFlags.flags,
+    withFlags.test('a\nb'), raw.source, escaped.test('a'), property.test('Ω'), new (native as any)().source,
+    native(objectPattern as any).test('AB'), flags, native.name, native.length, rejects('('), rejects('', 'gg'),
+    rejects('', 'uv'), rejects('', 'z')].join(',')
 }

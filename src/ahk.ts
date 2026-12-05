@@ -66,7 +66,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayLike
   | 'dispose' | 'asyncDispose'
   | 'recordCall' | 'recordSpreadInto'
   | 'arrayWithHoles' | 'arrayDelete' | 'arrayHas' | 'arrayKey'
-  | 'regexp'
+  | 'regexp' | 'regexpIntrinsic'
   | 'regexpMatch' | 'regexpMatchAll' | 'stringIterator'
   | 'bigint'
   | 'stringItems'

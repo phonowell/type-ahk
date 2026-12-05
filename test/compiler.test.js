@@ -444,7 +444,7 @@ test('N5 diagnoses a construct in the module that contains it', (t) => {
   writeFileSync(join(root, 'entry.ts'), 'import "./unsupported.js"\n')
   const entry = join(root, 'entry.ts')
   const dependency = join(root, 'unsupported.ts')
-  writeFileSync(dependency, '\nconst values = new Proxy({}, {})\n')
+  writeFileSync(dependency, '\nconst values = new WeakRef({})\n')
   const result = compile({ entry })
   assert.equal(result.ok, false)
   assert.deepEqual(result.diagnostics.map(({ code, file, line, column }) => ({ code, file, line, column })), [
@@ -468,7 +468,7 @@ test('N5 CLI handles errors and writes BOM only on successful compilation', (t) 
   const entry = join(root, 'entry.ts')
   const output = join(root, 'entry.ahk')
   writeFileSync(output, 'previous output')
-  writeFileSync(entry, 'const x = new Proxy({}, {})\n')
+  writeFileSync(entry, 'const x = new WeakRef({})\n')
   const failed = spawnSync(process.execPath, [cli, entry], { encoding: 'utf8' })
   assert.equal(failed.status, 1)
   assert.match(failed.stderr, /entry\.ts:1:15.*AHK1001/)
@@ -864,6 +864,16 @@ for (let i = 0; A_TickCount < 100; i++) {
 }
 `)
   assert.match(assertCode(entry), /while \(Float\(A_TickCount\) < 100\.0\)/)
+})
+
+test('PF31 emits native division only for a known nonzero divisor', (t) => {
+  const entry = join(workspace(t), 'division.ts')
+  writeFileSync(entry, 'function quotient(value: number) { return value / 2 }\n')
+  const direct = assertCode(entry)
+  assert.match(direct, /return \(ts_value \/ 2\.0\)/)
+  assert.doesNotMatch(direct, /ts_runtime_numberDivide/)
+  writeFileSync(entry, 'function quotient(value: number) { return value / -0 }\n')
+  assert.match(assertCode(entry), /ts_runtime_numberDivide\(ts_value,/)
 })
 
 test('NN2 emits native code only for closed numeric functions with loops', (t) => {

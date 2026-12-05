@@ -1,5 +1,5 @@
 export const regexpRuntime = `class ts_runtime_RegExp {
-    ts_runtime_intrinsicPrototype() => ts_runtime_builtInPrototype("RegExp")
+    ts_runtime_intrinsicPrototype() => ts_runtime_regexpIntrinsic()["prototype"]
 
     __New(source, flags, chunks := unset, surrogate := 0) {
         this.Source := source
