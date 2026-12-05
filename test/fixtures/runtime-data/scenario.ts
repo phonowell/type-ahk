@@ -94,9 +94,12 @@ function sortCases(): string {
     changed.length = 0
     return a - b
   })
+  let coerced = 0
+  const mixed = ['z', { toString() { coerced++; return 'a' } }].sort()
+  const binary = ['a\0z', 'a\0B', 'a'].sort()
   return [sorted.map(item => item.id).join(''), items.map(item => item.id).join(''),
     dense.join('|'), 3 in dense, sparse.join('|'), 3 in sparse, same, dynamic.sort().join('|'), changed.join('|'),
-    ['中', '丁', 'z', 'a', 'Z'].sort().join('')].join('/')
+    ['中', '丁', 'z', 'a', 'Z'].sort().join(''), mixed[1] === 'z', coerced, binary[0], binary[1] === 'a\0B'].join('/')
 }
 
 function binaryCases(): string {

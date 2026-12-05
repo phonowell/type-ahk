@@ -52,7 +52,7 @@ export class Lowering implements LoweringContext {
   ) {
     this.bindings = new Bindings(checker, libraryFunctions, nativeDeclarations, caseSensitive, isStandardFile)
     this.values = new Values(checker, isStandardFile)
-    this.numericUpdates = new NumericUpdates(checker)
+    this.numericUpdates = new NumericUpdates(checker, this.bindings)
     this.statements = new StatementLowering(this)
     this.classes = new ClassLowering(this)
     this.functions = new FunctionLowering(this, nativeNumbers)
