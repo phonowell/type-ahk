@@ -9,16 +9,17 @@ import type { Scope, LoweringContext } from './context.js'
 import { isBlockFunction, needsReceiver } from './function-syntax.js'
 import { usesDynamicDispatch } from '../values.js'
 
-function hasScalarEffects(value: Expression, counter: string): boolean {
+function isScalarLoopExpression(value: Expression, counter: string): boolean {
   switch (value.kind) {
     case 'name': return value.text.startsWith('ts_')
     case 'number':
     case 'boolean': return true
-    case 'unary': return hasScalarEffects(value.operand, counter)
-    case 'group': return hasScalarEffects(value.value, counter)
-    case 'binary': return hasScalarEffects(value.left, counter) && hasScalarEffects(value.right, counter)
-    case 'assign-value': return value.name !== counter && hasScalarEffects(value.value, counter)
-    case 'sequence': return hasScalarEffects(value.first, counter) && hasScalarEffects(value.last, counter)
+    case 'unary': return isScalarLoopExpression(value.operand, counter)
+    case 'group': return isScalarLoopExpression(value.value, counter)
+    case 'binary': return isScalarLoopExpression(value.left, counter) && isScalarLoopExpression(value.right, counter)
+    case 'assign-value': return value.name !== counter && value.name.startsWith('ts_') &&
+      isScalarLoopExpression(value.value, counter)
+    case 'sequence': return isScalarLoopExpression(value.first, counter) && isScalarLoopExpression(value.last, counter)
     default: return false
   }
 }
@@ -26,11 +27,12 @@ function hasScalarEffects(value: Expression, counter: string): boolean {
 function canUseNativeLoop(body: readonly Statement[], counter: string): boolean {
   return body.every((statement) => {
     switch (statement.kind) {
-      case 'declaration': return statement.name !== counter && (!statement.value || hasScalarEffects(statement.value, counter))
-      case 'assignment': return statement.name !== counter && hasScalarEffects(statement.value, counter)
-      case 'if': return hasScalarEffects(statement.test, counter) && canUseNativeLoop(statement.then, counter) &&
+      case 'declaration': return statement.name !== counter && (!statement.value || isScalarLoopExpression(statement.value, counter))
+      case 'assignment': return statement.name !== counter && statement.name.startsWith('ts_') &&
+        isScalarLoopExpression(statement.value, counter)
+      case 'if': return isScalarLoopExpression(statement.test, counter) && canUseNativeLoop(statement.then, counter) &&
         (!statement.otherwise || canUseNativeLoop(statement.otherwise, counter))
-      case 'while': return hasScalarEffects(statement.test, counter) && canUseNativeLoop(statement.body, counter)
+      case 'while': return isScalarLoopExpression(statement.test, counter) && canUseNativeLoop(statement.body, counter)
       case 'break':
       case 'continue': return true
       default: return false
@@ -204,13 +206,13 @@ export class StatementLowering {
     }
     if (ts.isForStatement(node)) {
       const { initializer, condition, incrementor, statement } = node
-      const body = this.branch(statement, scope)
-      const counted = this.countedLoop(node, body, scope)
-      if (counted) return [counted]
       const init = !initializer ? [] : ts.isVariableDeclarationList(initializer)
         ? this.declarations(initializer, scope) : [this.effect(initializer, scope)]
       const test: Expression = condition ? this.context.expressions.truthy(condition, scope) : { kind: 'boolean', value: true }
       const next = incrementor ? [this.effect(incrementor, scope)] : []
+      const body = this.branch(statement, scope)
+      const counted = this.countedLoop(node, body, scope)
+      if (counted) return [counted]
       if (!incrementor || !this.continuesLoop(statement, node)) {
         return [...init, { kind: 'while', test, body: [...body, ...next],
           ...(condition && { source: sourcePosition(condition) }) }]
