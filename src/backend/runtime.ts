@@ -514,7 +514,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayDelete: ['arrayKey', 'arrayAt'],
   arrayAt: ['undefined'],
   isNullish: ['null', 'undefined'],
-  runtimeClass: ['undefined', 'null'],
+  runtimeClass: ['undefined', 'null', 'receiverFunction'],
   functionClassBase: ['runtimeClass', 'receiverFunction'],
   builtinClass: ['classKey', 'numberToStringMethod', 'stringCoerce', 'arithmetic'],
   builtinArrayClass: ['builtinClass', 'arrayFactory', 'arrayAt'],

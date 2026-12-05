@@ -80,6 +80,7 @@ import { jsonImportAttributes } from './fixtures/json-import-attributes/scenario
 import { projectDynamicImports } from './fixtures/project-dynamic-imports/scenario.ts'
 import { objectPrototypes } from './fixtures/object-prototypes/scenario.ts'
 import { propertyDescriptors } from './fixtures/property-descriptors/scenario.ts'
+import { classMethodValues } from './fixtures/class-method-values/scenario.ts'
 import { classPrototypes } from './fixtures/class-prototypes/scenario.ts'
 import { builtInPrototypes } from './fixtures/built-in-prototypes/scenario.ts'
 import { fixedPathAliases } from './fixtures/fixed-path-aliases/scenario.ts'
@@ -230,6 +231,7 @@ const cases = [
   ['object-prototypes/main', objectPrototypes()],
   ['property-descriptors/main', propertyDescriptors()],
   ['class-prototypes/main', classPrototypes()],
+  ['class-method-values/main', await classMethodValues()],
   ['built-in-prototypes/main', builtInPrototypes()],
   ['fixed-path-aliases/main', await fixedPathAliases()],
   ['json-namespace-imports/main', await jsonNamespaceImports()],

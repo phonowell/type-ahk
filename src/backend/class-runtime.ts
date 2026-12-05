@@ -132,17 +132,34 @@ ts_runtime_allocateClassObject(prototype) {
 }
 
 ts_runtime_defineClassMethod(target, key, callback) {
-    target.DefineProp(key, {Call: callback})
+    if key == "__New" {
+        target.DefineProp(key, {Call: callback})
+        return
+    }
+    if target.HasOwnProp(key)
+        target.DeleteProp(key)
+    method := ts_runtime_receiverFunction(callback)
+    target.DefineProp(key, {Call: callback, Get: ts_runtime_getClassMethod.Bind(method)})
+}
+
+ts_runtime_getClassMethod(method, receiver) => method
+
+ts_runtime_classMethodValue(receiver, descriptor) {
+    return descriptor.HasOwnProp("Get") ? descriptor.Get.Call(receiver) : ts_runtime_receiverFunction(descriptor.Call)
 }
 
 ts_runtime_defineClassAccessor(target, key, accessor, callback) {
     descriptor := {}
     if target.HasOwnProp(key) {
         prior := target.GetOwnPropDesc(key)
-        if prior.HasOwnProp("Get")
-            descriptor.Get := prior.Get
-        if prior.HasOwnProp("Set")
-            descriptor.Set := prior.Set
+        if prior.HasOwnProp("Call")
+            target.DeleteProp(key)
+        else {
+            if prior.HasOwnProp("Get")
+                descriptor.Get := prior.Get
+            if prior.HasOwnProp("Set")
+                descriptor.Set := prior.Set
+        }
     }
     descriptor.%accessor% := callback
     target.DefineProp(key, descriptor)

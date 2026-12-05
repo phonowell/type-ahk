@@ -45,7 +45,7 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
     }
     if descriptor && descriptor.HasOwnProp("Call")
-        return ts_runtime_receiverFunction(descriptor.Call)
+        return ts_runtime_classMethodValue(receiver, descriptor)
     if !descriptor && receiver is Array
         return ts_runtime_builtInPrototype("Array")[key]
     if !descriptor && ts_runtime_canStringifyFunction(receiver) {
