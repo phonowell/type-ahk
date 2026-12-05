@@ -10,6 +10,10 @@ const baseline = 'previousLastIndexOf'
 const functionStart = stringOperationsRuntime.indexOf(current + '(text, needle, position) {')
 const fastPath = /^    if offset >= 0[^\n]+\n        return Float\(InStr[^\n]+\n/m
 const original = stringOperationsRuntime.slice(functionStart)
+const definitions = stringOperationsRuntime.slice(
+  stringOperationsRuntime.indexOf('ts_runtime_stringMatchesAt(text, needle, position) {'),
+  stringOperationsRuntime.indexOf('ts_runtime_stringIndexOf(&text, &needle, position,')
+)
 assert.match(original, fastPath)
 const cases = [
   ['absent', 'a'.repeat(16_384), 'z', 16_384],
@@ -21,7 +25,13 @@ const cases = [
 const directory = mkdtempSync(join(tmpdir(), 'type-ahk-reverse-'))
 try {
   const script = join(directory, 'reverse.ahk')
-  const quote = (text) => '"' + text.replaceAll('\0', '" . Chr(0) . "') + '"'
+  function assign(name, value) {
+    const index = value.indexOf('\0')
+    // Assign a unique string of the right length and patch the code unit in place.
+    const assignment = name + ' := SubStr("x' + value.replace('\0', '~') + '", 2)\n'
+    return index < 0 ? assignment : assignment +
+      `NumPut("UShort", 0, StrPtr(${name}), ${index * 2})\n`
+  }
   const result = {}
   const iterations = 96
   for (const [label, text, needle, offset] of cases) {
@@ -31,9 +41,8 @@ try {
       const order = sample % 2 ? [baseline, current] : [current, baseline]
       for (const search of order) commands.push(`measure(${search}, ${expected})`)
     }
-    writeFileSync(script, '\uFEFF' + stringOperationsRuntime + '\n' +
+    writeFileSync(script, '\uFEFF' + assign('text', text) + assign('needle', needle) + definitions + original + '\n' +
       original.replace(fastPath, '').replace(current, baseline) + '\n' +
-      `text := ${quote(text)}\nneedle := ${quote(needle)}\n` +
       commands.join('\n') + '\nExitApp()\n' +
       `measure(search, expected) {
     global text, needle
