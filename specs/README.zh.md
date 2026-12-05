@@ -124,6 +124,7 @@
 | 118 | [自有属性查询](118-own-property-observation.md) |
 | 119 | [构造与 new.target](119-construction.md) |
 | 120 | [Number 和 Boolean 构造器](120-scalar-constructors.md) |
+| 121 | [Symbol 函数与原型](121-symbol-intrinsics.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 

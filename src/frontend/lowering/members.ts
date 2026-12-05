@@ -118,6 +118,7 @@ export class MemberLowering {
       const key = ts.isPropertyAccessExpression(node) ? node.name.text
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
       if (key === 'description') return member(receiver, 'Description')
+      return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     if (kind === 'shared-buffer') {
       const property = ts.isPropertyAccessExpression(node) ? node.name.text

@@ -19,6 +19,7 @@ import { stringIntrinsicRuntime } from './string-intrinsic-runtime.js'
 import { arrayIntrinsicRuntime } from './array-intrinsic-runtime.js'
 import { arrayPrototypeRuntime } from './array-prototype-runtime.js'
 import { scalarIntrinsicRuntime } from './scalar-intrinsic-runtime.js'
+import { symbolIntrinsicRuntime } from './symbol-intrinsic-runtime.js'
 import { errorIntrinsicRuntime } from './error-intrinsic-runtime.js'
 import { objectIntrinsicRuntime } from './object-intrinsic-runtime.js'
 import { typedArrayIntrinsicRuntime } from './typed-array-intrinsic-runtime.js'
@@ -272,6 +273,7 @@ ts_runtime_runContinuation(result) {
   arrayIntrinsic: arrayIntrinsicRuntime,
   arrayPrototype: arrayPrototypeRuntime,
   scalarIntrinsic: scalarIntrinsicRuntime,
+  symbolIntrinsic: symbolIntrinsicRuntime,
   errorIntrinsic: errorIntrinsicRuntime,
   objectIntrinsic: objectIntrinsicRuntime,
   typedArrayIntrinsic: typedArrayIntrinsicRuntime,
@@ -509,7 +511,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   intlPluralRules: ['intlLocales'],
   intlRelativeTime: ['intlLocales'],
   unicodeCase: ['stringOperations'],
-  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionPrototype', 'errorIntrinsic', 'scalarIntrinsic'],
+  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionPrototype', 'errorIntrinsic', 'scalarIntrinsic', 'symbolIntrinsic'],
   dynamicEnumeration: ['recordKeys', 'arrayKeys', 'arrayHas', 'stringOperations'],
   dynamicDelete: ['dynamicDispatch', 'recordDelete', 'arrayDelete'],
   instanceOf: ['looseEqual', 'objectPrototype', 'recordCall', 'truthy', 'construct'],
@@ -564,7 +566,8 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   math: ['looseEqual', 'bitwise'],
   primitiveOwn: ['propertyKey'],
   symbolRegistry: ['symbol', 'stringCoerce'],
-  symbolProperties: ['recordMap'],
+  symbolProperties: ['symbolIntrinsic'],
+  symbolIntrinsic: ['intrinsicFunction', 'symbolRegistry', 'wellKnownSymbol', 'stringCoerce'],
   bitwise: ['numberSpecial'],
   privateMember: ['isNullish'],
   optionalField: ['undefined'],

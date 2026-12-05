@@ -172,12 +172,6 @@ export class CallLowering {
         const method = call(name('ts_runtime_mathMethod'), [{ kind: 'string', value: member.name.text }])
         return call({ kind: 'group', value: method }, this.arguments(node, scope))
       }
-      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Symbol')) {
-        const key = member.name.text
-        if (key === 'for' || key === 'keyFor') {
-          return this.context.runtimeCall('symbolRegistry', [{ kind: 'string', value: key }, ...this.arguments(node, scope)])
-        }
-      }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'BigInt') &&
           (member.name.text === 'asIntN' || member.name.text === 'asUintN')) {
         this.context.runtime.add('bigintConversion')
@@ -231,7 +225,7 @@ export class CallLowering {
         if (receiver === 'shared-buffer' && ['slice', 'resize', 'grow', 'transfer', 'transferToFixedLength'].includes(member.name.text)) {
           return call(memberExpression(this.context.expressions.lower(member.expression, scope), member.name.text), this.arguments(node, scope))
         }
-        if (usesDynamicDispatch(receiver)) {
+        if (usesDynamicDispatch(receiver) || receiver === 'symbol') {
           return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
         }
         if (receiver === 'promise') {
@@ -296,7 +290,7 @@ export class CallLowering {
       if (kind === 'date' && ts.isStringLiteralLike(member.argumentExpression)) {
         return this.dateCall(node, member.argumentExpression.text, member.expression, scope)
       }
-      if (kind === 'callable' || usesDynamicDispatch(kind) || this.context.values.builtInPrototype(member.expression)) {
+      if (kind === 'callable' || kind === 'symbol' || usesDynamicDispatch(kind) || this.context.values.builtInPrototype(member.expression)) {
         return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
       }
       if (kind === 'keyed-collection') {

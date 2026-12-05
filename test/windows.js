@@ -59,6 +59,7 @@ import { strictArguments } from './fixtures/strict-arguments/scenario.ts'
 import { ownPropertyObservation } from './fixtures/own-property-observation/scenario.ts'
 import { construction } from './fixtures/construction/scenario.ts'
 import { scalarConstructors } from './fixtures/scalar-constructors/scenario.ts'
+import { symbolIntrinsics } from './fixtures/symbol-intrinsics/scenario.ts'
 import { globalMath } from './fixtures/global-math/scenario.ts'
 import { uriOperations } from './fixtures/uri/scenario.ts'
 import { recordIntegrity } from './fixtures/record-integrity/scenario.ts'
@@ -202,6 +203,7 @@ const cases = [
   ['own-property-observation/main', ownPropertyObservation()],
   ['construction/main', construction()],
   ['scalar-constructors/main', scalarConstructors()],
+  ['symbol-intrinsics/main', symbolIntrinsics()],
   ['global-math/main', globalMath()],
   ['uri/main', uriOperations()],
   ['record-integrity/main', recordIntegrity()],

@@ -5,6 +5,7 @@ import { containsSuspension } from '../suspension.js'
 import { classHeritage, classKey, decoratorsOf, hasModifier, rejectDecorators } from '../classes.js'
 import { fail, sourcePosition, unsupported } from '../diagnostic.js'
 import type { Scope, FunctionOptions, LoweringContext } from './context.js'
+import { wellKnownSymbols } from '../../symbol-intrinsics.js'
 
 interface ElementDecorators {
   callbacks: Expression
@@ -539,9 +540,7 @@ export class ClassLowering {
   wellKnownSymbol(node: ts.Node): string | undefined {
     if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) &&
         this.context.bindings.isStandard(node.expression, 'Symbol') &&
-        ['iterator', 'asyncIterator', 'dispose', 'asyncDispose', 'toPrimitive', 'metadata', 'toStringTag',
-          'hasInstance', 'isConcatSpreadable', 'match', 'matchAll', 'replace', 'search', 'species', 'split', 'unscopables']
-          .includes(node.name.text)) return node.name.text
+        wellKnownSymbols.some(symbol => symbol === node.name.text)) return node.name.text
   }
 
   symbolValue(symbol: string): Expression {

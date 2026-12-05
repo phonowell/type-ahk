@@ -109,8 +109,8 @@ export class ExpressionLowering {
         if (ts.isPropertyAccessExpression(node) && node.name.text === 'length') return { kind: 'number', value: 1 }
       }
       const prototype = this.context.values.builtInPrototype(node)
-      if (prototype === 'Object' || prototype === 'String' || prototype === 'Array') {
-        const constructor = { Object: 'objectIntrinsic', String: 'stringIntrinsic', Array: 'arrayIntrinsic' } as const
+      if (prototype === 'Object' || prototype === 'String' || prototype === 'Array' || prototype === 'Symbol') {
+        const constructor = { Object: 'objectIntrinsic', String: 'stringIntrinsic', Array: 'arrayIntrinsic', Symbol: 'symbolIntrinsic' } as const
         const intrinsic = this.context.runtimeCall(constructor[prototype], [])
         return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
       }
@@ -489,6 +489,7 @@ export class ExpressionLowering {
   }
 
   reference(node: ts.Identifier, preserveSource = true): Expression {
+    if (this.context.bindings.isStandard(node, 'Symbol')) return this.context.runtimeCall('symbolIntrinsic', [])
     if (['Number', 'Boolean', 'parseInt', 'parseFloat'].includes(node.text) && this.context.bindings.isStandard(node, node.text)) {
       this.context.runtime.add('scalarIntrinsic')
       const helper = node.text.startsWith('parse') ? 'ts_runtime_numberParseIntrinsic' : 'ts_runtime_scalarIntrinsic'
