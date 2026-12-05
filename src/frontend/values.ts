@@ -109,10 +109,6 @@ export class Values {
     private readonly isStandardFile: (file: ts.SourceFile) => boolean,
   ) {}
 
-  canConstruct(node: ts.Expression): boolean {
-    return this.checker.getTypeAtLocation(node).getConstructSignatures().length !== 0
-  }
-
   isArraySubclass(node: ts.Expression): boolean {
     const inheritsArray = (type: ts.Type): boolean => {
       if (this.checker.isArrayType(type)) return true

@@ -198,7 +198,6 @@ export class ExpressionLowering {
         this.context.runtime.add('arrayFactory')
         return call(name('ts_runtime_arrayCreate'), this.context.calls.arguments(node, scope))
       }
-      if (!this.context.values.canConstruct(node.expression) && !usesDynamicDispatch(this.context.values.kind(node.expression))) return unsupported(node)
       const args = this.context.calls.arguments(node, scope)
       const constructor = this.lower(node.expression, scope)
       if (constructor.kind !== 'name' || !args.length) return this.context.runtimeCall('construct', [constructor, ...args])

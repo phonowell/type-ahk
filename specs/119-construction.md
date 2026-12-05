@@ -2,7 +2,7 @@
 
 | ID | Expected behavior |
 | --- | --- |
-| CT1 | Ordinary source functions can be constructed. Construction creates a receiver with the constructor's prototype and uses an explicit object result when the function returns one. Arrow, async and generator functions reject construction. |
+| CT1 | Ordinary source functions can be constructed. Construction creates a receiver with the constructor's prototype and uses an explicit object result when the function returns one. Invalid constructors in unchecked code reach the runtime constructor check and raise `TypeError`. |
 | CT2 | `Reflect.construct` checks both constructors before reading the array-like argument list. It uses the supplied constructor as `new.target` and selects the prototype from that constructor. An explicit `undefined` third argument is rejected. |
 | CT3 | `new.target` is visible to parameter defaults, the constructor body and nested arrows. A subsequent ordinary function call has its own `new.target` binding. |
 | CT4 | Construction through a bound constructor prepends bound arguments, follows the bound target's prototype and preserves a distinct explicit `newTarget`. |

@@ -92,6 +92,7 @@ jobs:
               'built-ins/Math/abs/S15.8.2.1_A2.js',
               'built-ins/Math/abs/S15.8.2.1_A3.js',
               'built-ins/Math/abs/absolute-value.js',
+              'built-ins/Math/abs/not-a-constructor.js',
               'built-ins/Object/hasOwn/toobject_null.js',
               'language/statements/async-function/evaluation-body-that-returns.js'
             )
