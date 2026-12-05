@@ -9,7 +9,7 @@ export const dataViewRuntime = `ts_runtime_reverseViewWord(source, index, target
     word := ((word & 0x00FF00FF00FF00FF) << 8) | ((word >>> 8) & 0x00FF00FF00FF00FF)
     if width == 8
         word := ((word & 0x0000FFFF0000FFFF) << 16) | ((word >>> 16) & 0x0000FFFF0000FFFF)
-    shift := width * 4
+    shift := Integer(width) * 4
     NumPut(wordType, (word << shift) | (word >>> shift), target, destination)
 }
 
