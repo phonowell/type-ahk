@@ -170,12 +170,10 @@ jobs:
           if (-not (Test-Path -LiteralPath $converter)) { throw 'Ahk2Exe executable missing' }
           Add-Content -Path $env:GITHUB_ENV -Value "AHK2EXE=$converter"
       - run: pnpm run build
-      - name: Measure division and special values
+      - name: Measure remainder and signed division
         shell: pwsh
         run: |
-          git fetch --depth 1 origin cf6659511b465940f2cdb5a1a554139b862bd01d
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          git fetch --depth 1 origin b129098fb7c1b27c7d7a98b769ce6d4fc4f8b91c
+          git fetch --depth 1 origin 3bcd6a858de512c1241f34f8daf63772e384dbe0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node benchmark/numeric-values.js
       - uses: actions/upload-artifact@v4
@@ -195,7 +193,7 @@ jobs:
         run: |
           if ($env:BENCHMARK_SCENARIOS -eq 'true' -or $env:BENCHMARK_COMPARE -eq 'true') {
             $source = Join-Path $env:RUNNER_TEMP 'type-ahk-binary-baseline'
-            git fetch --depth 1 origin cf6659511b465940f2cdb5a1a554139b862bd01d
+            git fetch --depth 1 origin 3bcd6a858de512c1241f34f8daf63772e384dbe0
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             git worktree add --detach $source FETCH_HEAD
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

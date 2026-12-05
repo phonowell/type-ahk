@@ -23,11 +23,14 @@ ts_runtime_numberDivide(left, right) {
         return left / right
     if left == 0 || ts_runtime_numberIsNaN(left)
         return ts_runtime_numberConstant("nan")
-    negative := ts_runtime_numberNegative(left) != ts_runtime_numberNegative(right)
+    leftNegative := left is Float ? left < 0 : ts_runtime_numberNegative(left)
+    negative := leftNegative != ts_runtime_numberNegative(right)
     return ts_runtime_numberConstant(negative ? "negativeInfinity" : "positiveInfinity")
 }
 
 ts_runtime_numberRemainder(left, right) {
+    if A_PtrSize == 8 && left is Float && right is Float && right != 0
+        return Mod(left, right)
     if !(left is Float) || left - left != 0 || right != right || right == 0
         return ts_runtime_numberConstant("nan")
     if !(right is Float) || right - right != 0 || left == 0

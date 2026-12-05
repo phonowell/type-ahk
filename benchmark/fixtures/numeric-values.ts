@@ -5,11 +5,11 @@ let dividend = seed
 let sum = 0
 let start = BenchNow()
 for (let i = 0; i < 50000; i++) {
-  sum += dividend / 8
+  sum += dividend % 8
   dividend++
 }
-BenchReport('division', BenchNow() - start)
-BenchAssert(sum === 50000 * (seed + 24999.5) / 8)
+BenchReport('remainder', BenchNow() - start)
+BenchAssert(sum === 175000)
 
 function divide(left: number, right: number): number { return left / right }
 const zero = seed - seed
