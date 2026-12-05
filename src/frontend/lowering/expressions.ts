@@ -465,6 +465,9 @@ export class ExpressionLowering {
         }
       }
       case '/': case '%': case '**': {
+        if (operator === '/' && right.kind === 'number' && right.value !== 0) {
+          return { kind: 'binary', operator, left, right }
+        }
         this.context.runtime.add('numberSpecial')
         const operation = { '/': 'Divide', '%': 'Remainder', '**': 'Power' }[operator]
         return call(name('ts_runtime_number' + operation), [left, right])
