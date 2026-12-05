@@ -45,10 +45,13 @@ function overriddenMethods(): string {
   try {
     const replace = () => {
       order.push('argument')
-      Object.defineProperty(map, 'get', { value: () => 'own' })
+      Object.defineProperty(Map.prototype, 'get', { value: () => 'replacement', writable: true })
       return 1
     }
-    return [map.get(replace()), map.get(1), sameReceiver, order.join(',')].join('/')
+    const first = map.get(replace())
+    const second = map.get(1)
+    map.get = () => 'own'
+    return [first, second, map.get(1), sameReceiver, order.join(',')].join('/')
   } finally {
     Object.defineProperty(Map.prototype, 'get', descriptor)
   }
