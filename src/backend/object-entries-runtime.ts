@@ -14,6 +14,13 @@ export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols :=
                 keys.Push(String(A_Index - 1))
         }
         keys.Push("length")
+        state := ts_runtime_arrayProperties(source)
+        if state {
+            for key in ts_runtime_ownRecordKeys(state.Descriptors, symbols) {
+                if Type(key) != "String" || !ts_runtime_arrayKey(key)
+                    keys.Push(key)
+            }
+        }
     } else if IsObject(source) && HasProp(source, "ts_runtime_jsTypedArrayName") {
         Loop source.Count
             keys.Push(String(A_Index - 1))

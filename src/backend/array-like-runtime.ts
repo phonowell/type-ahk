@@ -13,7 +13,7 @@ ts_runtime_arrayLikeLength(value) {
 
 ts_runtime_arrayLikeGet(value, index) {
     if value is Array && index < value.Length && value.Has(index + 1)
-        return value[index + 1]
+        return ts_runtime_arrayReadOwn(value, String(index), index + 1, value)
     return ts_runtime_dynamicRead(value, String(index))
 }
 

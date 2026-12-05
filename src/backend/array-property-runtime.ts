@@ -1,0 +1,188 @@
+export const arrayPropertyRuntime = `class ts_runtime_ArrayPropertyState {
+    __New() {
+        this.Descriptors := ts_runtime_RecordMap()
+        this.Extensible := true
+        this.LengthWritable := true
+    }
+}
+
+ts_runtime_arrayProperties(items, create := false) {
+    if ObjHasOwnProp(items, "ts_runtime_arrayPropertyState")
+        return items.ts_runtime_arrayPropertyState
+    if !create
+        return false
+    state := ts_runtime_ArrayPropertyState()
+    items.DefineProp("ts_runtime_arrayPropertyState", {Value: state})
+    return state
+}
+
+ts_runtime_arrayOwnDescriptor(items, key) {
+    state := ts_runtime_arrayProperties(items)
+    if Type(key) == "String" && key == "length"
+        return ts_runtime_dataDescriptor(Float(items.Length), !state || state.LengthWritable, false, false)
+    if state && state.Descriptors.HasOwnKey(key) {
+        descriptor := state.Descriptors.OwnDescriptor(key)
+        if descriptor.Has("get")
+            return descriptor
+        index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
+        if index && index <= items.Length && items.Has(index)
+            descriptor["value"] := items[index]
+        return descriptor
+    }
+    if Type(key) == "String" {
+        index := ts_runtime_arrayKey(key)
+        if index && index <= items.Length && items.Has(index)
+            return ts_runtime_dataDescriptor(items[index])
+    }
+    return false
+}
+
+ts_runtime_arrayReadOwn(items, key, index, receiver) {
+    state := ts_runtime_arrayProperties(items)
+    if state && state.Descriptors.HasOwnKey(key) && state.Descriptors.Accessors.Has(key)
+        return state.Descriptors.ReadOwn(key, receiver)
+    if index && index <= items.Length && items.Has(index)
+        return items[index]
+    if state && state.Descriptors.HasOwnKey(key)
+        return state.Descriptors.ReadOwn(key, receiver)
+    return ts_runtime_undefined()
+}
+
+ts_runtime_arraySetProperty(items, key, value, receiver := unset) {
+    receiver := receiver ?? items
+    state := ts_runtime_arrayProperties(items)
+    if Type(key) == "String" && key == "length" && receiver == items
+        return ts_runtime_arrayResize(items, value, true)
+    index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
+    existing := state && state.Descriptors.HasOwnKey(key)
+    own := existing || index && index <= items.Length && items.Has(index)
+    if existing && state.Descriptors.Accessors.Has(key) {
+        setter := state.Descriptors.Accessors[key].Set
+        if setter == ts_runtime_undefined()
+            return false
+        ts_runtime_callWithReceiver(setter, receiver, value)
+        return true
+    }
+    if existing && !state.Descriptors.Attributes[key].Writable
+        return false
+    member := ts_runtime_classKey(key)
+    if !own && !HasProp(items, member) {
+        prototype := ts_runtime_builtInPrototype("Array")
+        inherited := prototype.FindOwner(key)
+        if inherited && inherited.Accessors.Has(key) {
+            setter := inherited.Accessors[key].Set
+            if setter == ts_runtime_undefined()
+                return false
+            ts_runtime_callWithReceiver(setter, receiver, value)
+            return true
+        }
+        if inherited && inherited.Attributes.Has(key) && !inherited.Attributes[key].Writable
+            return false
+    }
+    if receiver != items
+        return ts_runtime_reflectSetOther(receiver, key, value)
+    if state && !state.Extensible && !own && !ObjHasOwnProp(items, member)
+        return false
+    if index {
+        if index > items.Length {
+            if state && !state.LengthWritable
+                return false
+            items.Length := index
+        }
+        items[index] := value
+    } else if existing
+        state.Descriptors.SetData(key, value)
+    else
+        ts_runtime_classWrite(items, member, value)
+    return true
+}
+
+ts_runtime_arrayDeleteProperty(items, key) {
+    if Type(key) == "String" && key == "length"
+        return false
+    state := ts_runtime_arrayProperties(items)
+    if state && state.Descriptors.HasOwnKey(key) {
+        if !state.Descriptors.Attributes[key].Configurable
+            return false
+        state.Descriptors.Delete(key)
+    }
+    index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
+    if index {
+        if index <= items.Length && items.Has(index)
+            items.Delete(index)
+    } else {
+        member := ts_runtime_classKey(key)
+        if ObjHasOwnProp(items, member)
+            items.DeleteProp(member)
+    }
+    return true
+}
+
+ts_runtime_arrayResize(items, value, assignment := false, lock := false) {
+    state := ts_runtime_arrayProperties(items)
+    if assignment && state && !state.LengthWritable
+        return false
+    length := ts_runtime_toNumeric(value)
+    if Type(length) != "Float"
+        throw TypeError("Invalid array length type")
+    if !ts_runtime_numberIsFinite(length) || length < 0 || length > 4294967295 || length != Floor(length)
+        throw ts_runtime_RangeError("Invalid array length")
+    length := Integer(length)
+    if state && !state.LengthWritable && length != items.Length
+        return false
+    previous := items.Length
+    actual := length
+    if state && length < previous {
+        for key in state.Descriptors.Order {
+            index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
+            if index > actual && !state.Descriptors.Attributes[key].Configurable
+                actual := index
+        }
+        for key in state.Descriptors.Order.Clone() {
+            index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
+            if index > actual
+                state.Descriptors.Delete(key)
+        }
+    }
+    items.Length := actual
+    if lock
+        ts_runtime_arrayProperties(items, true).LengthWritable := false
+    return actual == length
+}
+
+ts_runtime_arrayDefineProperty(items, key, changes) {
+    state := ts_runtime_arrayProperties(items)
+    current := ts_runtime_ownPropertyDescriptor(items, key)
+    if Type(key) == "String" && key == "length" {
+        value := changes.Has("value") ? changes["value"] : current["value"]
+        if changes.Has("value") {
+            value := ts_runtime_toNumeric(value)
+            if Type(value) != "Float"
+                throw TypeError("Invalid array length type")
+            if !ts_runtime_numberIsFinite(value) || value < 0 || value > 4294967295 || value != Floor(value)
+                throw ts_runtime_RangeError("Invalid array length")
+            changes["value"] := value == 0 ? 0.0 : value
+        }
+        next := ts_runtime_mergeDescriptor(current, changes, true)
+        return next ? ts_runtime_arrayResize(items, value, false, !next["writable"]) : false
+    }
+    next := ts_runtime_mergeDescriptor(current, changes, !state || state.Extensible)
+    if !next
+        return false
+    index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
+    if index > items.Length {
+        if state && !state.LengthWritable
+            return false
+        items.Length := index
+    }
+    state := ts_runtime_arrayProperties(items, true)
+    state.Descriptors.StoreDescriptor(key, next)
+    if index
+        items[index] := next.Get("value", ts_runtime_undefined())
+    else {
+        member := ts_runtime_classKey(key)
+        if ObjHasOwnProp(items, member)
+            items.DeleteProp(member)
+    }
+    return true
+}`

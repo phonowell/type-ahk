@@ -12,36 +12,37 @@ ts_runtime_arraySortValues(items, copy, compare := unset) {
     if compare != missing && ts_runtime_typeOf(compare) != "function"
         throw TypeError("Array comparator must be callable")
     compare := compare == missing ? false : ts_runtime_bindReceiver(compare, missing)
-    length := items.Length
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
+    if copy && length > 4294967295
+        throw ts_runtime_RangeError("Invalid array length")
     values := []
     undefinedCount := 0
-    for index, value in items {
-        if index > length
-            break
-        if IsSet(value) && value != missing
-            values.Push(value)
-        else if copy || IsSet(value)
+    Loop length {
+        index := A_Index - 1
+        if !copy && !ts_runtime_arrayLikeHas(items, index)
+            continue
+        value := ts_runtime_arrayLikeGet(items, index)
+        if value == missing
             undefinedCount++
+        else
+            values.Push(value)
     }
     values := ts_runtime_stableSort(values, compare)
+    if copy {
+        Loop undefinedCount
+            values.Push(missing)
+        return values
+    }
     count := values.Length
-    target := copy ? values : items
-    written := count + undefinedCount
-    if written > target.Length
-        target.Length := written
-    if !copy {
-        for index, value in values
-            target[index] := value
-    }
+    for index, value in values
+        ts_runtime_dynamicWrite(items, String(index - 1), value)
     Loop undefinedCount
-        target[count + A_Index] := missing
-    if !copy {
-        Loop Max(0, Min(length, target.Length) - written) {
-            if target.Has(written + A_Index)
-                target.Delete(written + A_Index)
-        }
-    }
-    return target
+        ts_runtime_dynamicWrite(items, String(count + A_Index - 1), missing)
+    written := count + undefinedCount
+    Loop length - written
+        ts_runtime_dynamicDelete(items, String(written + A_Index - 1))
+    return items
 }
 
 ts_runtime_stableSort(values, compare) {

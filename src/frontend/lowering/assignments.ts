@@ -240,7 +240,8 @@ export class AssignmentLowering {
       return { kind: 'assign-value', name: this.assignmentTarget(node, scope), value }
     }
     if (ts.isElementAccessExpression(node) &&
-        this.context.values.kind(node.expression) === 'byte-array') {
+        this.context.values.kind(node.expression) === 'byte-array' &&
+        this.context.values.kind(node.argumentExpression) === 'number') {
       this.context.values.require(node.argumentExpression, 'number')
       this.context.runtime.add('byteArray')
       const receiver = prepare(this.context.expressions.lower(node.expression, scope))
@@ -248,7 +249,8 @@ export class AssignmentLowering {
       return call(memberExpression(receiver, 'Write'), [index, value])
     }
     if (ts.isElementAccessExpression(node) &&
-        (this.context.values.kind(node.expression) === 'array' || this.context.members.isArraySubclassSlot(node)) && !this.context.members.isArrayLength(node)) {
+        (this.context.values.kind(node.expression) === 'array' || this.context.members.isArraySubclassSlot(node)) &&
+        this.context.values.kind(node.argumentExpression) === 'number' && !this.context.members.isArrayLength(node)) {
       return this.context.runtimeCall('arraySet', [...this.context.members.arrayIndex(node, scope).map(prepare), value])
     }
     if (ts.isElementAccessExpression(node) || ts.isPropertyAccessExpression(node)) {
@@ -261,7 +263,8 @@ export class AssignmentLowering {
       }
       const errorKey = kind === 'error' && this.context.calls.errorMember(node)
       if (errorKey) return this.context.calls.errorOperation('errorSet', [receiver, errorKey, value])
-      if (usesDynamicProperties(kind)) {
+      if (usesDynamicProperties(kind) || kind === 'byte-array' ||
+          kind === 'array' && !this.context.members.isArrayLength(node)) {
         const key = prepare(this.context.members.dynamicKey(node, scope))
         if (receiver.kind !== 'name') return this.context.members.dynamicOperation('Write', [receiver, key, value])
         const saved = this.context.bindings.allocate('member_receiver')

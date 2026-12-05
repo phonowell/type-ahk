@@ -62,7 +62,7 @@ function stringCases(): string {
   return [
     JSON.stringify(separated), flags.lastIndex, replaced, trace.join('|'), pattern.lastIndex,
     'a::'.split(':').join('|'), 'abc'.split('', 2).join('|'), 'abc'.split(undefined as unknown as string, 0).length,
-    splitBoundaries(),
+    splitBoundaries(), stringSearchBoundaries(),
     'a🌍b'.split(/(?:)/u).join('|'), '🌍'.replaceAll(/(?:)/gu, '|'),
     'abcabc'.replaceAll('b', "$$<$&>$`-$'"), 'a1 b'.replaceAll(/(?<key>[a-z])(\d)?/g, '$<key>:$2:$01:$3'),
     'ABC'.replaceAll('b', '!'), nonGlobal, 'aa'.replaceAll('', 'x'),
@@ -79,6 +79,22 @@ function splitBoundaries(): string {
     ('α--'.repeat(512) + 'tail').replaceAll('--', ':').length,
     'a\0-a\0'.replaceAll('\0-', '#'), 'a\0-a\0'.replaceAll('a', 'A'),
     '\uFEFF \t\u2000\0x\uD800\u3000\r'.trim(), ' \u0085x\u200B '.trim(),
+  ])
+}
+
+function stringSearchBoundaries(): string {
+  const trace: string[] = []
+  const delimiter = { toString() { trace.push('separator'); return '::' } }
+  const limit = { valueOf() { trace.push('limit'); return 2 } }
+  const fields = 'a::b::c'.split(delimiter as unknown as string, limit as unknown as number)
+  'a::b'.split(delimiter as unknown as string, 0)
+  const long = 'a'.repeat(8192) + '\0' + 'b'.repeat(8192)
+  return JSON.stringify([
+    fields, trace, String('a\0\uD800'), 'ababa'.lastIndexOf('aba', 0),
+    'ababa'.lastIndexOf('aba', 1), 'ababa'.lastIndexOf('aba', 2),
+    'xAyA'.lastIndexOf('a'), 'a'.lastIndexOf('ab'), '🌍x🌍'.lastIndexOf('🌍', 2),
+    'a\0b\0b'.lastIndexOf('\0b', 2), 'a\uD800a'.lastIndexOf('\uD800'),
+    long.lastIndexOf('a', 8192), 'a'.repeat(16384).lastIndexOf('z'), ''.lastIndexOf('a'),
   ])
 }
 

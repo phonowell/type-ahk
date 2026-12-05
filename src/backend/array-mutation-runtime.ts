@@ -1,46 +1,60 @@
 export const arrayMutationRuntime = `ts_runtime_arrayShift(items, extra*) {
-    if !items.Length
-        return ts_runtime_undefined()
-    value := ts_runtime_arrayAt(items, 0)
-    items.RemoveAt(1, 1)
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
+    value := length ? ts_runtime_arrayLikeGet(items, 0) : ts_runtime_undefined()
+    if length
+        ts_runtime_arrayShiftTail(items, 1, length, -1)
+    ts_runtime_dynamicWrite(items, "length", Float(Max(0, length - 1)))
     return value
 }
 
 ts_runtime_arrayUnshift(items, values*) {
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
     if values.Length
-        ts_runtime_arrayShiftTail(items, 1, items.Length, values.Length)
+        ts_runtime_arrayShiftTail(items, 0, length, values.Length)
     for index, value in values
-        items[index] := value
-    return Float(items.Length)
+        ts_runtime_dynamicWrite(items, String(index - 1), value)
+    length := Float(length + values.Length)
+    ts_runtime_dynamicWrite(items, "length", length)
+    return length
 }
 
 ts_runtime_arraySplice(items, arguments*) {
-    length := items.Length
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
     start := arguments.Length ? ts_runtime_relativeIndex(ts_runtime_toInteger(arguments[1]), length) : 0
     count := ts_runtime_spliceCount(arguments, length - start)
     values := ts_runtime_spliceValues(arguments)
     removed := []
-    removed.Length := count
+    ts_runtime_setArrayLength(removed, Float(count))
     Loop count {
-        if items.Has(start + A_Index)
-            removed[A_Index] := items[start + A_Index]
+        index := Integer(start + A_Index - 1)
+        if ts_runtime_arrayLikeHas(items, index)
+            removed[A_Index] := ts_runtime_arrayLikeGet(items, index)
     }
-    ts_runtime_arrayShiftTail(items, start + count + 1, length, values.Length - count)
+    delta := values.Length - count
+    ts_runtime_arrayShiftTail(items, start + count, length, delta)
     for index, value in values
-        items[start + index] := value
+        ts_runtime_dynamicWrite(items, String(Integer(start + index - 1)), value)
+    ts_runtime_dynamicWrite(items, "length", Float(length + delta))
     return removed
 }
 
 ts_runtime_arrayToSpliced(items, arguments*) {
-    length := items.Length
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
     start := arguments.Length ? ts_runtime_relativeIndex(ts_runtime_toInteger(arguments[1]), length) : 0
     count := ts_runtime_spliceCount(arguments, length - start)
+    values := ts_runtime_spliceValues(arguments)
     result := []
+    ts_runtime_setArrayLength(result, Float(length - count + values.Length))
     Loop start
-        result.Push(ts_runtime_arrayAt(items, A_Index - 1))
-    result.Push(ts_runtime_spliceValues(arguments)*)
+        result[A_Index] := ts_runtime_arrayLikeGet(items, A_Index - 1)
+    for index, value in values
+        result[start + index] := value
     Loop length - start - count
-        result.Push(ts_runtime_arrayAt(items, start + count + A_Index - 1))
+        result[start + values.Length + A_Index] := ts_runtime_arrayLikeGet(items, Integer(start + count + A_Index - 1))
     return result
 }
 
@@ -61,54 +75,65 @@ ts_runtime_spliceValues(arguments) {
 
 ts_runtime_arrayShiftTail(items, first, oldLength, delta) {
     length := oldLength + delta
-    if length >= 4294967296
-        throw ts_runtime_RangeError("Invalid array length")
-    if length > items.Length
-        items.Length := length
+    if length > 9007199254740991
+        throw TypeError("Invalid array-like length")
     if delta {
-        Loop oldLength - first + 1 {
-            from := delta > 0 ? oldLength - A_Index + 1 : first + A_Index - 1
-            ts_runtime_arrayMoveSlot(items, from, from + delta)
+        Loop oldLength - first {
+            source := delta > 0 ? oldLength - A_Index : first + A_Index - 1
+            ts_runtime_arrayMoveSlot(items, Integer(source), Integer(source + delta))
+        }
+        if delta < 0 {
+            Loop -delta
+                ts_runtime_dynamicDelete(items, String(oldLength - A_Index))
         }
     }
-    items.Length := length
 }
 
 ts_runtime_arrayMoveSlot(items, source, target) {
-    if items.Has(source) {
-        if target > items.Length
-            items.Length := target
-        items[target] := items[source]
-    } else if items.Has(target)
-        items.Delete(target)
+    if ts_runtime_arrayLikeHas(items, source)
+        ts_runtime_dynamicWrite(items, String(target), ts_runtime_arrayLikeGet(items, source))
+    else
+        ts_runtime_dynamicDelete(items, String(target))
 }
 
 ts_runtime_arrayReverse(items, extra*) {
-    length := items.Length
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
     Loop length // 2 {
-        first := A_Index
-        last := length - first + 1
-        hasFirst := items.Has(first)
+        first := A_Index - 1
+        last := length - A_Index
+        hasFirst := ts_runtime_arrayLikeHas(items, first)
         if hasFirst
-            value := items[first]
-        ts_runtime_arrayMoveSlot(items, last, first)
-        if hasFirst
-            items[last] := value
-        else if items.Has(last)
-            items.Delete(last)
+            value := ts_runtime_arrayLikeGet(items, first)
+        hasLast := ts_runtime_arrayLikeHas(items, last)
+        if hasLast {
+            later := ts_runtime_arrayLikeGet(items, last)
+            ts_runtime_dynamicWrite(items, String(first), later)
+            if hasFirst
+                ts_runtime_dynamicWrite(items, String(last), value)
+            else
+                ts_runtime_dynamicDelete(items, String(last))
+        } else if hasFirst {
+            ts_runtime_dynamicDelete(items, String(first))
+            ts_runtime_dynamicWrite(items, String(last), value)
+        }
     }
     return items
 }
 
 ts_runtime_arrayToReversed(items, extra*) {
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
     result := []
-    Loop items.Length
-        result.Push(ts_runtime_arrayAt(items, items.Length - A_Index))
+    ts_runtime_setArrayLength(result, Float(length))
+    Loop length
+        result[A_Index] := ts_runtime_arrayLikeGet(items, length - A_Index)
     return result
 }
 
 ts_runtime_arrayWith(items, index := unset, value := unset, extra*) {
-    length := items.Length
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
     position := ts_runtime_toInteger(index ?? ts_runtime_undefined())
     if position < 0
         position += length
@@ -116,28 +141,29 @@ ts_runtime_arrayWith(items, index := unset, value := unset, extra*) {
         throw ts_runtime_RangeError("Array index is outside the array")
     replacement := value ?? ts_runtime_undefined()
     result := []
+    ts_runtime_setArrayLength(result, Float(length))
     Loop length
-        result.Push(A_Index - 1 == position ? replacement : ts_runtime_arrayAt(items, A_Index - 1))
+        result[A_Index] := A_Index - 1 == position ? replacement : ts_runtime_arrayLikeGet(items, A_Index - 1)
     return result
 }
 
 ts_runtime_arrayFill(items, value := unset, start := unset, finish := unset, extra*) {
-    length := items.Length
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
     first := ts_runtime_relativeIndex(ts_runtime_toInteger(start ?? ts_runtime_undefined()), length)
     last := IsSet(finish) && finish != ts_runtime_undefined()
         ? ts_runtime_relativeIndex(ts_runtime_toInteger(finish), length) : length
     if last <= first
         return items
-    if last > items.Length
-        items.Length := last
     replacement := value ?? ts_runtime_undefined()
     Loop last - first
-        items[first + A_Index] := replacement
+        ts_runtime_dynamicWrite(items, String(Integer(first + A_Index - 1)), replacement)
     return items
 }
 
 ts_runtime_arrayCopyWithin(items, target := unset, start := unset, finish := unset, extra*) {
-    length := items.Length
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
     destination := ts_runtime_relativeIndex(ts_runtime_toInteger(target ?? ts_runtime_undefined()), length)
     first := ts_runtime_relativeIndex(ts_runtime_toInteger(start ?? ts_runtime_undefined()), length)
     last := IsSet(finish) && finish != ts_runtime_undefined()
@@ -146,7 +172,7 @@ ts_runtime_arrayCopyWithin(items, target := unset, start := unset, finish := uns
     backwards := first < destination && destination < first + count
     Loop count {
         offset := backwards ? count - A_Index : A_Index - 1
-        ts_runtime_arrayMoveSlot(items, first + offset + 1, destination + offset + 1)
+        ts_runtime_arrayMoveSlot(items, Integer(first + offset), Integer(destination + offset))
     }
     return items
 }`

@@ -5,14 +5,16 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
         return receiver.OwnDescriptor(key)
     if receiver is Map
         return receiver.Has(key) ? ts_runtime_dataDescriptor(receiver[key]) : false
+    if receiver is Array {
+        descriptor := ts_runtime_arrayOwnDescriptor(receiver, key)
+        if descriptor
+            return descriptor
+    }
+    if IsObject(receiver) && HasProp(receiver, "ts_runtime_jsTypedArrayName") &&
+        ts_runtime_canonicalTypedIndex(key, &position)
+        return ts_runtime_validTypedIndex(receiver, position) ? ts_runtime_dataDescriptor(receiver.Read(position)) : false
     if Type(key) == "String" {
         index := ts_runtime_arrayKey(key)
-        if receiver is Array {
-            if key == "length"
-                return ts_runtime_dataDescriptor(Float(receiver.Length), true, false, false)
-            if index && receiver.Has(index)
-                return ts_runtime_dataDescriptor(receiver[index])
-        }
         if Type(receiver) == "String" || Type(receiver) == "ts_runtime_BoxedString" {
             text := Type(receiver) == "String" ? receiver : receiver.Value
             if key == "length"
@@ -22,8 +24,6 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
         }
         if Type(receiver) == "ts_runtime_RegExp" && key == "lastIndex"
             return ts_runtime_dataDescriptor(receiver.LastIndex, true, false, false)
-        if IsObject(receiver) && HasProp(receiver, "ts_runtime_jsTypedArrayName") && index && index <= receiver.Count
-            return ts_runtime_dataDescriptor(receiver.Read(index - 1))
     }
     if !ts_runtime_isObjectValue(receiver)
         return false

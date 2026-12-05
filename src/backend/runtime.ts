@@ -1,3 +1,5 @@
+import { arrayPropertyRuntime } from './array-property-runtime.js'
+import { typedArrayIndexRuntime } from './typed-array-index-runtime.js'
 import { arrayLikeRuntime, arrayCallbackRuntime } from './array-like-runtime.js'
 import { dateIntrinsicRuntime } from './date-intrinsic-runtime.js'
 import { promiseIntrinsicRuntime } from './promise-intrinsic-runtime.js'
@@ -257,6 +259,8 @@ ts_runtime_runContinuation(result) {
   functionPrototype: functionPrototypeRuntime,
   argumentsObject: argumentsRuntime,
   arrayLike: arrayLikeRuntime,
+  arrayProperties: arrayPropertyRuntime,
+  typedArrayIndex: typedArrayIndexRuntime,
   arrayCallbacks: arrayCallbackRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
     return ts_runtime_dynamicRead(items, ts_runtime_propertyKey(index))
@@ -265,8 +269,15 @@ ts_runtime_runContinuation(result) {
     return ts_runtime_dynamicWrite(items, ts_runtime_propertyKey(index), value)
 }`,
   arrayPush: `ts_runtime_arrayPush(items, values*) {
-    items.Push(values*)
-    return Float(items.Length)
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
+    if length + values.Length > 9007199254740991
+        throw TypeError("Invalid array-like length")
+    for index, value in values
+        ts_runtime_dynamicWrite(items, String(length + index - 1), value)
+    length := Float(length + values.Length)
+    ts_runtime_dynamicWrite(items, "length", length)
+    return length
 }`,
   null: `ts_runtime_null() {
     static value := Object()
@@ -339,7 +350,9 @@ ts_runtime_runContinuation(result) {
         return true
     if index && index <= items.Length && items.Has(index)
         return true
-    return HasProp(items, ts_runtime_classKey(key)) || ts_runtime_builtInPrototype("Array").Has(key)
+    state := ts_runtime_arrayProperties(items)
+    return state && state.Descriptors.HasOwnKey(key) || HasProp(items, ts_runtime_classKey(key)) ||
+        ts_runtime_builtInPrototype("Array").Has(key)
 }`,
   stringItems: `ts_runtime_stringItems(text) {
     result := []
@@ -362,9 +375,8 @@ ts_runtime_runContinuation(result) {
     return result
 }`,
   arrayDelete: `ts_runtime_arrayDelete(items, key) {
-    index := ts_runtime_arrayKey(key)
-    if index > 0 && items.Has(index)
-        items.Delete(index)
+    if !ts_runtime_arrayDeleteProperty(items, key)
+        throw TypeError("Cannot delete a non-configurable array property")
     return true
 }`,
   arrayAt: `ts_runtime_arrayAt(items, index) {
@@ -412,13 +424,16 @@ ts_runtime_trackClassField(receiver, key) {
 }
 
 const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
+  arrayPush: ['arrayLike'],
   arrayGet: ['dynamicDispatch'],
   arraySet: ['dynamicDispatch'],
+  arrayProperties: ['propertyDescriptors', 'callWithReceiver', 'classKey'],
+  typedArrayIndex: ['arrayKey', 'numberString', 'looseEqual'],
   arrayLike: ['dynamicDispatch', 'objectConvert', 'iterator'],
   arrayCallbacks: ['arrayLike', 'arrayCallbackCheck', 'truthy'],
-  arrayFactory: ['looseEqual', 'errors'],
+  arrayFactory: ['arrayProperties', 'looseEqual', 'errors'],
   arrayFrom: ['arrayLike', 'looseEqual', 'callWithReceiver', 'optionalField'],
-  arrayMethods: ['arrayLike', 'arrayAt', 'arrayConcat', 'callWithReceiver', 'stringCoerce', 'truthy', 'arrayCallbackCheck'],
+  arrayMethods: ['arrayLike', 'dynamicDelete', 'arrayAt', 'arrayConcat', 'callWithReceiver', 'stringCoerce', 'truthy', 'arrayCallbackCheck'],
   arrayReduce: ['arrayLike', 'arrayCallbackCheck', 'callWithReceiver', 'undefined'],
   arraySlice: ['arrayLike', 'looseEqual', 'undefined'],
   objectEntries: ['propertyDescriptors', 'recordSpreadInto', 'dynamicDispatch', 'objectConvert', 'keyedCollections', 'typeOf', 'iterator'],
@@ -436,8 +451,8 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   stringSplit: ['stringOperations', 'regexp', 'bitwise', 'advanceStringIndex'],
   stringReplace: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'advanceStringIndex'],
   stringSearch: ['stringOperations', 'regexp'],
-  arrayMutation: ['arrayAt', 'looseEqual', 'errors'],
-  arraySort: ['undefined', 'typeOf', 'callWithReceiver', 'stringCoerce', 'utf16Order'],
+  arrayMutation: ['arrayLike', 'dynamicDelete', 'errors'],
+  arraySort: ['arrayLike', 'dynamicDelete', 'errors', 'undefined', 'typeOf', 'callWithReceiver', 'stringCoerce', 'utf16Order'],
   javascriptBridge: ['javascriptValue', 'byteArray'],
   javascriptValue: ['null', 'undefined', 'recordMap', 'numberString'],
   webView: ['javascriptValue', 'async', 'callWithReceiver'],
@@ -456,14 +471,14 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   intlPluralRules: ['intlLocales'],
   intlRelativeTime: ['intlLocales'],
   unicodeCase: ['stringOperations'],
-  dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionPrototype', 'errorIntrinsic', 'scalarIntrinsic', 'symbolIntrinsic'],
+  dynamicDispatch: ['typedArrayIndex', 'classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionPrototype', 'errorIntrinsic', 'scalarIntrinsic', 'symbolIntrinsic'],
   dynamicEnumeration: ['objectEntries', 'ownProperty', 'objectPrototype'],
   dynamicDelete: ['dynamicDispatch', 'recordDelete', 'arrayDelete'],
   instanceOf: ['looseEqual', 'objectPrototype', 'recordCall', 'truthy', 'construct'],
   arrayWithHoles: ['arrayAt'],
   arraySnapshot: ['undefined'],
-  arrayHas: ['arrayKey', 'classKey', 'objectPrototype'],
-  arrayDelete: ['arrayKey', 'arrayAt'],
+  arrayHas: ['arrayProperties', 'arrayKey', 'classKey', 'objectPrototype'],
+  arrayDelete: ['arrayProperties'],
   arrayAt: ['undefined'],
   isNullish: ['null', 'undefined'],
   runtimeClass: ['undefined', 'null', 'receiverFunction'],
@@ -480,7 +495,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   symbol: ['wellKnownSymbol'],
   propertyKey: ['looseEqual'],
   classKey: ['runtimeClass', 'propertyKey', 'defineField'],
-  looseEqual: ['strictEqual', 'isNullish', 'iterator', 'runtimeClass', 'toString', 'bigint', 'numberSpecial', 'functionToString'],
+  looseEqual: ['arrayLike', 'strictEqual', 'isNullish', 'iterator', 'runtimeClass', 'toString', 'bigint', 'numberSpecial', 'functionToString'],
   arithmetic: ['looseEqual', 'bitwise'],
   numericUpdate: ['looseEqual'],
   relational: ['looseEqual', 'utf16Order'],
@@ -507,7 +522,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   uri: ['stringCoerce', 'errors'],
   stringConstruct: ['dynamicDispatch', 'errors'],
   recordIntegrity: ['propertyDescriptors'],
-  reflect: ['propertyDescriptors', 'recordDelete', 'dynamicDispatch', 'typeOf', 'construct', 'intrinsicFunction'],
+  reflect: ['recordIntegrity', 'propertyDescriptors', 'dynamicDelete', 'recordDelete', 'dynamicDispatch', 'typeOf', 'construct', 'intrinsicFunction'],
   math: ['looseEqual', 'bitwise'],
   primitiveOwn: ['propertyKey'],
   symbolRegistry: ['symbol', 'stringCoerce'],
@@ -525,10 +540,10 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   recordSpread: ['recordSpreadInto'],
   recordSpreadInto: ['recordMap', 'classKey'],
   recordMap: ['undefined', 'null', 'receiverFunction', 'propertyKey', 'arrayKey', 'ownProperty'],
-  ownProperty: ['classKey', 'isNullish', 'receiverFunction', 'arrayKey', 'propertyKey', 'construct'],
+  ownProperty: ['arrayProperties', 'typedArrayIndex', 'classKey', 'isNullish', 'receiverFunction', 'arrayKey', 'propertyKey', 'construct'],
   objectPrototype: ['recordMap', 'propertyKey', 'classKey', 'isNullish', 'arrayKey', 'errorIntrinsic', 'functionPrototype', 'arrayPrototype'],
   objectConvert: ['recordMap', 'stringOperations'],
-  propertyDescriptors: ['objectPrototype', 'truthy', 'sameValue'],
+  propertyDescriptors: ['objectEntries', 'typedArrayIndex', 'objectPrototype', 'truthy', 'sameValue'],
   recordCall: ['receiverFunction'],
   async: ['undefined', 'isNullish', 'continuation', 'recordCall', 'promiseIntrinsic'],
   promiseCombinators: ['async', 'iterator', 'recordMap', 'errors'],

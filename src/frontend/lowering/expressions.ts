@@ -227,9 +227,9 @@ export class ExpressionLowering {
       if (usesDynamicProperties(kind)) {
         return this.context.runtimeCall('dynamicDelete', [this.lower(target.expression, scope), this.context.members.dynamicKey(target, scope)])
       }
-      if (ts.isElementAccessExpression(target) && kind === 'array') {
-        return this.context.runtimeCall('arrayDelete', [
-          this.lower(target.expression, scope), this.context.records.dataKey(target.argumentExpression, scope),
+      if (kind === 'array' || kind === 'byte-array' || kind === 'instance') {
+        return this.context.runtimeCall('dynamicDelete', [
+          this.lower(target.expression, scope), this.context.members.dynamicKey(target, scope),
         ])
       }
       this.context.values.require(target.expression, 'record')
@@ -323,7 +323,7 @@ export class ExpressionLowering {
           return this.context.classes.privateOperation('Has', node.left, this.lower(node.right, scope))
         }
         const container = this.context.values.kind(node.right)
-        if (usesDynamicDispatch(container) || container === 'instance' || container === 'constructor' || container === 'callable') {
+        if (usesDynamicProperties(container) || container === 'byte-array' || container === 'instance' || container === 'constructor' || container === 'callable') {
           return this.orderedOperands(node, scope, (left, right) => this.context.members.dynamicOperation('Has', [left, right]))
         }
         if (container !== 'array' && container !== 'record') return unsupported(node.right)

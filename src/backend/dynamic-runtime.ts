@@ -8,18 +8,19 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return ts_runtime_errorInstanceProperty(receiver, key)
     if receiver is Map
         return receiver.Get(key, ts_runtime_undefined())
-    if receiver is Array && Type(key) == "String" {
-        if key == "length"
+    if receiver is Array {
+        if Type(key) == "String" && key == "length"
             return Float(receiver.Length)
-        index := ts_runtime_arrayKey(key)
+        index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
         if index && index <= receiver.Length && receiver.Has(index)
-            return receiver[index]
+            return ts_runtime_arrayReadOwn(receiver, key, index, receiver)
+        state := ts_runtime_arrayProperties(receiver)
+        if state && state.Descriptors.HasOwnKey(key)
+            return ts_runtime_arrayReadOwn(receiver, key, index, receiver)
     }
-    if IsObject(receiver) && HasProp(receiver, "ts_runtime_jsTypedArrayName") && Type(key) == "String" {
-        index := ts_runtime_arrayKey(key)
-        if index
-            return receiver.Read(index - 1)
-    }
+    if IsObject(receiver) && HasProp(receiver, "ts_runtime_jsTypedArrayName") &&
+        ts_runtime_canonicalTypedIndex(key, &index)
+        return ts_runtime_validTypedIndex(receiver, index) ? receiver.Read(index) : ts_runtime_undefined()
     if Type(receiver) == "String" || receiver is ts_runtime_BoxedString
         return ts_runtime_stringGet(receiver, key)
     if Type(receiver) == "ts_runtime_SymbolValue" ||
@@ -71,17 +72,13 @@ ts_runtime_dynamicWrite(receiver, key, value) {
         receiver.ts_runtime_sourcePrototypeValue := value
         return value
     }
-    if receiver is Array && Type(key) == "String" {
-        if key == "length"
-            return ts_runtime_setArrayLength(receiver, value)
-        index := ts_runtime_arrayKey(key)
-        if index {
-            if index > receiver.Length
-                receiver.Length := index
-            receiver[index] := value
-            return value
-        }
+    if receiver is Array {
+        if !ts_runtime_arraySetProperty(receiver, key, value)
+            throw TypeError("Cannot assign to array property")
+        return value
     }
+    if HasProp(receiver, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
+        return receiver.Write(index, value)
     return ts_runtime_classWrite(receiver, ts_runtime_classKey(key), value)
 }
 
@@ -95,6 +92,8 @@ ts_runtime_dynamicHas(key, receiver) {
         return true
     if receiver is Array
         return ts_runtime_arrayHas(key, receiver)
+    if HasProp(receiver, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
+        return ts_runtime_validTypedIndex(receiver, index)
     if receiver is ts_runtime_BoxedString
         return ts_runtime_stringGet(receiver, key) != ts_runtime_undefined()
     return HasProp(receiver, ts_runtime_classKey(key))
@@ -151,12 +150,8 @@ export const dynamicDeleteRuntime = `ts_runtime_dynamicDelete(receiver, key) {
         throw TypeError("Cannot delete a property of null or undefined")
     if receiver is Map
         return ts_runtime_recordDelete(receiver, key)
-    if receiver is Array {
-        if key == "length"
-            throw TypeError("Cannot delete array length")
-        if ts_runtime_arrayKey(key)
-            return ts_runtime_arrayDelete(receiver, key)
-    }
+    if receiver is Array
+        return ts_runtime_arrayDelete(receiver, key)
     if Type(receiver) == "String" || Type(receiver) == "ts_runtime_BoxedString" {
         index := ts_runtime_arrayKey(key)
         if key == "length" || index && index <= StrLen(ts_runtime_stringSource(receiver))
@@ -168,10 +163,10 @@ export const dynamicDeleteRuntime = `ts_runtime_dynamicDelete(receiver, key) {
         return true
     if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
         throw TypeError("Cannot delete a constructor prototype")
-    if HasProp(receiver, "ts_runtime_jsTypedArrayName") {
-        index := ts_runtime_arrayKey(key)
-        if index && index <= receiver.Count
+    if HasProp(receiver, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index) {
+        if ts_runtime_validTypedIndex(receiver, index)
             throw TypeError("Cannot delete a typed array element")
+        return true
     }
     member := ts_runtime_classKey(key)
     if ObjHasOwnProp(receiver, member)

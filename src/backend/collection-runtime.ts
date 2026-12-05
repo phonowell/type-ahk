@@ -8,10 +8,8 @@ export const arrayFactoryRuntime = `ts_runtime_arrayCreate(items*) {
 }
 
 ts_runtime_setArrayLength(items, value) {
-    length := ts_runtime_toNumeric(value)
-    if !ts_runtime_numberIsFinite(length) || length < 0 || length > 4294967295 || length != Floor(length)
-        throw ts_runtime_RangeError("Invalid array length")
-    items.Length := Integer(length)
+    if !ts_runtime_arrayResize(items, value, true)
+        throw TypeError("Cannot assign to array length")
     return value
 }`
 
@@ -64,13 +62,12 @@ ts_runtime_arrayFind(items, callback := unset, receiver := unset, *) {
 }
 
 ts_runtime_arrayPop(items, extra*) {
-    if !(items is Array)
-        throw TypeError("Array.pop requires an array receiver")
-    length := items.Length
-    if !length
-        return ts_runtime_undefined()
-    value := items.Has(length) ? items[length] : ts_runtime_undefined()
-    items.Length := length - 1
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
+    value := length ? ts_runtime_arrayLikeGet(items, length - 1) : ts_runtime_undefined()
+    if length
+        ts_runtime_dynamicDelete(items, String(length - 1))
+    ts_runtime_dynamicWrite(items, "length", Float(Max(0, length - 1)))
     return value
 }
 
@@ -84,9 +81,8 @@ ts_runtime_arrayAtIndex(items, index := unset, extra*) {
 }
 
 ts_runtime_arrayJoin(items, separator := unset, extra*) {
-    if !(items is Array)
-        throw TypeError("Array.join requires an array receiver")
-    length := items.Length
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
     delimiter := IsSet(separator) && separator != ts_runtime_undefined()
         ? ts_runtime_stringCoerce(separator) : ","
     return ts_runtime_arrayPrimitive(items, Map(), delimiter, length)

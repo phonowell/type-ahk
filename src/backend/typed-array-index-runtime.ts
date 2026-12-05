@@ -1,0 +1,33 @@
+export const typedArrayIndexRuntime = `ts_runtime_canonicalTypedIndex(key, &index) {
+    if Type(key) != "String"
+        return false
+    if key == "-0" {
+        index := -1
+        return true
+    }
+    direct := ts_runtime_arrayKey(key)
+    if direct {
+        index := direct - 1
+        return true
+    }
+    number := ts_runtime_toNumeric(key)
+    if ts_runtime_numberString(number) != key
+        return false
+    index := number
+    return true
+}
+
+ts_runtime_validTypedIndex(view, index) {
+    return ts_runtime_numberIsFinite(index) && index >= 0 && index < view.Count && index == Floor(index)
+}
+
+ts_runtime_defineTypedArrayIndex(view, key, changes) {
+    if !ts_runtime_canonicalTypedIndex(key, &index) || !ts_runtime_validTypedIndex(view, index)
+        return false
+    if changes.Has("get") || changes.Has("set") || !changes.Get("configurable", true) ||
+        !changes.Get("enumerable", true) || !changes.Get("writable", true)
+        return false
+    if changes.Has("value")
+        view.Write(index, changes["value"])
+    return true
+}`

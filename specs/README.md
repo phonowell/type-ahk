@@ -133,6 +133,7 @@ English · [中文](README.zh.md)
 | 127 | [Buffer feature detection](127-buffer-feature-detection.md) |
 | 128 | [Array properties and generic methods](128-array-property-and-generic-methods.md) |
 | 129 | [TypedArray prototype methods](129-typed-array-prototype-methods.md) |
+| 130 | [Array and typed array property descriptors](130-array-and-typed-array-descriptors.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

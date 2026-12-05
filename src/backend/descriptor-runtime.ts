@@ -1,5 +1,5 @@
 export const descriptorRuntime = `ts_runtime_objectDefineProperty(record, key, attributes) {
-    ts_runtime_requireDescriptorRecord(record)
+    ts_runtime_requireDescriptorTarget(record)
     key := ts_runtime_propertyKey(key)
     ts_runtime_defineOwnDescriptor(record, key, ts_runtime_toPropertyDescriptor(attributes))
     return record
@@ -25,12 +25,14 @@ ts_runtime_objectCreateWithDescriptors(prototype, descriptions) {
 }
 
 ts_runtime_objectDefineProperties(record, descriptions) {
-    ts_runtime_requireDescriptorRecord(record)
-    ts_runtime_requireDescriptorRecord(descriptions)
+    ts_runtime_requireDescriptorTarget(record)
+    if ts_runtime_isNullish(descriptions)
+        throw TypeError("Cannot convert null or undefined to a descriptor list")
+    descriptions := ts_runtime_objectConvert(descriptions)
     pending := []
-    for key in ts_runtime_ownRecordKeys(descriptions, true) {
-        if descriptions.HasOwnKey(key) && descriptions.IsEnumerable(key)
-            pending.Push([key, ts_runtime_toPropertyDescriptor(descriptions[key])])
+    for key in ts_runtime_objectOwnKeys(descriptions, true) {
+        if ts_runtime_ownEnumerable(descriptions, key)
+            pending.Push([key, ts_runtime_toPropertyDescriptor(ts_runtime_dynamicRead(descriptions, key))])
     }
     for item in pending
         ts_runtime_defineOwnDescriptor(record, item[1], item[2])
@@ -42,13 +44,20 @@ ts_runtime_requireDescriptorRecord(value) {
         throw TypeError("Property descriptors require an ordinary record")
 }
 
+ts_runtime_requireDescriptorTarget(value) {
+    if value is Array || IsObject(value) && HasProp(value, "ts_runtime_jsTypedArrayName")
+        return
+    ts_runtime_requireDescriptorRecord(value)
+}
+
 ts_runtime_toPropertyDescriptor(attributes) {
-    ts_runtime_requireDescriptorRecord(attributes)
+    if !ts_runtime_isObjectValue(attributes)
+        throw TypeError("A property descriptor must be an object")
     descriptor := Map()
     for field in ["enumerable", "configurable", "value", "writable", "get", "set"] {
-        if !attributes.Has(field)
+        if !ts_runtime_dynamicHas(field, attributes)
             continue
-        value := attributes[field]
+        value := ts_runtime_dynamicRead(attributes, field)
         switch field {
         case "enumerable", "configurable", "writable":
             value := ts_runtime_truthy(value)
@@ -65,11 +74,22 @@ ts_runtime_toPropertyDescriptor(attributes) {
 
 ts_runtime_defineOwnDescriptor(record, key, changes) {
     if !ts_runtime_tryDefineDescriptor(record, key, changes)
-        throw TypeError("Cannot define record property")
+        throw TypeError("Cannot define property")
 }
 
 ts_runtime_tryDefineDescriptor(record, key, changes) {
-    current := record.OwnDescriptor(key)
+    if record is Array
+        return ts_runtime_arrayDefineProperty(record, key, changes)
+    if IsObject(record) && HasProp(record, "ts_runtime_jsTypedArrayName")
+        return ts_runtime_defineTypedArrayIndex(record, key, changes)
+    descriptor := ts_runtime_mergeDescriptor(record.OwnDescriptor(key), changes, record.Extensible)
+    if !descriptor
+        return false
+    record.StoreDescriptor(key, descriptor)
+    return true
+}
+
+ts_runtime_mergeDescriptor(current, changes, extensible) {
     accessor := changes.Has("get") || changes.Has("set")
     data := changes.Has("value") || changes.Has("writable")
     if current {
@@ -78,7 +98,7 @@ ts_runtime_tryDefineDescriptor(record, key, changes) {
         if !current["configurable"] && !ts_runtime_validateLockedDescriptor(current, changes, changesKind, wasAccessor)
             return false
     } else {
-        if !record.Extensible
+        if !extensible
             return false
         changesKind := false
     }
@@ -92,8 +112,20 @@ ts_runtime_tryDefineDescriptor(record, key, changes) {
     }
     for field, value in changes
         current[field] := value
-    record.StoreDescriptor(key, current)
-    return true
+    return current
+}
+
+ts_runtime_reflectSetOther(receiver, key, value) {
+    if !ts_runtime_isObjectValue(receiver)
+        return false
+    own := ts_runtime_ownPropertyDescriptor(receiver, key)
+    if own && (!own.Has("value") || !own["writable"])
+        return false
+    if receiver is ts_runtime_RecordMap || receiver is Array ||
+        HasProp(receiver, "ts_runtime_jsTypedArrayName")
+        return ts_runtime_tryDefineDescriptor(receiver, key,
+            own ? Map("value", value) : ts_runtime_dataDescriptor(value))
+    return false
 }
 
 ts_runtime_validateLockedDescriptor(current, changes, changesKind, accessor) {
