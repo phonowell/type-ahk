@@ -8,19 +8,28 @@ import { stringOperationsRuntime } from '../dist/backend/string-runtime.js'
 const current = 'ts_runtime_stringLastIndexOf'
 const baseline = 'previousLastIndexOf'
 const functionStart = stringOperationsRuntime.indexOf(current + '(text, needle, position) {')
-const fastPath = /^    if offset >= 0[^\n]+\n        return Float\(InStr[^\n]+\n/m
 const original = stringOperationsRuntime.slice(functionStart)
 const definitions = stringOperationsRuntime.slice(
   stringOperationsRuntime.indexOf('ts_runtime_stringMatchesAt(text, needle, position) {'),
   stringOperationsRuntime.indexOf('ts_runtime_stringIndexOf(&text, &needle, position,')
 )
-assert.match(original, fastPath)
+const prefix = original.slice(0, original.indexOf('    if offset < 0'))
+const previous = prefix.replace(current, baseline) + `    while offset >= 0 {
+        if ts_runtime_stringMatchesAt(text, needle, offset)
+            return Float(offset)
+        offset--
+    }
+    return -1.0
+}`
+assert.match(original, /FindStringOrdinal/)
 const cases = [
   ['absent', 'a'.repeat(16_384), 'z', 16_384],
   ['near-start', '::' + '中'.repeat(16_384), '::', 16_386],
   ['near-end', 'β'.repeat(16_384) + '::', '::', 16_386],
   ['overlap', 'ab'.repeat(8192) + 'a', 'aba', 4095],
   ['nul', 'a'.repeat(8192) + '\0' + 'b'.repeat(8192), '\0b', 16_385],
+  ['small-hit', 'abc', 'bc', 3],
+  ['small-miss', 'abc', 'z', 3],
 ]
 const directory = mkdtempSync(join(tmpdir(), 'type-ahk-reverse-'))
 try {
@@ -42,7 +51,7 @@ try {
       for (const search of order) commands.push(`measure(${search}, ${expected})`)
     }
     writeFileSync(script, '\uFEFF' + assign('text', text) + assign('needle', needle) + definitions + original + '\n' +
-      original.replace(fastPath, '').replace(current, baseline) + '\n' +
+      previous + '\n' +
       commands.join('\n') + '\nExitApp()\n' +
       `measure(search, expected) {
     global text, needle
@@ -69,7 +78,7 @@ try {
     result[label] = { length: text.length, offset, expected, iterations, samples }
   }
   mkdirSync('dist', { recursive: true })
-  writeFileSync('dist/reverse-search.json', JSON.stringify(result, null, 2) + '\n')
+  writeFileSync('dist/reverse-search.json', JSON.stringify({ helperBytes: { baseline: Buffer.byteLength(previous) - baseline.length + current.length, current: Buffer.byteLength(original) }, cases: result }, null, 2) + '\n')
 } finally {
   rmSync(directory, { recursive: true, force: true })
 }

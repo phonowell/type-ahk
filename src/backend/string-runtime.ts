@@ -176,12 +176,9 @@ ts_runtime_stringLastIndexOf(text, needle, position) {
     if !width
         return Float(position)
     offset := Min(position, StrLen(text) - width)
-    if offset >= 0 && !ts_runtime_stringHasNul(&text) && !ts_runtime_stringHasNul(&needle)
-        return Float(InStr(text, needle, true, Integer(offset) + width, -1) - 1)
-    while offset >= 0 {
-        if ts_runtime_stringMatchesAt(text, needle, offset)
-            return Float(offset)
-        offset--
-    }
-    return -1.0
+    if offset < 0
+        return -1.0
+    ; FIND_FROMEND includes all code units up to the end of the last possible match.
+    return Float(DllCall("FindStringOrdinal", "UInt", 0x00800000, "Ptr", StrPtr(text),
+        "Int", offset + width, "Ptr", StrPtr(needle), "Int", width, "Int", false, "Int"))
 }`
