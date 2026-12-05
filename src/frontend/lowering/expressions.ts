@@ -8,6 +8,17 @@ import type { Scope, LoweringContext } from './context.js'
 import { numberConstants, intlConstructors } from './builtins.js'
 import { usesDynamicDispatch } from '../values.js'
 
+function isSimpleOperand(value: Expression): boolean {
+  return value.kind === 'name' || value.kind === 'number' || value.kind === 'boolean' || value.kind === 'string'
+}
+
+function isPlainArithmetic(value: Expression): boolean {
+  if (isSimpleOperand(value)) return value.kind !== 'name' || value.text !== ''
+  if (value.kind === 'unary') return isPlainArithmetic(value.operand)
+  return value.kind === 'binary' && (value.operator === '+' || value.operator === '-' || value.operator === '*') &&
+    isPlainArithmetic(value.left) && isPlainArithmetic(value.right)
+}
+
 export class ExpressionLowering {
   constructor(private readonly context: Pick<LoweringContext,
     'assignments' | 'bindings' | 'calls' | 'classes' | 'functions' | 'members' | 'namespaces' | 'records' | 'project' |
@@ -412,8 +423,9 @@ export class ExpressionLowering {
   ): Expression {
     const leftValue = this.lower(left, scope)
     const rhs = this.lower(right, scope)
-    const saved = leftValue.kind === 'name' && rhs.kind !== 'name' &&
-      rhs.kind !== 'string' && rhs.kind !== 'number' && rhs.kind !== 'boolean'
+    // A suspension can be represented by an empty name until continuation lowering.
+    const saved = leftValue.kind === 'name' && !isSimpleOperand(rhs) &&
+      !(isPlainArithmetic(rhs) && this.context.bindings.isInitializedLocal(left))
       ? this.context.bindings.allocate('left_operand') : undefined
     const result = combine(saved ? name(saved) : leftValue, rhs)
     return saved ? {

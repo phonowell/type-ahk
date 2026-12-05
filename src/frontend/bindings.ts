@@ -275,6 +275,25 @@ export class Bindings {
     return identifier
   }
 
+  isInitializedLocal(expression: ts.Expression): boolean {
+    if (!ts.isIdentifier(expression)) return false
+    const declaration = this.symbol(expression).valueDeclaration
+    if (!declaration || declaration.getSourceFile() !== expression.getSourceFile() ||
+        declaration.getSourceFile().isDeclarationFile) return false
+    const list = declaration.parent
+    if (!ts.isVariableDeclaration(declaration) || !ts.isVariableDeclarationList(list) ||
+        !(list.flags & ts.NodeFlags.BlockScoped) || list.flags & ts.NodeFlags.Using) return false
+    const statement = list.parent
+    for (let child: ts.Node = expression; child.parent && !ts.isFunctionLike(child.parent); child = child.parent) {
+      if ((ts.isForOfStatement(statement) || ts.isForInStatement(statement)) && child === statement.statement) return true
+      if (ts.isForStatement(statement) && declaration.initializer && child.parent === statement && child !== list) return true
+      if (ts.isVariableStatement(statement) && declaration.initializer && child.parent === statement.parent) {
+        return child.pos >= statement.end
+      }
+    }
+    return false
+  }
+
   isModuleVariable(node: ts.Identifier): boolean {
     let declaration: ts.Node | undefined = this.symbol(node).valueDeclaration
     while (declaration && ts.isBindingElement(declaration)) declaration = declaration.parent.parent
