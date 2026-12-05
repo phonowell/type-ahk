@@ -48,7 +48,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayLike
   | 'functionClassBase'
   | 'numberFormat' | 'numberToStringMethod' | 'math' | 'globalNumber' | 'uri' | 'primitiveOwn' | 'symbolRegistry' | 'symbolProperties'
   | 'recordIntegrity' | 'reflect' | 'bigintConversion' | 'stringConstruct' | 'atomicWait' | 'atomicInteger'
-  | 'intrinsicFunction' | 'functionPrototype' | 'argumentsObject' | 'mathObject' | 'stringIntrinsic' | 'symbolIntrinsic' | 'arrayIntrinsic' | 'arrayPrototype' | 'errorIntrinsic' | 'objectIntrinsic' | 'objectPrototypeMethods' | 'stringPrototype' | 'typedArrayIntrinsic' | 'scalarIntrinsic' | 'binaryIntrinsic' | 'dateIntrinsic' | 'promiseIntrinsic'
+  | 'intrinsicFunction' | 'functionArity' | 'functionPrototype' | 'argumentsObject' | 'mathObject' | 'stringIntrinsic' | 'symbolIntrinsic' | 'arrayIntrinsic' | 'arrayPrototype' | 'errorIntrinsic' | 'objectIntrinsic' | 'objectPrototypeMethods' | 'stringPrototype' | 'typedArrayIntrinsic' | 'scalarIntrinsic' | 'binaryIntrinsic' | 'dateIntrinsic' | 'promiseIntrinsic'
   | 'iterator' | 'patternIterator'
   | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'looseEqual' | 'relational' | 'utf16Order' | 'optionalField' | 'unboundName'
   | 'arrayConcat' | 'arraySnapshot'
@@ -120,6 +120,7 @@ type StatementBody =
   | { kind: 'return'; value?: Expression }
   | { kind: 'if'; test: Expression; then: readonly Statement[]; otherwise?: readonly Statement[] }
   | { kind: 'while'; test: Expression; body: readonly Statement[] }
+  | { kind: 'counted-loop'; count: number; body: readonly Statement[] }
   | { kind: 'once'; body: readonly Statement[] }
   | { kind: 'break' | 'continue'; depth?: number }
   | { kind: 'throw'; value: Expression }

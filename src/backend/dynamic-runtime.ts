@@ -46,6 +46,11 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return ts_runtime_sourcePrototype(receiver)
     member := ts_runtime_classKey(key)
     descriptor := ts_runtime_classDescriptor(receiver, member)
+    if Type(key) == "String" && key == "length" && !ObjHasOwnProp(receiver, member) {
+        length := ts_runtime_sourceFunctionLength(receiver)
+        if length is Float
+            return length
+    }
     if !ObjHasOwnProp(receiver, member) && HasMethod(receiver, "ts_runtime_intrinsicPrototype") {
         prototype := receiver.ts_runtime_intrinsicPrototype()
         owner := prototype.FindOwner(key)
@@ -78,6 +83,8 @@ ts_runtime_readPrototype(prototype, key, receiver) {
 ts_runtime_dynamicWrite(receiver, key, value) {
     if Type(key) == "String" && key == "lastIndex" && receiver is ts_runtime_RegExp
         return receiver.LastIndex := value
+    if Type(key) == "String" && key == "length" && ts_runtime_sourceFunctionLength(receiver) is Float
+        throw TypeError("Cannot assign to the length of a function")
     if !ts_runtime_isObjectValue(receiver) || receiver is ts_runtime_BoxedString
         throw TypeError("Cannot assign to a property of this value")
     if receiver is ts_runtime_RecordMap {
@@ -105,6 +112,8 @@ ts_runtime_dynamicHas(key, receiver) {
     key := ts_runtime_propertyKey(key)
     if receiver is ts_runtime_RecordMap
         return receiver.Has(key)
+    if Type(key) == "String" && key == "length" && ts_runtime_sourceFunctionLength(receiver) is Float
+        return true
     if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
         return true
     if receiver is Array
@@ -169,6 +178,10 @@ export const dynamicDeleteRuntime = `ts_runtime_dynamicDelete(receiver, key) {
         return ts_runtime_recordDelete(receiver, key)
     if receiver is Array
         return ts_runtime_arrayDelete(receiver, key)
+    if Type(key) == "String" && key == "length" && ts_runtime_sourceFunctionLength(receiver) is Float {
+        receiver.DefineProp("ts_runtime_functionArity", {Value: false})
+        return true
+    }
     if Type(receiver) == "String" || Type(receiver) == "ts_runtime_BoxedString" {
         index := ts_runtime_arrayKey(key)
         if key == "length" || index && index <= StrLen(ts_runtime_stringSource(receiver))

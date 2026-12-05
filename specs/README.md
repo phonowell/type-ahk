@@ -138,6 +138,7 @@ English · [中文](README.zh.md)
 | 132 | [Object and String prototype methods](132-object-and-string-prototype-methods.md) |
 | 133 | [Map and Set intrinsics](133-map-set-intrinsics.md) |
 | 134 | [Regular expression prototype methods](134-regexp-prototype-methods.md) |
+| 135 | [Runtime function length](135-runtime-function-length.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

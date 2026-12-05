@@ -6,6 +6,7 @@ import { classHeritage, classKey, decoratorsOf, hasModifier, rejectDecorators } 
 import { fail, sourcePosition, unsupported } from '../diagnostic.js'
 import type { Scope, FunctionOptions, LoweringContext } from './context.js'
 import { wellKnownSymbols } from '../../symbol-intrinsics.js'
+import { classLength, functionLength } from './function-syntax.js'
 
 interface ElementDecorators {
   callbacks: Expression
@@ -86,6 +87,16 @@ export class ClassLowering {
     const staticReceiver = name(className)
     const staticScope: Scope = { ...scope, receiver: staticReceiver }
     const staticBody = this.installPrivateMethods(node, staticReceiver, true)
+    const reflection: Statement[] = [{ kind: 'expression', expression: this.context.runtimeCall('functionArity', [
+      staticReceiver, { kind: 'number', value: classLength(node) },
+    ]) }]
+    const markArity = (method: ts.MethodDeclaration | ts.AccessorDeclaration, isStatic: boolean, slot: string) => {
+      reflection.push({ kind: 'expression', expression: call(name('ts_runtime_nativeMethodArity'), [
+        isStatic ? staticReceiver : member(staticReceiver, 'Prototype'),
+        { kind: 'string', value: this.classMemberName(method.name) },
+        { kind: 'string', value: slot }, { kind: 'number', value: functionLength(method) },
+      ]) })
+    }
     const properties = new Map<string, Extract<ClassDeclaration['members'][number], { kind: 'property' }>>()
     for (const member of node.members) {
       if (ts.isIndexSignatureDeclaration(member)) continue
@@ -95,11 +106,13 @@ export class ClassLowering {
       else if (ts.isPropertyDeclaration(member) && isStatic) {
         staticBody.push(...this.classField(member, staticReceiver, staticScope))
       } else if (ts.isMethodDeclaration(member) && member.body) {
+        markArity(member, isStatic, 'Call')
         members.push({
           kind: 'method', static: isStatic,
           method: this.context.functions.lower(this.classMemberName(member.name), member, member.body, { receiver: current }),
         })
       } else if ((ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member)) && member.body) {
+        markArity(member, isStatic, ts.isGetAccessorDeclaration(member) ? 'Get' : 'Set')
         const property = this.classMemberName(member.name)
         const key = String(isStatic) + property
         const prior = properties.get(key)
@@ -116,9 +129,9 @@ export class ClassLowering {
     const declaration: ClassDeclaration = {
       kind: 'class', name: className, ...(base && { base: base.text }), members: [...members, ...properties.values()],
     }
-    if (!scope.module) return [declaration, ...staticBody]
+    if (!scope.module) return [declaration, ...reflection, ...staticBody]
     scope.module.declarations.push({ ...declaration, source: sourcePosition(node) })
-    return staticBody
+    return [...reflection, ...staticBody]
   }
 
   runtimeClass(node: ts.ClassLikeDeclaration, scope: Scope): Expression {
@@ -155,12 +168,12 @@ export class ClassLowering {
     const evaluationOwner = hasSuspendedElements ? this.context.bindings.allocate('class_before_elements') : original
     this.privateOwners.set(node, evaluationOwner)
     parameters.push({ name: original })
-    const createClass = call(name('ts_runtime_createClass'), [
+    const createClass = this.context.runtimeCall('functionArity', [call(name('ts_runtime_createClass'), [
       base,
       { kind: 'boolean', value: nullPrototype },
       { kind: 'string', value: this.context.bindings.namedClassMember('name') },
       { kind: 'string', value: node.name?.text ?? (ts.isClassDeclaration(node) ? 'default' : '') },
-    ])
+    ]), { kind: 'number', value: classLength(node) }])
     args.push(hasSuspendedElements ? { kind: 'assign-value', name: evaluationOwner, value: createClass } : createClass)
     const homeClass = name(original)
     const prototype = member(homeClass, 'Prototype')
@@ -238,10 +251,10 @@ export class ClassLowering {
     const methods: Statement[] = []
     const staticBody = this.installPrivateMethods(node, homeClass, true)
     const applications: Statement[][] = [[], [], [], []]
-    const installMethod = (home: Expression, property: Expression, callback: string, node: ts.Node): void => {
+    const installMethod = (home: Expression, property: Expression, callback: Expression, node: ts.Node): void => {
       methods.push({
         kind: 'expression', expression: call(name('ts_runtime_defineClassMethod'), [
-          home, property, name(callback),
+          home, property, callback,
         ]), source: sourcePosition(node),
       })
     }
@@ -249,7 +262,7 @@ export class ClassLowering {
     target.callbacks.push(this.classConstructor(node, constructor, {
       receiver: name(receiver), receiverParameter: receiver, superHome: prototype,
     }, !!parent, keys, decorated, extras?.instance, backing))
-    installMethod(prototype, { kind: 'string', value: '__New' }, constructor, node)
+    installMethod(prototype, { kind: 'string', value: '__New' }, name(constructor), node)
     for (const member of node.members) {
       if (ts.isIndexSignatureDeclaration(member)) continue
       const isStatic = hasModifier(member, ts.SyntaxKind.StaticKeyword)
@@ -271,12 +284,13 @@ export class ClassLowering {
         target.callbacks.push(this.context.functions.lower(callback, member, member.body, {
           receiver: name(receiver), receiverParameter: receiver, superHome: home,
         }))
+        const implementation = this.context.functions.withFunctionSource(name(callback), member)
         if (ts.isMethodDeclaration(member)) {
-          installMethod(home, property!, callback, member)
+          installMethod(home, property!, implementation, member)
         } else {
           methods.push({
             kind: 'expression', expression: call(name('ts_runtime_defineClassAccessor'), [
-              home, property!, { kind: 'string', value: ts.isGetAccessorDeclaration(member) ? 'Get' : 'Set' }, name(callback),
+              home, property!, { kind: 'string', value: ts.isGetAccessorDeclaration(member) ? 'Get' : 'Set' }, implementation,
             ]), source: sourcePosition(member),
           })
         }

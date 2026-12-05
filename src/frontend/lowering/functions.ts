@@ -5,7 +5,7 @@ import { hasModifier, rejectDecorators } from '../classes.js'
 import type { FunctionNode } from '../classes.js'
 import { sourcePosition, unsupported } from '../diagnostic.js'
 import type { Scope, FunctionOptions, LoweringContext } from './context.js'
-import { isOrdinaryFunction, needsReceiver, usesFunctionNewTarget } from './function-syntax.js'
+import { functionLength, isOrdinaryFunction, needsReceiver, usesFunctionNewTarget } from './function-syntax.js'
 import { lowerNativeNumbers } from './native-numbers.js'
 
 export class FunctionLowering {
@@ -232,9 +232,9 @@ export class FunctionLowering {
       : source.length <= 2048 ? { kind: 'string', value: source } : {
       kind: 'array', elements: source.match(/[\s\S]{1,2048}/gu)!.map(value => ({ kind: 'string', value })),
     }
-    const args = [value, sourceText]
-    if (isOrdinaryFunction(declaration)) args.push({ kind: 'number', value: usesFunctionNewTarget(declaration) ? 2 : 1 })
-    return this.context.runtimeCall('functionSource', args)
+    const constructorKind = !isOrdinaryFunction(declaration) ? 0 : usesFunctionNewTarget(declaration) ? 2 : 1
+    return this.context.runtimeCall('functionSource', [value, sourceText, { kind: 'number', value: constructorKind },
+      { kind: 'number', value: functionLength(declaration) }])
   }
 
   callback(node: ts.Expression, scope: Scope, preserveSource = true): Expression {

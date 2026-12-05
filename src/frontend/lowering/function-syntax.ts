@@ -1,6 +1,22 @@
 import ts from 'typescript'
 import { classHeritage, decoratorsOf } from '../classes.js'
 
+export function functionLength(node: ts.FunctionLikeDeclaration): number {
+  let length = 0
+  for (const { name, initializer, dotDotDotToken } of node.parameters) {
+    if (ts.isIdentifier(name) && name.text === 'this') continue
+    if (initializer || dotDotDotToken) break
+    length++
+  }
+  return length
+}
+
+export function classLength(node: ts.ClassLikeDeclaration): number {
+  const constructor = node.members.find((member): member is ts.ConstructorDeclaration =>
+    ts.isConstructorDeclaration(member) && !!member.body)
+  return constructor ? functionLength(constructor) : 0
+}
+
 export function isBlockFunction(node: ts.Statement): node is ts.FunctionDeclaration {
   return ts.isFunctionDeclaration(node) && !ts.isSourceFile(node.parent) && !ts.isModuleBlock(node.parent) &&
     !(ts.isBlock(node.parent) && ts.isFunctionLike(node.parent.parent))

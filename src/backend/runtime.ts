@@ -67,7 +67,7 @@ import { intlDateFormatRuntime } from './intl-date-runtime.js'
 import { intlSupportedValuesRuntime, intlUnitsRuntime } from './intl-values-runtime.js'
 import { intlCaseRuntime, intlCollatorRuntime, intlPluralRulesRuntime, intlRelativeTimeRuntime } from './intl-text-runtime.js'
 import { unicodeCaseRuntime } from './unicode-case-runtime.js'
-import { functionSourceRuntime, functionToStringRuntime } from './function-source-runtime.js'
+import { functionArityRuntime, functionSourceRuntime, functionToStringRuntime } from './function-source-runtime.js'
 import { stringCoercionRuntime, stringOperationsRuntime } from './string-runtime.js'
 import { dynamicDeleteRuntime, dynamicEnumerationRuntime, dynamicRuntime, instanceofRuntime } from './dynamic-runtime.js'
 import { numberFormatRuntime, numberToStringMethodRuntime } from './number-format-runtime.js'
@@ -190,6 +190,7 @@ ts_runtime_nativeOutputRef(slot) {
   intlRelativeTime: intlRelativeTimeRuntime,
   unicodeCase: unicodeCaseRuntime,
   functionSource: functionSourceRuntime,
+  functionArity: functionArityRuntime,
   functionToString: functionToStringRuntime,
   stringCoerce: stringCoercionRuntime,
   stringOperations: stringOperationsRuntime,
@@ -432,6 +433,8 @@ ts_runtime_trackClassField(receiver, key) {
 }
 
 const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
+  functionArity: ['receiverFunction'],
+  functionSource: ['functionArity'],
   arrayPush: ['arrayLike'],
   arrayGet: ['dynamicDispatch'],
   arraySet: ['dynamicDispatch'],
@@ -549,7 +552,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   recordSpread: ['recordSpreadInto'],
   recordSpreadInto: ['recordMap', 'classKey'],
   recordMap: ['objectPrototypeMethods', 'objectIntrinsic', 'undefined', 'null', 'receiverFunction', 'propertyKey', 'arrayKey', 'ownProperty'],
-  ownProperty: ['arrayProperties', 'typedArrayIndex', 'classKey', 'isNullish', 'receiverFunction', 'arrayKey', 'propertyKey', 'construct'],
+  ownProperty: ['arrayProperties', 'typedArrayIndex', 'classKey', 'isNullish', 'receiverFunction', 'arrayKey', 'propertyKey', 'construct', 'functionArity'],
   objectPrototypeMethods: ['intrinsicFunction', 'objectConvert', 'typeOf', 'wellKnownSymbol'],
   stringPrototype: ['intrinsicFunction', 'stringIterator', 'stringSplit', 'stringReplace', 'stringSearch',
     'stringUnicode', 'regexpMatch', 'regexpMatchAll', 'unicodeCase', 'intlCase', 'intlCollator'],

@@ -14,6 +14,11 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
         ts_runtime_canonicalTypedIndex(key, &position)
         return ts_runtime_validTypedIndex(receiver, position) ? ts_runtime_dataDescriptor(receiver.Read(position)) : false
     if Type(key) == "String" {
+        if key == "length" && (!IsObject(receiver) || !ObjHasOwnProp(receiver, ts_runtime_classKey(key))) {
+            length := ts_runtime_sourceFunctionLength(receiver)
+            if length is Float
+                return ts_runtime_dataDescriptor(length, false, false, true)
+        }
         index := ts_runtime_arrayKey(key)
         if Type(receiver) == "String" || Type(receiver) == "ts_runtime_BoxedString" {
             text := Type(receiver) == "String" ? receiver : receiver.Value
