@@ -51,6 +51,29 @@ const arrayIndex = `ts_runtime_arrayIndex(items, index) {
     return Integer(index) + 1
 }`
 
+function arrayValueCallbackRuntime(method: 'Each' | 'Map' | 'Filter'): string {
+  const setup = method === 'Each' ? '' : method === 'Map'
+    ? '    result := []\n    result.Length := items.Length\n' : '    result := []\n'
+  const traversal = method === 'Filter' ? `        if !items.Has(A_Index)
+            continue
+        value := items[A_Index]
+        if ts_runtime_truthy(callback.Call(value))
+            result.Push(value)` : `        if items.Has(A_Index)
+            ${method === 'Map' ? 'result[A_Index] := ' : ''}callback.Call(items[A_Index])`
+  const finish = method === 'Each' ? '' : '\n    return result'
+  return `ts_runtime_array${method}Value(items, callback) {
+${setup}    Loop items.Length {
+${traversal}
+    }${finish}
+}`
+}
+
+const generalArrayCallbacks = new Map<RuntimeFunction, RuntimeFunction>([
+  ['arrayEachValue', 'arrayEach'],
+  ['arrayMapValue', 'arrayMap'],
+  ['arrayFilterValue', 'arrayFilter'],
+])
+
 const definitions: Record<RuntimeFunction, string> = {
   ...primitiveRuntime,
   looseEqual: coercionRuntime,
@@ -212,6 +235,9 @@ ts_runtime_runContinuation(result) {
     items.Push(values*)
     return Float(items.Length)
 }`,
+  arrayEachValue: arrayValueCallbackRuntime('Each'),
+  arrayMapValue: arrayValueCallbackRuntime('Map'),
+  arrayFilterValue: arrayValueCallbackRuntime('Filter'),
   arrayEach: `ts_runtime_arrayEach(items, callback) {
     Loop items.Length {
         if items.Has(A_Index)
@@ -405,6 +431,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayReduce: ['arrayCallbackCheck', 'callWithReceiver', 'undefined'],
   arraySlice: ['looseEqual', 'undefined'],
   arrayFilter: ['truthy'],
+  arrayFilterValue: ['truthy'],
   objectEnumerable: ['recordKeys', 'looseEqual'],
   keyedCollections: ['iterator', 'optionalField', 'callWithReceiver'],
   errors: ['looseEqual', 'optionalField'],
@@ -510,7 +537,10 @@ export function runtimeHelpers(used: ReadonlySet<RuntimeFunction>): string[] {
   const output: string[] = []
   if (all.has('arrayGet') || all.has('arraySet')) output.push(arrayIndex, '')
   for (const helper of all) {
-    const definition = definitions[helper]
+    const general = generalArrayCallbacks.get(helper)
+    const definition = general && all.has(general)
+      ? `ts_runtime_${helper}(items, callback) => ts_runtime_${general}(items, callback)`
+      : definitions[helper]
     if (definition) output.push(definition, '')
   }
   return output
