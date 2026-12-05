@@ -123,7 +123,7 @@ function profileSource(source) {
     'if ((!(' + 'ts_entries is Array',
     'global ts_active :=',
     'global ts_temporary :=',
-    'FileAppend((ts_runtime_arrayJoin(ts_runtime_arrayMap(ts_active',
+    'FileAppend(',
   ]
   const blocks = source.split('\n')
   for (const [index, prefix] of boundaries.entries()) {

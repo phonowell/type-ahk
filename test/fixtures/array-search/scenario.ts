@@ -28,9 +28,14 @@ export function arraySearch(): string {
   const growing = [1]
   const coercedIndex = { valueOf() { growing.push(2); return -1 } }
   const snapshot = growing.at(coercedIndex as unknown as number)
+  const noInitial = [1, , 3, ,].reduceRight((a, b) => a! - b!)
+  const explicitUndefined = [1, , 3].reduce<undefined>((sum, value, index) => {
+    if (sum !== undefined || value !== index + 1) throw new Error('Unexpected reduction input')
+    return undefined
+  }, undefined) === undefined
   return `${reduced}/${reverse}/${mutation}/${empty}/${dynamic}/${sparse.some(x => x === undefined)}/` +
     `${sparse.every(x => x! > 0)}/${sparse.findIndex(x => x === undefined)}/${sparse.findLast(x => x! > 1)}/` +
     `${sparse.findLastIndex(x => x === 1)}/${sparse.includes(undefined)}/${[NaN].includes(NaN)}/` +
     `${sparse.indexOf(undefined)}/${sparse.indexOf(1, -2)}/${sparse.lastIndexOf(1)}/${sparse.lastIndexOf(1, -2)}/` +
-    `${sparse.at(-2)}/${sparse.at(-9)}/${joined}/${cyclic.join(':')}/${flattened}/${mapped}/${snapshot}`
+    `${sparse.at(-2)}/${sparse.at(-9)}/${joined}/${cyclic.join(':')}/${flattened}/${mapped}/${snapshot}/${noInitial}/${explicitUndefined}`
 }
