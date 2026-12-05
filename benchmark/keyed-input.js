@@ -19,12 +19,6 @@ try {
   const oldKeyedRuntime = run('git', ['show', priorRevision + ':src/backend/keyed-runtime.ts'])
   assert.match(oldKeyedRuntime, /ts_runtime_fillKeyedCollection/)
   writeFileSync(runtime, oldKeyedRuntime + '\n')
-  const commonRuntime = join(baseline, 'dist/backend/runtime.js')
-  const commonText = readFileSync(commonRuntime, 'utf8').replaceAll('\r\n', '\n')
-  const cached = '    position := Integer(index) + 1\n    return items.Has(position) ? items[position] : ts_runtime_undefined()'
-  assert.ok(commonText.includes(cached))
-  writeFileSync(commonRuntime, commonText.replace(cached,
-    '    return items.Has(Integer(index) + 1) ? items[Integer(index) + 1] : ts_runtime_undefined()'))
   const entry = join(temp, 'keyed-input.ts')
   const variants = [
     ['baseline', join(baseline, 'dist/cli.js')],
