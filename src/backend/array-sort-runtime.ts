@@ -7,34 +7,34 @@ ts_runtime_arrayToSorted(items, compare := unset, extra*) {
 }
 
 ts_runtime_arraySortValues(items, copy, compare := unset) {
-    if IsSet(compare) && compare != ts_runtime_undefined() && ts_runtime_typeOf(compare) != "function"
+    missing := ts_runtime_undefined()
+    compare := compare ?? missing
+    if compare != missing && ts_runtime_typeOf(compare) != "function"
         throw TypeError("Array comparator must be callable")
-    compare := IsSet(compare) && compare != ts_runtime_undefined()
-        ? ts_runtime_bindReceiver(compare, ts_runtime_undefined()) : false
+    compare := compare == missing ? false : ts_runtime_bindReceiver(compare, missing)
     length := items.Length
     values := []
     undefinedCount := 0
-    Loop length {
-        if !copy && !items.Has(A_Index)
-            continue
-        value := ts_runtime_arrayAt(items, A_Index - 1)
-        if value == ts_runtime_undefined()
-            undefinedCount++
-        else
+    for index, value in items {
+        if index > length
+            break
+        if IsSet(value) && value != missing
             values.Push(value)
+        else if copy || IsSet(value)
+            undefinedCount++
     }
     values := ts_runtime_stableSort(values, compare)
-    target := copy ? [] : items
-    for index, value in values {
-        if index > target.Length
-            target.Length := index
-        target[index] := value
-    }
-    written := values.Length + undefinedCount
+    count := values.Length
+    target := copy ? values : items
+    written := count + undefinedCount
     if written > target.Length
         target.Length := written
+    if !copy {
+        for index, value in values
+            target[index] := value
+    }
     Loop undefinedCount
-        target[values.Length + A_Index] := ts_runtime_undefined()
+        target[count + A_Index] := missing
     if !copy {
         Loop Max(0, Min(length, target.Length) - written) {
             if target.Has(written + A_Index)

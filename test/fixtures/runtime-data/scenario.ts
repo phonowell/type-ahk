@@ -89,8 +89,13 @@ function sortCases(): string {
   const dense = sparse.toSorted()
   const same = sparse.sort() === sparse
   const dynamic: any = [2, 10, 1]
+  const changed = [3, 1, 2]
+  changed.sort((a, b) => {
+    changed.length = 0
+    return a - b
+  })
   return [sorted.map(item => item.id).join(''), items.map(item => item.id).join(''),
-    dense.join('|'), 3 in dense, sparse.join('|'), 3 in sparse, same, dynamic.sort().join('|'),
+    dense.join('|'), 3 in dense, sparse.join('|'), 3 in sparse, same, dynamic.sort().join('|'), changed.join('|'),
     ['中', '丁', 'z', 'a', 'Z'].sort().join('')].join('/')
 }
 
