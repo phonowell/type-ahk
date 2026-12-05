@@ -25,7 +25,7 @@ export function keyedCollections(): string {
   const [[key, value]] = [...set.entries()]
   const [defaultKey] = [...map[Symbol.iterator]()]
   return `${normalizedZero}/${caseOrder}/${map.get(0)}/${map.get(NaN)}/${map.size}/${removed}/${tail}` +
-    `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}|${sharedSlots()}`
+    `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}|${sharedSlots()}|${arraySources()}`
 }
 
 function keyEdgeCases(): string {
@@ -72,4 +72,16 @@ function sharedSlots(): string {
     }
   })
   return `${first}:${tail}:${map.get(1)}:${map.get(object)}:${map.size}:${seen.join(',')}`
+}
+
+function arraySources(): string {
+  const set = new Set([1, , 1, 4])
+  const map = new Map<number | undefined, string | undefined>([[1, 'one'], [undefined, 'hole'], [1, 'updated']])
+  let invalidEntry = false
+  try {
+    new Map(new Array<[number, string]>(1))
+  } catch (error) {
+    invalidEntry = error instanceof TypeError
+  }
+  return [set.size, set.has(undefined), [...set].join(','), map.size, map.get(1), map.get(undefined), invalidEntry].join('/')
 }

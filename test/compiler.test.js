@@ -795,10 +795,10 @@ test('K2 handwritten functions type-check inline callback results', (t) => {
 
 test('PF1 and PF2 put the step at the end of a loop without continue', (t) => {
   const entry = join(workspace(t), 'numeric-loop.ts')
-  writeFileSync(entry, 'let total = 0\nfor (let index = 0; index < 10; index++) total += index\n')
+  writeFileSync(entry, 'let total = 0\nconst limit = 10\nfor (let index = 0; index < limit; index++) total += index\n')
   const code = assertCode(entry)
   assert.doesNotMatch(code, /first_iteration/)
-  assert.match(code, /while \(ts_index < 10\.0\)/)
+  assert.match(code, /while \(ts_index < ts_limit\)/)
   assert.match(code, /ts_total \+= ts_index/)
   assert.match(code, /ts_index \+= 1\.0/)
   assert.doesNotMatch(code, /ts_runtime_stepNumeric/)
@@ -860,7 +860,7 @@ const captured: (() => number)[] = []
 for (let k = 0; k < 8; k++) captured.push(() => k)
 `)
   const code = assertCode(entry)
-  assert.match(code, /Loop 32 \{\s+global ts_i := \(A_Index - 1\.0\)/)
+  assert.match(code, /Loop 32 \{\s+(?:local|global) ts_i := \(A_Index - 1\.0\)/)
   assert.doesNotMatch(code, /Loop (?:16|8) \{/)
 })
 

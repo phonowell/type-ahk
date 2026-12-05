@@ -169,6 +169,14 @@ jobs:
           $converter = Join-Path $directory 'Ahk2Exe.exe'
           if (-not (Test-Path -LiteralPath $converter)) { throw 'Ahk2Exe executable missing' }
           Add-Content -Path $env:GITHUB_ENV -Value "AHK2EXE=$converter"
+      - run: pnpm run build
+      - name: Measure array sources for keyed collections
+        run: node benchmark/keyed-input.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: type-ahk-keyed-input-windows
+          path: dist/keyed-input.json
+          if-no-files-found: error
       - name: Collect Windows benchmark
         if: inputs.benchmark || inputs.benchmark_compare || inputs.benchmark_scenarios
         shell: pwsh
