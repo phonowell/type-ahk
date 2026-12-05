@@ -279,6 +279,10 @@ ts_runtime_runContinuation(result) {
   typedArrayIndex: typedArrayIndexRuntime,
   arrayCallbacks: arrayCallbackRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
+    if Type(items) == "Array" && Type(index) == "Float" && index >= 0 && index < 4294967295
+        && (position := Integer(index)) == index && items.Has(position + 1)
+        && !ObjHasOwnProp(items, "ts_runtime_arrayPropertyState")
+        return items[position + 1]
     return ts_runtime_dynamicRead(items, ts_runtime_propertyKey(index))
 }`,
   arraySet: `ts_runtime_arraySet(items, index, value) {

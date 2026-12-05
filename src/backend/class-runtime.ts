@@ -278,8 +278,13 @@ export const classKeyRuntime = `ts_runtime_classNameTable() {
     return names
 }
 
-ts_runtime_classKey(value) {
+ts_runtime_classStringKeys() {
     static keys := ts_runtime_classKeys()
+    return keys
+}
+
+ts_runtime_classKey(value) {
+    static keys := ts_runtime_classStringKeys()
     static nextKey := 0
     key := ts_runtime_propertyKey(value)
     if Type(key) == "ts_runtime_SymbolValue" {

@@ -1,4 +1,5 @@
 export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
+    static classKeys := ts_runtime_classStringKeys()
     if ts_runtime_isNullish(receiver)
         throw TypeError("Cannot read a property of null or undefined")
     if receiver is ts_runtime_RecordMap
@@ -8,9 +9,11 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return ts_runtime_errorInstanceProperty(receiver, key)
     if receiver is Map
         return receiver.Get(key, ts_runtime_undefined())
-    if receiver is ts_runtime_KeyedCollection && Type(key) == "String" && key != "length" && key != "name"
-        && !HasProp(receiver, ts_runtime_classKey(key))
-        return receiver.ts_runtime_intrinsicPrototype().ReadProperty(key, receiver)
+    if receiver is ts_runtime_KeyedCollection && Type(key) == "String" && key != "length" && key != "name" {
+        member := classKeys.Get(key, "")
+        if member == "" || !HasProp(receiver, member)
+            return receiver.ts_runtime_intrinsicPrototype().ReadProperty(key, receiver)
+    }
     if Type(key) == "String" && key == "lastIndex" && receiver is ts_runtime_RegExp
         return receiver.LastIndex
     if receiver is Array {
