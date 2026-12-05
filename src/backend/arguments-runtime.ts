@@ -1,5 +1,5 @@
 export const argumentsRuntime = `ts_runtime_argumentsObject(values) {
-    static iterator := ts_runtime_IntrinsicFunction("values", 0.0, ts_runtime_ArgumentsIterator, false, true)
+    static iterator := ts_runtime_IntrinsicFunction("values", 0.0, ts_runtime_argumentsValues, false, true)
     static forbidden := ts_runtime_IntrinsicFunction("", 0.0, ts_runtime_forbiddenArgumentsProperty)
     result := ts_runtime_RecordMap()
     for index, value in values
@@ -13,6 +13,8 @@ export const argumentsRuntime = `ts_runtime_argumentsObject(values) {
 ts_runtime_forbiddenArgumentsProperty(*) {
     throw TypeError("Strict arguments.callee is inaccessible")
 }
+
+ts_runtime_argumentsValues(receiver, *) => ts_runtime_ArgumentsIterator(receiver)
 
 class ts_runtime_ArgumentsIterator {
     __New(receiver, *) {
