@@ -178,22 +178,6 @@ export class CallLowering {
           return this.context.runtimeCall('symbolRegistry', [{ kind: 'string', value: key }, ...this.arguments(node, scope)])
         }
       }
-      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Number')) {
-        const method = member.name.text
-        if (method === 'parseInt' || method === 'parseFloat') {
-          return this.context.runtimeCall('globalNumber', [{ kind: 'string', value: method }, ...this.arguments(node, scope)])
-        }
-        if (method === 'isInteger' || method === 'isSafeInteger') {
-          this.context.runtime.add('numberSpecial')
-          return call(name('ts_runtime_numberIsInteger'), [
-            { kind: 'boolean', value: method === 'isSafeInteger' }, ...this.arguments(node, scope),
-          ])
-        }
-        if (method !== 'isNaN' && method !== 'isFinite') return unsupported(member.name)
-        this.context.runtime.add('numberSpecial')
-        const predicate = member.name.text === 'isNaN' ? 'IsNaN' : 'IsFinite'
-        return call(name('ts_runtime_number' + predicate), this.arguments(node, scope))
-      }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'BigInt') &&
           (member.name.text === 'asIntN' || member.name.text === 'asUintN')) {
         this.context.runtime.add('bigintConversion')
@@ -355,6 +339,10 @@ export class CallLowering {
     if (identifier && this.context.bindings.isStandard(identifier, 'Number')) {
       this.context.runtime.add('arithmetic')
       return call(name('ts_runtime_numberConvert'), this.arguments(node, scope))
+    }
+    if (identifier && this.context.bindings.isStandard(identifier, 'Boolean')) {
+      this.context.runtime.add('scalarIntrinsic')
+      return call(name('ts_runtime_scalarBoolean'), this.arguments(node, scope))
     }
     if (identifier && this.context.bindings.isStandard(identifier, 'BigInt')) {
       this.context.runtime.add('bigintConversion')

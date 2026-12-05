@@ -19,6 +19,11 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return ts_runtime_stringGet(receiver, key)
     if Type(receiver) == "ts_runtime_SymbolValue" && key == "description"
         return receiver.Description
+    if Type(receiver) == "ts_runtime_PrimitiveBox" && (key == "valueOf" || key == "toString" || key == "constructor") {
+        kind := Type(receiver.Value) == "Float" ? "Number" : Type(receiver.Value) == "Integer" ? "Boolean" : ""
+        if kind != ""
+            return ts_runtime_scalarIntrinsic(kind)["prototype"][key]
+    }
     if !ts_runtime_isObjectValue(receiver)
         return ts_runtime_undefined()
     if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")

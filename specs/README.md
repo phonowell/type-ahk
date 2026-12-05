@@ -123,6 +123,7 @@ English · [中文](README.zh.md)
 | 117 | [Function prototype invocation](117-function-prototype-invocation.md) |
 | 118 | [Own property observation](118-own-property-observation.md) |
 | 119 | [Construction and new.target](119-construction.md) |
+| 120 | [Number and Boolean constructors](120-scalar-constructors.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

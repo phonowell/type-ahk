@@ -59,6 +59,7 @@ function classify(
   }
   if (type.flags & ts.TypeFlags.Object) {
     if (symbol?.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) {
+      if (symbol.name === 'Number' || symbol.name === 'Boolean') return 'opaque'
       if (symbol.name === 'RegExp') return 'regexp'
       if (symbol.name === 'String') return 'boxed-string'
       if (symbol.name === 'SharedArrayBuffer' || symbol.name === 'ArrayBuffer') return 'shared-buffer'

@@ -118,6 +118,10 @@ export class ExpressionLowering {
         const intrinsic = this.context.runtimeCall('typedArrayIntrinsic', [{ kind: 'string', value: prototype }])
         return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
       }
+      if (prototype === 'Number' || prototype === 'Boolean') {
+        const constructor = this.context.runtimeCall('scalarIntrinsic', [{ kind: 'string', value: prototype }])
+        return this.context.members.dynamicOperation('Read', [constructor, { kind: 'string', value: 'prototype' }])
+      }
       if (prototype) {
         this.context.runtime.add('objectPrototype')
         return call(name('ts_runtime_builtInPrototype'), [{ kind: 'string', value: prototype }])
@@ -129,6 +133,7 @@ export class ExpressionLowering {
         if (node.name.text === 'NEGATIVE_INFINITY') return this.numberConstant('negativeInfinity')
         const constant = numberConstants.get(node.name.text)
         if (constant !== undefined) return { kind: 'number', value: constant }
+        return this.context.members.dynamicOperation('Read', [this.lower(node.expression, scope), this.context.members.dynamicKey(node, scope)])
       }
       const superKey = this.context.classes.runtimeSuperKey(node, scope)
       if (superKey) return this.context.classes.runtimeSuper(scope, superKey)
@@ -292,10 +297,6 @@ export class ExpressionLowering {
             this.context.runtime.add('builtinClass')
             this.context.runtime.add('classKey')
             return call(name('ts_runtime_builtinFunctionInstance'), [this.lower(node.left, scope)])
-          }
-          if (builtin === 'Boolean' || builtin === 'Number') {
-            const value = this.lower(node.left, scope)
-            return this.context.runtimeCall('instanceOf', [value, this.context.classes.classBuiltinBase(node.right)!])
           }
         }
         if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, 'Date')) {
@@ -488,6 +489,11 @@ export class ExpressionLowering {
   }
 
   reference(node: ts.Identifier, preserveSource = true): Expression {
+    if (['Number', 'Boolean', 'parseInt', 'parseFloat'].includes(node.text) && this.context.bindings.isStandard(node, node.text)) {
+      this.context.runtime.add('scalarIntrinsic')
+      const helper = node.text.startsWith('parse') ? 'ts_runtime_numberParseIntrinsic' : 'ts_runtime_scalarIntrinsic'
+      return call(name(helper), [{ kind: 'string', value: node.text }])
+    }
     if (this.context.bindings.isStandard(node, 'Reflect')) {
       this.context.runtime.add('reflect')
       return call(name('ts_runtime_reflectIntrinsic'), [])

@@ -58,6 +58,7 @@ import { functionPrototypeInvocation } from './fixtures/function-prototype-invoc
 import { strictArguments } from './fixtures/strict-arguments/scenario.ts'
 import { ownPropertyObservation } from './fixtures/own-property-observation/scenario.ts'
 import { construction } from './fixtures/construction/scenario.ts'
+import { scalarConstructors } from './fixtures/scalar-constructors/scenario.ts'
 import { globalMath } from './fixtures/global-math/scenario.ts'
 import { uriOperations } from './fixtures/uri/scenario.ts'
 import { recordIntegrity } from './fixtures/record-integrity/scenario.ts'
@@ -200,6 +201,7 @@ const cases = [
   ['strict-arguments/main', await strictArguments()],
   ['own-property-observation/main', ownPropertyObservation()],
   ['construction/main', construction()],
+  ['scalar-constructors/main', scalarConstructors()],
   ['global-math/main', globalMath()],
   ['uri/main', uriOperations()],
   ['record-integrity/main', recordIntegrity()],
