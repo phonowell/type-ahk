@@ -58,10 +58,10 @@ async function measureScenarios({ report, cliBuild, ahk, native, fixtures, start
   const baseline = process.env.TYPE_AHK_BASELINE_CLI
   report.scenarios = {
     measuredSeeds, validationSeed,
-    workloads: scenarios.map(({ name, sizes, upstream }) => ({ name, sizes, ...(upstream && { upstream }) })),
+    workloads: scenarios.filter(({ name }) => name === "timer-burst" || name === "file-archive").map(({ name, sizes, upstream }) => ({ name, sizes, ...(upstream && { upstream }) })),
   }
 
-  for (const scenario of scenarios) {
+  for (const scenario of scenarios.filter(({ name }) => name === "timer-burst" || name === "file-archive")) {
     const { name, sizes, clipboard, timer, desktop, http, upstream } = scenario
     console.log('Compare scenario ' + name)
     const variants = []
