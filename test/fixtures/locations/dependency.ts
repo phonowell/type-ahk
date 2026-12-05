@@ -1,4 +1,5 @@
+import { FileRead } from 'type-ahk/ahk'
 export function failAtRuntime(): number {
-  const items = [1, 2]
-  return (items.length = -1)
+  FileRead('')
+  return 0
 }
