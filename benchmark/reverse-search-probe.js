@@ -7,14 +7,21 @@ import { stringOperationsRuntime } from '../dist/backend/string-runtime.js'
 
 const current = 'ts_runtime_stringLastIndexOf'
 const baseline = 'previousLastIndexOf'
-const functionStart = stringOperationsRuntime.indexOf(current + '(text, needle, position) {')
-const original = stringOperationsRuntime.slice(functionStart)
+const start = stringOperationsRuntime.indexOf('            width := StrLen(needle)')
+const finish = stringOperationsRuntime.indexOf('\n        }', start)
 const definitions = stringOperationsRuntime.slice(
   stringOperationsRuntime.indexOf('ts_runtime_stringMatchesAt(text, needle, position) {'),
-  stringOperationsRuntime.indexOf('ts_runtime_stringIndexOf(&text, &needle, position,')
+  stringOperationsRuntime.indexOf('ts_runtime_stringHasNul(&text) {')
 )
-const prefix = original.slice(0, original.indexOf('    if offset < 0'))
-const previous = prefix.replace(current, baseline) + `    while offset >= 0 {
+const original = `${current}(text, needle, position) {
+    length := StrLen(text)
+${stringOperationsRuntime.slice(start, finish).replace(/^ {8}/gm, '')}
+}`
+const previous = `${baseline}(text, needle, position) {
+    if needle == ""
+        return Float(position)
+    offset := Min(position, StrLen(text) - StrLen(needle))
+    while offset >= 0 {
         if ts_runtime_stringMatchesAt(text, needle, offset)
             return Float(offset)
         offset--
@@ -30,6 +37,8 @@ const cases = [
   ['nul', 'a'.repeat(8192) + '\0' + 'b'.repeat(8192), '\0b', 16_385],
   ['small-hit', 'abc', 'bc', 3],
   ['small-miss', 'abc', 'z', 3],
+  ['empty-text', '', 'z', 0],
+  ['empty-needle', 'abc', '', 3],
 ]
 const directory = mkdtempSync(join(tmpdir(), 'type-ahk-reverse-'))
 try {

@@ -94,7 +94,7 @@ function stringSearchBoundaries(): string {
     'ababa'.lastIndexOf('aba', 1), 'ababa'.lastIndexOf('aba', 2),
     'xAyA'.lastIndexOf('a'), 'a'.lastIndexOf('ab'), '🌍x🌍'.lastIndexOf('🌍', 2),
     'a\0b\0b'.lastIndexOf('\0b', 2), 'a\uD800a'.lastIndexOf('\uD800'),
-    long.lastIndexOf('a', 8192), 'x' + 'a'.repeat(16384).lastIndexOf('z'),
+    long.lastIndexOf('a', 8192), 'a'.repeat(16384).lastIndexOf('z'), ''.lastIndexOf('a'),
   ])
 }
 
