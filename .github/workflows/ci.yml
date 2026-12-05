@@ -18,16 +18,122 @@ on:
         description: Samples per latency metric
         type: number
         default: 20
+      benchmark_scenarios:
+        description: Compare Windows file, log, clipboard and timer workloads
+        type: boolean
+        default: false
       benchmark_idle_seconds:
         description: Seconds per idle resource sample
         type: number
         default: 60
+      test262:
+        description: Run the pinned ECMAScript Test262 corpus on Windows
+        type: choice
+        options: [off, smoke, full]
+        default: off
   workflow_call:
 
 permissions:
   contents: read
 
 jobs:
+  test262:
+    name: Test262 shard ${{ matrix.shard }}
+    if: inputs.test262 == 'smoke' || inputs.test262 == 'full'
+    runs-on: windows-2022
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.test262 == 'full' && '[1,2,3,4,5,6,7,8]' || '[1]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          repository: tc39/test262
+          ref: 44cb9212bee64bec2775f53af2c988662818eb66
+          path: test262
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - name: Execute Test262 on AutoHotkey v2
+        shell: pwsh
+        timeout-minutes: 85
+        env:
+          TEST262_MODE: ${{ inputs.test262 }}
+          TEST262_SHARD: ${{ matrix.shard }}
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'autohotkey.zip'
+          $directory = Join-Path $env:RUNNER_TEMP 'autohotkey'
+          Invoke-WebRequest -Uri 'https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.33/AutoHotkey_2.0.33.zip' -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne '6764462eef507850500c372453841512da503d9bfdabe0130f8fb6ddc8af6b49') {
+            throw 'AutoHotkey release archive checksum mismatch'
+          }
+          Expand-Archive -Path $archive -DestinationPath $directory
+          $env:AHK_EXE = Join-Path $directory 'AutoHotkey64.exe'
+          $options = if ($env:TEST262_MODE -eq 'full') {
+            @('--shard', "$env:TEST262_SHARD/8")
+          } else {
+            @('--filter', 'built-ins/Math/abs/', '--filter', 'language/statements/async-function/evaluation-body-that-returns.js',
+              '--filter', 'built-ins/Object/hasOwn/toobject_null.js')
+          }
+          node test/test262.js test262 @options --progress-file test262-progress.ndjson > test262-result.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $summary = Get-Content test262-result.json -Raw | ConvertFrom-Json
+          $summary | Select-Object revision, attempted, passed, percentage | ConvertTo-Json
+          if ($env:TEST262_MODE -eq 'smoke') {
+            $required = @(
+              'built-ins/Math/abs/S15.8.2.1_A1.js',
+              'built-ins/Math/abs/S15.8.2.1_A2.js',
+              'built-ins/Math/abs/S15.8.2.1_A3.js',
+              'built-ins/Math/abs/absolute-value.js',
+              'built-ins/Math/abs/not-a-constructor.js',
+              'built-ins/Object/hasOwn/toobject_null.js',
+              'language/statements/async-function/evaluation-body-that-returns.js'
+            )
+            $passedPaths = $summary.results | Where-Object status -eq 'passed' | Select-Object -ExpandProperty path
+            foreach ($path in $required) {
+              if ($path -notin $passedPaths) { throw "Test262 smoke regression: $path" }
+            }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test262-shard-${{ matrix.shard }}
+          path: |
+            test262-result.json
+            test262-progress.ndjson
+          if-no-files-found: error
+
+  test262-report:
+    name: Test262 combined report
+    if: inputs.test262 == 'full'
+    needs: [test262]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: test262-shard-*
+          path: test262-results
+      - run: node test/test262-report.js test262-results/test262-shard-*/test262-result.json | tee test262-summary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test262-summary
+          path: test262-summary.json
+      - name: Require all applicable cases to pass
+        run: node -e "const { passed, applicable } = require('./test262-summary.json'); if (passed !== applicable) process.exitCode = 1"
+
   compiler:
     name: Compiler and CLI
     runs-on: ubuntu-24.04
@@ -109,20 +215,21 @@ jobs:
           path: ${{ runner.temp }}/type-ahk-js/Release/type-ahk-js.dll
           if-no-files-found: error
       - name: Collect Windows benchmark
-        if: inputs.benchmark || inputs.benchmark_compare
+        if: inputs.benchmark || inputs.benchmark_compare || inputs.benchmark_scenarios
         shell: pwsh
         timeout-minutes: 20
         env:
           BENCHMARK_COMPARE: ${{ inputs.benchmark_compare }}
+          BENCHMARK_SCENARIOS: ${{ inputs.benchmark_scenarios }}
           BENCHMARK_SAMPLES: ${{ inputs.benchmark_samples }}
           BENCHMARK_IDLE_SECONDS: ${{ inputs.benchmark_idle_seconds }}
         run: |
           $env:TYPE_AHK_JS_DLL = (Resolve-Path "$env:RUNNER_TEMP/type-ahk-js/Release/type-ahk-js.dll").Path
-          $mode = if ($env:BENCHMARK_COMPARE -eq 'true') { '--compare' } else { '--windows' }
+          $mode = if ($env:BENCHMARK_SCENARIOS -eq 'true') { '--scenarios' } elseif ($env:BENCHMARK_COMPARE -eq 'true') { '--compare' } else { '--windows' }
           pnpm benchmark $mode --samples $env:BENCHMARK_SAMPLES --idle-seconds $env:BENCHMARK_IDLE_SECONDS
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
-        if: inputs.benchmark || inputs.benchmark_compare
+        if: inputs.benchmark || inputs.benchmark_compare || inputs.benchmark_scenarios
         with:
           name: type-ahk-benchmark-windows-x64
           path: dist/benchmark.json

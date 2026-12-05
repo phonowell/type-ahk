@@ -1,3 +1,6 @@
+const whitespace = '`t`n`v`f`r \u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007'
+  + '\u2008\u2009\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF'
+
 export const coercionRuntime = String.raw`ts_runtime_looseEqual(left, right) {
     leftType := Type(left)
     rightType := Type(right)
@@ -102,10 +105,8 @@ ts_runtime_arrayPrimitive(items, active, separator := ",", length := unset) {
 }
 
 ts_runtime_trimNumber(value, start := true, finish := true) {
-    static spaces := "[\x09-\x0D\x20\xA0\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]"
-    if start && finish
-        return RegExReplace(value, "\A" . spaces . "+|" . spaces . "+\z")
-    return RegExReplace(value, start ? "\\A" . spaces . "+" : spaces . "+\\z")
+    static spaces := "${whitespace}"
+    return start ? (finish ? Trim(value, spaces) : LTrim(value, spaces)) : RTrim(value, spaces)
 }
 
 ts_runtime_numericText(value) {
@@ -172,6 +173,16 @@ ts_runtime_integerText(text) {
 }
 
 ts_runtime_bigNumberOrder(digits, number) {
+    integer := ts_runtime_doubleIntegralDigits(number, &hasFraction, &negative)
+    if integer == ""
+        return hasFraction ? ts_runtime_undefined() : negative ? 1 : -1
+    if negative && integer != "0"
+        integer := "-" . integer
+    order := ts_runtime_bigDigitsOrder(digits, integer)
+    return !order && hasFraction ? negative ? 1 : -1 : order
+}
+
+ts_runtime_doubleIntegralDigits(number, &hasFraction, &negative) {
     ; Decode the binary64 value to compare its integer part without rounding it to decimal.
     bits := Buffer(8)
     NumPut("Double", number, bits)
@@ -180,8 +191,10 @@ ts_runtime_bigNumberOrder(digits, number) {
     power := ((high >> 20) & 0x7ff) - 1023
     negative := (high >> 31) != 0
     fraction := ((high & 0xfffff) << 32) | low
-    if power == 1024
-        return fraction ? ts_runtime_undefined() : negative ? 1 : -1
+    if power == 1024 {
+        hasFraction := fraction != 0
+        return ""
+    }
     if power < 0 {
         integer := "0"
         hasFraction := number != 0
@@ -196,10 +209,7 @@ ts_runtime_bigNumberOrder(digits, number) {
             hasFraction := false
         }
     }
-    if negative && integer != "0"
-        integer := "-" . integer
-    order := ts_runtime_bigDigitsOrder(digits, integer)
-    return !order && hasFraction ? negative ? 1 : -1 : order
+    return integer
 }`
 
 export const numericUpdateRuntime = `ts_runtime_stepNumeric(value, increment) {
@@ -209,11 +219,15 @@ export const numericUpdateRuntime = `ts_runtime_stepNumeric(value, increment) {
 }`
 
 export const relationalRuntime = `ts_runtime_relational(operator, left, right) {
-    left := ts_runtime_toPrimitive(left, "number")
-    right := ts_runtime_toPrimitive(right, "number")
-    order := ts_runtime_relationalOrder(left, right)
-    if IsObject(order)
-        return false
+    if Type(left) == "String" && Type(right) == "String"
+        order := ts_runtime_utf16Order(left, right)
+    else {
+        left := ts_runtime_toPrimitive(left, "number")
+        right := ts_runtime_toPrimitive(right, "number")
+        order := ts_runtime_relationalOrder(left, right)
+        if IsObject(order)
+            return false
+    }
     switch operator {
     case "<": return order < 0
     case "<=": return order <= 0
@@ -249,18 +263,11 @@ ts_runtime_relationalOrder(left, right) {
         return IsObject(order) ? order : -order
     }
     return lhs < rhs ? -1 : lhs > rhs ? 1 : 0
-}
+}`
 
-ts_runtime_utf16Order(left, right) {
-    leftLength := StrLen(left)
-    rightLength := StrLen(right)
-    Loop Min(leftLength, rightLength) {
-        offset := (A_Index - 1) * 2
-        delta := NumGet(StrPtr(left), offset, "UShort") - NumGet(StrPtr(right), offset, "UShort")
-        if delta
-            return delta
-    }
-    return leftLength - rightLength
+export const utf16OrderRuntime = `ts_runtime_utf16Order(left, right) {
+    return DllCall("CompareStringOrdinal", "Ptr", StrPtr(left), "Int", StrLen(left),
+        "Ptr", StrPtr(right), "Int", StrLen(right), "Int", false, "Int") - 2
 }`
 
 export const arithmeticRuntime = `ts_runtime_arithmetic(operator, left, right) {

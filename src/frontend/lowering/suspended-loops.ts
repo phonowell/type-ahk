@@ -106,8 +106,7 @@ export class SuspendedLoopLowering {
     const iterator = ts.isForOfStatement(loop) && kind !== 'array' && kind !== 'string' &&
       (usesDynamicDispatch(kind) || kind === 'iterator' || async && kind === 'async-iterator' ||
         this.context.values.isIterable(loop.expression, async))
-    if (!iterator && kind !== 'array' && kind !== (keys ? 'record' : 'string') &&
-        (!keys || !usesDynamicDispatch(kind))) return unsupported(loop.expression)
+    if (!keys && !iterator && kind !== 'array' && kind !== 'string') return unsupported(loop.expression)
 
     const prepare = (value: Expression, target: Scope): Statement[] => {
       if (ts.isForOfStatement(loop) && (async || iterator)) {
@@ -133,13 +132,13 @@ export class SuspendedLoopLowering {
         ...(keys ? [{
           kind: 'if' as const,
           test: { kind: 'unary' as const, operator: '!' as const,
-            operand: this.context.statements.enumerationHas(kind, name(item), name(source)) },
+            operand: this.context.statements.enumerationHas(name(item), name(source)) },
           then: this.context.suspension.jump(step),
         }] : []),
         ...this.iterationBody(loop.initializer, child, name(item), phase, step),
       ])
       const list = keys
-        ? this.context.statements.enumerationKeys(kind, name(source))
+        ? this.context.statements.enumerationKeys(name(source))
         : kind === 'string' ? this.context.runtimeCall('stringItems', [name(source)]) : name(source)
       return [
         { kind: 'declaration', scope: target.kind, name: source, value },

@@ -5,6 +5,7 @@ export const recordRuntime = {
         this.Accessors := Map()
         this.Attributes := Map()
         this.PrototypeLink := 0
+        this.Extensible := true
         Loop pairs.Length // 2 {
             index := A_Index * 2 - 1
             this.SetData(pairs[index], pairs[index + 1])
@@ -13,21 +14,16 @@ export const recordRuntime = {
 
     __Item[key] {
         get {
+            static missing := {}
+            value := super.Get(key, missing)
+            if value != missing
+                return value
             owner := this.FindOwner(key)
             return owner ? owner.ReadOwn(key, this) : ts_runtime_undefined()
         }
         set {
-            owner := this.FindOwner(key)
-            if owner && owner.Accessors.Has(key) {
-                descriptor := owner.Accessors[key]
-                if descriptor.Set == ts_runtime_undefined()
-                    throw TypeError("A getter-only property cannot be assigned")
-                ts_runtime_callWithReceiver(descriptor.Set, this, value)
-            } else {
-                if owner && owner.Attributes.Has(key) && !owner.Attributes[key].Writable
-                    throw TypeError("A nonwritable property cannot be assigned")
-                this.SetData(key, value)
-            }
+            if !this.TrySet(key, value, this)
+                throw TypeError("Cannot assign to record property")
         }
     }
 
@@ -51,6 +47,31 @@ export const recordRuntime = {
         return super[key]
     }
 
+    TrySet(key, value, receiver) {
+        owner := this.FindOwner(key)
+        if owner {
+            if owner.Accessors.Has(key) {
+                setter := owner.Accessors[key].Set
+                if setter == ts_runtime_undefined()
+                    return false
+                ts_runtime_callWithReceiver(setter, receiver, value)
+                return true
+            }
+            if owner.Attributes.Has(key) && !owner.Attributes[key].Writable
+                return false
+        }
+        if !(receiver is ts_runtime_RecordMap)
+            return false
+        if receiver.HasOwnKey(key) {
+            if receiver.Accessors.Has(key) || receiver.Attributes.Has(key) && !receiver.Attributes[key].Writable
+                return false
+        } else if !receiver.Extensible {
+            return false
+        }
+        receiver.SetData(key, value)
+        return true
+    }
+
     Has(key) => !!this.FindOwner(key)
 
     HasOwnKey(key) {
@@ -58,10 +79,10 @@ export const recordRuntime = {
     }
 
     SetData(key, value) {
-        if !this.HasOwnKey(key)
-            this.Order.Push(key)
         if this.Accessors.Has(key)
             this.Accessors.Delete(key)
+        else if !super.Has(key)
+            this.Order.Push(key)
         super[key] := value
     }
 
@@ -146,22 +167,13 @@ ts_runtime_createObjectPrototype() {
     root.PrototypeLink := ts_runtime_null()
     root.StoreDescriptor("hasOwnProperty", Map("value", ts_runtime_receiverFunction(ts_runtime_recordHasOwnProperty),
         "writable", true, "enumerable", false, "configurable", true))
+    root.StoreDescriptor("propertyIsEnumerable", Map("value", ts_runtime_receiverFunction(ts_runtime_propertyIsEnumerable),
+        "writable", true, "enumerable", false, "configurable", true))
     return root
 }
 
 ts_runtime_recordHasOwnProperty(receiver, key := unset, extra*) {
-    key := ts_runtime_propertyKey(key ?? ts_runtime_undefined())
-    if ts_runtime_isNullish(receiver)
-        throw TypeError("Cannot inspect the properties of null or undefined")
-    if receiver is ts_runtime_RecordMap
-        return receiver.HasOwnKey(key)
-    if (receiver is Array || Type(receiver) == "String") && Type(key) == "String" {
-        if key == "length"
-            return true
-        index := ts_runtime_arrayKey(key)
-        return index > 0 && (receiver is Array ? receiver.Has(index) : index <= StrLen(receiver))
-    }
-    return false
+    return !!ts_runtime_ownPropertyDescriptor(receiver, ts_runtime_propertyKey(key ?? ts_runtime_undefined()))
 }
 
 ts_runtime_ownRecordKeys(record, symbols := false) {
@@ -196,22 +208,6 @@ ts_runtime_ownRecordKeys(record, symbols := false) {
             result.Push(key)
     }
     return result
-}
-
-ts_runtime_recordEnumeration(record) {
-    keys := []
-    seen := Map()
-    while record is ts_runtime_RecordMap {
-        for key in ts_runtime_ownRecordKeys(record) {
-            if seen.Has(key)
-                continue
-            seen[key] := true
-            if record.IsEnumerable(key)
-                keys.Push(key)
-        }
-        record := record.GetPrototype()
-    }
-    return keys
 }`,
   recordSpread: `ts_runtime_recordSpread(records*) {
     result := ts_runtime_RecordMap()

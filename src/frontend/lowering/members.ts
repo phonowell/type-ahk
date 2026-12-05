@@ -4,6 +4,7 @@ import type { Expression, IndexedValue } from '../../ahk.js'
 import { unsupported } from '../diagnostic.js'
 import type { Scope, LoweringContext } from './context.js'
 import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
+import { arrayMethods } from '../../array-methods.js'
 
 export class MemberLowering {
   constructor(private readonly context: Pick<LoweringContext,
@@ -113,22 +114,30 @@ export class MemberLowering {
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
       if (key === 'toString') return this.context.runtimeCall('numberToStringMethod', [receiver])
     }
+    if (kind === 'symbol') {
+      const key = ts.isPropertyAccessExpression(node) ? node.name.text
+        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
+      if (key === 'description') return member(receiver, 'Description')
+      return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
+    }
     if (kind === 'shared-buffer') {
-      if (ts.isPropertyAccessExpression(node) && node.name.text === 'byteLength') return member(receiver, 'ByteLength')
+      const property = ts.isPropertyAccessExpression(node) ? node.name.text
+        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
+      if (property && ['byteLength', 'maxByteLength', 'resizable', 'growable', 'detached'].includes(property)) {
+        return member(receiver, property)
+      }
       if (ts.isElementAccessExpression(node)) {
         if (this.context.classes.wellKnownSymbol(node.argumentExpression) === 'toStringTag') {
           return member(receiver, 'Tag')
         }
-        if (ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === 'byteLength') {
-          return member(receiver, 'ByteLength')
-        }
       }
-      return unsupported(node)
+      return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     if (kind === 'data-view') {
       const key = ts.isPropertyAccessExpression(node) ? node.name.text
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
-      return key && ['buffer', 'byteOffset', 'byteLength'].includes(key) ? member(receiver, key) : unsupported(node)
+      return key && ['buffer', 'byteOffset', 'byteLength'].includes(key) ? member(receiver, key)
+        : this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     if (kind === 'byte-array') {
       this.context.runtime.add('byteArray')
@@ -137,6 +146,7 @@ export class MemberLowering {
       }
       const key = ts.isPropertyAccessExpression(node) ? node.name.text
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
+      if (key === 'BYTES_PER_ELEMENT') return member(receiver, 'BytesPerElement')
       if (key && ['length', 'byteLength', 'byteOffset', 'buffer'].includes(key)) return member(receiver, key)
       return unsupported(node)
     }
@@ -144,6 +154,12 @@ export class MemberLowering {
       return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     if (kind === 'error') {
+      const property = ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression
+      if ((ts.isPropertyAccessExpression(node) && ts.isIdentifier(property) || ts.isStringLiteralLike(property)) &&
+          property.text === 'constructor') {
+        this.context.runtime.add('errorIntrinsic')
+        return call(name('ts_runtime_errorInstanceProperty'), [receiver, { kind: 'string', value: 'constructor' }])
+      }
       const key = this.context.calls.errorMember(node)
       if (!key) return unsupported(node)
       return this.context.calls.errorOperation('errorProperty', [receiver, key])
@@ -183,7 +199,8 @@ export class MemberLowering {
       return key ? call(name('ts_runtime_classRead'), [receiver, key]) : this.context.classes.classAccess(node, receiver)
     }
     if (kind === 'record') {
-      if (ts.isElementAccessExpression(node) && this.context.values.kind(node.argumentExpression) === 'symbol') {
+      if (this.context.values.builtInPrototype(node.expression) ||
+          ts.isElementAccessExpression(node) && this.context.values.kind(node.argumentExpression) === 'symbol') {
         return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
       }
       const { target, optional } = this.context.records.recordField(node, receiver, scope)
@@ -211,6 +228,9 @@ export class MemberLowering {
         if (property) return member(receiver, property)
       }
       if (node.name.text === 'groups' && this.context.values.isRegExpIndices(node.expression)) return member(receiver, 'Groups')
+      if (node.name.text === 'push' || Object.hasOwn(arrayMethods, node.name.text)) {
+        return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
+      }
     }
     if (kind === 'string' || kind === 'boxed-string') {
       if (ts.isPropertyAccessExpression(node)) {

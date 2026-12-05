@@ -1,7 +1,7 @@
 import { casedData, caseIgnorableData, lowercaseData, unicodeCaseLicense, uppercaseData } from './unicode-case-data.js'
 
 function dataLoader(name: string, parse: string, data: string): string {
-  const chunks = data.match(/.{1,120}/g)!
+  const chunks = data.match(/.{1,1024}/g)!
   return [
     'ts_runtime_' + name + '() {',
     ...chunks.map((chunk, index) => '    data ' + (index === 0 ? ':=' : '.=') + ' "' + chunk + '"'),
@@ -15,14 +15,25 @@ const notice = unicodeCaseLicense.split(/\r?\n/).map(line => line ? '; ' + line 
 export const unicodeCaseRuntime = `${notice}
 
 ts_runtime_unicodeCase(value, uppercase, extra*) {
+    source := ts_runtime_stringSource(value)
+    units := StrLen(source)
+    if !units
+        return ""
+    ; Preserve full Unicode casing and malformed UTF-16 in the table-based path.
+    try {
+        if RegExMatch(source, "\\A[\\x01-\\x7F]+\\z") {
+            VarSetStrCapacity(&mapped, units)
+            if DllCall("LCMapStringW", "UInt", 0x007F, "UInt", uppercase ? 0x0200 : 0x0100,
+                "Ptr", StrPtr(source), "Int", -1, "Str", mapped, "Int", units + 1, "Int")
+                return mapped
+        }
+    }
     static upper := ts_runtime_uppercaseData()
     static lower := ts_runtime_lowercaseData()
     static cased := ts_runtime_casedData()
     static ignorable := ts_runtime_caseIgnorableData()
-    source := ts_runtime_stringSource(value)
     mapping := uppercase ? upper : lower
     output := ""
-    units := StrLen(source)
     index := 1
     precedingCased := false
     while index <= units {

@@ -26,7 +26,7 @@ function jsonCases(): string {
   let cyclic = false
   let syntax = 0
   try { JSON.stringify(cycle) } catch (error) { cyclic = error instanceof TypeError }
-  for (const invalid of ['[1,]', '01', '"\\u12x4"', 'true0', '{"a":1,}']) {
+  for (const invalid of ['[1,]', '01', '"\\u12x4"', 'true0', '{"a":1,}', '[1e+]', '[-.5]', '[1.2.3]', '"raw\u0000null"']) {
     try { JSON.parse(invalid) } catch (error) { if (error instanceof SyntaxError) syntax++ }
   }
   return [compact, pretty, filtered, order.join('|'), hooks.join('|'), hooked, cyclic, syntax,
@@ -39,9 +39,11 @@ function jsonStringSpans(): string {
   const serialized = JSON.stringify(input)
   const paired = JSON.parse('"head\\ud83c\\udf0d尾"')
   const lone = JSON.parse('"head\\ud800尾"')
+  const dataWithSurrogates = JSON.parse('[' + JSON.stringify(serialized) + ',12.5e-2,"' + lone + '",5]')
   let rejected = false
   try { JSON.parse('"contains\ncontrol"') } catch (error) { rejected = error instanceof SyntaxError }
-  return [JSON.parse(serialized) === input, paired === 'head🌍尾', JSON.stringify(lone), rejected].join('|')
+  return [JSON.parse(serialized) === input, paired === 'head🌍尾', JSON.stringify(lone), JSON.parse('"' + lone + '"') === lone, rejected,
+    JSON.stringify(dataWithSurrogates)].join('|')
 }
 
 function stringCases(): string {
@@ -60,10 +62,24 @@ function stringCases(): string {
   return [
     JSON.stringify(separated), flags.lastIndex, replaced, trace.join('|'), pattern.lastIndex,
     'a::'.split(':').join('|'), 'abc'.split('', 2).join('|'), 'abc'.split(undefined as unknown as string, 0).length,
+    splitBoundaries(),
     'a🌍b'.split(/(?:)/u).join('|'), '🌍'.replaceAll(/(?:)/gu, '|'),
     'abcabc'.replaceAll('b', "$$<$&>$`-$'"), 'a1 b'.replaceAll(/(?<key>[a-z])(\d)?/g, '$<key>:$2:$01:$3'),
     'ABC'.replaceAll('b', '!'), nonGlobal, 'aa'.replaceAll('', 'x'),
   ].join('/')
+}
+
+function splitBoundaries(): string {
+  return JSON.stringify([
+    ''.split('a'), ''.split(''), '::a::::'.split('::'), 'ABaBaB'.split('aB'),
+    'a::b::c'.split('::', 2), 'aaaaa'.split('aa', -1), 'a,b'.split(',', 2 ** 32),
+    '🌍🌍x🌍'.split('🌍'), 'a\0,b\0,'.split(','), 'a\0b\0'.split('\0', 2),
+    'x\uD800y'.split('\uD800'), 'a\0iΣ'.toUpperCase(), 'I 123\t\n'.toLowerCase(),
+    '\uD800a'.toUpperCase(), '\uD800I'.toLowerCase(),
+    ('α--'.repeat(512) + 'tail').replaceAll('--', ':').length,
+    'a\0-a\0'.replaceAll('\0-', '#'), 'a\0-a\0'.replaceAll('a', 'A'),
+    '\uFEFF \t\u2000\0x\uD800\u3000\r'.trim(), ' \u0085x\u200B '.trim(),
+  ])
 }
 
 function sortCases(): string {
@@ -73,8 +89,13 @@ function sortCases(): string {
   const dense = sparse.toSorted()
   const same = sparse.sort() === sparse
   const dynamic: any = [2, 10, 1]
+  const changed = [3, 1, 2]
+  changed.sort((a, b) => {
+    changed.length = 0
+    return a - b
+  })
   return [sorted.map(item => item.id).join(''), items.map(item => item.id).join(''),
-    dense.join('|'), 3 in dense, sparse.join('|'), 3 in sparse, same, dynamic.sort().join('|'),
+    dense.join('|'), 3 in dense, sparse.join('|'), 3 in sparse, same, dynamic.sort().join('|'), changed.join('|'),
     ['中', '丁', 'z', 'a', 'Z'].sort().join('')].join('/')
 }
 

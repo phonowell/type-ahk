@@ -25,6 +25,15 @@ ts_runtime_objectGetPrototype(value) {
         throw TypeError("Cannot get the prototype of null or undefined")
     if value is ts_runtime_RecordMap
         return value.GetPrototype()
+    if IsObject(value) && HasProp(value, "ts_runtime_jsTypedArrayName")
+        return ts_runtime_builtInPrototype(value.ts_runtime_jsTypedArrayName)
+    if IsObject(value) && HasMethod(value, "ts_runtime_binaryPrototype")
+        return value.ts_runtime_binaryPrototype()
+    if value is Error {
+        label := ts_runtime_errorIntrinsicLabel(value)
+        if label != ""
+            return ts_runtime_errorIntrinsic(label)["prototype"]
+    }
     if IsObject(value) && ObjHasOwnProp(value, "ts_runtime_nullClassPrototype")
         return ts_runtime_null()
     if IsObject(value) {
@@ -61,64 +70,56 @@ ts_runtime_objectGetPrototype(value) {
 ts_runtime_builtInPrototype(kind) {
     static prototypes := Map()
     if !prototypes.Has(kind) {
-        prototype := ts_runtime_RecordMap()
-        if kind == "Array" || kind == "String" || kind == "Function" {
+        prototype := kind == "Function" ? ts_runtime_FunctionPrototype() : ts_runtime_RecordMap()
+        prototypes[kind] := prototype
+        if kind == "Array" || kind == "String" {
             prototype.StoreDescriptor("length", Map("value", Float(0), "writable", kind == "Array",
-                "configurable", kind == "Function", "enumerable", false))
+                "configurable", false, "enumerable", false))
         }
         if kind == "Function"
-            prototype.StoreDescriptor("name", Map("value", "", "writable", false, "configurable", true, "enumerable", false))
-        prototypes[kind] := prototype
+            ts_runtime_installFunctionPrototype(prototype)
+        if kind == "Array"
+            ts_runtime_installArrayPrototype(prototype)
     }
     return prototypes[kind]
 }
 
 ts_runtime_objectSetPrototype(value, prototype) {
+    if !ts_runtime_trySetPrototype(value, prototype)
+        throw TypeError("Cannot change the object's prototype")
+    return value
+}
+
+ts_runtime_trySetPrototype(value, prototype) {
     if !IsObject(value) || ts_runtime_isNullish(value)
         throw TypeError("Expected an object receiver")
     if !IsObject(prototype) || ts_runtime_isNullish(prototype) && prototype != ts_runtime_null()
         throw TypeError("Expected an object or null prototype")
     if prototype == ts_runtime_objectGetPrototype(value)
-        return value
+        return true
     isRecord := value is ts_runtime_RecordMap
     isRecordPrototype := prototype is ts_runtime_RecordMap || prototype == ts_runtime_null()
     if isRecord != isRecordPrototype
         throw TypeError("The receiver and prototype have incompatible representations")
-    if value == ts_runtime_objectPrototype() || HasProp(value, "LexicalKeys")
-        throw TypeError("This object's prototype is immutable")
+    if value == ts_runtime_objectPrototype() || HasProp(value, "LexicalKeys") || isRecord && !value.Extensible
+        return false
     cursor := prototype
     while IsObject(cursor) && cursor != ts_runtime_null() {
         if cursor == value
-            throw TypeError("Cyclic prototype value")
+            return false
         cursor := ts_runtime_objectGetPrototype(cursor)
     }
     if isRecord
         value.PrototypeLink := prototype
     else
         ObjSetBase(value, prototype)
-    return value
+    return true
 }
 
 ts_runtime_objectHasOwn(value, key) {
     if ts_runtime_isNullish(value)
         throw TypeError("Cannot inspect the properties of null or undefined")
-    key := ts_runtime_propertyKey(key)
-    if value is ts_runtime_RecordMap
-        return value.HasOwnKey(key)
-    if (value is Array || Type(value) == "String") && Type(key) == "String" {
-        if key == "length"
-            return true
-        index := ts_runtime_arrayKey(key)
-        if index
-            return value is Array ? value.Has(index) : index <= StrLen(value)
-    }
-    if !IsObject(value) || Type(value) == "ts_runtime_BigInt" || Type(value) == "ts_runtime_SymbolValue"
-        return false
-    if Type(value) == "ts_runtime_RegExp"
-        return Type(key) == "String" && key == "lastIndex"
-    if Type(key) == "String" && key == "prototype" && ObjHasOwnProp(value, "Prototype")
-        return true
-    return ObjHasOwnProp(value, ts_runtime_classKey(key))
+    return !!ts_runtime_ownPropertyDescriptor(value, ts_runtime_propertyKey(key))
 }
 
 ts_runtime_literalPrototype(record, prototype) {

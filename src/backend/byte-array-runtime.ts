@@ -1,75 +1,190 @@
-export const byteArrayRuntime = `class ts_runtime_Uint8Array {
-    __New(source := unset, byteOffset := unset, length := unset) {
+import { typedArrays } from '../typed-arrays.js'
+
+const classes = Object.entries(typedArrays).map(([name, element]) => `class ts_runtime_${name} extends ts_runtime_TypedArray {
+    ts_runtime_jsTypedArrayName => "${name}"
+    Format => "${element.format}"
+    Width => ${element.bytes}
+    Kind => "${element.kind}"
+    Create(args*) => ts_runtime_${name}(args*)
+}`).join('\n\n')
+
+export const byteArrayRuntime = `class ts_runtime_TypedArray {
+    __New(source := unset, byteOffset := unset, length := unset, extra*) {
+        width := this.Width
         if IsSet(source) && source is ts_runtime_ByteBuffer {
             offset := IsSet(byteOffset) ? ts_runtime_toInteger(byteOffset) : 0
-            count := IsSet(length) && length != ts_runtime_undefined()
-                ? ts_runtime_toInteger(length) : source.Storage.Size - offset
-            if offset < 0 || count < 0 || count > source.Storage.Size - offset
-                throw ts_runtime_RangeError("Invalid Uint8Array view bounds")
+            source.RequireAttached()
+            size := source.Storage.Size
+            if offset < 0 || offset > size || Mod(offset, width)
+                throw ts_runtime_RangeError("Invalid typed array offset")
+            explicitLength := IsSet(length) && length != ts_runtime_undefined()
+            if explicitLength
+                count := ts_runtime_toInteger(length)
+            else {
+                if !source.DynamicLength && Mod(size - offset, width)
+                    throw ts_runtime_RangeError("Invalid typed array byte length")
+                count := (size - offset) // width
+            }
+            source.RequireAttached()
+            if count < 0 || offset > source.Storage.Size || count > (source.Storage.Size - offset) // width
+                throw ts_runtime_RangeError("Invalid typed array view bounds")
             this.Buffer := source
             this.Offset := Integer(offset)
-            this.Count := Integer(count)
+            this.FixedCount := !explicitLength && source.DynamicLength ? -1 : Integer(count)
             return
         }
-        values := IsSet(source) && IsObject(source) && !ts_runtime_isNullish(source)
-            ? ts_runtime_arrayFrom(source) : []
-        this.Buffer := ts_runtime_ArrayBuffer(values.Length ? Float(values.Length) :
-            (IsSet(source) && !IsObject(source) ? source : 0.0))
+        if IsSet(source) && source is ts_runtime_TypedArray
+            source.RequireValid()
+        if IsSet(source) && source is ts_runtime_TypedArray && this.IsBigInteger() != source.IsBigInteger()
+            throw TypeError("Cannot mix Number and BigInt typed arrays")
+        fromObject := IsSet(source) && ts_runtime_isObjectValue(source)
+        values := fromObject ? ts_runtime_arrayFrom(source) : []
+        count := fromObject ? values.Length : ts_runtime_toInteger(source ?? ts_runtime_undefined())
+        if count < 0 || count > 9007199254740991 // width
+            throw ts_runtime_RangeError("Invalid typed array length")
+        this.Buffer := ts_runtime_ArrayBuffer(Float(count * width))
         this.Offset := 0
-        this.Count := this.Buffer.Storage.Size
+        this.FixedCount := Integer(count)
         for index, value in values
-            this.Write(Float(index - 1), value)
+            this.Write(index - 1, value)
+    }
+
+    Count {
+        get {
+            if this.OutOfBounds()
+                return 0
+            return this.FixedCount < 0 ? (this.Buffer.Storage.Size - this.Offset) // this.Width : this.FixedCount
+        }
     }
 
     Length => Float(this.Count)
-    ByteLength => Float(this.Count)
-    ByteOffset => Float(this.Offset)
+    ByteLength => Float(this.Count * this.Width)
+    ByteOffset => this.OutOfBounds() ? 0.0 : Float(this.Offset)
+    BytesPerElement => Float(this.Width)
+
+    IsBigInteger() => this.Kind == "big-signed" || this.Kind == "big-unsigned"
+
+    OutOfBounds() {
+        if this.Buffer.Detached
+            return true
+        size := this.Buffer.Storage.Size
+        return this.Offset > size || (this.FixedCount >= 0 && this.Offset + this.FixedCount * this.Width > size)
+    }
+
+    RequireValid() {
+        if this.OutOfBounds()
+            throw TypeError("Typed array view is out of bounds")
+    }
 
     Read(index) {
-        if index >= 0 && index < this.Count && index == Floor(index)
-            return Float(NumGet(this.Buffer.Storage, this.Offset + Integer(index), "UChar"))
+        if index >= 0 && index < this.Count && index == Floor(index) {
+            address := this.Offset + Integer(index) * this.Width
+            data := this.Buffer.Storage
+            if this.IsBigInteger()
+                return ts_runtime_readBig64(data, address, this.Kind == "big-signed")
+            return Float(NumGet(data, address, this.Format))
+        }
         return ts_runtime_undefined()
     }
 
     Write(index, value) {
-        converted := ts_runtime_toInteger(value)
-        if index >= 0 && index < this.Count && index == Floor(index) {
-            byte := ts_runtime_numberIsFinite(Float(converted)) ? Integer(Mod(converted, 256)) & 255 : 0
-            NumPut("UChar", byte, this.Buffer.Storage, this.Offset + Integer(index))
-        }
+        converted := this.Convert(value)
+        if index >= 0 && index < this.Count && index == Floor(index)
+            this.Store(index, converted)
         return value
     }
 
-    At(index := unset) {
-        position := IsSet(index) ? ts_runtime_toInteger(index) : 0
+    Convert(value) {
+        if this.IsBigInteger()
+            return ts_runtime_coerceBigInt(value)
+        else {
+            converted := ts_runtime_toNumeric(value)
+            if !(converted is Float)
+                throw TypeError("Cannot convert BigInt to Number")
+            if this.Kind == "clamped" {
+                if ts_runtime_numberIsNaN(converted) || converted <= 0
+                    converted := 0
+                else if converted >= 255
+                    converted := 255
+                else {
+                    lower := Floor(converted)
+                    fraction := converted - lower
+                    converted := lower + (fraction > 0.5 || (fraction == 0.5 && Mod(lower, 2)))
+                }
+            } else if this.Kind == "integer"
+                converted := ts_runtime_numberIsFinite(converted) ? Integer(Mod(ts_runtime_toInteger(converted), 2 ** (this.Width * 8))) : 0
+        }
+        return converted
+    }
+
+    Store(index, converted) {
+        address := this.Offset + Integer(index) * this.Width
+        if this.IsBigInteger()
+            ts_runtime_writeBig64(this.Buffer.Storage, address, converted)
+        else
+            NumPut(this.Format, converted, this.Buffer.Storage, address)
+    }
+
+    Move(target, source, count) {
+        storage := this.Buffer.Storage.Ptr + this.Offset
+        DllCall("ntdll\\RtlMoveMemory", "Ptr", storage + Integer(target) * this.Width,
+            "Ptr", storage + Integer(source) * this.Width, "UPtr", Integer(count) * this.Width)
+    }
+
+    At(index := unset, extra*) {
+        this.RequireValid()
+        position := ts_runtime_toInteger(index ?? ts_runtime_undefined())
         return this.Read(position < 0 ? position + this.Count : position)
     }
 
-    Subarray(start := unset, finish := unset) {
-        first := IsSet(start) ? ts_runtime_relativeIndex(ts_runtime_toInteger(start), this.Count) : 0
-        last := IsSet(finish) && finish != ts_runtime_undefined()
+    Subarray(start := unset, finish := unset, extra*) {
+        this.RequireValid()
+        first := ts_runtime_relativeIndex(ts_runtime_toInteger(start ?? ts_runtime_undefined()), this.Count)
+        explicitEnd := IsSet(finish) && finish != ts_runtime_undefined()
+        last := explicitEnd
             ? ts_runtime_relativeIndex(ts_runtime_toInteger(finish), this.Count) : this.Count
-        return ts_runtime_Uint8Array(this.Buffer, Float(this.Offset + first), Float(Max(0, last - first)))
+        offset := Float(this.Offset + first * this.Width)
+        return this.FixedCount < 0 && !explicitEnd ? this.Create(this.Buffer, offset)
+            : this.Create(this.Buffer, offset, Float(Max(0, last - first)))
     }
 
-    Slice(start := unset, finish := unset) => ts_runtime_Uint8Array(this.Subarray(start?, finish?))
+    Slice(start := unset, finish := unset, extra*) => this.Create(this.Subarray(start?, finish?))
 
-    Set(source, start := unset) {
-        offset := IsSet(start) ? ts_runtime_toInteger(start) : 0
-        length := source is ts_runtime_Uint8Array ? source.Count : source is Array ? source.Length
-            : ts_runtime_toInteger(ts_runtime_optionalField(source, "length"))
+    Set(source, start := unset, extra*) {
+        offset := ts_runtime_toInteger(start ?? ts_runtime_undefined())
+        if offset < 0 || offset > this.Count
+            throw ts_runtime_RangeError("Invalid typed array set bounds")
+        typed := source is ts_runtime_TypedArray
+        this.RequireValid()
+        if typed
+            source.RequireValid()
+        if typed && this.IsBigInteger() != source.IsBigInteger()
+            throw TypeError("Cannot mix Number and BigInt typed arrays")
+        if ts_runtime_isNullish(source)
+            throw TypeError("Expected a typed array or an array-like value")
+        length := typed ? source.Count : source is Array ? source.Length : Type(source) == "String" ? StrLen(source)
+            : source is Map ? ts_runtime_toInteger(ts_runtime_optionalField(source, "length")) : 0
         length := Max(0, length)
-        if offset < 0 || offset > this.Count || length > this.Count - offset
-            throw ts_runtime_RangeError("Invalid Uint8Array.set bounds")
-        if source is ts_runtime_Uint8Array {
+        if length > this.Count - offset
+            throw ts_runtime_RangeError("Invalid typed array set bounds")
+        if typed && Type(source) == Type(this) {
             if length
-                DllCall("ntdll\\RtlMoveMemory", "Ptr", this.Buffer.Storage.Ptr + Integer(this.Offset + offset),
-                    "Ptr", source.Buffer.Storage.Ptr + source.Offset, "UPtr", Integer(length))
+                DllCall("ntdll\\RtlMoveMemory", "Ptr", this.Buffer.Storage.Ptr + this.Offset + Integer(offset) * this.Width,
+                    "Ptr", source.Buffer.Storage.Ptr + source.Offset, "UPtr", Integer(length) * this.Width)
         } else {
+            if typed && source.Buffer == this.Buffer
+                source := source.Slice()
             Loop length {
-                value := source is Array ? ts_runtime_arrayAt(source, A_Index - 1)
-                    : ts_runtime_optionalField(source, String(A_Index - 1))
-                this.Write(Float(offset + A_Index - 1), value)
+                index := A_Index - 1
+                if typed
+                    value := source.Read(index)
+                else if source is Array
+                    value := ts_runtime_arrayAt(source, index)
+                else if Type(source) == "String"
+                    value := SubStr(source, A_Index, 1)
+                else
+                    value := ts_runtime_optionalField(source, String(index))
+                this.Write(offset + index, value)
             }
         }
         return ts_runtime_undefined()
@@ -83,12 +198,16 @@ export const byteArrayRuntime = `class ts_runtime_Uint8Array {
 
 class ts_runtime_ByteArrayIterator {
     __New(view, mode) {
+        view.RequireValid()
         this.View := view
         this.Mode := mode
         this.Index := 0
     }
 
     Next(*) {
+        if this.Index < 0
+            return this.Close()
+        this.View.RequireValid()
         if this.Index >= this.View.Count
             return this.Close()
         index := this.Index++
@@ -99,7 +218,24 @@ class ts_runtime_ByteArrayIterator {
     }
 
     Close(*) {
-        this.Index := this.View.Count
+        this.Index := -1
         return Map("done", true, "value", ts_runtime_undefined())
     }
-}`
+}
+
+ts_runtime_readBig64(buffer, offset, signed) {
+    high := NumGet(buffer, offset + 4, "UInt")
+    low := NumGet(buffer, offset, "UInt")
+    digits := ts_runtime_bigAdd(ts_runtime_bigMultiply(String(high), "4294967296"), String(low))
+    if signed && high >= 2147483648
+        digits := "-" . ts_runtime_bigSubtract("18446744073709551616", digits)
+    return ts_runtime_BigInt(digits)
+}
+
+ts_runtime_writeBig64(buffer, offset, value) {
+    reduced := ts_runtime_bigModulo(value.Digits, "18446744073709551616")
+    words := ts_runtime_bigDivide(reduced, "4294967296")
+    NumPut("UInt", Integer(words.remainder), "UInt", Integer(words.quotient), buffer, offset)
+}
+
+${classes}`

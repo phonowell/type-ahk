@@ -6,8 +6,9 @@ export const descriptorRuntime = `ts_runtime_objectDefineProperty(record, key, a
 }
 
 ts_runtime_objectGetOwnPropertyDescriptor(record, key) {
-    ts_runtime_requireDescriptorRecord(record)
-    descriptor := record.OwnDescriptor(ts_runtime_propertyKey(key))
+    if ts_runtime_isNullish(record)
+        throw TypeError("Cannot inspect the properties of null or undefined")
+    descriptor := ts_runtime_ownPropertyDescriptor(record, ts_runtime_propertyKey(key))
     if !descriptor
         return ts_runtime_undefined()
     result := ts_runtime_RecordMap()
@@ -63,16 +64,24 @@ ts_runtime_toPropertyDescriptor(attributes) {
 }
 
 ts_runtime_defineOwnDescriptor(record, key, changes) {
+    if !ts_runtime_tryDefineDescriptor(record, key, changes)
+        throw TypeError("Cannot define record property")
+}
+
+ts_runtime_tryDefineDescriptor(record, key, changes) {
     current := record.OwnDescriptor(key)
     accessor := changes.Has("get") || changes.Has("set")
     data := changes.Has("value") || changes.Has("writable")
     if current {
         wasAccessor := current.Has("get")
         changesKind := accessor && !wasAccessor || data && wasAccessor
-        if !current["configurable"]
-            ts_runtime_validateLockedDescriptor(current, changes, changesKind, wasAccessor)
-    } else
+        if !current["configurable"] && !ts_runtime_validateLockedDescriptor(current, changes, changesKind, wasAccessor)
+            return false
+    } else {
+        if !record.Extensible
+            return false
         changesKind := false
+    }
     if !current || changesKind {
         enumerable := current ? current["enumerable"] : false
         configurable := current ? current["configurable"] : false
@@ -84,20 +93,22 @@ ts_runtime_defineOwnDescriptor(record, key, changes) {
     for field, value in changes
         current[field] := value
     record.StoreDescriptor(key, current)
+    return true
 }
 
 ts_runtime_validateLockedDescriptor(current, changes, changesKind, accessor) {
     if changesKind || changes.Has("configurable") && changes["configurable"] ||
         changes.Has("enumerable") && changes["enumerable"] != current["enumerable"]
-        throw TypeError("A nonconfigurable property cannot be redefined")
+        return false
     if accessor {
         for field in ["get", "set"] {
             if changes.Has(field) && !ts_runtime_sameValue(changes[field], current[field])
-                throw TypeError("A nonconfigurable accessor cannot be replaced")
+                return false
         }
     } else if !current["writable"] {
         if changes.Has("writable") && changes["writable"] ||
             changes.Has("value") && !ts_runtime_sameValue(changes["value"], current["value"])
-            throw TypeError("A nonwritable property cannot be redefined")
+            return false
     }
+    return true
 }`

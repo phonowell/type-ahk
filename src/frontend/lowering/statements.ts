@@ -194,7 +194,7 @@ export class StatementLowering {
       }
       return [this.arrayLoop(node, scope)]
     }
-    if (ts.isForInStatement(node)) return this.recordLoop(node, scope)
+    if (ts.isForInStatement(node)) return this.forInLoop(node, scope)
     if (ts.isBreakStatement(node) || ts.isContinueStatement(node)) {
       const { target, depth } = jumpDestination(node)
       const destination = scope.suspensionJumps?.get(target)
@@ -318,7 +318,7 @@ export class StatementLowering {
   expressionEffect(node: ts.Node, value: Expression, scope: Scope): Statement {
     const source = sourcePosition(node)
     if (value.kind === 'call') return { kind: 'expression', expression: value, source }
-    if (value.kind === 'assign-value') return { kind: 'assignment', name: value.name, value: value.value, source }
+    if (value.kind === 'assign-value') return { ...value, kind: 'assignment', source }
     if (value.kind === 'indexed-write') return { kind: 'indexed-assignment', target: value.target, value: value.value, source }
     if (value.kind === 'member-write') return { kind: 'member-assignment', target: value.target, value: value.value, source }
     return { kind: 'declaration', scope: scope.kind, name: this.context.bindings.allocate('discard'), value, source }
@@ -380,39 +380,31 @@ export class StatementLowering {
     return output
   }
 
-  private recordLoop(node: ts.ForInStatement, scope: Scope): Statement[] {
-    const kind = this.context.values.kind(node.expression)
-    if (kind !== 'record' && kind !== 'array' && !usesDynamicDispatch(kind)) return unsupported(node.expression)
-    const record = this.context.bindings.allocate('enumerated_record')
+  private forInLoop(node: ts.ForInStatement, scope: Scope): Statement[] {
+    const source = this.context.bindings.allocate('enumeration_source')
     const key = this.context.bindings.allocate('key')
     const prepare = this.iterationBinding(node.initializer, name(key), scope)
     return [
-      { kind: 'declaration', scope: scope.kind, name: record, value: this.context.expressions.lower(node.expression, scope) },
+      { kind: 'declaration', scope: scope.kind, name: source, value: this.context.expressions.lower(node.expression, scope) },
       {
         kind: 'array-loop', scope: scope.kind,
-        items: this.enumerationKeys(kind, name(record)),
-        arrayName: this.context.bindings.allocate('keys'), indexName: this.context.bindings.allocate('key_index'), itemName: key,
+        items: this.enumerationKeys(name(source)),
+        valueName: this.context.bindings.allocate('loop_value'), itemName: key,
         body: [{
-          kind: 'if', test: this.enumerationHas(kind, name(key), name(record)),
+          kind: 'if', test: this.enumerationHas(name(key), name(source)),
           then: [...prepare, ...this.branch(node.statement, scope)],
         }],
       },
     ]
   }
 
-  enumerationKeys(kind: string, value: Expression): Expression {
-    if (kind === 'opaque' || kind === 'union') return this.context.runtimeCall('dynamicEnumeration', [value])
-    if (kind !== 'record') return this.context.runtimeCall('arrayKeys', [value])
-    this.context.runtime.add('recordKeys')
-    return call(name('ts_runtime_recordEnumeration'), [value])
+  enumerationKeys(value: Expression): Expression {
+    return this.context.runtimeCall('dynamicEnumeration', [value])
   }
 
-  enumerationHas(kind: string, key: Expression, value: Expression): Expression {
-    if (kind === 'opaque' || kind === 'union') {
-      this.context.runtime.add('dynamicEnumeration')
-      return call(name('ts_runtime_enumerationHas'), [key, value])
-    }
-    return this.context.runtimeCall(kind === 'record' ? 'recordHas' : 'arrayHas', [key, value])
+  enumerationHas(key: Expression, value: Expression): Expression {
+    this.context.runtime.add('dynamicEnumeration')
+    return call(name('ts_runtime_enumerationHas'), [key, value])
   }
 
   iterationSource(value: Expression, asynchronous: boolean): Expression {
@@ -486,7 +478,8 @@ export class StatementLowering {
     const itemName = identifier ? this.context.bindings.identifier(identifier) : this.context.bindings.allocate('item')
     return {
       kind: 'array-loop', scope: scope.kind, items: kind === 'string' ? this.context.runtimeCall('stringItems', [value]) : value,
-      arrayName: this.context.bindings.allocate('loop_items'), indexName: this.context.bindings.allocate('loop_index'),
+      valueName: this.context.bindings.allocate('loop_value'),
+      ...(kind === 'array' && { missing: this.context.runtimeCall('undefined', []) }),
       itemName, body: [
         ...(identifier ? [] : this.iterationBinding(binding, name(itemName), scope)),
         ...this.branch(node.statement, scope),

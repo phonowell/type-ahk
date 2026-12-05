@@ -1,0 +1,38 @@
+export function resizableBuffers(): string {
+  const source = new ArrayBuffer(8, { maxByteLength: 16 })
+  const whole = new Uint8Array(source)
+  const lengthTracking = new Uint16Array(source, 2)
+  const subTracking = lengthTracking.subarray(1)
+  const fixed = new Uint8Array(source, 2, 3)
+  const view = new DataView(source, 2, 3)
+  const trackingView = new DataView(source, 2)
+  whole.set([1, 2, 3, 4, 5, 6, 7, 8])
+  const before = [source.resizable, source.maxByteLength, fixed.length, lengthTracking.length, trackingView.byteLength].join(',')
+  source.resize(4)
+  let viewBounds = false
+  let typedBounds = false
+  try { view.getUint8(0) } catch (error) { viewBounds = error instanceof TypeError }
+  try { fixed.at(0) } catch (error) { typedBounds = error instanceof TypeError }
+  const shrunk = [whole.join(','), fixed[0], fixed.byteOffset, lengthTracking.length, trackingView.byteLength,
+    subTracking.length, viewBounds, typedBounds].join('/')
+  source.resize(11)
+  const grown = [whole.join(','), fixed.length, fixed[2], lengthTracking.length, trackingView.byteLength,
+    subTracking.length, view.getUint8(0), view.byteOffset].join('/')
+  const copied = source.slice(1, 5)
+  const transferred = source.transfer(9)
+  let detachView = false
+  try { trackingView.byteOffset } catch (error) { detachView = error instanceof TypeError }
+  const detached = [source.detached, source.byteLength, source.maxByteLength, fixed.length, whole.length, detachView].join(',')
+  const fixedCopy = transferred.transferToFixedLength(13)
+  let rejected = false
+  try { fixedCopy.resize(8) } catch (error) { rejected = error instanceof TypeError }
+  const shared = new SharedArrayBuffer(3, { maxByteLength: 10 })
+  const sharedBytes = new Uint8Array(shared)
+  sharedBytes[1] = 95
+  shared.grow(6)
+  let rejectedShrink = false
+  try { shared.grow(2) } catch (error) { rejectedShrink = error instanceof RangeError }
+  return [before, shrunk, grown, detached, copied.resizable, new Uint8Array(copied).join(','),
+    transferred.detached, fixedCopy.resizable, fixedCopy.maxByteLength, new Uint8Array(fixedCopy).join(','), rejected,
+    shared.growable, shared.maxByteLength, sharedBytes.join(','), rejectedShrink].join('|')
+}

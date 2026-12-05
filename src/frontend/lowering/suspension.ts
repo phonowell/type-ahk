@@ -88,6 +88,7 @@ export class SuspensionLowering {
       ...(outer.generator && { generator: outer.generator }),
       ...(outer.syncContinuation && { syncContinuation: true }),
       ...(outer.receiver && { receiver: outer.receiver }),
+      ...(outer.argumentsObject && { argumentsObject: outer.argumentsObject }),
       ...(outer.superHome && { superHome: outer.superHome }),
       ...(outer.newTarget && { newTarget: outer.newTarget }),
       ...(outer.suspensionJumps && { suspensionJumps: outer.suspensionJumps }),

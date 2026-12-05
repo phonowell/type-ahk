@@ -102,6 +102,32 @@ English · [中文](README.zh.md)
 | 096 | [Runtime performance](096-runtime-performance.md) |
 | 097 | [Runtime data operations](097-runtime-data-operations.md) |
 | 098 | [Native numeric functions](098-native-numeric-functions.md) |
+| 099 | [Collection and text operations](099-collection-and-text-operations.md) |
+| 100 | [Object entries and Promise combinators](100-object-entries-and-promise-combinators.md) |
+| 101 | [Global number functions and Math](101-global-number-and-math.md) |
+| 102 | [Typed array element formats](102-typed-array-elements.md) |
+| 103 | [URI encoding and decoding](103-uri-encoding.md) |
+| 104 | [Ordinary record integrity and reflection](104-record-integrity-and-reflection.md) |
+| 105 | [BigInt construction and width conversion](105-bigint-conversion.md) |
+| 106 | [String construction and reverse search](106-string-construction.md) |
+| 107 | [Date fields, mutation and formatting](107-date-attributes.md) |
+| 108 | [String iteration and regular expression matches](108-string-iterators.md) |
+| 109 | [Resizable buffers and view bounds](109-resizable-buffers.md) |
+| 110 | [Waiting on shared integer views](110-atomic-waits.md) |
+| 111 | [Atomic integer operations](111-atomic-integer-operations.md) |
+| 112 | [Math intrinsic identity](112-math-intrinsics.md) |
+| 113 | [Array constructor identity](113-array-intrinsics.md) |
+| 114 | [Error constructor identity](114-error-intrinsics.md) |
+| 115 | [Object constructor and static method identity](115-object-intrinsics.md) |
+| 116 | [Typed array constructor and prototype identity](116-typed-array-intrinsics.md) |
+| 117 | [Function prototype invocation](117-function-prototype-invocation.md) |
+| 118 | [Own property observation](118-own-property-observation.md) |
+| 119 | [Construction and new.target](119-construction.md) |
+| 120 | [Number and Boolean constructors](120-scalar-constructors.md) |
+| 121 | [Symbol function and prototype](121-symbol-intrinsics.md) |
+| 122 | [Binary storage constructors](122-binary-storage-intrinsics.md) |
+| 123 | [Property enumeration](123-property-enumeration.md) |
+| 124 | [Class methods as values](124-class-method-values.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

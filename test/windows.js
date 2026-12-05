@@ -45,6 +45,27 @@ import { suspendedIterator } from './fixtures/suspended-iterator/scenario.ts'
 import { bindingsAndTags } from './fixtures/bindings-and-tags/scenario.ts'
 import { objectMethods } from './fixtures/object-methods/scenario.ts'
 import { sparseArrays } from './fixtures/sparse-arrays/scenario.ts'
+import { typedArrayElements, typedArrayOperations } from './fixtures/typed-array-elements/scenario.ts'
+import { resizableBuffers } from './fixtures/resizable-buffers/scenario.ts'
+import { atomicWaits } from './fixtures/atomic-waits/scenario.ts'
+import { atomicInteger } from './fixtures/atomic-integer/scenario.ts'
+import { mathIntrinsics } from './fixtures/math-intrinsics/scenario.ts'
+import { arrayIntrinsics } from './fixtures/array-intrinsics/scenario.ts'
+import { errorIntrinsics } from './fixtures/error-intrinsics/scenario.ts'
+import { objectIntrinsics } from './fixtures/object-intrinsics/scenario.ts'
+import { typedArrayIntrinsics } from './fixtures/typed-array-intrinsics/scenario.ts'
+import { functionPrototypeInvocation } from './fixtures/function-prototype-invocation/scenario.ts'
+import { strictArguments } from './fixtures/strict-arguments/scenario.ts'
+import { ownPropertyObservation } from './fixtures/own-property-observation/scenario.ts'
+import { construction } from './fixtures/construction/scenario.ts'
+import { scalarConstructors } from './fixtures/scalar-constructors/scenario.ts'
+import { symbolIntrinsics } from './fixtures/symbol-intrinsics/scenario.ts'
+import { binaryIntrinsics } from './fixtures/binary-intrinsics/scenario.ts'
+import { propertyEnumeration } from './fixtures/property-enumeration/scenario.ts'
+import { globalMath } from './fixtures/global-math/scenario.ts'
+import { uriOperations } from './fixtures/uri/scenario.ts'
+import { recordIntegrity } from './fixtures/record-integrity/scenario.ts'
+import { objectPromise } from './fixtures/object-promise/scenario.ts'
 import { collectionText } from './fixtures/collection-text/scenario.ts'
 import { runtimeData } from './fixtures/runtime-data/scenario.ts'
 import { keyedCollections } from './fixtures/keyed-collections/scenario.ts'
@@ -59,6 +80,7 @@ import { jsonImportAttributes } from './fixtures/json-import-attributes/scenario
 import { projectDynamicImports } from './fixtures/project-dynamic-imports/scenario.ts'
 import { objectPrototypes } from './fixtures/object-prototypes/scenario.ts'
 import { propertyDescriptors } from './fixtures/property-descriptors/scenario.ts'
+import { classMethodValues } from './fixtures/class-method-values/scenario.ts'
 import { classPrototypes } from './fixtures/class-prototypes/scenario.ts'
 import { builtInPrototypes } from './fixtures/built-in-prototypes/scenario.ts'
 import { fixedPathAliases } from './fixtures/fixed-path-aliases/scenario.ts'
@@ -170,6 +192,27 @@ const cases = [
   ['async-disposal/main', await asyncDisposal()],
   ['object-methods/main', objectMethods()],
   ['sparse-arrays/main', sparseArrays()],
+  ['typed-array-elements/main', typedArrayElements() + '\n' + typedArrayOperations()],
+  ['resizable-buffers/main', resizableBuffers()],
+  ['atomic-waits/main', await atomicWaits()],
+  ['atomic-integer/main', atomicInteger()],
+  ['math-intrinsics/main', mathIntrinsics()],
+  ['array-intrinsics/main', arrayIntrinsics()],
+  ['error-intrinsics/main', errorIntrinsics()],
+  ['object-intrinsics/main', objectIntrinsics()],
+  ['typed-array-intrinsics/main', typedArrayIntrinsics()],
+  ['function-prototype-invocation/main', functionPrototypeInvocation()],
+  ['strict-arguments/main', await strictArguments()],
+  ['own-property-observation/main', ownPropertyObservation()],
+  ['construction/main', construction()],
+  ['scalar-constructors/main', scalarConstructors()],
+  ['symbol-intrinsics/main', symbolIntrinsics()],
+  ['binary-intrinsics/main', binaryIntrinsics()],
+  ['property-enumeration/main', await propertyEnumeration()],
+  ['global-math/main', globalMath()],
+  ['uri/main', uriOperations()],
+  ['record-integrity/main', recordIntegrity()],
+  ['object-promise/main', await objectPromise()],
   ['collection-text/main', collectionText()],
   ['runtime-data/main', runtimeData() + '\n' + runtimeFileHeader],
   ['keyed-collections/main', keyedCollections()],
@@ -188,6 +231,7 @@ const cases = [
   ['object-prototypes/main', objectPrototypes()],
   ['property-descriptors/main', propertyDescriptors()],
   ['class-prototypes/main', classPrototypes()],
+  ['class-method-values/main', await classMethodValues()],
   ['built-in-prototypes/main', builtInPrototypes()],
   ['fixed-path-aliases/main', await fixedPathAliases()],
   ['json-namespace-imports/main', await jsonNamespaceImports()],

@@ -1,0 +1,24 @@
+export function adaptDefaultHarness(name, source) {
+  if (name === 'testTypedArray.js' || name === 'resizableArrayBufferUtils.js') {
+    // ES2024 leaves this global absent. The upstream helper probes for it with typeof.
+    return 'declare const Float16Array: undefined;\n' + source
+  }
+  if (name === 'assert.js') {
+    // Preserve the upstream comparisons, exception checks, and array assertions.
+    // Add type information and adapt the messages printed when assertions fail.
+    return source
+      .replace('function assert(', 'var assert: any = function (')
+      .replace('function compareArray(', 'var compareArray: any = function (')
+      .replace('typeof JSON !== "undefined"', 'true')
+      .replace('message = message.toString();', 'message = String(message);')
+      .replace('Array.prototype.map.call(arrayLike, String).join(", ")', 'Array.from(arrayLike, value => String(value)).join(", ")')
+  }
+  if (name === 'sta.js') {
+    // A TS class supplies the constructor for upstream assertion failures.
+    return source.replace(/function Test262Error\(message\) \{[\s\S]+?\r?\n};\r?\n\r?\n(?=function \$DONOTEVALUATE)/,
+      'class Test262Error extends Error {\n' +
+      '  static thrower(message) { throw new Test262Error(message); }\n' +
+      '}\n\n')
+  }
+  return source
+}

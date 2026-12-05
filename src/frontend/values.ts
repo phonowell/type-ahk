@@ -1,5 +1,7 @@
 import ts from 'typescript'
 import { fail } from './diagnostic.js'
+import { typedArrays } from '../typed-arrays.js'
+import { binaryStorageConstructors } from '../binary-storage.js'
 
 type Primitive = 'string' | 'number' | 'boolean' | 'bigint'
 type ValueKind = Primitive | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
@@ -7,6 +9,14 @@ type ValueKind = Primitive | 'callable' | 'array' | 'record' | 'union' | 'null' 
   | 'suppressed-error' | 'symbol' | 'keyed-collection' | 'error' | 'boxed-string' | 'shared-buffer' | 'date'
   | 'intl-locale' | 'intl-segmenter' | 'intl-list-format' | 'intl-number-format' | 'intl-date-format'
   | 'intl-collator' | 'intl-plural-rules' | 'intl-relative-time'
+
+function isBinaryConstructor(type: ts.Type, isStandardFile: (file: ts.SourceFile) => boolean): boolean {
+  const symbol = type.getSymbol()
+  const suffix = 'Constructor'
+  const name = symbol?.name.endsWith(suffix) ? symbol.name.slice(0, -suffix.length) : ''
+  return (Object.hasOwn(typedArrays, name) || binaryStorageConstructors.has(name)) &&
+    !!symbol?.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))
+}
 
 function classify(
   type: ts.Type, checker: ts.TypeChecker, isStandardFile: (file: ts.SourceFile) => boolean,
@@ -23,6 +33,7 @@ function classify(
   if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.NonPrimitive)) return 'opaque'
   const symbol = type.getSymbol()
   const symbolFlags = symbol?.flags ?? 0
+  if (isBinaryConstructor(type, isStandardFile)) return 'callable'
   if (type.getCallSignatures().length > 0) return 'callable'
   if (type.getConstructSignatures().length > 0) return 'constructor'
   if (type.flags & (ts.TypeFlags.TypeParameter | ts.TypeFlags.IndexedAccess | ts.TypeFlags.Index |
@@ -50,10 +61,11 @@ function classify(
   }
   if (type.flags & ts.TypeFlags.Object) {
     if (symbol?.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) {
+      if (symbol.name === 'Number' || symbol.name === 'Boolean') return 'opaque'
       if (symbol.name === 'RegExp') return 'regexp'
       if (symbol.name === 'String') return 'boxed-string'
       if (symbol.name === 'SharedArrayBuffer' || symbol.name === 'ArrayBuffer') return 'shared-buffer'
-      if (symbol.name === 'Uint8Array') return 'byte-array'
+      if (Object.hasOwn(typedArrays, symbol.name)) return 'byte-array'
       if (symbol.name === 'DataView') return 'data-view'
       if (symbol.name === 'Date') return 'date'
       if (symbol.name === 'Locale') return 'intl-locale'
@@ -68,10 +80,11 @@ function classify(
           symbol.name === 'ReadonlyMap' || symbol.name === 'ReadonlySet') return 'keyed-collection'
       if (['RegExpExecArray', 'RegExpMatchArray', 'RegExpIndicesArray'].includes(symbol.name)) return 'array'
       if (symbol.name === 'SuppressedError') return 'suppressed-error'
-      if (['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'EvalError', 'URIError'].includes(symbol.name)) {
+      if (['AggregateError', 'Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'EvalError', 'URIError'].includes(symbol.name)) {
         return 'error'
       }
       if (symbol.name === 'PropertyDescriptor') return 'record'
+      if (symbol.name === 'IArguments') return 'opaque'
       if (/^Class(?:Method|Getter|Setter|Accessor|Field)?DecoratorContext$/.test(symbol.name)) return 'record'
     }
     if (symbol?.name === 'TemplateStringsArray' && symbol.declarations?.some((declaration) =>
@@ -79,7 +92,8 @@ function classify(
     if (symbol?.name === 'Promise' && symbol.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) {
       return 'promise'
     }
-    if (symbol && ['Generator', 'Iterator', 'IterableIterator', 'ArrayIterator', 'IteratorObject', 'MapIterator', 'SetIterator'].includes(symbol.name) &&
+    if (symbol && ['Generator', 'Iterator', 'IterableIterator', 'ArrayIterator', 'IteratorObject', 'MapIterator',
+      'SetIterator', 'StringIterator', 'RegExpStringIterator'].includes(symbol.name) &&
         symbol.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) return 'iterator'
     if (symbol && ['AsyncGenerator', 'AsyncIterator', 'AsyncIterableIterator'].includes(symbol.name) &&
         symbol.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) return 'async-iterator'
@@ -96,10 +110,6 @@ export class Values {
     private readonly checker: ts.TypeChecker,
     private readonly isStandardFile: (file: ts.SourceFile) => boolean,
   ) {}
-
-  canConstruct(node: ts.Expression): boolean {
-    return classify(this.checker.getTypeAtLocation(node), this.checker, this.isStandardFile) === 'constructor'
-  }
 
   isArraySubclass(node: ts.Expression): boolean {
     const inheritsArray = (type: ts.Type): boolean => {
@@ -128,6 +138,9 @@ export class Values {
   kind(node: ts.Node, omitNullish = false): ValueKind {
     const declared = this.typeAt(node)
     if (this.builtInPrototype(node)) return 'record'
+    if ((ts.isPropertyAccessExpression(node) && node.name.text === 'prototype' ||
+         ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === 'prototype') &&
+        isBinaryConstructor(this.typeAt(node.expression), this.isStandardFile)) return 'opaque'
     const type = omitNullish ? this.checker.getNonNullableType(declared) : declared
     const kind = classify(type, this.checker, this.isStandardFile)
     if (kind) return kind
@@ -140,8 +153,8 @@ export class Values {
     if ((!ts.isIdentifier(property) || !ts.isPropertyAccessExpression(node)) && !ts.isStringLiteralLike(property)) return
     const receiver = node.expression
     if (property.text !== 'prototype' || !ts.isIdentifier(receiver) ||
-        !['Object', 'Number', 'Boolean', 'String', 'BigInt', 'Symbol', 'Array', 'Function', 'RegExp', 'Promise']
-          .includes(receiver.text)) return
+        !(['Object', 'Number', 'Boolean', 'String', 'BigInt', 'Symbol', 'Array', 'Function', 'RegExp', 'Promise']
+          .includes(receiver.text) || Object.hasOwn(typedArrays, receiver.text) || binaryStorageConstructors.has(receiver.text))) return
     if (this.checker.getSymbolAtLocation(receiver)?.declarations?.some((declaration) =>
       this.isStandardFile(declaration.getSourceFile()))) return receiver.text
   }
@@ -201,6 +214,8 @@ export class Values {
       if (key === 'hasOwnProperty' && type.getProperty(key)) return true
       if (this.checker.getIndexTypeOfType(type, ts.IndexKind.String)) return true
       if (String(Number(key)) === key && this.checker.getIndexTypeOfType(type, ts.IndexKind.Number)) return true
+      const source = node.getSourceFile() as ts.SourceFile & { checkJsDirective?: { enabled: boolean } }
+      if (source.checkJsDirective?.enabled === false) return true
       return fail(node, 'Record access requires a declared data field.', 'AHK1003')
     }
     return !!(field.flags & ts.SymbolFlags.Optional)

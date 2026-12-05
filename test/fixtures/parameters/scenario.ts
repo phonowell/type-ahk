@@ -24,6 +24,11 @@ export function parameters(): string {
   const list = [...tuple, ...values, change(), ...values]
   const args = (a: string, b: string, c: string, d: string): string => a + b + c + d
   const spreadCall = args(...tuple, 't', ...(['u'] as const))
+  function required(first: string | undefined, second: string | undefined): string {
+    return (first ?? 'missing') + ':' + (second ?? 'missing')
+  }
+  const callDynamically: any = required
+  const omitted = callDynamically('present')
   return trace + '/' + withDefault + withArguments + option() + '/' +
-    list[0] + list[1] + list[2] + list[3] + list[4] + '/' + spreadCall
+    list[0] + list[1] + list[2] + list[3] + list[4] + '/' + spreadCall + '/' + omitted
 }

@@ -139,3 +139,42 @@ export const regexpMatchRuntime = `ts_runtime_regexpMatch(receiver, pattern, ext
     matches.DefineProp("Indices", {Value: undefined})
     return matches
 }`
+
+export const regexpMatchAllRuntime = `ts_runtime_regexpMatchAll(receiver, pattern, extra*) {
+    if !(pattern is ts_runtime_RegExp) || !pattern.Global
+        throw TypeError("String.matchAll requires a global regular expression")
+    text := ts_runtime_stringSource(receiver)
+    matcher := ts_runtime_RegExp(pattern.Source, pattern.Flags, [], pattern.Surrogate)
+    matcher.Pattern := pattern.Pattern
+    matcher.LastIndex := Max(0, Min(9007199254740991, ts_runtime_toInteger(pattern.LastIndex)))
+    return ts_runtime_RegExpStringIterator(matcher, text)
+}
+
+class ts_runtime_RegExpStringIterator {
+    __New(matcher, text) {
+        this.Matcher := matcher
+        this.Text := text
+        this.Complete := false
+    }
+
+    Next(*) {
+        if !this.Complete {
+            matcher := this.Matcher
+            result := matcher.Exec(this.Text)
+            if result != ts_runtime_null() {
+                if !StrLen(result[1])
+                    matcher.LastIndex := Float(ts_runtime_advanceStringIndex(this.Text, Integer(matcher.LastIndex),
+                        matcher.Unicode || matcher.UnicodeSets))
+                return Map("done", false, "value", result)
+            }
+        }
+        return this.Close()
+    }
+
+    Close(*) {
+        this.Complete := true
+        return Map("done", true, "value", ts_runtime_undefined())
+    }
+
+    ts_runtime_symbol_iterator() => this
+}`

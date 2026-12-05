@@ -1,6 +1,6 @@
 import type { Expression, FunctionDeclaration, Script, Statement } from '../ahk.js'
 import type { SourceMapping, SourcePosition } from '../diagnostic.js'
-import { runtimeHelpers } from './runtime.js'
+import { resolveRuntime, runtimeHelpers } from './runtime.js'
 import { encodeNumericFunction, numericKernelRuntime, numericViewRuntime } from './native-numbers.js'
 
 const escapes = new Map([
@@ -54,7 +54,7 @@ function expression(node: Expression, depth: number, recordConstructor: string):
     case 'binary': return `(${render(node.left)} ${node.operator} ${render(node.right)})`
     case 'conditional': return `(${render(node.test)} ? ${render(node.yes)} : ${render(node.no)})`
     case 'sequence': return `(${render(node.first)}, ${render(node.last)})`
-    case 'assign-value': return `(${node.name} := ${render(node.value)})`
+    case 'assign-value': return `(${node.name} ${node.operator ?? ':'}= ${render(node.value)})`
     case 'indexed-write': return `(${render(node.target)} := ${render(node.value)})`
     case 'member-write': return `(${render(node.target)} := ${render(node.value)})`
     case 'call': return `${render(node.callee)}(${node.args.map(render).join(', ')})`
@@ -72,7 +72,7 @@ function expression(node: Expression, depth: number, recordConstructor: string):
   }
 }
 
-type WriteLine = ((text: string, source?: SourcePosition) => void) & { recordConstructor: string; sparseArrays: boolean; nativeUsed: boolean; nativeViewUsed: boolean }
+type WriteLine = ((text: string, source?: SourcePosition) => void) & { recordConstructor: string; nativeUsed: boolean; nativeViewUsed: boolean }
 
 function functionHeader(node: FunctionDeclaration): string {
   const parameters = [...node.parameters.map((parameter) =>
@@ -94,6 +94,7 @@ function functionBody(node: FunctionDeclaration, depth: number, write: WriteLine
     const views: string[] = []
     for (const [index, parameter] of kernel.parameters.entries()) {
       const name = node.parameters[index]!.name
+      if (node.parameters[index]!.optional) checks.push('IsSet(' + name + ')')
       if (parameter.kind === 'bytes') {
         write.nativeViewUsed = true
         checks.push('Type(' + name + ') == "ts_runtime_Uint8Array"')
@@ -125,7 +126,7 @@ function statements(nodes: readonly Statement[], depth: number, write: WriteLine
         mapped(`${node.scope} ${node.name}${node.value ? ' := ' + render(node.value) : ''}`)
         break
       case 'assignment':
-        mapped(`${node.name} := ${render(node.value)}`)
+        mapped(`${node.name} ${node.operator ?? ':'}= ${render(node.value)}`)
         break
       case 'indexed-assignment':
       case 'member-assignment':
@@ -173,13 +174,10 @@ function statements(nodes: readonly Statement[], depth: number, write: WriteLine
         mapped(`throw ${render(node.value)}`)
         break
       case 'array-loop': {
-        const { arrayName, indexName, itemName, scope } = node
-        mapped(`${scope} ${arrayName} := ${render(node.items)}`)
-        write(`${indent}${scope} ${indexName} := 1`)
-        write(`${indent}while (${indexName} <= ${arrayName}.Length) {`, node.source)
-        const item = write.sparseArrays ? `ts_runtime_arrayAt(${arrayName}, ${indexName} - 1)` : `${arrayName}[${indexName}]`
-        write(`${indent}    ${scope} ${itemName} := ${item}`)
-        write(`${indent}    ${indexName} += 1`)
+        const { valueName, itemName, scope, missing } = node
+        mapped(`for ${valueName} in ${render(node.items)} {`)
+        const value = missing ? `${valueName} ?? ${render(missing)}` : valueName
+        write(`${indent}    ${scope} ${itemName} := ${value}`)
         statements(node.body, depth + 1, write)
         write(`${indent}}`)
         break
@@ -228,7 +226,11 @@ function statements(nodes: readonly Statement[], depth: number, write: WriteLine
 
 export function emit(script: Script, includeMap: boolean): { code: string; sourceMap?: SourceMapping[] } {
   const includes = script.includes.map((path) => `#Include "%A_ScriptDir%\\${path.replaceAll(';', '`;')}"`)
-  const helpers = runtimeHelpers(script.runtime).flatMap((helper) => helper.split('\n'))
+  const classKeys = [...script.classKeys].flatMap(([key, value]) => [stringExpression(key), stringExpression(value)])
+  const classKeyTable = 'ts_runtime_classKeys() {\n' +
+    '    return ' + collection('Map(', classKeys, ')', 1) + '\n}'
+  const runtime = resolveRuntime(script.runtime)
+  const helpers = runtimeHelpers(runtime, classKeyTable).flatMap((helper) => helper.split('\n'))
   const lines = ['#Requires AutoHotkey v2.0', ...includes, '', ...helpers]
   const sourceMap: SourceMapping[] = []
   const write = (text: string, source?: SourcePosition) => {
@@ -237,11 +239,10 @@ export function emit(script: Script, includeMap: boolean): { code: string; sourc
       if (includeMap && source) sourceMap.push({ generatedLine: lines.length, ...source })
     }
   }
-  const ordered = script.runtime.has('recordMap') || script.runtime.has('recordKeys') ||
-    script.runtime.has('recordSpread') || script.runtime.has('objectPrototype') || script.runtime.has('propertyDescriptors')
+  const ordered = runtime.has('recordMap') || runtime.has('recordKeys') || runtime.has('recordSpread')
   const writer = Object.assign(write, {
     recordConstructor: ordered ? 'ts_runtime_RecordMap' : 'Map',
-    sparseArrays: script.runtime.has('arrayWithHoles') || script.runtime.has('arrayDelete'), nativeUsed: false, nativeViewUsed: false,
+    nativeUsed: false, nativeViewUsed: false,
   })
   statements(script.statements, 0, writer)
   if (writer.nativeUsed) lines.push('', numericKernelRuntime)

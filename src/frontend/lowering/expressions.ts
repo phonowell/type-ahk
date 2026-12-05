@@ -1,12 +1,26 @@
 import ts from 'typescript'
 import { call, name } from '../../ahk.js'
 import type { Expression } from '../../ahk.js'
+import { typedArrays } from '../../typed-arrays.js'
+import { binaryStorageConstructors } from '../../binary-storage.js'
 import { fail, unsupported } from '../diagnostic.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
 import { prepareRegExp } from '../regexp.js'
 import type { Scope, LoweringContext } from './context.js'
 import { numberConstants, intlConstructors } from './builtins.js'
-import { usesDynamicDispatch } from '../values.js'
+import { mathConstants } from '../../math-intrinsics.js'
+import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
+
+function isSimpleOperand(value: Expression): boolean {
+  return value.kind === 'name' || value.kind === 'number' || value.kind === 'boolean' || value.kind === 'string'
+}
+
+function isPlainArithmetic(value: Expression): boolean {
+  if (isSimpleOperand(value)) return value.kind !== 'name' || value.text !== ''
+  if (value.kind === 'unary') return isPlainArithmetic(value.operand)
+  return value.kind === 'binary' && (value.operator === '+' || value.operator === '-' || value.operator === '*') &&
+    isPlainArithmetic(value.left) && isPlainArithmetic(value.right)
+}
 
 export class ExpressionLowering {
   constructor(private readonly context: Pick<LoweringContext,
@@ -85,19 +99,38 @@ export class ExpressionLowering {
     if (ts.isObjectLiteralExpression(node)) return this.context.records.record(node, scope)
     if (ts.isClassExpression(node)) return this.context.classes.runtimeClass(node, scope)
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      const property = ts.isPropertyAccessExpression(node) ? node.name.text
+        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
+      if (property && ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Math')) {
+        const constant = mathConstants.get(property)
+        if (constant !== undefined) return { kind: 'number', value: constant }
+      }
+      if (property === 'BYTES_PER_ELEMENT' && ts.isIdentifier(node.expression) &&
+          this.context.bindings.isStandard(node.expression, node.expression.text)) {
+        const format = typedArrays[node.expression.text as keyof typeof typedArrays]
+        if (format) return { kind: 'number', value: format.bytes }
+      }
       const symbol = this.context.classes.wellKnownSymbol(node)
       if (symbol) return this.context.classes.symbolValue(symbol)
       const symbolProperty = this.context.members.symbolProperty(node)
       if (symbolProperty) return symbolProperty
-      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'SharedArrayBuffer')) {
-        if (ts.isElementAccessExpression(node) && this.context.classes.wellKnownSymbol(node.argumentExpression) === 'species') {
-          return this.context.calls.sharedBufferClass()
-        }
-        if (ts.isPropertyAccessExpression(node) && node.name.text === 'length') return { kind: 'number', value: 1 }
-      }
       const prototype = this.context.values.builtInPrototype(node)
-      if (prototype === 'Object') {
-        return this.context.runtimeCall('objectPrototype', [])
+      if (prototype && binaryStorageConstructors.has(prototype)) {
+        const intrinsic = this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: prototype }])
+        return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
+      }
+      if (prototype === 'Object' || prototype === 'String' || prototype === 'Array' || prototype === 'Symbol') {
+        const constructor = { Object: 'objectIntrinsic', String: 'stringIntrinsic', Array: 'arrayIntrinsic', Symbol: 'symbolIntrinsic' } as const
+        const intrinsic = this.context.runtimeCall(constructor[prototype], [])
+        return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
+      }
+      if (prototype && Object.hasOwn(typedArrays, prototype)) {
+        const intrinsic = this.context.runtimeCall('typedArrayIntrinsic', [{ kind: 'string', value: prototype }])
+        return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
+      }
+      if (prototype === 'Number' || prototype === 'Boolean') {
+        const constructor = this.context.runtimeCall('scalarIntrinsic', [{ kind: 'string', value: prototype }])
+        return this.context.members.dynamicOperation('Read', [constructor, { kind: 'string', value: 'prototype' }])
       }
       if (prototype) {
         this.context.runtime.add('objectPrototype')
@@ -110,15 +143,22 @@ export class ExpressionLowering {
         if (node.name.text === 'NEGATIVE_INFINITY') return this.numberConstant('negativeInfinity')
         const constant = numberConstants.get(node.name.text)
         if (constant !== undefined) return { kind: 'number', value: constant }
+        return this.context.members.dynamicOperation('Read', [this.lower(node.expression, scope), this.context.members.dynamicKey(node, scope)])
       }
       const superKey = this.context.classes.runtimeSuperKey(node, scope)
       if (superKey) return this.context.classes.runtimeSuper(scope, superKey)
+      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Reflect')) {
+        return this.context.members.dynamicOperation('Read', [this.lower(node.expression, scope), this.context.members.dynamicKey(node, scope)])
+      }
       const member = ts.isPropertyAccessExpression(node) && this.context.bindings.namespaceMember(node)
       const constant = this.context.bindings.enumConstant(node)
       if (constant !== undefined) return this.literalValue(constant, node)
       return member ? this.reference(member) : this.context.members.readMember(node, scope, this.lower(node.expression, scope))
     }
-    if (ts.isIdentifier(node)) return this.reference(node)
+    if (ts.isIdentifier(node)) {
+      if (scope.argumentsObject && this.context.bindings.isImplicitArguments(node)) return scope.argumentsObject
+      return this.reference(node)
+    }
     if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return this.context.functions.callback(node, scope)
     if (ts.isCallExpression(node)) return this.context.calls.lower(node, scope)
     if (ts.isNewExpression(node)) {
@@ -128,7 +168,7 @@ export class ExpressionLowering {
       if (native?.kind === 'constructor') {
         return call(name(native.name), this.context.calls.arguments(node, scope, native))
       }
-      if (constructorName && ['ArrayBuffer', 'Uint8Array', 'DataView'].includes(constructorName.text) &&
+      if (constructorName && (['ArrayBuffer', 'DataView'].includes(constructorName.text) || Object.hasOwn(typedArrays, constructorName.text)) &&
           this.context.bindings.isStandard(constructorName, constructorName.text)) {
         return call(this.context.calls.byteStorageClass(constructorName.text), this.context.calls.arguments(node, scope))
       }
@@ -149,9 +189,6 @@ export class ExpressionLowering {
         return this.context.runtimeCall('objectConvert', this.context.calls.arguments(node, scope))
       }
       if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'SharedArrayBuffer')) {
-        if (node.arguments && (node.arguments.length > 1 || node.arguments.some(ts.isSpreadElement))) {
-          return fail(node, 'SharedArrayBuffer accepts a fixed length in this runtime.')
-        }
         return call(this.context.calls.sharedBufferClass(), this.context.calls.arguments(node, scope))
       }
       if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'String')) {
@@ -171,7 +208,6 @@ export class ExpressionLowering {
         this.context.runtime.add('arrayFactory')
         return call(name('ts_runtime_arrayCreate'), this.context.calls.arguments(node, scope))
       }
-      if (!this.context.values.canConstruct(node.expression)) return unsupported(node)
       const args = this.context.calls.arguments(node, scope)
       const constructor = this.lower(node.expression, scope)
       if (constructor.kind !== 'name' || !args.length) return this.context.runtimeCall('construct', [constructor, ...args])
@@ -190,7 +226,11 @@ export class ExpressionLowering {
     if (ts.isDeleteExpression(node)) {
       const target = node.expression
       if (!ts.isPropertyAccessExpression(target) && !ts.isElementAccessExpression(target)) return unsupported(target)
-      if (ts.isElementAccessExpression(target) && this.context.values.kind(target.expression) === 'array') {
+      const kind = this.context.values.kind(target.expression)
+      if (usesDynamicProperties(kind)) {
+        return this.context.runtimeCall('dynamicDelete', [this.lower(target.expression, scope), this.context.members.dynamicKey(target, scope)])
+      }
+      if (ts.isElementAccessExpression(target) && kind === 'array') {
         return this.context.runtimeCall('arrayDelete', [
           this.lower(target.expression, scope), this.context.records.dataKey(target.argumentExpression, scope),
         ])
@@ -259,17 +299,13 @@ export class ExpressionLowering {
             this.context.runtime.add('regexp')
             return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), name('ts_runtime_RegExp')])
           }
-          if (builtin === 'Array' || builtin === 'Object') {
+          if (builtin === 'Object') {
             return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), name(builtin)])
           }
           if (builtin === 'Function') {
             this.context.runtime.add('builtinClass')
             this.context.runtime.add('classKey')
             return call(name('ts_runtime_builtinFunctionInstance'), [this.lower(node.left, scope)])
-          }
-          if (builtin === 'Boolean' || builtin === 'Number') {
-            const value = this.lower(node.left, scope)
-            return this.context.runtimeCall('instanceOf', [value, this.context.classes.classBuiltinBase(node.right)!])
           }
         }
         if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, 'Date')) {
@@ -278,7 +314,7 @@ export class ExpressionLowering {
         if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, 'SharedArrayBuffer')) {
           return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), this.context.calls.sharedBufferClass()])
         }
-        if (ts.isIdentifier(node.right) && ['ArrayBuffer', 'Uint8Array', 'DataView'].includes(node.right.text) &&
+        if (ts.isIdentifier(node.right) && (['ArrayBuffer', 'DataView'].includes(node.right.text) || Object.hasOwn(typedArrays, node.right.text)) &&
             this.context.bindings.isStandard(node.right, node.right.text)) {
           return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), this.context.calls.byteStorageClass(node.right.text)])
         }
@@ -412,8 +448,9 @@ export class ExpressionLowering {
   ): Expression {
     const leftValue = this.lower(left, scope)
     const rhs = this.lower(right, scope)
-    const saved = leftValue.kind === 'name' && rhs.kind !== 'name' &&
-      rhs.kind !== 'string' && rhs.kind !== 'number' && rhs.kind !== 'boolean'
+    // A suspension can be represented by an empty name until continuation lowering.
+    const saved = leftValue.kind === 'name' && !isSimpleOperand(rhs) &&
+      !(isPlainArithmetic(rhs) && this.context.bindings.isInitializedLocal(left))
       ? this.context.bindings.allocate('left_operand') : undefined
     const result = combine(saved ? name(saved) : leftValue, rhs)
     return saved ? {
@@ -462,9 +499,32 @@ export class ExpressionLowering {
   }
 
   reference(node: ts.Identifier, preserveSource = true): Expression {
+    if (binaryStorageConstructors.has(node.text) && this.context.bindings.isStandard(node, node.text)) {
+      return this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: node.text }])
+    }
+    if (this.context.bindings.isStandard(node, 'Symbol')) return this.context.runtimeCall('symbolIntrinsic', [])
+    if (['Number', 'Boolean', 'parseInt', 'parseFloat'].includes(node.text) && this.context.bindings.isStandard(node, node.text)) {
+      this.context.runtime.add('scalarIntrinsic')
+      const helper = node.text.startsWith('parse') ? 'ts_runtime_numberParseIntrinsic' : 'ts_runtime_scalarIntrinsic'
+      return call(name(helper), [{ kind: 'string', value: node.text }])
+    }
+    if (this.context.bindings.isStandard(node, 'Reflect')) {
+      this.context.runtime.add('reflect')
+      return call(name('ts_runtime_reflectIntrinsic'), [])
+    }
     if (this.context.bindings.isUndefined(node)) return this.context.runtimeCall('undefined', [])
     if (this.context.bindings.isStandard(node, 'NaN')) return this.numberConstant('nan')
     if (this.context.bindings.isStandard(node, 'Infinity')) return this.numberConstant('positiveInfinity')
+    if (this.context.bindings.isStandard(node, 'Math')) return this.context.runtimeCall('mathObject', [])
+    if (this.context.bindings.isStandard(node, 'String')) return this.context.runtimeCall('stringIntrinsic', [])
+    if (this.context.bindings.isStandard(node, 'Array')) return this.context.runtimeCall('arrayIntrinsic', [])
+    if (this.context.bindings.isStandard(node, 'Object')) return this.context.runtimeCall('objectIntrinsic', [])
+    if (Object.hasOwn(typedArrays, node.text) && this.context.bindings.isStandard(node, node.text)) {
+      return this.context.runtimeCall('typedArrayIntrinsic', [{ kind: 'string', value: node.text }])
+    }
+    if (this.context.calls.errorClass(node)) {
+      return this.context.runtimeCall('errorIntrinsic', [{ kind: 'string', value: node.text }])
+    }
     const native = this.context.bindings.native(node)
     if (native?.kind === 'value') {
       const value = name(native.name)
@@ -522,7 +582,9 @@ export class ExpressionLowering {
     const args = [site, ...spans.map((span) => this.lower(span.expression, scope))]
     if (ts.isPropertyAccessExpression(tag) && ts.isIdentifier(tag.expression) &&
         this.context.bindings.isStandard(tag.expression, 'String') && tag.name.text === 'raw') {
-      return this.context.runtimeCall('stringRaw', args)
+      this.context.runtime.add('stringIntrinsic')
+      const method = call(name('ts_runtime_stringStaticMethod'), [{ kind: 'string', value: 'raw' }])
+      return call({ kind: 'group', value: method }, args)
     }
     if (ts.isPropertyAccessExpression(tag) || ts.isElementAccessExpression(tag)) {
       const kind = this.context.values.kind(tag.expression)

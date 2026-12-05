@@ -10,7 +10,7 @@ export type Expression =
   | { kind: 'binary'; operator: BinaryOperator; left: Expression; right: Expression }
   | { kind: 'conditional'; test: Expression; yes: Expression; no: Expression }
   | { kind: 'sequence'; first: Expression; last: Expression }
-  | { kind: 'assign-value'; name: string; value: Expression }
+  | { kind: 'assign-value'; name: string; value: Expression; operator?: FloatUpdateOperator }
   | { kind: 'indexed-write'; target: IndexedValue; value: Expression }
   | { kind: 'member-write'; target: MemberValue; value: Expression }
   | { kind: 'call'; callee: Expression; args: readonly Expression[] }
@@ -35,20 +35,23 @@ export interface MemberValue {
 }
 
 export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
-  | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'arrayMutation' | 'arrayReduce' | 'arraySlice' | 'arrayCallbackCheck' | 'objectEnumerable'
+  | 'arrayEachValue' | 'arrayMapValue' | 'arrayFilterValue'
+  | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'arrayMutation' | 'arrayReduce' | 'arraySlice' | 'arrayCallbackCheck' | 'objectEnumerable' | 'objectEntries'
   | 'keyedCollections' | 'errors'
   | 'nativeCallback' | 'nativeNumberOutput' | 'nativeDllCall' | 'setIconTip'
   | 'javascriptBridge' | 'javascriptValue' | 'webView'
-  | 'sharedBuffer' | 'byteArray' | 'dataView' | 'json' | 'stringTransform' | 'stringUnicode' | 'arraySort' | 'date' | 'unicodeCase' | 'functionSource' | 'functionToString'
+  | 'sharedBuffer' | 'byteArray' | 'typedArrayOperation' | 'dataView' | 'json' | 'stringSplit' | 'stringReplace' | 'stringSearch' | 'advanceStringIndex' | 'stringUnicode' | 'arraySort' | 'date' | 'unicodeCase' | 'functionSource' | 'functionToString'
   | 'intlLocale' | 'intlLocales' | 'intlSegmenter' | 'intlListFormat' | 'intlNumberFormat'
   | 'intlDateFormat' | 'intlSupportedValues' | 'intlUnits'
   | 'intlCase' | 'intlCollator' | 'intlPluralRules' | 'intlRelativeTime'
-  | 'dynamicDispatch' | 'instanceOf'
+  | 'dynamicDispatch' | 'dynamicDelete' | 'instanceOf'
   | 'dynamicEnumeration'
   | 'functionClassBase'
-  | 'numberFormat' | 'numberToStringMethod' | 'math' | 'primitiveOwn' | 'symbolRegistry' | 'symbolProperties'
+  | 'numberFormat' | 'numberToStringMethod' | 'math' | 'globalNumber' | 'uri' | 'primitiveOwn' | 'symbolRegistry' | 'symbolProperties'
+  | 'recordIntegrity' | 'reflect' | 'bigintConversion' | 'stringConstruct' | 'atomicWait' | 'atomicInteger'
+  | 'intrinsicFunction' | 'functionPrototype' | 'argumentsObject' | 'mathObject' | 'stringIntrinsic' | 'symbolIntrinsic' | 'arrayIntrinsic' | 'arrayPrototype' | 'errorIntrinsic' | 'objectIntrinsic' | 'typedArrayIntrinsic' | 'scalarIntrinsic' | 'binaryIntrinsic'
   | 'iterator' | 'patternIterator'
-  | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'looseEqual' | 'relational' | 'optionalField' | 'unboundName'
+  | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'looseEqual' | 'relational' | 'utf16Order' | 'optionalField' | 'unboundName'
   | 'arrayConcat' | 'arraySnapshot'
   | 'arrayAt' | 'objectRest'
   | 'defineField' | 'runtimeClass' | 'privateMember' | 'classKey' | 'construct'
@@ -56,21 +59,23 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'receiverFunction' | 'callWithReceiver' | 'decorators' | 'wellKnownSymbol' | 'symbol' | 'propertyKey'
   | 'enumKey'
   | 'truthy' | 'typeOf' | 'toString' | 'numberString' | 'bitwise' | 'numberSpecial' | 'sameValue' | 'arithmetic' | 'numericUpdate'
-  | 'recordMap' | 'recordKeys' | 'recordSpread' | 'recordDelete' | 'recordHas' | 'objectPrototype' | 'objectConvert' | 'propertyDescriptors'
-  | 'async' | 'promiseMethods' | 'continuation' | 'moduleEvaluation' | 'moduleNamespace' | 'importAttributes' | 'importProject'
+  | 'recordMap' | 'recordKeys' | 'recordSpread' | 'recordDelete' | 'recordHas' | 'objectPrototype' | 'objectConvert' | 'propertyDescriptors' | 'ownProperty'
+  | 'async' | 'promiseMethods' | 'promiseCombinators' | 'continuation' | 'moduleEvaluation' | 'moduleNamespace' | 'importAttributes' | 'importProject'
   | 'importMeta'
   | 'generator' | 'yieldFrom' | 'asyncGenerator'
-  | 'template' | 'stringRaw' | 'stringCoerce' | 'stringOperations'
+  | 'template' | 'stringCoerce' | 'stringOperations'
   | 'dispose' | 'asyncDispose'
   | 'recordCall' | 'recordSpreadInto'
   | 'arrayWithHoles' | 'arrayDelete' | 'arrayHas' | 'arrayKey'
   | 'regexp'
-  | 'regexpMatch'
+  | 'regexpMatch' | 'regexpMatchAll' | 'stringIterator'
   | 'bigint'
-  | 'stringItems' | 'arrayKeys'
+  | 'stringItems'
 
 export type BinaryOperator =
   | '+' | '-' | '*' | '/' | '**' | '.' | '==' | '!==' | '<' | '<=' | '>' | '>=' | '&&' | '||' | 'is'
+
+type FloatUpdateOperator = '+' | '-' | '*'
 
 export interface FunctionDeclaration {
   kind: 'function'
@@ -102,13 +107,14 @@ export interface Script {
   includes: readonly string[]
   statements: readonly Statement[]
   runtime: ReadonlySet<RuntimeFunction>
+  classKeys: ReadonlyMap<string, string>
 }
 
 type StatementBody =
   | FunctionDeclaration
   | ClassDeclaration
   | { kind: 'declaration'; scope: 'local' | 'global' | 'static'; name: string; value?: Expression }
-  | { kind: 'assignment'; name: string; value: Expression }
+  | { kind: 'assignment'; name: string; value: Expression; operator?: FloatUpdateOperator }
   | { kind: 'indexed-assignment'; target: IndexedValue; value: Expression }
   | { kind: 'member-assignment'; target: MemberValue; value: Expression }
   | { kind: 'expression'; expression: Expression }
@@ -128,9 +134,9 @@ type StatementBody =
     kind: 'array-loop'
     scope: 'local' | 'global'
     items: Expression
-    arrayName: string
-    indexName: string
+    valueName: string
     itemName: string
+    missing?: Expression
     body: readonly Statement[]
   }
 

@@ -192,7 +192,7 @@ test('Y1, Y2 compile truthiness, logical assignments, conversions and bitwise up
 test('R3, R4 compile computed records, spread, membership, deletion and iteration', () => {
   const code = assertCode(join(fixtures, 'record-operations/main.ts'))
   assert.match(code, /class ts_runtime_RecordMap extends Map/)
-  assert.match(code, /ts_runtime_recordKeys/)
+  assert.match(code, /ts_runtime_dynamicEnumeration\(ts_enumeration_source/)
   assert.match(code, /ts_runtime_recordSpread/)
 })
 
@@ -226,7 +226,7 @@ test('Z3, Z4 compile generator loops through the shared continuation runner', ()
 test('Q7, Z5 compile suspended collection loops with live value and key checks', () => {
   const code = assertCode(join(fixtures, 'suspended-enumeration/main.ts'))
   assert.match(code, /ts_enumeration_items.*\.Length/)
-  assert.match(code, /ts_runtime_recordHas\(ts_enumeration_item/)
+  assert.match(code, /ts_runtime_enumerationHas\(ts_enumeration_item/)
   assert.match(code, /ts_runtime_stringItems\(ts_enumeration_source/)
 })
 
@@ -369,7 +369,8 @@ test('A4, A5 compile sparse array holes, membership and traversal', () => {
   const code = assertCode(join(fixtures, 'sparse-arrays/main.ts'))
   assert.match(code, /ts_runtime_arrayWithHoles/)
   assert.match(code, /ts_runtime_arrayDelete/)
-  assert.match(code, /ts_runtime_arrayAt/)
+  assert.match(code, /for ts_loop_value(?:_\d+)? in ts_source/)
+  assert.match(code, /ts_loop_value(?:_\d+)? \?\? ts_runtime_undefined\(\)/)
 })
 
 test('RE1, RE2 compile regular expression literals, captures and state', () => {
@@ -427,7 +428,7 @@ test('BI1–BI3 compile exact BigInt literals, arithmetic and signed bitwise ope
 test('IT1 compiles string traversal and array key iteration', () => {
   const code = assertCode(join(fixtures, 'iteration/main.ts'))
   assert.match(code, /ts_runtime_stringItems/)
-  assert.match(code, /ts_runtime_arrayKeys/)
+  assert.match(code, /ts_runtime_dynamicEnumeration\(ts_enumeration_source/)
 })
 
 test('IP1–IP3 compile iterator factories, delegation and spread', () => {
@@ -561,13 +562,16 @@ test('E2 packaging usage and missing tool failures preserve the destination', (t
   assert.equal(readFileSync(output, 'utf8'), 'previous executable')
 })
 
-test('A3 and CT2 compile array filter and copying splice', (t) => {
+test('A3 and AI4 compile array methods and the species getter', (t) => {
   const entry = join(workspace(t), 'entry.ts')
   writeFileSync(entry, 'const values = [1, 2]\nvalues.filter((value) => value)\n')
-  assert.match(assertCode(entry), /ts_runtime_arrayFilter\(ts_values,/)
+  assert.match(assertCode(entry), /ts_runtime_arrayFilterValue\(ts_values,/)
 
   writeFileSync(entry, 'const values = [1, 2]\nvalues.toSpliced(0, 1)\n')
   assert.match(assertCode(entry), /ts_runtime_arrayToSpliced\(ts_array_receiver, 0\.0, 1\.0\)/)
+
+  writeFileSync(entry, 'const values = [1, 2]\nconst factory = Array[Symbol.species]\n')
+  assert.match(assertCode(entry), /ts_runtime_dynamicRead\(ts_runtime_arrayIntrinsic\(\), ts_runtime_propertyKey\(ts_runtime_wellKnownSymbol\("species"\)\)\)/)
 })
 
 test('R2 and OP1 report unsupported object operations and emit literal prototypes', (t) => {
@@ -583,7 +587,7 @@ test('R2 and OP1 report unsupported object operations and emit literal prototype
   assert.match(assertCode(entry), /ts_runtime_literalPrototype\(ts_record, ts_prototype\)/)
 
   writeFileSync(entry, 'const prototype = {}\nconst record: object = Object.create(prototype, {})\n')
-  assert.match(assertCode(entry), /ts_runtime_objectCreateWithDescriptors\(ts_prototype,/)
+  assert.match(assertCode(entry), /ts_runtime_dynamicInvoke\(ts_runtime_dynamicRead\(ts_member_receiver\w*, "create"\), ts_member_receiver\w*, ts_prototype,/)
 })
 
 test('M1, M3 line maps are portable and locate callback statements after moving output', (t) => {
@@ -794,9 +798,16 @@ test('PF1 and PF2 put the step at the end of a loop without continue', (t) => {
   const code = assertCode(entry)
   assert.doesNotMatch(code, /first_iteration/)
   assert.match(code, /while \(ts_index < 10\.0\)/)
-  assert.match(code, /ts_total := .*ts_total is Float.*ts_index is Float/)
-  assert.match(code, /ts_index := .*ts_index is Float/)
+  assert.match(code, /ts_total \+= ts_index/)
+  assert.match(code, /ts_index \+= 1\.0/)
+  assert.doesNotMatch(code, /ts_runtime_stepNumeric/)
   assert.doesNotMatch(code, /ts_total := \(ts_total \+ 45\.0\)/)
+  writeFileSync(entry, 'let total = 0\nfor (const value of [2, 3]) total += value * (total + 3)\n')
+  const traversal = assertCode(entry)
+  assert.match(traversal, /ts_total \+= \(ts_value \* \(ts_total \+ 3\.0\)\)/)
+  assert.doesNotMatch(traversal, /ts_runtime_arithmetic|ts_left_operand/)
+  writeFileSync(entry, 'let total = 2\nconst result = total * ((total = 4) + 3)\n')
+  assert.match(assertCode(entry), /ts_left_operand := ts_total/)
 })
 
 
@@ -810,6 +821,6 @@ test('NN2 emits native code only for closed numeric functions with loops', (t) =
   assert.equal(result.ok, true, JSON.stringify(result))
   const code = result.code
   assert.equal((code.match(/:= ts_runtime_nativeNumberEntry\("/g) ?? []).length, 1)
-  assert.match(code, /if \(ts_native_entry && ts_n is Float\)/)
+  assert.match(code, /if \(ts_native_entry && IsSet\(ts_n\) && ts_n is Float\)/)
   assert.match(code, /while \(ts_i < ts_n\)/)
 })

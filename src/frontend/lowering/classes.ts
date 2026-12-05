@@ -5,6 +5,7 @@ import { containsSuspension } from '../suspension.js'
 import { classHeritage, classKey, decoratorsOf, hasModifier, rejectDecorators } from '../classes.js'
 import { fail, sourcePosition, unsupported } from '../diagnostic.js'
 import type { Scope, FunctionOptions, LoweringContext } from './context.js'
+import { wellKnownSymbols } from '../../symbol-intrinsics.js'
 
 interface ElementDecorators {
   callbacks: Expression
@@ -43,22 +44,6 @@ export class ClassLowering {
   >) {}
 
   private readonly privateOwners = new Map<ts.ClassLikeDeclaration, string>()
-
-  classKeyTable(): Statement[] {
-    if (!this.context.runtime.has('classKey') && !this.context.runtime.has('objectPrototype') &&
-        !this.context.runtime.has('propertyDescriptors') && !this.context.runtime.has('dynamicDispatch') &&
-        !this.context.runtime.has('arrayKeys') && !this.context.runtime.has('arrayHas') && !this.context.runtime.has('dynamicEnumeration') &&
-        !this.context.runtime.has('recordSpread') && !this.context.runtime.has('recordSpreadInto') &&
-        !this.context.runtime.has('json')) return []
-    const keys: Expression[] = []
-    for (const [source, target] of this.context.bindings.classKeys()) {
-      keys.push({ kind: 'string', value: source }, { kind: 'string', value: target })
-    }
-    return [{
-      kind: 'function', name: 'ts_runtime_classKeys', parameters: [], globals: [],
-      body: [{ kind: 'return', value: call(name('Map'), [{ kind: 'spread', value: { kind: 'array', elements: keys } }]) }],
-    }]
-  }
 
   classBinding(node: ts.ClassDeclaration): string {
     return node.name ? this.context.bindings.identifier(node.name) : this.context.bindings.defaultExport(node)
@@ -202,6 +187,7 @@ export class ClassLowering {
       ...(scope.receiver && { receiver: scope.receiver }),
       ...(scope.superHome && { superHome: scope.superHome }),
       ...(scope.newTarget && { newTarget: scope.newTarget }),
+      ...(scope.argumentsObject && { argumentsObject: scope.argumentsObject }),
     }
     const evaluateElement = hasSuspendedElements ? pass : local
     if (extras) {
@@ -554,9 +540,7 @@ export class ClassLowering {
   wellKnownSymbol(node: ts.Node): string | undefined {
     if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) &&
         this.context.bindings.isStandard(node.expression, 'Symbol') &&
-        ['iterator', 'asyncIterator', 'dispose', 'asyncDispose', 'toPrimitive', 'metadata', 'toStringTag',
-          'hasInstance', 'isConcatSpreadable', 'match', 'matchAll', 'replace', 'search', 'species', 'split', 'unscopables']
-          .includes(node.name.text)) return node.name.text
+        wellKnownSymbols.some(symbol => symbol === node.name.text)) return node.name.text
   }
 
   symbolValue(symbol: string): Expression {

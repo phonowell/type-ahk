@@ -10,6 +10,7 @@ import { originalJsonFile, type JsonValue } from './json-modules.js'
 import { ModuleNamespaces } from './module-namespaces.js'
 import type { ModuleGraph } from './modules.js'
 import { Values } from './values.js'
+import { NumericUpdates } from './numeric-updates.js'
 import type { LoweringContext, LoweringProject, Scope } from './lowering/context.js'
 import { StatementLowering } from './lowering/statements.js'
 import { ClassLowering } from './lowering/classes.js'
@@ -26,6 +27,7 @@ export class Lowering implements LoweringContext {
   readonly runtime = new Set<RuntimeFunction>()
   readonly bindings: Bindings
   readonly values: Values
+  readonly numericUpdates: NumericUpdates
   readonly namespaces: ModuleNamespaces
   project: LoweringProject = {
     files: new Set(), indices: new Map(), dynamicImports: new Map(), projectWideImports: new Set(),
@@ -50,6 +52,7 @@ export class Lowering implements LoweringContext {
   ) {
     this.bindings = new Bindings(checker, libraryFunctions, nativeDeclarations, caseSensitive, isStandardFile)
     this.values = new Values(checker, isStandardFile)
+    this.numericUpdates = new NumericUpdates(checker)
     this.statements = new StatementLowering(this)
     this.classes = new ClassLowering(this)
     this.functions = new FunctionLowering(this, nativeNumbers)
@@ -77,7 +80,10 @@ export class Lowering implements LoweringContext {
       dynamicImports: new Map([...dynamicImports].map(([call, targets]) =>
         [call, targets.map((target) => ({ ...target, index: indices.get(target.file)! }))])),
     }
-    for (const file of files) this.bindings.analyzeIterations(file)
+    for (const file of files) {
+      this.bindings.analyzeIterations(file)
+      this.numericUpdates.analyze(file)
+    }
     const asynchronous = files.map((file) => containsSuspension(file, 'await'))
     if (!dynamicImports.size && !components.size && !asynchronous.some(Boolean) &&
         !files.some((file) => this.bindings.needsIterationScope(file))) {
@@ -89,7 +95,7 @@ export class Lowering implements LoweringContext {
           value: this.jsonValue(json, original), source: sourcePosition(original.statements[0] ?? original),
         }]
       })
-      return [...this.classes.classKeyTable(), ...this.namespaces.declarations, ...statements]
+      return [...this.namespaces.declarations, ...statements]
     }
     this.runtime.add('moduleEvaluation')
     const declarations: Statement[] = []
@@ -104,7 +110,7 @@ export class Lowering implements LoweringContext {
         { kind: 'number', value: components.get(file) ?? 0 },
       ])
     })
-    return [...this.classes.classKeyTable(), ...this.namespaces.declarations, ...declarations,
+    return [...this.namespaces.declarations, ...declarations,
       { kind: 'expression', expression: call(name('ts_runtime_evaluateModules'), [
         { kind: 'array', elements }, { kind: 'number', value: indices.get(entry)! },
       ]) }]

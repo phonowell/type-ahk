@@ -6,7 +6,7 @@ BigInt compares exactly against integer strings and finite numbers, including fr
 
 | ID | Expected behavior |
 | --- | --- |
-| RC4 | A differential fixture checks string ordering including supplementary characters, numeric text, nullish values, booleans and unordered comparisons. |
+| RC4 | A differential fixture checks string ordering including empty strings, embedded NUL, lone and paired surrogates, prefix order and strings returned by object coercion. It covers numeric text, nullish values, booleans and unordered comparisons. |
 | RC5 | The same fixture checks mixed numeric precision and left-to-right evaluation and coercion for all four operators. |
 
 [ECMAScript relational comparison](https://tc39.es/ecma262/multipage/abstract-operations.html#sec-islessthan)

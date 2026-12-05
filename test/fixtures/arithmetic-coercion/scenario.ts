@@ -81,5 +81,48 @@ export function arithmeticCoercion(): string {
   } catch {
     trace += 'unsigned-error/'
   }
-  return `${trace}${joined}/${product}/${numeric}/${big}/${shifted}/${scalar}/${absent}/${unary}/${target as string}/${failed.value}`
+  return `${trace}${joined}/${product}/${numeric}/${big}/${shifted}/${scalar}/${absent}/${unary}/${target as string}/${failed.value}/${numericUpdates()}`
+}
+
+function numericUpdates(): string {
+  let sum = 0.1
+  for (let index = 0; index < 9; index++) sum += 0.1
+  let wide = 9007199254740992
+  for (let index = 0; index < 4; index++) wide += 1
+  let zero = -0
+  zero *= 2
+  let value = 1
+  const previous = value++
+  const next = --value
+  let changed = 0
+  for (let index = 0; index < 2; index++) {
+    changed += 1
+    changed = 'x' as unknown as number
+  }
+  let captured = 2
+  function rewrite(): void { captured = 'y' as unknown as number }
+  rewrite()
+  captured += 1
+  let scaled = 0
+  let replaced = 2
+  for (const item of [0.25, 1.5]) {
+    scaled += item * (next + 1)
+    replaced += (replaced = 3, item * 2)
+  }
+  let ordered = 2
+  const assigned = ordered * ((ordered = 4) + 3)
+  const settings = {
+    get factor(): number {
+      ordered = 9
+      return 2
+    },
+  }
+  const accessed = ordered * (settings.factor + 1)
+  let loopMixed = 0
+  for (const item of [1, 2]) {
+    loopMixed += item * 2
+    loopMixed = 'z' as unknown as number
+  }
+  return [sum === 0.9999999999999999, wide === 9007199254740992, Object.is(zero, -0),
+    previous === 1, next === 1, changed, captured, scaled, replaced, loopMixed, assigned, accessed, ordered].join('/')
 }

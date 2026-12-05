@@ -183,6 +183,12 @@ export class Bindings {
     return node.text === 'undefined' && this.symbol(node).valueDeclaration === undefined
   }
 
+  isImplicitArguments(node: ts.Identifier): boolean {
+    if (node.text !== 'arguments') return false
+    const symbol = this.checker.getSymbolAtLocation(node)
+    return !!symbol && !symbol.declarations?.length && !!(symbol.flags & ts.SymbolFlags.Transient)
+  }
+
   isParameter(node: ts.Identifier): boolean {
     const declaration = this.symbol(node).valueDeclaration
     return !!declaration && ts.isParameter(declaration)
@@ -273,6 +279,25 @@ export class Bindings {
     const identifier = this.allocate(symbol.name === 'default' ? 'default_export' : symbol.name)
     this.names.set(symbol, identifier)
     return identifier
+  }
+
+  isInitializedLocal(expression: ts.Expression): boolean {
+    if (!ts.isIdentifier(expression)) return false
+    const declaration = this.symbol(expression).valueDeclaration
+    if (!declaration || declaration.getSourceFile() !== expression.getSourceFile() ||
+        declaration.getSourceFile().isDeclarationFile) return false
+    const list = declaration.parent
+    if (!ts.isVariableDeclaration(declaration) || !ts.isVariableDeclarationList(list) ||
+        !(list.flags & ts.NodeFlags.BlockScoped) || list.flags & ts.NodeFlags.Using) return false
+    const statement = list.parent
+    for (let child: ts.Node = expression; child.parent && !ts.isFunctionLike(child.parent); child = child.parent) {
+      if ((ts.isForOfStatement(statement) || ts.isForInStatement(statement)) && child === statement.statement) return true
+      if (ts.isForStatement(statement) && declaration.initializer && child.parent === statement && child !== list) return true
+      if (ts.isVariableStatement(statement) && declaration.initializer && child.parent === statement.parent) {
+        return child.pos >= statement.end
+      }
+    }
+    return false
   }
 
   isModuleVariable(node: ts.Identifier): boolean {

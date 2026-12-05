@@ -1,0 +1,63 @@
+import { typedArrays } from '../typed-arrays.js'
+
+const nativeClasses = Object.keys(typedArrays).map(label => `"${label}", ts_runtime_${label}`).join(', ')
+
+export const typedArrayIntrinsicRuntime = `ts_runtime_typedArrayIntrinsic(label) {
+    static constructors := Map()
+    static nativeClasses := Map(${nativeClasses})
+    if !constructors.Has(label) {
+        nativeClass := nativeClasses[label]
+        constructor := ts_runtime_IntrinsicFunction(label, 3.0, ts_runtime_typedArrayRequiresNew, nativeClass)
+        constructor.NativeClass := nativeClass
+        constructor.PrototypeLink := ts_runtime_typedArrayBaseIntrinsic()
+        prototype := ts_runtime_builtInPrototype(label)
+        prototype.PrototypeLink := ts_runtime_builtInPrototype("TypedArray")
+        size := Float(nativeClass.Prototype.Width)
+        ts_runtime_intrinsicProperty(constructor, "BYTES_PER_ELEMENT", size, false, false)
+        ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
+        ts_runtime_intrinsicProperty(prototype, "BYTES_PER_ELEMENT", size, false, false)
+        ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
+        constructors[label] := constructor
+    }
+    return constructors[label]
+}
+
+ts_runtime_typedArrayBaseIntrinsic() {
+    static constructor := ts_runtime_newTypedArrayBase()
+    return constructor
+}
+
+ts_runtime_newTypedArrayBase() {
+    constructor := ts_runtime_IntrinsicFunction("TypedArray", 0.0, ts_runtime_typedArrayRequiresNew)
+    prototype := ts_runtime_builtInPrototype("TypedArray")
+    ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
+    ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
+    ts_runtime_intrinsicProperty(constructor, "from",
+        ts_runtime_IntrinsicFunction("from", 1.0, ts_runtime_typedArrayFrom, false, true), true, true)
+    ts_runtime_intrinsicProperty(constructor, "of",
+        ts_runtime_IntrinsicFunction("of", 0.0, ts_runtime_typedArrayOf, false, true), true, true)
+    for key, field in Map("buffer", "Buffer", "byteLength", "ByteLength", "byteOffset", "ByteOffset", "length", "Length") {
+        getter := ts_runtime_IntrinsicFunction("get " . key, 0.0, ts_runtime_typedArrayReadField.Bind(field), false, true)
+        prototype.StoreDescriptor(key, Map("get", getter, "set", ts_runtime_undefined(), "configurable", true, "enumerable", false))
+    }
+    return constructor
+}
+
+ts_runtime_typedArrayRequiresNew(*) {
+    throw TypeError("Typed array constructor requires new")
+}
+
+ts_runtime_typedArrayCreateFrom(receiver, values) {
+    if !(receiver is ts_runtime_IntrinsicFunction) || !ObjHasOwnProp(receiver, "NativeClass")
+        throw TypeError("Expected a typed array constructor")
+    return receiver.Construct(values)
+}
+
+ts_runtime_typedArrayFrom(receiver, args*) => ts_runtime_typedArrayCreateFrom(receiver, ts_runtime_arrayFrom(args*))
+ts_runtime_typedArrayOf(receiver, args*) => ts_runtime_typedArrayCreateFrom(receiver, args)
+
+ts_runtime_typedArrayReadField(field, receiver, *) {
+    if !(receiver is ts_runtime_TypedArray)
+        throw TypeError("Expected a typed array receiver")
+    return receiver.%field%
+}`
