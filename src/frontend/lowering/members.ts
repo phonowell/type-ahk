@@ -151,7 +151,7 @@ export class MemberLowering {
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
       if (key === 'BYTES_PER_ELEMENT') return member(receiver, 'BytesPerElement')
       if (key && ['length', 'byteLength', 'byteOffset', 'buffer'].includes(key)) return member(receiver, key)
-      return unsupported(node)
+      return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     if (usesDynamicProperties(kind)) {
       return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])

@@ -132,6 +132,7 @@
 | 126 | [Date 与 Promise 内置对象](126-date-promise-intrinsics.md) |
 | 127 | [缓冲区特性检测](127-buffer-feature-detection.md) |
 | 128 | [数组属性与通用方法](128-array-property-and-generic-methods.md) |
+| 129 | [类型化数组原型方法](129-typed-array-prototype-methods.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 

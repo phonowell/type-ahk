@@ -1,6 +1,16 @@
-import { typedArrays } from '../typed-arrays.js'
+import { typedArrays, typedArrayOperations } from '../typed-arrays.js'
 
 const nativeClasses = Object.keys(typedArrays).map(label => `"${label}", ts_runtime_${label}`).join(', ')
+
+const arities: Readonly<Record<string, number>> = {
+  at: 1, copyWithin: 2, entries: 0, keys: 0, reverse: 0, slice: 2,
+  subarray: 2, toReversed: 0, toString: 0, values: 0, with: 2,
+}
+const directOperations = ['at', 'entries', 'keys', 'set', 'slice', 'subarray', 'values']
+const methods = [...typedArrayOperations, ...directOperations].map(key => {
+  const dispatch = typedArrayOperations.has(key) ? 'ts_runtime_typedArrayOperation' : 'ts_runtime_typedArrayNativeMethod'
+  return `    ts_runtime_intrinsicProperty(prototype, "${key}", ts_runtime_IntrinsicFunction("${key}", ${arities[key] ?? 1}.0, ${dispatch}.Bind("${key}"), false, true), true, true)`
+}).join('\n')
 
 export const typedArrayIntrinsicRuntime = `ts_runtime_typedArrayIntrinsic(label) {
     static constructors := Map()
@@ -40,8 +50,28 @@ ts_runtime_newTypedArrayBase() {
         getter := ts_runtime_IntrinsicFunction("get " . key, 0.0, ts_runtime_typedArrayReadField.Bind(field), false, true)
         prototype.StoreDescriptor(key, Map("get", getter, "set", ts_runtime_undefined(), "configurable", true, "enumerable", false))
     }
+    tag := ts_runtime_IntrinsicFunction("get [Symbol.toStringTag]", 0.0, ts_runtime_typedArrayTag, false, true)
+    prototype.StoreDescriptor(ts_runtime_wellKnownSymbol("toStringTag"),
+        Map("get", tag, "set", ts_runtime_undefined(), "configurable", true, "enumerable", false))
+    species := ts_runtime_IntrinsicFunction("get [Symbol.species]", 0.0, ts_runtime_typedArraySpecies, false, true)
+    constructor.StoreDescriptor(ts_runtime_wellKnownSymbol("species"),
+        Map("get", species, "set", ts_runtime_undefined(), "configurable", true, "enumerable", false))
+${methods}
+    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("iterator"), prototype["values"], true, true)
     return constructor
 }
+
+ts_runtime_typedArrayNativeMethod(method, receiver, args*) {
+    if !(receiver is ts_runtime_TypedArray)
+        throw TypeError("Expected a typed array receiver")
+    return receiver.%method%(args*)
+}
+
+ts_runtime_typedArrayTag(receiver, *) {
+    return receiver is ts_runtime_TypedArray ? receiver.ts_runtime_jsTypedArrayName : ts_runtime_undefined()
+}
+
+ts_runtime_typedArraySpecies(receiver, *) => receiver
 
 ts_runtime_typedArrayRequiresNew(*) {
     throw TypeError("Typed array constructor requires new")

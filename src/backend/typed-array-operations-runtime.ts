@@ -1,4 +1,6 @@
 export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(method, view, args*) {
+    if !(view is ts_runtime_TypedArray)
+        throw TypeError("Expected a typed array receiver")
     view.RequireValid()
     length := view.Count
     first := args.Length ? args[1] : ts_runtime_undefined()

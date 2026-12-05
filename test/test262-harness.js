@@ -22,3 +22,17 @@ export function adaptDefaultHarness(name, source) {
   }
   return source
 }
+
+// The fixed Test262 host detaches the actual buffer observed by its views.
+export function test262BufferHost() {
+  return `
+const test262TransferBuffer = ArrayBuffer.prototype.transfer;
+const test262BufferDetached = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached")!.get!;
+const $262 = {
+  detachArrayBuffer(buffer) {
+    if (!test262BufferDetached.call(buffer)) test262TransferBuffer.call(buffer, 0);
+    return null;
+  }
+};
+`
+}

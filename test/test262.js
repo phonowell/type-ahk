@@ -7,7 +7,7 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 import ts from 'typescript'
 import { compile } from '../dist/index.js'
 import { inventory, revision } from './test262-scope.js'
-import { adaptDefaultHarness } from './test262-harness.js'
+import { adaptDefaultHarness, test262BufferHost } from './test262-harness.js'
 import { verifyParseFailure } from './test262-parse.js'
 
 const args = isMainThread ? parseArgs({
@@ -93,7 +93,9 @@ function execute(test, folder) {
   const hostPrint = usesHostPrint
     ? 'import { FileAppend } from "type-ahk/ahk"; function print(text: string) { FileAppend(text + "\\n", "*"); }\n'
     : ''
-  const prefix = '// @ts-nocheck\n' + strict + hostPrint + prelude + '\n'
+  const bufferHost = harness.has('detachArrayBuffer.js') || /\$262\.detachArrayBuffer\b/.test(source)
+    ? test262BufferHost() : ''
+  const prefix = '// @ts-nocheck\n' + strict + hostPrint + bufferHost + prelude + '\n'
   const workspace = join(folder, 'source')
   const script = join(folder, 'test.ahk')
   rmSync(workspace, { recursive: true, force: true })

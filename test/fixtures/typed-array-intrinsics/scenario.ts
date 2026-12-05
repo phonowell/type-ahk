@@ -18,6 +18,20 @@ export function typedArrayIntrinsics(): string {
   } catch (failure: any) {
     rejectsReceiver = failure.constructor === TypeError
   }
+  const map = bytes.map
+  const mapped = map.call(bytes, (value: number) => value + 1) as Uint8Array
+  const tag = Object.getOwnPropertyDescriptor(shared, Symbol.toStringTag)!.get!
+  const receiver = bytes as any
+  const grown = new Uint8Array([2, 3])
+  const sizeBefore = (grown as any).length
+  grown.buffer.transfer(0)
+  const sizeAfter = (grown as any).length
+  let rejectsMethod = false
+  try {
+    map.call({}, (value: number) => value)
+  } catch (failure) {
+    rejectsMethod = failure instanceof TypeError
+  }
   return [
     ByteArray === Uint8Array, typeof ByteArray, ByteArray.name, ByteArray.length,
     bytes instanceof ByteArray, bytes[1], doubles[0], typeof Float64Array,
@@ -28,6 +42,9 @@ export function typedArrayIntrinsics(): string {
     Object.getPrototypeOf(ByteArray) === Object.getPrototypeOf(DoubleArray),
     ByteArray.prototype.constructor === ByteArray,
     getter.get!.name, getter.get!.call(doubles), getter.enumerable, getter.configurable,
-    rejectsCall, rejectsReceiver,
+    rejectsCall, rejectsReceiver, map === shared.map, map === receiver.map,
+    mapped[0], tag.call(bytes), tag.call({}) === undefined,
+    shared.values === shared[Symbol.iterator], receiver[Symbol.toStringTag],
+    sizeBefore, sizeAfter, rejectsMethod,
   ].join('/')
 }
