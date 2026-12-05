@@ -181,7 +181,13 @@ ts_runtime_classDescriptor(owner, key) {
 ts_runtime_superMethod(home, receiver, key) {
     if key == "__New" && ObjGetBase(home) == Object.Prototype
         return ObjHasOwnProp(home, "ts_runtime_nullClassPrototype") ? ts_runtime_nullSuper : ts_runtime_objectSuper
-    descriptor := ts_runtime_classDescriptor(ObjGetBase(home), key)
+    base := ObjGetBase(home)
+    if !ObjHasOwnProp(base, key) {
+        property := ts_runtime_superFunctionProperty(base, key)
+        if !(property is Integer)
+            return property
+    }
+    descriptor := ts_runtime_classDescriptor(base, key)
     if descriptor {
         if descriptor.HasOwnProp("Call")
             return descriptor.Call.Bind(receiver)
@@ -212,7 +218,10 @@ ts_runtime_invokeSuper(home, receiver, initialized, args*) {
 }
 
 ts_runtime_superWrite(home, receiver, key, value) {
-    descriptor := ts_runtime_classDescriptor(ObjGetBase(home), key)
+    base := ObjGetBase(home)
+    if !ObjHasOwnProp(base, key) && !(ts_runtime_superFunctionProperty(base, key) is Integer)
+        throw TypeError("Cannot assign to a read-only function property")
+    descriptor := ts_runtime_classDescriptor(base, key)
     if descriptor {
         if descriptor.HasOwnProp("Set") {
             descriptor.Set.Call(receiver, value)
@@ -228,6 +237,14 @@ ts_runtime_superWrite(home, receiver, key, value) {
     }
     receiver.DefineProp(key, {Value: value})
     return value
+}
+
+ts_runtime_superFunctionProperty(base, member) {
+    for key in ["name", "length"] {
+        if ts_runtime_classKey(key) == member
+            return ts_runtime_sourceFunctionProperty(base, key)
+    }
+    return false
 }
 
 ts_runtime_classRead(receiver, key) {

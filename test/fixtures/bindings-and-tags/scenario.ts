@@ -27,5 +27,28 @@ export function bindingsAndTags(): string {
     return callbacks[0]() + callbacks[1]()
   }
   return repeated() + repeated() + '/' + trace + '/' + String.raw`\t${input('c')}` +
-    '/' + value(true) + '/' + value(false) + '/' + capture()
+    '/' + value(true) + '/' + value(false) + '/' + capture() + '/' + objectPatterns()
+}
+
+function objectPatterns(): string {
+  let trace = ''
+  const key = Symbol('kept')
+  class Source {
+    A = 4
+    a = 8;
+    [key] = 9
+    get inherited() { trace += 'get'; return 7 }
+  }
+  const { inherited, a, ...rest } = new Source()
+  const { 0: first, ...letters } = 'ab' as any
+  function mark() { trace += 'key'; return 'a' }
+  function rejects(source: any, empty: boolean): boolean {
+    try {
+      if (empty) { const {} = source }
+      else { const { [mark()]: ignored } = source }
+    } catch (error) { return error instanceof TypeError }
+    return false
+  }
+  return [inherited, a, rest.A, rest[key], Object.hasOwn(rest, 'inherited'), Object.hasOwn(rest, 'a'),
+    first, letters[1], rejects(null, true), rejects(undefined, false), trace].join(',')
 }

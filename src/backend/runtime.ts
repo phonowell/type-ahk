@@ -389,20 +389,22 @@ ts_runtime_runContinuation(result) {
     return true
 }`,
   arrayAt: `ts_runtime_arrayAt(items, index) {
-    position := Integer(index) + 1
-    return items.Has(position) ? items[position] : ts_runtime_undefined()
+    return items.Has(Integer(index) + 1) ? items[Integer(index) + 1] : ts_runtime_undefined()
 }`,
-  objectRest: `ts_runtime_objectRest(record, excluded*) {
-    if HasMethod(record, "HasOwnKey") {
-        skip := Map()
-        for key in excluded
-            skip[key] := true
-        return record.Clone(skip)
-    }
-    result := record.Clone()
-    for key in excluded {
-        if result.Has(key)
-            result.Delete(key)
+  objectPatternSource: `ts_runtime_objectPatternSource(value) {
+    if ts_runtime_isNullish(value)
+        throw TypeError("Cannot destructure null or undefined")
+    return value
+}`,
+  objectRest: `ts_runtime_objectRest(source, excluded*) {
+    skip := Map()
+    skip.CaseSense := "On"
+    for key in excluded
+        skip[key] := true
+    result := ts_runtime_RecordMap()
+    for key in ts_runtime_objectOwnKeys(source, true) {
+        if !skip.Has(key) && ts_runtime_ownEnumerable(source, key)
+            result.SetData(key, ts_runtime_dynamicRead(source, key))
     }
     return result
 }`,
@@ -434,6 +436,8 @@ ts_runtime_trackClassField(receiver, key) {
 }
 
 const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
+  objectPatternSource: ['isNullish'],
+  objectRest: ['objectEntries'],
   functionArity: ['receiverFunction'],
   functionSource: ['functionArity'],
   arrayPush: ['arrayLike'],
@@ -494,7 +498,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayDelete: ['arrayProperties'],
   arrayAt: ['undefined'],
   isNullish: ['null', 'undefined'],
-  runtimeClass: ['undefined', 'null', 'receiverFunction'],
+  runtimeClass: ['undefined', 'null', 'receiverFunction', 'functionArity', 'classKey'],
   functionClassBase: ['runtimeClass', 'receiverFunction'],
   builtinClass: ['classKey', 'numberToStringMethod', 'stringCoerce', 'arithmetic'],
   builtinArrayClass: ['builtinClass', 'arrayFactory', 'arrayAt'],

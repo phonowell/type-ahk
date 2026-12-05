@@ -418,6 +418,10 @@ export class AssignmentLowering {
     return {
       runtime: (helper: RuntimeFunction, args: Expression[]) => this.context.runtimeCall(helper, args),
       key: (node: ts.PropertyName) => this.context.records.propertyKey(node, scope),
+      property: (source: Expression, key: Expression): Expression => {
+        this.context.runtime.add('dynamicDispatch')
+        return call(name('ts_runtime_dynamicRead'), [source, key])
+      },
       withDefault: (value: Expression, initializer: ts.Expression): Expression => {
         const cached = this.context.bindings.allocate('default')
         return {
