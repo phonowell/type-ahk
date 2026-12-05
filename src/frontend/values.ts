@@ -215,6 +215,8 @@ export class Values {
       if (key === 'hasOwnProperty' && type.getProperty(key)) return true
       if (this.checker.getIndexTypeOfType(type, ts.IndexKind.String)) return true
       if (String(Number(key)) === key && this.checker.getIndexTypeOfType(type, ts.IndexKind.Number)) return true
+      const source = node.getSourceFile() as ts.SourceFile & { checkJsDirective?: { enabled: boolean } }
+      if (source.checkJsDirective?.enabled === false) return true
       return fail(node, 'Record access requires a declared data field.', 'AHK1003')
     }
     return !!(field.flags & ts.SymbolFlags.Optional)
