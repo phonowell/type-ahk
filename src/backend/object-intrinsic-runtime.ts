@@ -29,13 +29,11 @@ const installMethods = methods.map(([key, arity, implementation, variadic]) =>
         ${variadic ? implementation : `ts_runtime_objectFixedArity.Bind(${implementation}, ${arity})`}), true, true)`).join('\n')
 
 export const objectIntrinsicRuntime = `ts_runtime_objectIntrinsic() {
-    static instance := ts_runtime_newObjectIntrinsic()
-    return instance
+    return ts_runtime_objectPrototype().ts_runtime_objectConstructor
 }
 
-ts_runtime_newObjectIntrinsic() {
+ts_runtime_newObjectIntrinsic(prototype) {
     constructor := ts_runtime_IntrinsicFunction("Object", 1.0, ts_runtime_objectConvert, ts_runtime_objectConvert)
-    prototype := ts_runtime_objectPrototype()
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
     ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
 ${installMethods}

@@ -138,5 +138,19 @@ function binaryCases(): string {
   return [view.buffer === buffer, view instanceof DataView, view.byteOffset, view.byteLength,
     view.getInt16(0), view.getUint32(2, true), view.getFloat32(6), signedZero, ranges,
     readView.getUint8(0), readView.getInt8(1), Number.isNaN(readView.getFloat32(2)),
-    Array.from(bytes).join(',')].join('/')
+    Array.from(bytes).join(','), wordByteOrders()].join('/')
+}
+
+function wordByteOrders(): string {
+  const buffer = new ArrayBuffer(24)
+  const view = new DataView(buffer, 1, 22)
+  view.setInt16(1, -12345)
+  view.setUint32(3, 0xfedcba98)
+  view.setFloat64(7, -0)
+  view.setFloat32(15, -1.25)
+  return [
+    view.getInt16(1), view.getUint16(1, true), view.getInt32(3), view.getUint32(3, true),
+    Object.is(view.getFloat64(7), -0), view.getFloat64(7, true) > 0, view.getFloat32(15),
+    Array.from(new Uint8Array(buffer)).join(','),
+  ].join('|')
 }

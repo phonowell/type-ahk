@@ -44,11 +44,11 @@ ts_runtime_objectGetPrototype(value) {
     if Type(value) == "ts_runtime_PrimitiveBox"
         return ts_runtime_objectGetPrototype(value.Value)
     if Type(value) == "ts_runtime_BoxedString"
-        return ts_runtime_builtInPrototype("String")
+        return ts_runtime_stringIntrinsic()["prototype"]
     switch Type(value) {
     case "Float": return ts_runtime_builtInPrototype("Number")
     case "Integer": return ts_runtime_builtInPrototype("Boolean")
-    case "String": return ts_runtime_builtInPrototype("String")
+    case "String": return ts_runtime_stringIntrinsic()["prototype"]
     case "ts_runtime_BigInt": return ts_runtime_builtInPrototype("BigInt")
     case "ts_runtime_SymbolValue": return ts_runtime_builtInPrototype("Symbol")
     case "Array": return ts_runtime_builtInPrototype("Array")

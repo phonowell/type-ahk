@@ -25,7 +25,7 @@ function isPlainArithmetic(value: Expression): boolean {
 export class ExpressionLowering {
   constructor(private readonly context: Pick<LoweringContext,
     'assignments' | 'bindings' | 'calls' | 'classes' | 'functions' | 'members' | 'namespaces' | 'records' | 'project' |
-    'runtime' | 'runtimeCall' | 'values'
+    'runtime' | 'runtimeCall' | 'values' | 'numericUpdates'
   >) {}
 
   literalValue(value: string | number | undefined, node: ts.Node): Expression {
@@ -440,14 +440,16 @@ export class ExpressionLowering {
   }
 
   private orderedOperands(
-    { left, right }: ts.BinaryExpression, scope: Scope,
+    node: ts.BinaryExpression, scope: Scope,
     combine: (left: Expression, right: Expression) => Expression,
   ): Expression {
+    const { left, right } = node
     const leftValue = this.lower(left, scope)
     const rhs = this.lower(right, scope)
+    const stableAcrossNativeOperand = !scope.suspensionSites && this.context.numericUpdates.hasStableLeftOperand(node)
     // A suspension can be represented by an empty name until continuation lowering.
     const saved = leftValue.kind === 'name' && !isSimpleOperand(rhs) &&
-      !(isPlainArithmetic(rhs) && this.context.bindings.isInitializedLocal(left))
+      !((stableAcrossNativeOperand || isPlainArithmetic(rhs)) && this.context.bindings.isInitializedLocal(left))
       ? this.context.bindings.allocate('left_operand') : undefined
     const result = combine(saved ? name(saved) : leftValue, rhs)
     return saved ? {

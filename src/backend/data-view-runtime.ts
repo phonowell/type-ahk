@@ -1,4 +1,19 @@
-export const dataViewRuntime = `ts_runtime_isView(value := unset, extra*) {
+export const dataViewRuntime = `ts_runtime_reverseViewWord(source, index, target, destination, width) {
+    if width == 2 {
+        word := NumGet(source, index, "UShort")
+        NumPut("UShort", (word << 8) | (word >> 8), target, destination)
+        return
+    }
+    wordType := width == 4 ? "UInt" : "Int64"
+    word := NumGet(source, index, wordType)
+    word := ((word & 0x00FF00FF00FF00FF) << 8) | ((word >>> 8) & 0x00FF00FF00FF00FF)
+    if width == 8
+        word := ((word & 0x0000FFFF0000FFFF) << 16) | ((word >>> 16) & 0x0000FFFF0000FFFF)
+    shift := width * 4
+    NumPut(wordType, (word << shift) | (word >>> shift), target, destination)
+}
+
+ts_runtime_isView(value := unset, extra*) {
     return IsSet(value) && (value is ts_runtime_DataView || value is ts_runtime_TypedArray)
 }
 
@@ -52,8 +67,7 @@ class ts_runtime_DataView {
         source := this.Buffer.Storage
         if width > 1 && !ts_runtime_truthy(littleEndian) {
             bytes := Buffer(width)
-            Loop width
-                NumPut("UChar", NumGet(source, index + width - A_Index, "UChar"), bytes, A_Index - 1)
+            ts_runtime_reverseViewWord(source, index, bytes, 0, width)
             source := bytes
             index := 0
         }
@@ -84,10 +98,8 @@ class ts_runtime_DataView {
             ts_runtime_writeBig64(output, destination, number)
         else
             NumPut(type, number, output, destination)
-        if reverse {
-            Loop width
-                NumPut("UChar", NumGet(output, width - A_Index, "UChar"), data, index + A_Index - 1)
-        }
+        if reverse
+            ts_runtime_reverseViewWord(output, 0, data, index, width)
         return ts_runtime_undefined()
     }
 }`

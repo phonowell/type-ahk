@@ -21,8 +21,12 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
     if IsObject(receiver) && HasProp(receiver, "ts_runtime_jsTypedArrayName") &&
         ts_runtime_canonicalTypedIndex(key, &index)
         return ts_runtime_validTypedIndex(receiver, index) ? receiver.Read(index) : ts_runtime_undefined()
-    if Type(receiver) == "String" || receiver is ts_runtime_BoxedString
-        return ts_runtime_stringGet(receiver, key)
+    if Type(receiver) == "String" || receiver is ts_runtime_BoxedString {
+        value := ts_runtime_stringGet(receiver, key)
+        if value != ts_runtime_undefined()
+            return value
+        return ts_runtime_readPrototype(ts_runtime_stringIntrinsic()["prototype"], key, receiver)
+    }
     if Type(receiver) == "ts_runtime_SymbolValue" ||
         Type(receiver) == "ts_runtime_PrimitiveBox" && Type(receiver.Value) == "ts_runtime_SymbolValue" {
         prototype := ts_runtime_symbolIntrinsic()["prototype"]
@@ -35,7 +39,7 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
             return ts_runtime_scalarIntrinsic(kind)["prototype"][key]
     }
     if !ts_runtime_isObjectValue(receiver)
-        return ts_runtime_undefined()
+        return ts_runtime_readPrototype(ts_runtime_objectPrototype(), key, receiver)
     if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
         return ts_runtime_sourcePrototype(receiver)
     member := ts_runtime_classKey(key)
@@ -57,7 +61,16 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         if owner
             return owner.ReadOwn(key, receiver)
     }
-    return ts_runtime_classRead(receiver, member)
+    if descriptor
+        return ts_runtime_classRead(receiver, member)
+    if ObjHasOwnProp(receiver, "ts_runtime_nullClassPrototype")
+        return ts_runtime_undefined()
+    return ts_runtime_readPrototype(ts_runtime_objectPrototype(), key, receiver)
+}
+
+ts_runtime_readPrototype(prototype, key, receiver) {
+    owner := prototype.FindOwner(key)
+    return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
 }
 
 ts_runtime_dynamicWrite(receiver, key, value) {

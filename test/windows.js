@@ -60,6 +60,7 @@ import { ownPropertyObservation } from './fixtures/own-property-observation/scen
 import { construction } from './fixtures/construction/scenario.ts'
 import { scalarConstructors } from './fixtures/scalar-constructors/scenario.ts'
 import { symbolIntrinsics } from './fixtures/symbol-intrinsics/scenario.ts'
+import { objectStringPrototypes } from './fixtures/object-string-prototypes/scenario.ts'
 import { unresolvedIdentifiers } from './fixtures/unresolved-identifiers/scenario.ts'
 import { arrayDescriptors } from './fixtures/array-descriptors/scenario.ts'
 import { arrayPropertyMethods } from './fixtures/array-property-methods/scenario.ts'
@@ -148,6 +149,7 @@ const cases = [
   ['array-property-methods/main', arrayPropertyMethods()],
   ['array-descriptors/main', arrayDescriptors()],
   ['unresolved-identifiers/main', unresolvedIdentifiers()],
+  ['object-string-prototypes/main', objectStringPrototypes()],
   ['automation/main', 'native API ok\n'],
   ['composition/main', 'initialized once\nbefore after after\ntrue|true|true|true|entry|undefined\n'],
   ['function-values/main', 'arrow values ok\n'],

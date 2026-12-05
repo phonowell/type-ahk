@@ -8,6 +8,7 @@ ts_runtime_newStringIntrinsic() {
     prototype := ts_runtime_builtInPrototype("String")
     ts_runtime_intrinsicProperty(stringFunction, "prototype", prototype, false, false)
     ts_runtime_intrinsicProperty(prototype, "constructor", stringFunction, true, true)
+    ts_runtime_installStringPrototype(prototype)
     for method, arity in Map("fromCharCode", 1.0, "fromCodePoint", 1.0, "raw", 1.0)
         ts_runtime_intrinsicProperty(stringFunction, method,
             ts_runtime_IntrinsicFunction(method, arity, ts_runtime_stringConstruct.Bind(method)), true, true)

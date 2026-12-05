@@ -1,3 +1,5 @@
+import { objectPrototypeMethodsRuntime } from './object-prototype-methods.js'
+import { stringPrototypeRuntime } from './string-prototype-runtime.js'
 import { arrayPropertyRuntime } from './array-property-runtime.js'
 import { typedArrayIndexRuntime } from './typed-array-index-runtime.js'
 import { arrayLikeRuntime, arrayCallbackRuntime } from './array-like-runtime.js'
@@ -210,6 +212,8 @@ ts_runtime_nativeOutputRef(slot) {
   decorators: decoratorRuntime,
   wellKnownSymbol: symbolRuntime,
   objectPrototype: prototypeRuntime,
+  objectPrototypeMethods: objectPrototypeMethodsRuntime,
+  stringPrototype: stringPrototypeRuntime,
   objectConvert: objectConvertRuntime,
   propertyDescriptors: descriptorRuntime,
   ownProperty: ownPropertyRuntime,
@@ -471,7 +475,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   intlPluralRules: ['intlLocales'],
   intlRelativeTime: ['intlLocales'],
   unicodeCase: ['stringOperations'],
-  dynamicDispatch: ['typedArrayIndex', 'classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionPrototype', 'errorIntrinsic', 'scalarIntrinsic', 'symbolIntrinsic'],
+  dynamicDispatch: ['stringIntrinsic', 'typedArrayIndex', 'classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionPrototype', 'errorIntrinsic', 'scalarIntrinsic', 'symbolIntrinsic'],
   dynamicEnumeration: ['objectEntries', 'ownProperty', 'objectPrototype'],
   dynamicDelete: ['dynamicDispatch', 'recordDelete', 'arrayDelete'],
   instanceOf: ['looseEqual', 'objectPrototype', 'recordCall', 'truthy', 'construct'],
@@ -509,7 +513,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   atomicInteger: ['byteArray'],
   intrinsicFunction: ['objectPrototype'],
   mathObject: ['math', 'intrinsicFunction', 'wellKnownSymbol'],
-  stringIntrinsic: ['intrinsicFunction', 'stringConstruct'],
+  stringIntrinsic: ['intrinsicFunction', 'stringConstruct', 'stringPrototype'],
   arrayIntrinsic: ['intrinsicFunction', 'arrayFactory', 'arrayFrom', 'wellKnownSymbol'],
   arrayPrototype: ['arrayCallbacks', 'arrayLike', 'intrinsicFunction', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'arrayPush'],
   scalarIntrinsic: ['intrinsicFunction', 'objectConvert', 'arithmetic', 'globalNumber', 'numberToStringMethod', 'truthy'],
@@ -539,8 +543,11 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   recordKeys: ['recordMap'],
   recordSpread: ['recordSpreadInto'],
   recordSpreadInto: ['recordMap', 'classKey'],
-  recordMap: ['undefined', 'null', 'receiverFunction', 'propertyKey', 'arrayKey', 'ownProperty'],
+  recordMap: ['objectPrototypeMethods', 'objectIntrinsic', 'undefined', 'null', 'receiverFunction', 'propertyKey', 'arrayKey', 'ownProperty'],
   ownProperty: ['arrayProperties', 'typedArrayIndex', 'classKey', 'isNullish', 'receiverFunction', 'arrayKey', 'propertyKey', 'construct'],
+  objectPrototypeMethods: ['intrinsicFunction', 'objectConvert', 'typeOf', 'wellKnownSymbol'],
+  stringPrototype: ['intrinsicFunction', 'stringIterator', 'stringSplit', 'stringReplace', 'stringSearch',
+    'stringUnicode', 'regexpMatch', 'regexpMatchAll', 'unicodeCase', 'intlCase', 'intlCollator'],
   objectPrototype: ['recordMap', 'propertyKey', 'classKey', 'isNullish', 'arrayKey', 'errorIntrinsic', 'functionPrototype', 'arrayPrototype'],
   objectConvert: ['recordMap', 'stringOperations'],
   propertyDescriptors: ['objectEntries', 'typedArrayIndex', 'objectPrototype', 'truthy', 'sameValue'],

@@ -204,7 +204,7 @@ export class MemberLowering {
       return this.context.bindings.isMethod(property) ? this.readClassMethod(target) : target
     }
     if (kind === 'record') {
-      if (this.context.values.builtInPrototype(node.expression) ||
+      if (this.context.values.builtInPrototype(node.expression) || this.isObjectPrototypeAccess(node) ||
           ts.isElementAccessExpression(node) && this.context.values.kind(node.argumentExpression) === 'symbol') {
         return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
       }
@@ -239,7 +239,7 @@ export class MemberLowering {
     }
     if (kind === 'string' || kind === 'boxed-string') {
       if (ts.isPropertyAccessExpression(node)) {
-        if (node.name.text !== 'length') return unsupported(node.name)
+        if (node.name.text !== 'length') return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
         if (kind === 'string') return call(name('Float'), [call(name('StrLen'), [receiver])])
         return this.stringOperation('stringGet', [receiver, { kind: 'string', value: 'length' }])
       }
@@ -249,12 +249,22 @@ export class MemberLowering {
         return this.stringOperation('stringGet', [receiver, this.context.expressions.lower(index, scope)])
       }
     }
+    if (kind === 'string' || kind === 'boxed-string' || kind === 'array' && this.isObjectPrototypeAccess(node)) {
+      return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
+    }
     return unsupported(node)
   }
 
   private readClassMethod(target: MemberValue): Expression {
     this.context.runtime.add('runtimeClass')
     return call(name('ts_runtime_classRead'), [target.object, { kind: 'string', value: target.property }])
+  }
+
+  isObjectPrototypeAccess(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): boolean {
+    const key = ts.isPropertyAccessExpression(node) ? node.name.text
+      : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
+    return key !== undefined && ['constructor', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable',
+      'toLocaleString', 'toString', 'valueOf', '__proto__'].includes(key)
   }
 
   isRegExpLastIndex(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): boolean {

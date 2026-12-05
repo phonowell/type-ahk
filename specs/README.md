@@ -135,6 +135,7 @@ English · [中文](README.zh.md)
 | 129 | [TypedArray prototype methods](129-typed-array-prototype-methods.md) |
 | 130 | [Array and typed array property descriptors](130-array-and-typed-array-descriptors.md) |
 | 131 | [Unresolved runtime identifiers](131-unresolved-runtime-identifiers.md) |
+| 132 | [Object and String prototype methods](132-object-and-string-prototype-methods.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

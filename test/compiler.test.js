@@ -574,14 +574,10 @@ test('A3 and AI4 compile array methods and the species getter', (t) => {
   assert.match(assertCode(entry), /ts_runtime_dynamicRead\(ts_runtime_arrayIntrinsic\(\), ts_runtime_propertyKey\(ts_runtime_wellKnownSymbol\("species"\)\)\)/)
 })
 
-test('R2 and OP1 report unsupported object operations and emit literal prototypes', (t) => {
+test('PS1 and OP1 lower inherited object methods and emit literal prototypes', (t) => {
   const entry = join(workspace(t), 'entry.ts')
   writeFileSync(entry, 'const record = { title: "note" }\nconst method = record.toString\n')
-  const method = compile({ entry })
-  assert.equal(method.ok, false)
-  assert.equal(method.diagnostics[0].code, 'AHK1003')
-  assert.equal(method.diagnostics[0].line, 2)
-  assert.equal(method.diagnostics[0].column, 23)
+  assert.match(assertCode(entry), /ts_runtime_dynamicRead\(ts_record, "toString"\)/)
 
   writeFileSync(entry, 'const prototype = {}\nconst record = { __proto__: prototype }\n')
   assert.match(assertCode(entry), /ts_runtime_literalPrototype\(ts_record, ts_prototype\)/)
@@ -826,6 +822,25 @@ try {
   assert.match(code, /ts_total \+= Float\(NumGet\(ts_bytes, Integer\(ts_index\), "UChar"\)\)/)
   assert.match(code, /ts_index \+= 1\.0/)
   assert.match(code, /finally \{\s+ts_total := \(\(ts_total is Float\)/)
+})
+
+test('PF27 keeps the early read for captured bindings and writes inside native operands', (t) => {
+  const entry = join(workspace(t), 'native-operands.ts')
+  writeFileSync(entry, `import { Buffer, NumGet } from 'type-ahk/ahk'
+const bytes = new Buffer(8)
+for (let index = 0; index < bytes.Size; index++) {
+  const beforeWrite = index + NumGet(bytes, (index = 0), 'UChar')
+}
+function captured() {
+  let counter = 2
+  const change = () => { counter = 0; return 0 }
+  return counter + NumGet(bytes, change(), 'UChar')
+}
+`)
+  const code = assertCode(entry)
+  assert.match(code, /while \(ts_index < Float\(ts_bytes.Size\)\)/)
+  assert.match(code, /ts_left_operand\w* := ts_index/)
+  assert.match(code, /ts_left_operand\w* := ts_counter/)
 })
 
 test('NN2 emits native code only for closed numeric functions with loops', (t) => {

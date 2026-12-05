@@ -369,8 +369,9 @@ export class CallLowering {
     scope: Scope, receiver: Expression,
   ): Expression {
     const key = ts.isPropertyAccessExpression(member) ? member.name : member.argumentExpression
-    if ((!ts.isIdentifier(key) || !ts.isPropertyAccessExpression(member)) &&
-        !ts.isStringLiteralLike(key)) return unsupported(key)
+    if ((!ts.isIdentifier(key) || !ts.isPropertyAccessExpression(member)) && !ts.isStringLiteralLike(key)) {
+      return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
+    }
     if (key.text === 'toUpperCase' || key.text === 'toLowerCase') {
       return this.context.runtimeCall('unicodeCase', [
         receiver, { kind: 'boolean', value: key.text === 'toUpperCase' }, ...this.arguments(node, scope),
@@ -388,7 +389,9 @@ export class CallLowering {
     if (regexpMatch) {
       const pattern = node.arguments[0]
       if (!pattern || ts.isSpreadElement(pattern) || this.context.values.kind(pattern) !== 'regexp') return unsupported(node)
-    } else if (!localizedCase && !compare && !transform && !unicode && !stringMethods.has(key.text)) return unsupported(key)
+    } else if (!localizedCase && !compare && !transform && !unicode && !stringMethods.has(key.text)) {
+      return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
+    }
     const args = this.arguments(node, scope)
     const invoke = (value: Expression) => {
       if (regexpMatch) return this.context.runtimeCall(key.text === 'matchAll' ? 'regexpMatchAll' : 'regexpMatch', [value, ...args])
@@ -417,7 +420,8 @@ export class CallLowering {
     node: ts.CallExpression, member: ts.PropertyAccessExpression | ts.ElementAccessExpression, scope: Scope,
     receiver = this.context.expressions.lower(member.expression, scope),
   ): Expression {
-    if (ts.isElementAccessExpression(member) && this.context.values.kind(member.argumentExpression) === 'symbol') {
+    if (this.context.members.isObjectPrototypeAccess(member) ||
+        ts.isElementAccessExpression(member) && this.context.values.kind(member.argumentExpression) === 'symbol') {
       return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
     }
     const { target } = this.context.records.recordField(member, receiver, scope)
@@ -530,6 +534,9 @@ export class CallLowering {
         return this.context.expressions.lower(argument, scope)
       })
       return this.context.runtimeCall('arrayPush', [receiver, ...values])
+    }
+    if (this.context.members.isObjectPrototypeAccess(member)) {
+      return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
     }
     return unsupported(member.name)
   }

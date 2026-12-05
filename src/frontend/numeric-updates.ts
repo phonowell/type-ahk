@@ -36,6 +36,7 @@ function intersect(left: ReadonlySet<ts.Symbol>, right: ReadonlySet<ts.Symbol>):
 
 export class NumericUpdates {
   private readonly proven = new WeakSet<Update>()
+  private readonly stableLeftOperands = new WeakSet<ts.BinaryExpression>()
 
   constructor(
     private readonly checker: ts.TypeChecker,
@@ -46,12 +47,21 @@ export class NumericUpdates {
     return this.proven.has(update)
   }
 
+  hasStableLeftOperand(node: ts.BinaryExpression): boolean {
+    return this.stableLeftOperands.has(node)
+  }
+
   analyze(file: ts.SourceFile): void {
     const captured = new Set<ts.Symbol>()
     const bodies: (ts.SourceFile | ts.Block)[] = [file]
+    const nativeOperandCandidates: ts.BinaryExpression[] = []
     const visit = (node: ts.Node): void => {
       if (ts.isTypeNode(node)) return
       if (ts.isFunctionLike(node) && 'body' in node && node.body && ts.isBlock(node.body)) bodies.push(node.body)
+      if (ts.isBinaryExpression(node) && ts.isIdentifier(node.left) &&
+          (ts.isPropertyAccessExpression(node.right) || ts.isCallExpression(node.right))) {
+        nativeOperandCandidates.push(node)
+      }
       if (ts.isIdentifier(node)) {
         const symbol = ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node
           ? this.checker.getShorthandAssignmentValueSymbol(node.parent) : this.checker.getSymbolAtLocation(node)
@@ -108,6 +118,9 @@ export class NumericUpdates {
       }
       nativeNumbers.set(node, proven)
       return proven
+    }
+    for (const candidate of nativeOperandCandidates) {
+      if (binding(candidate.left) && nativeNumber(candidate.right)) this.stableLeftOperands.add(candidate)
     }
     const numeric = (node: ts.Expression, facts: ReadonlySet<ts.Symbol>): boolean => {
       if (ts.isNumericLiteral(node)) return true

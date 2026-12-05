@@ -165,10 +165,8 @@ ts_runtime_objectPrototype() {
 ts_runtime_createObjectPrototype() {
     root := ts_runtime_RecordMap()
     root.PrototypeLink := ts_runtime_null()
-    root.StoreDescriptor("hasOwnProperty", Map("value", ts_runtime_receiverFunction(ts_runtime_recordHasOwnProperty),
-        "writable", true, "enumerable", false, "configurable", true))
-    root.StoreDescriptor("propertyIsEnumerable", Map("value", ts_runtime_receiverFunction(ts_runtime_propertyIsEnumerable),
-        "writable", true, "enumerable", false, "configurable", true))
+    ts_runtime_installObjectPrototype(root)
+    root.ts_runtime_objectConstructor := ts_runtime_newObjectIntrinsic(root)
     return root
 }
 
