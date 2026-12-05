@@ -22,7 +22,7 @@ export class MemberLowering {
       if (ts.isPropertyAccessExpression(member) || ts.isElementAccessExpression(member)) {
         const kind = ts.isPropertyAccessExpression(member) && ts.isPrivateIdentifier(member.name)
           ? 'instance' : this.context.values.kind(member.expression, true)
-        if (usesDynamicDispatch(kind)) {
+        if (usesDynamicProperties(kind)) {
           const invoke = (receiver: Expression) =>
             this.callDynamicMember(member, this.context.calls.arguments(node, scope), receiver, scope, use, !!node.questionDotToken)
           return this.chain(member.expression, scope, (receiver) =>

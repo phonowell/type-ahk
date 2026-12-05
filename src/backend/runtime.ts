@@ -1,3 +1,5 @@
+import { dateIntrinsicRuntime } from './date-intrinsic-runtime.js'
+import { promiseIntrinsicRuntime } from './promise-intrinsic-runtime.js'
 import type { RuntimeFunction } from '../ahk.js'
 import { asyncRuntime, promiseMethodsRuntime } from './async-runtime.js'
 import { promiseCombinatorRuntime } from './promise-combinator-runtime.js'
@@ -194,6 +196,8 @@ ts_runtime_nativeOutputRef(slot) {
   javascriptValue: javaScriptValueRuntime,
   webView: '',
   date: dateRuntime,
+  dateIntrinsic: dateIntrinsicRuntime,
+  promiseIntrinsic: promiseIntrinsicRuntime,
   intlLocale: intlLocaleRuntime,
   intlLocales: intlLocalesRuntime,
   intlSegmenter: intlSegmenterRuntime,
@@ -491,7 +495,9 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   javascriptBridge: ['javascriptValue', 'byteArray'],
   javascriptValue: ['null', 'undefined', 'recordMap', 'numberString'],
   webView: ['javascriptValue', 'async', 'callWithReceiver'],
-  date: ['errors', 'stringCoerce'],
+  date: ['errors', 'stringCoerce', 'dateIntrinsic'],
+  dateIntrinsic: ['intrinsicFunction', 'intlDateFormat', 'dynamicDispatch', 'typeOf'],
+  promiseIntrinsic: ['intrinsicFunction', 'promiseMethods', 'promiseCombinators', 'dynamicDispatch'],
   intlLocale: ['errors'],
   intlLocales: ['intlLocale', 'stringCoerce'],
   intlSegmenter: ['intlLocales', 'recordMap', 'iterator'],
@@ -578,7 +584,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   objectConvert: ['recordMap', 'stringOperations'],
   propertyDescriptors: ['objectPrototype', 'truthy', 'sameValue'],
   recordCall: ['receiverFunction'],
-  async: ['undefined', 'isNullish', 'continuation', 'recordCall'],
+  async: ['undefined', 'isNullish', 'continuation', 'recordCall', 'promiseIntrinsic'],
   promiseCombinators: ['async', 'iterator', 'recordMap', 'errors'],
   promiseMethods: ['async', 'iterator', 'recordMap'],
   moduleEvaluation: ['async', 'toString'],

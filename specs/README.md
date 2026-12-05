@@ -128,6 +128,8 @@ English · [中文](README.zh.md)
 | 122 | [Binary storage constructors](122-binary-storage-intrinsics.md) |
 | 123 | [Property enumeration](123-property-enumeration.md) |
 | 124 | [Class methods as values](124-class-method-values.md) |
+| 125 | [Test262 early errors](125-test262-early-errors.md) |
+| 126 | [Date and Promise intrinsics](126-date-promise-intrinsics.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

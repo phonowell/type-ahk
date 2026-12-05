@@ -119,6 +119,10 @@ export class ExpressionLowering {
         const intrinsic = this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: prototype }])
         return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
       }
+      if (prototype === 'Date' || prototype === 'Promise') {
+        const intrinsic = this.context.runtimeCall(prototype === 'Date' ? 'dateIntrinsic' : 'promiseIntrinsic', [])
+        return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
+      }
       if (prototype === 'Object' || prototype === 'String' || prototype === 'Array' || prototype === 'Symbol') {
         const constructor = { Object: 'objectIntrinsic', String: 'stringIntrinsic', Array: 'arrayIntrinsic', Symbol: 'symbolIntrinsic' } as const
         const intrinsic = this.context.runtimeCall(constructor[prototype], [])
@@ -182,9 +186,6 @@ export class ExpressionLowering {
       }
       const errorClass = this.context.calls.errorClass(node.expression)
       if (errorClass) return this.context.calls.errorOperation('createError', [errorClass, ...this.context.calls.arguments(node, scope)])
-      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Date')) {
-        return call(this.context.calls.dateClass(), this.context.calls.arguments(node, scope))
-      }
       if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Object')) {
         return this.context.runtimeCall('objectConvert', this.context.calls.arguments(node, scope))
       }
@@ -199,10 +200,6 @@ export class ExpressionLowering {
           this.context.bindings.isStandard(node.expression, node.expression.text)) {
         this.context.runtime.add('keyedCollections')
         return call(name(node.expression.text === 'Map' ? 'ts_runtime_JSMap' : 'ts_runtime_JSSet'), this.context.calls.arguments(node, scope))
-      }
-      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Promise')) {
-        this.context.runtime.add('promiseMethods')
-        return call(name('ts_runtime_newPromise'), this.context.calls.arguments(node, scope))
       }
       if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Array')) {
         this.context.runtime.add('arrayFactory')
@@ -307,9 +304,6 @@ export class ExpressionLowering {
             this.context.runtime.add('classKey')
             return call(name('ts_runtime_builtinFunctionInstance'), [this.lower(node.left, scope)])
           }
-        }
-        if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, 'Date')) {
-          return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), this.context.calls.dateClass()])
         }
         if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, 'SharedArrayBuffer')) {
           return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), this.context.calls.sharedBufferClass()])
@@ -502,6 +496,8 @@ export class ExpressionLowering {
     if (binaryStorageConstructors.has(node.text) && this.context.bindings.isStandard(node, node.text)) {
       return this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: node.text }])
     }
+    if (this.context.bindings.isStandard(node, 'Date')) return this.context.runtimeCall('dateIntrinsic', [])
+    if (this.context.bindings.isStandard(node, 'Promise')) return this.context.runtimeCall('promiseIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Symbol')) return this.context.runtimeCall('symbolIntrinsic', [])
     if (['Number', 'Boolean', 'parseInt', 'parseFloat'].includes(node.text) && this.context.bindings.isStandard(node, node.text)) {
       this.context.runtime.add('scalarIntrinsic')

@@ -27,8 +27,8 @@ ts_runtime_objectGetPrototype(value) {
         return value.GetPrototype()
     if IsObject(value) && HasProp(value, "ts_runtime_jsTypedArrayName")
         return ts_runtime_builtInPrototype(value.ts_runtime_jsTypedArrayName)
-    if IsObject(value) && HasMethod(value, "ts_runtime_binaryPrototype")
-        return value.ts_runtime_binaryPrototype()
+    if IsObject(value) && HasMethod(value, "ts_runtime_intrinsicPrototype")
+        return value.ts_runtime_intrinsicPrototype()
     if value is Error {
         label := ts_runtime_errorIntrinsicLabel(value)
         if label != ""
@@ -57,7 +57,6 @@ ts_runtime_objectGetPrototype(value) {
     case "Func", "Closure", "BoundFunc", "ts_runtime_ReceiverCallable", "ts_runtime_RecordMethod":
         return ts_runtime_builtInPrototype("Function")
     case "ts_runtime_RegExp": return ts_runtime_builtInPrototype("RegExp")
-    case "ts_runtime_Promise": return ts_runtime_builtInPrototype("Promise")
     }
     base := ObjGetBase(value)
     if base == Object.Prototype

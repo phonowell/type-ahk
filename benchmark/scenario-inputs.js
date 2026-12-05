@@ -1,8 +1,17 @@
+const nodeBenchmarks = 'https://github.com/nodejs/node/tree/60553651579ec33ca1aef9e1eedab2c3855f1f7e/benchmark/'
+const autoHotkeyUX = 'https://github.com/AutoHotkey/AutoHotkeyUX/blob/579ef139678ab5f2eb4a84d0bbf7b5b7d851f384/'
+
 export const scenarios = [
   { name: 'file-archive', sizes: [12, 96, 384] },
   { name: 'unicode-log', sizes: [100, 2000, 12000] },
   { name: 'clipboard-format', sizes: [8, 64, 512], clipboard: true },
   { name: 'timer-burst', sizes: [8, 32, 128], timer: true },
+  { name: 'directory-scan', sizes: [32, 256, 1024], native: true, upstream: nodeBenchmarks + 'fs' },
+  { name: 'child-process', sizes: [2, 8, 24], upstream: nodeBenchmarks + 'child_process' },
+  { name: 'binary-stream', sizes: [4096, 32768, 131072], native: true, upstream: nodeBenchmarks + 'fs' },
+  { name: 'http-loopback', sizes: [8, 32, 96], native: true, http: true, upstream: nodeBenchmarks + 'http' },
+  { name: 'window-activation', sizes: [2, 8, 24], native: true, desktop: true, timer: true, upstream: autoHotkeyUX + 'WindowSpy.ahk' },
+  { name: 'gui-events', sizes: [4, 16, 64], native: true, desktop: true, timer: true, upstream: autoHotkeyUX + 'ui-dash.ahk' },
 ]
 
 export const measuredSeeds = [17, 29, 43, 61, 73, 89, 103, 137]
@@ -63,6 +72,54 @@ export function scenarioInput(name, size, seed) {
     }
     case 'timer-burst':
       return { input: rows.map(() => String(1 + next(7))).join('\n'), output: rows.map(() => '1').join(',') }
+    case 'directory-scan': {
+      const files = rows.map((_, index) => {
+        const name = `level-${index % 7}/区域-${next(5)}/file-${index}.${next(4) ? 'txt' : 'bin'}`
+        return { name, bytes: Buffer.alloc(next(128), index % 256) }
+      })
+      const output = files.filter(({ name }) => name.endsWith('.txt')).map(({ name, bytes }) =>
+        name + '\t' + bytes.length).sort().join('\n')
+      return { input: '', extraFiles: files.map(({ name, bytes }) => ({ name: 'tree/' + name, bytes })), output }
+    }
+    case 'child-process': {
+      const tokens = rows.map((_, index) => `${index}-${next(10000)}`)
+      const input = tokens.map((token) => token + ' ' + next(8)).join('\n')
+      const output = input.split('\n').map((row) => {
+        const [token, code] = row.split(' ')
+        return 'child-' + token + '\t' + code
+      }).join('\n')
+      return {
+        input, output,
+        extraFiles: [{ name: 'child.cmd', bytes: '@echo off\r\necho child-%1\r\nexit /b %2\r\n' }],
+      }
+    }
+    case 'binary-stream': {
+      const bytes = Buffer.from(rows.map((_, index) => (next(256) + index) % 256))
+      let sum = 0
+      let high = 0
+      for (const byte of bytes) {
+        sum += byte
+        if (byte >= 128) high++
+      }
+      return { input: '', extraFiles: [{ name: 'stream.bin', bytes }], output: [size, sum, high].join(',') }
+    }
+    case 'http-loopback': {
+      const ids = rows.map((_, index) => index + '-' + next(10000))
+      return { input: ids.join('\n'), output: ids.map((id) => 'ack-' + id).join('\n') }
+    }
+    case 'window-activation': {
+      const titles = ['type-ahk benchmark A', 'type-ahk benchmark B']
+      const ids = rows.map((_, index) => (index + seed) % 2)
+      return { input: ids.map((index) => titles[index]).join('\n'), output: ids.map((index) => titles[index]).join('\n') }
+    }
+    case 'gui-events': {
+      const actions = rows.map(() => next(2) ? 'plus' : 'minus')
+      let value = 0
+      return {
+        input: actions.join('\n'),
+        output: actions.map((action) => String(value += action === 'plus' ? 1 : -1)).join('\n'),
+      }
+    }
     default:
       throw new Error('Unknown scenario ' + name)
   }

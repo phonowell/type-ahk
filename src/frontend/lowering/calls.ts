@@ -17,8 +17,6 @@ const arrayCallbacks = {
   filter: ['arrayFilter', 'arrayFilterValue'],
 } as const
 
-const dateFields = ['FullYear', 'Month', 'Date', 'Hours', 'Minutes', 'Seconds', 'Milliseconds', 'Day']
-const dateSetterWidths = [3, 2, 1, 4, 3, 2, 1]
 const atomicIntegerOperations = new Map([
   ['load', 'load'], ['store', 'store'], ['exchange', 'exchange'], ['compareExchange', 'compareExchange'],
   ['add', '+'], ['sub', '-'], ['and', '&'], ['or', '|'], ['xor', '^'],
@@ -134,14 +132,6 @@ export class CallLowering {
           return call(name('ts_runtime_intl' + constructor + 'SupportedLocales'), this.arguments(node, scope))
         }
       }
-      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Date')) {
-        const helper = new Map([
-          ['UTC', 'ts_runtime_dateUTC'], ['now', 'ts_runtime_dateNow'], ['parse', 'ts_runtime_dateParse'],
-        ]).get(member.name.text)
-        if (!helper) return unsupported(member.name)
-        this.context.runtime.add('date')
-        return call(name(helper), this.arguments(node, scope))
-      }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'JSON')) {
         return this.jsonCall(node, member.name.text, scope)
       }
@@ -189,17 +179,6 @@ export class CallLowering {
           return call(name('ts_runtime_isView'), args())
         }
       }
-      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Promise')) {
-        const method = member.name.text
-        if (['all', 'allSettled', 'any', 'race', 'withResolvers'].includes(method)) {
-          this.context.runtime.add(method === 'all' || method === 'allSettled' ? 'promiseMethods' : 'promiseCombinators')
-          return call(name('ts_runtime_promise' + method[0]!.toUpperCase() + method.slice(1)), this.arguments(node, scope))
-        }
-        if (member.name.text !== 'resolve' && member.name.text !== 'reject') return unsupported(member)
-        this.context.runtime.add('async')
-        return call(name(member.name.text === 'resolve' ? 'ts_runtime_promiseResolve' : 'ts_runtime_promiseReject'),
-          this.arguments(node, scope))
-      }
       identifier = this.context.bindings.namespaceMember(calleeNode)
       if (!identifier) {
         const member = calleeNode
@@ -210,7 +189,6 @@ export class CallLowering {
           if (!method) return unsupported(member)
           return call(memberExpression(this.context.expressions.lower(member.expression, scope), method), this.arguments(node, scope))
         }
-        if (receiver === 'date') return this.dateCall(node, member.name.text, member.expression, scope)
         if (receiver === 'data-view') return this.dataViewCall(node, member.name.text, member.expression, scope)
         if (receiver === 'byte-array') {
           return this.byteArrayCall(node, member.name.text, this.context.expressions.lower(member.expression, scope), scope)
@@ -220,20 +198,6 @@ export class CallLowering {
         }
         if (usesDynamicDispatch(receiver) || receiver === 'symbol') {
           return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
-        }
-        if (receiver === 'promise') {
-          this.context.runtime.add('async')
-          const promise = this.context.expressions.lower(member.expression, scope)
-          const args = this.arguments(node, scope)
-          if (member.name.text === 'then') return call(name('ts_runtime_promiseThen'), [promise, ...args])
-          if (member.name.text === 'catch') {
-            return call(name('ts_runtime_promiseThen'), [promise, { kind: 'boolean', value: false }, ...args])
-          }
-          if (member.name.text === 'finally') {
-            this.context.runtime.add('promiseMethods')
-            return call(name('ts_runtime_promiseFinally'), [promise, ...args])
-          }
-          return unsupported(member.name)
         }
         if (receiver === 'iterator' || receiver === 'async-iterator') {
           const method = { next: 'Next', return: 'Close', throw: 'Raise' }[member.name.text]
@@ -249,7 +213,7 @@ export class CallLowering {
           const callee = this.context.classes.classAccess(member, this.context.expressions.lower(member.expression, scope))
           return call(this.context.bindings.isMethod(member.name) ? callee : { kind: 'group', value: callee }, this.arguments(node, scope))
         }
-        if (receiver === 'callable' || this.context.values.builtInPrototype(member.expression)) {
+        if (receiver === 'callable' || receiver === 'date' || receiver === 'promise' || this.context.values.builtInPrototype(member.expression)) {
           return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
         }
         if (receiver === 'record') return this.callRecordMember(node, member, scope)
@@ -280,10 +244,7 @@ export class CallLowering {
           return call(memberExpression(this.context.expressions.lower(member.expression, scope), member.argumentExpression.text), this.arguments(node, scope))
         }
       }
-      if (kind === 'date' && ts.isStringLiteralLike(member.argumentExpression)) {
-        return this.dateCall(node, member.argumentExpression.text, member.expression, scope)
-      }
-      if (kind === 'callable' || kind === 'symbol' || usesDynamicDispatch(kind) || this.context.values.builtInPrototype(member.expression)) {
+      if (kind === 'callable' || kind === 'date' || kind === 'promise' || kind === 'symbol' || usesDynamicDispatch(kind) || this.context.values.builtInPrototype(member.expression)) {
         return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
       }
       if (kind === 'keyed-collection') {
@@ -621,50 +582,6 @@ export class CallLowering {
     if (!['at', 'slice', 'subarray', 'set', 'keys', 'values', 'entries'].includes(method)) return unsupported(node.expression)
     this.context.runtime.add('byteArray')
     return call(memberExpression(receiver, method), this.arguments(node, scope))
-  }
-
-  dateClass(): Expression {
-    this.context.runtime.add('date')
-    return name('ts_runtime_Date')
-  }
-
-  private dateCall(node: ts.CallExpression, method: string, receiver: ts.Expression, scope: Scope): Expression {
-    this.context.runtime.add('date')
-    const value = this.context.expressions.lower(receiver, scope)
-    const args = this.arguments(node, scope)
-    const defaults = { toLocaleString: 'all', toLocaleDateString: 'date', toLocaleTimeString: 'time' } as const
-    if (Object.hasOwn(defaults, method)) {
-      this.context.runtime.add('intlDateFormat')
-      const mode = { kind: 'string', value: defaults[method as keyof typeof defaults] } as const
-      if (value.kind !== 'name' || !args.length) return call(name('ts_runtime_intlDateString'), [mode, value, ...args])
-      const saved = this.context.bindings.allocate('locale_date')
-      return {
-        kind: 'sequence', first: { kind: 'assign-value', name: saved, value },
-        last: call(name('ts_runtime_intlDateString'), [mode, name(saved), ...args]),
-      }
-    }
-    const access = /^(get|set)(UTC)?(.+)$/.exec(method)
-    const field = access && dateFields.indexOf(access[3]!)
-    if (access && field !== null && field >= 0) {
-      const index = { kind: 'number', value: field + 1 } as const
-      const local = { kind: 'boolean', value: !access[2] } as const
-      if (access[1] === 'get') return call(memberExpression(value, 'DateField'), [index, local, ...args])
-      const width = dateSetterWidths[field]
-      if (width !== undefined) return call(memberExpression(value, 'SetFields'), [
-        index, { kind: 'number', value: width }, local, ...args,
-      ])
-    }
-    if (method === 'getTimezoneOffset') return call(memberExpression(value, 'DateField'), [
-      { kind: 'number', value: 0 }, { kind: 'boolean', value: true }, ...args,
-    ])
-    if (method === 'getTime' || method === 'valueOf') return call(memberExpression(value, 'GetTime'), args)
-    if (method === 'toISOString' || method === 'toJSON' || method === 'setTime') return call(memberExpression(value, method), args)
-    if (['toString', 'toDateString', 'toTimeString', 'toUTCString', 'toGMTString'].includes(method)) {
-      return call(memberExpression(value, 'FormatDate'), [
-        { kind: 'string', value: method === 'toGMTString' ? 'toUTCString' : method }, ...args,
-      ])
-    }
-    return unsupported(node)
   }
 
   errorClass(node: ts.Expression): Expression | undefined {

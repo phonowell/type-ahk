@@ -39,8 +39,8 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return ts_runtime_sourcePrototype(receiver)
     member := ts_runtime_classKey(key)
     descriptor := ts_runtime_classDescriptor(receiver, member)
-    if !ObjHasOwnProp(receiver, member) && HasMethod(receiver, "ts_runtime_binaryPrototype") {
-        prototype := receiver.ts_runtime_binaryPrototype()
+    if !ObjHasOwnProp(receiver, member) && HasMethod(receiver, "ts_runtime_intrinsicPrototype") {
+        prototype := receiver.ts_runtime_intrinsicPrototype()
         owner := prototype.FindOwner(key)
         return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
     }
