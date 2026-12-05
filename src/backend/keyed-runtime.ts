@@ -147,16 +147,23 @@ class ts_runtime_KeyedIterator {
     }
 
     Next(*) {
-        if this.Generation != this.Collection.Generation {
-            this.Generation := this.Collection.Generation
-            this.Index := 0
-        }
-        while !this.Done && this.Index < this.Collection.Slots.Length {
-            slot := this.Collection.Slots[++this.Index]
-            if !slot.Length
-                continue
-            value := this.Mode == "keys" ? slot[1] : this.Mode == "values" ? slot[2] : [slot[1], slot[2]]
-            return Map("done", false, "value", value)
+        if !this.Done {
+            collection := this.Collection
+            generation := collection.Generation
+            index := this.Index
+            if this.Generation != generation {
+                this.Generation := generation
+                index := 0
+            }
+            slots := collection.Slots
+            while index < slots.Length {
+                slot := slots[++index]
+                if !slot.Length
+                    continue
+                this.Index := index
+                value := this.Mode == "keys" ? slot[1] : this.Mode == "values" ? slot[2] : [slot[1], slot[2]]
+                return Map("done", false, "value", value)
+            }
         }
         this.Done := true
         return this.Close()

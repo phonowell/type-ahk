@@ -1,5 +1,5 @@
 export const stringCoercionRuntime = `ts_runtime_stringCoerce(value) {
-    return ts_runtime_toString(ts_runtime_toPrimitive(value, "string"))
+    return value is String ? value : ts_runtime_toString(ts_runtime_toPrimitive(value, "string"))
 }
 
 ts_runtime_stringConvert(value := unset, extra*) {

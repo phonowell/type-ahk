@@ -5,9 +5,11 @@ export const stringSplitRuntime = String.raw`ts_runtime_stringSplit(receiver, se
         return []
     if !IsSet(separator) || separator == ts_runtime_undefined()
         return [text]
-    if separator is ts_runtime_RegExp
-        return ts_runtime_splitRegExp(text, separator, count)
-    separator := ts_runtime_stringCoerce(separator)
+    if !(separator is String) {
+        if separator is ts_runtime_RegExp
+            return ts_runtime_splitRegExp(text, separator, count)
+        separator := ts_runtime_stringCoerce(separator)
+    }
     length := StrLen(text)
     width := StrLen(separator)
     if !width {
