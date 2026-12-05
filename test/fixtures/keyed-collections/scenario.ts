@@ -84,11 +84,15 @@ function arraySources(): string {
     invalidEntry = error instanceof TypeError
   }
   const zero = new Set([-0]).values().next().value
+  const zeros = new Set([0])
+  zeros.add(-0)
+  const mapZero = new Map([[-0, -0]])
   const sparsePair = new Array<string>(2)
   sparsePair[1] = 'value'
   const fromSparsePair = new Map([sparsePair as [string, string]])
   return [
     set.size, set.has(undefined), [...set].join(','), map.size, map.get(1), map.get(undefined), invalidEntry,
     new Map(null).size, new Set(undefined).size, Object.is(zero, 0), fromSparsePair.get(undefined as unknown as string),
+    Object.is(zeros.values().next().value, 0), Object.is(mapZero.get(0), -0),
   ].join('/')
 }
