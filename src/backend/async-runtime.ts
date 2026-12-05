@@ -1,4 +1,5 @@
-export const promiseMethodsRuntime = `ts_runtime_newPromise(executor) {
+export const promiseMethodsRuntime = `ts_runtime_newPromise(executor := unset, *) {
+    executor := executor ?? ts_runtime_undefined()
     if !IsObject(executor) || !HasMethod(executor, "Call") || executor is Class
         throw TypeError("Promise executor must be callable")
     promise := ts_runtime_Promise()
@@ -80,6 +81,8 @@ ts_runtime_promiseFinally(input, callback := unset) {
 }`
 
 export const asyncRuntime = `class ts_runtime_Promise {
+    ts_runtime_intrinsicPrototype() => ts_runtime_promiseIntrinsic()["prototype"]
+
     __New() {
         this.State := 0
         this.Resolved := false
@@ -220,7 +223,7 @@ ts_runtime_asyncResume(result, resume, values*) {
     }
 }
 
-ts_runtime_promiseResolve(value := unset) {
+ts_runtime_promiseResolve(value := unset, *) {
     value := IsSet(value) ? value : ts_runtime_undefined()
     if value is ts_runtime_Promise
         return value
@@ -229,7 +232,7 @@ ts_runtime_promiseResolve(value := unset) {
     return promise
 }
 
-ts_runtime_promiseReject(error := unset) {
+ts_runtime_promiseReject(error := unset, *) {
     promise := ts_runtime_Promise()
     promise.Reject(IsSet(error) ? error : ts_runtime_undefined())
     return promise
@@ -247,7 +250,7 @@ ts_runtime_promiseThen(input, fulfilled := 0, rejected := 0) {
 
     onResult(state, value) {
         callback := state == 1 ? fulfilled : rejected
-        if !IsObject(callback) || ts_runtime_isNullish(callback) {
+        if !IsObject(callback) || !HasMethod(callback, "Call") {
             result.Settle(state, value)
             return
         }

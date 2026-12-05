@@ -62,7 +62,7 @@ function stringCases(): string {
   return [
     JSON.stringify(separated), flags.lastIndex, replaced, trace.join('|'), pattern.lastIndex,
     'a::'.split(':').join('|'), 'abc'.split('', 2).join('|'), 'abc'.split(undefined as unknown as string, 0).length,
-    splitBoundaries(),
+    splitBoundaries(), stringSearchBoundaries(),
     'a🌍b'.split(/(?:)/u).join('|'), '🌍'.replaceAll(/(?:)/gu, '|'),
     'abcabc'.replaceAll('b', "$$<$&>$`-$'"), 'a1 b'.replaceAll(/(?<key>[a-z])(\d)?/g, '$<key>:$2:$01:$3'),
     'ABC'.replaceAll('b', '!'), nonGlobal, 'aa'.replaceAll('', 'x'),
@@ -82,6 +82,22 @@ function splitBoundaries(): string {
   ])
 }
 
+function stringSearchBoundaries(): string {
+  const trace: string[] = []
+  const delimiter = { toString() { trace.push('separator'); return '::' } }
+  const limit = { valueOf() { trace.push('limit'); return 2 } }
+  const fields = 'a::b::c'.split(delimiter as unknown as string, limit as unknown as number)
+  'a::b'.split(delimiter as unknown as string, 0)
+  const long = 'a'.repeat(8192) + '\0' + 'b'.repeat(8192)
+  return JSON.stringify([
+    fields, trace, String('a\0\uD800'), 'ababa'.lastIndexOf('aba', 0),
+    'ababa'.lastIndexOf('aba', 1), 'ababa'.lastIndexOf('aba', 2),
+    'xAyA'.lastIndexOf('a'), 'a'.lastIndexOf('ab'), '🌍x🌍'.lastIndexOf('🌍', 2),
+    'a\0b\0b'.lastIndexOf('\0b', 2), 'a\uD800a'.lastIndexOf('\uD800'),
+    long.lastIndexOf('a', 8192), 'a'.repeat(16384).lastIndexOf('z'), ''.lastIndexOf('a'),
+  ])
+}
+
 function sortCases(): string {
   const items = [{ n: 1, id: 'a' }, { n: 0, id: 'b' }, { n: 1, id: 'c' }]
   const sorted = items.toSorted((a, b) => a.n - b.n)
@@ -94,9 +110,12 @@ function sortCases(): string {
     changed.length = 0
     return a - b
   })
+  let coerced = 0
+  const mixed = ['z', { toString() { coerced++; return 'a' } }].sort()
+  const binary = ['a\0z', 'a\0B', 'a'].sort()
   return [sorted.map(item => item.id).join(''), items.map(item => item.id).join(''),
     dense.join('|'), 3 in dense, sparse.join('|'), 3 in sparse, same, dynamic.sort().join('|'), changed.join('|'),
-    ['中', '丁', 'z', 'a', 'Z'].sort().join('')].join('/')
+    ['中', '丁', 'z', 'a', 'Z'].sort().join(''), mixed[1] === 'z', coerced, binary[0], binary[1] === 'a\0B'].join('/')
 }
 
 function binaryCases(): string {
@@ -119,5 +138,19 @@ function binaryCases(): string {
   return [view.buffer === buffer, view instanceof DataView, view.byteOffset, view.byteLength,
     view.getInt16(0), view.getUint32(2, true), view.getFloat32(6), signedZero, ranges,
     readView.getUint8(0), readView.getInt8(1), Number.isNaN(readView.getFloat32(2)),
-    Array.from(bytes).join(',')].join('/')
+    Array.from(bytes).join(','), wordByteOrders()].join('/')
+}
+
+function wordByteOrders(): string {
+  const buffer = new ArrayBuffer(24)
+  const view = new DataView(buffer, 1, 22)
+  view.setInt16(1, -12345)
+  view.setUint32(3, 0xfedcba98)
+  view.setFloat64(7, -0)
+  view.setFloat32(15, -1.25)
+  return [
+    view.getInt16(1), view.getUint16(1, true), view.getInt32(3), view.getUint32(3, true),
+    Object.is(view.getFloat64(7), -0), view.getFloat64(7, true) > 0, view.getFloat32(15),
+    Array.from(new Uint8Array(buffer)).join(','),
+  ].join('|')
 }

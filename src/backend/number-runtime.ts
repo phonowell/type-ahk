@@ -1,13 +1,11 @@
 export const numberRuntime = `ts_runtime_numberConstant(kind) {
-    bits := Buffer(8, 0)
+    static infinity := 1.0e308 * 2.0, nan := infinity - infinity, negativeZero := 0.0 * -1.0
     switch kind {
-    case "nan": high := 0x7ff80000
-    case "positiveInfinity": high := 0x7ff00000
-    case "negativeInfinity": high := 0xfff00000
-    case "negativeZero": high := 0x80000000
+    case "nan": return nan
+    case "positiveInfinity": return infinity
+    case "negativeInfinity": return -infinity
+    case "negativeZero": return negativeZero
     }
-    NumPut("UInt", high, bits, 4)
-    return NumGet(bits, 0, "Double")
 }
 
 ts_runtime_numberNegative(value) {

@@ -3,9 +3,10 @@ import { call, name } from '../../ahk.js'
 import type { Expression } from '../../ahk.js'
 import { typedArrays } from '../../typed-arrays.js'
 import { binaryStorageConstructors } from '../../binary-storage.js'
+import { keyedConstructors } from '../../keyed-collections.js'
 import { fail, unsupported } from '../diagnostic.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
-import { prepareRegExp } from '../regexp.js'
+import { prepareRegExp, prepareRegExpPattern } from '../regexp.js'
 import type { Scope, LoweringContext } from './context.js'
 import { numberConstants, intlConstructors } from './builtins.js'
 import { mathConstants } from '../../math-intrinsics.js'
@@ -25,7 +26,7 @@ function isPlainArithmetic(value: Expression): boolean {
 export class ExpressionLowering {
   constructor(private readonly context: Pick<LoweringContext,
     'assignments' | 'bindings' | 'calls' | 'classes' | 'functions' | 'members' | 'namespaces' | 'records' | 'project' |
-    'runtime' | 'runtimeCall' | 'values'
+    'runtime' | 'runtimeCall' | 'values' | 'numericUpdates'
   >) {}
 
   literalValue(value: string | number | undefined, node: ts.Node): Expression {
@@ -34,7 +35,7 @@ export class ExpressionLowering {
     return unsupported(node)
   }
 
-  lower(node: ts.Expression, scope: Scope): Expression {
+  lower(node: ts.Expression, scope: Scope, bindingName?: Expression): Expression {
     if (scope.suspensionSites && (ts.isAwaitExpression(node) || ts.isYieldExpression(node))) {
       const placeholder = name('')
       scope.suspensionSites.set(placeholder, {
@@ -43,20 +44,19 @@ export class ExpressionLowering {
       })
       return placeholder
     }
-    if (ts.isParenthesizedExpression(node)) return this.lower(node.expression, scope)
-    if (ts.isNonNullExpression(node)) return this.lower(node.expression, scope)
+    if (ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node)) return this.lower(node.expression, scope, bindingName)
     if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) {
       const inner = node.expression
-      if (this.context.values.isNever(node)) return this.lower(inner, scope)
+      if (this.context.values.isNever(node)) return this.lower(inner, scope, bindingName)
       if (ts.isIdentifier(inner) && this.context.bindings.isCatchBinding(inner)) {
         return name(this.context.bindings.identifier(inner))
       }
       const from = this.context.values.kind(inner)
       const to = this.context.values.kind(node)
       if (to !== from && from !== 'opaque' && to !== 'opaque') return unsupported(node)
-      return this.lower(inner, scope)
+      return this.lower(inner, scope, bindingName)
     }
-    if (ts.isSatisfiesExpression(node) || ts.isExpressionWithTypeArguments(node)) return this.lower(node.expression, scope)
+    if (ts.isSatisfiesExpression(node) || ts.isExpressionWithTypeArguments(node)) return this.lower(node.expression, scope, bindingName)
     if (ts.isMetaProperty(node)) {
       if (node.keywordToken === ts.SyntaxKind.NewKeyword) return scope.newTarget ?? this.context.runtimeCall('undefined', [])
       const index = this.context.project.indices.get(node.getSourceFile())
@@ -68,14 +68,7 @@ export class ExpressionLowering {
     if (node.kind === ts.SyntaxKind.SuperKeyword) return scope.receiver ? name('super') : unsupported(node)
     if (node.kind === ts.SyntaxKind.NullKeyword) return this.context.runtimeCall('null', [])
     if (ts.isRegularExpressionLiteral(node)) {
-      const { source, flags, chunks, surrogate } = prepareRegExp(node)
-      this.context.runtime.add('regexp')
-      const args: Expression[] = [{ kind: 'string', value: source }, { kind: 'string', value: flags }]
-      if (chunks || surrogate !== undefined) {
-        args.push({ kind: 'array', elements: (chunks ?? []).map((value) => ({ kind: 'string', value })) })
-      }
-      if (surrogate !== undefined) args.push({ kind: 'number', value: surrogate })
-      return call(name('ts_runtime_RegExp'), args)
+      return this.regexpLiteral(prepareRegExp(node))
     }
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return this.stringValue(node)
     if (ts.isTemplateExpression(node)) return this.template(node, scope)
@@ -97,7 +90,7 @@ export class ExpressionLowering {
       return this.context.calls.arrayElements(node.elements, scope)
     }
     if (ts.isObjectLiteralExpression(node)) return this.context.records.record(node, scope)
-    if (ts.isClassExpression(node)) return this.context.classes.runtimeClass(node, scope)
+    if (ts.isClassExpression(node)) return this.context.classes.runtimeClass(node, scope, bindingName)
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
       const property = ts.isPropertyAccessExpression(node) ? node.name.text
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
@@ -115,8 +108,17 @@ export class ExpressionLowering {
       const symbolProperty = this.context.members.symbolProperty(node)
       if (symbolProperty) return symbolProperty
       const prototype = this.context.values.builtInPrototype(node)
+      if (prototype && keyedConstructors.has(prototype)) {
+        const constructor = this.context.runtimeCall('keyedIntrinsic', [{ kind: 'string', value: prototype }])
+        return this.context.members.dynamicOperation('Read', [constructor, { kind: 'string', value: 'prototype' }])
+      }
       if (prototype && binaryStorageConstructors.has(prototype)) {
         const intrinsic = this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: prototype }])
+        return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
+      }
+      if (prototype === 'Date' || prototype === 'Promise' || prototype === 'RegExp') {
+        const helper = { Date: 'dateIntrinsic', Promise: 'promiseIntrinsic', RegExp: 'regexpIntrinsic' } as const
+        const intrinsic = this.context.runtimeCall(helper[prototype], [])
         return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
       }
       if (prototype === 'Object' || prototype === 'String' || prototype === 'Array' || prototype === 'Symbol') {
@@ -159,11 +161,16 @@ export class ExpressionLowering {
       if (scope.argumentsObject && this.context.bindings.isImplicitArguments(node)) return scope.argumentsObject
       return this.reference(node)
     }
-    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return this.context.functions.callback(node, scope)
+    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return this.context.functions.callback(node, scope, bindingName)
     if (ts.isCallExpression(node)) return this.context.calls.lower(node, scope)
     if (ts.isNewExpression(node)) {
+      const regexp = this.staticRegExp(node, node.expression)
+      if (regexp) return regexp
       const constructorName = ts.isIdentifier(node.expression) ? node.expression
         : ts.isPropertyAccessExpression(node.expression) ? this.context.bindings.namespaceMember(node.expression) : undefined
+      if (constructorName && this.context.bindings.isRuntimeUnbound(constructorName)) {
+        return this.unboundName(constructorName)
+      }
       const native = constructorName && this.context.bindings.native(constructorName)
       if (native?.kind === 'constructor') {
         return call(name(native.name), this.context.calls.arguments(node, scope, native))
@@ -182,9 +189,6 @@ export class ExpressionLowering {
       }
       const errorClass = this.context.calls.errorClass(node.expression)
       if (errorClass) return this.context.calls.errorOperation('createError', [errorClass, ...this.context.calls.arguments(node, scope)])
-      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Date')) {
-        return call(this.context.calls.dateClass(), this.context.calls.arguments(node, scope))
-      }
       if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Object')) {
         return this.context.runtimeCall('objectConvert', this.context.calls.arguments(node, scope))
       }
@@ -199,10 +203,6 @@ export class ExpressionLowering {
           this.context.bindings.isStandard(node.expression, node.expression.text)) {
         this.context.runtime.add('keyedCollections')
         return call(name(node.expression.text === 'Map' ? 'ts_runtime_JSMap' : 'ts_runtime_JSSet'), this.context.calls.arguments(node, scope))
-      }
-      if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Promise')) {
-        this.context.runtime.add('promiseMethods')
-        return call(name('ts_runtime_newPromise'), this.context.calls.arguments(node, scope))
       }
       if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Array')) {
         this.context.runtime.add('arrayFactory')
@@ -230,9 +230,9 @@ export class ExpressionLowering {
       if (usesDynamicProperties(kind)) {
         return this.context.runtimeCall('dynamicDelete', [this.lower(target.expression, scope), this.context.members.dynamicKey(target, scope)])
       }
-      if (ts.isElementAccessExpression(target) && kind === 'array') {
-        return this.context.runtimeCall('arrayDelete', [
-          this.lower(target.expression, scope), this.context.records.dataKey(target.argumentExpression, scope),
+      if (kind === 'array' || kind === 'byte-array' || kind === 'instance' || kind === 'constructor') {
+        return this.context.runtimeCall('dynamicDelete', [
+          this.lower(target.expression, scope), this.context.members.dynamicKey(target, scope),
         ])
       }
       this.context.values.require(target.expression, 'record')
@@ -241,7 +241,7 @@ export class ExpressionLowering {
     }
     if (ts.isTypeOfExpression(node)) {
       const target = this.context.assignments.unwrapAssignmentTarget(node.expression)
-      if (ts.isIdentifier(target) && this.context.bindings.isUnboundAmbient(target)) {
+      if (ts.isIdentifier(target) && this.context.bindings.isRuntimeUnbound(target)) {
         return { kind: 'string', value: 'undefined' }
       }
       return this.context.runtimeCall('typeOf', [this.lower(node.expression, scope)])
@@ -295,10 +295,6 @@ export class ExpressionLowering {
         if (errorClass) return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), errorClass])
         if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, node.right.text)) {
           const builtin = node.right.text
-          if (builtin === 'RegExp') {
-            this.context.runtime.add('regexp')
-            return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), name('ts_runtime_RegExp')])
-          }
           if (builtin === 'Object') {
             return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), name(builtin)])
           }
@@ -307,9 +303,6 @@ export class ExpressionLowering {
             this.context.runtime.add('classKey')
             return call(name('ts_runtime_builtinFunctionInstance'), [this.lower(node.left, scope)])
           }
-        }
-        if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, 'Date')) {
-          return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), this.context.calls.dateClass()])
         }
         if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, 'SharedArrayBuffer')) {
           return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), this.context.calls.sharedBufferClass()])
@@ -329,7 +322,7 @@ export class ExpressionLowering {
           return this.context.classes.privateOperation('Has', node.left, this.lower(node.right, scope))
         }
         const container = this.context.values.kind(node.right)
-        if (usesDynamicDispatch(container) || container === 'instance' || container === 'constructor' || container === 'callable') {
+        if (usesDynamicProperties(container) || container === 'byte-array' || container === 'instance' || container === 'constructor' || container === 'callable') {
           return this.orderedOperands(node, scope, (left, right) => this.context.members.dynamicOperation('Has', [left, right]))
         }
         if (container !== 'array' && container !== 'record') return unsupported(node.right)
@@ -443,14 +436,16 @@ export class ExpressionLowering {
   }
 
   private orderedOperands(
-    { left, right }: ts.BinaryExpression, scope: Scope,
+    node: ts.BinaryExpression, scope: Scope,
     combine: (left: Expression, right: Expression) => Expression,
   ): Expression {
+    const { left, right } = node
     const leftValue = this.lower(left, scope)
     const rhs = this.lower(right, scope)
+    const stableAcrossNativeOperand = !scope.suspensionSites && this.context.numericUpdates.hasStableLeftOperand(node)
     // A suspension can be represented by an empty name until continuation lowering.
     const saved = leftValue.kind === 'name' && !isSimpleOperand(rhs) &&
-      !(isPlainArithmetic(rhs) && this.context.bindings.isInitializedLocal(left))
+      !((stableAcrossNativeOperand || isPlainArithmetic(rhs)) && this.context.bindings.isInitializedLocal(left))
       ? this.context.bindings.allocate('left_operand') : undefined
     const result = combine(saved ? name(saved) : leftValue, rhs)
     return saved ? {
@@ -488,6 +483,9 @@ export class ExpressionLowering {
         }
       }
       case '/': case '%': case '**': {
+        if (operator === '/' && right.kind === 'number' && right.value !== 0) {
+          return { kind: 'binary', operator, left, right }
+        }
         this.context.runtime.add('numberSpecial')
         const operation = { '/': 'Divide', '%': 'Remainder', '**': 'Power' }[operator]
         return call(name('ts_runtime_number' + operation), [left, right])
@@ -498,10 +496,46 @@ export class ExpressionLowering {
     }
   }
 
+  staticRegExp(node: ts.CallExpression | ts.NewExpression, callee: ts.Expression): Expression | undefined {
+    if (!ts.isIdentifier(callee) || !this.context.bindings.isStandard(callee, 'RegExp')) return
+    const [pattern, flags, ...rest] = node.arguments ?? []
+    if (!pattern || !ts.isStringLiteralLike(pattern) || flags && !ts.isStringLiteralLike(flags) || rest.length) return
+    const text = flags?.text ?? ''
+    try {
+      const source = new RegExp(pattern.text, text).source
+      const compiled = prepareRegExpPattern(pattern.text, text)
+      if (!compiled.chunks && (source !== compiled.source || !compiled.source)) {
+        return this.regexpLiteral({ ...compiled, source, chunks: [compiled.source] })
+      }
+      return this.regexpLiteral({ ...compiled, source })
+    } catch {
+      return undefined
+    }
+  }
+
+  private regexpLiteral({ source, flags, chunks, surrogate }: {
+    source: string; flags: string; chunks?: readonly string[] | null | undefined; surrogate?: number
+  }): Expression {
+    this.context.runtime.add('regexp')
+    const args: Expression[] = [{ kind: 'string', value: source }, { kind: 'string', value: flags }]
+    if (chunks || surrogate !== undefined) {
+      args.push({ kind: 'array', elements: (chunks ?? []).map((value) => ({ kind: 'string', value })) })
+    }
+    if (surrogate !== undefined) args.push({ kind: 'number', value: surrogate })
+    return call(name('ts_runtime_RegExp'), args)
+  }
+
   reference(node: ts.Identifier, preserveSource = true): Expression {
+    if (this.context.bindings.isRuntimeUnbound(node)) return this.unboundName(node)
     if (binaryStorageConstructors.has(node.text) && this.context.bindings.isStandard(node, node.text)) {
       return this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: node.text }])
     }
+    if (keyedConstructors.has(node.text) && this.context.bindings.isStandard(node, node.text)) {
+      return this.context.runtimeCall('keyedIntrinsic', [{ kind: 'string', value: node.text }])
+    }
+    if (this.context.bindings.isStandard(node, 'Date')) return this.context.runtimeCall('dateIntrinsic', [])
+    if (this.context.bindings.isStandard(node, 'RegExp')) return this.context.runtimeCall('regexpIntrinsic', [])
+    if (this.context.bindings.isStandard(node, 'Promise')) return this.context.runtimeCall('promiseIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Symbol')) return this.context.runtimeCall('symbolIntrinsic', [])
     if (['Number', 'Boolean', 'parseInt', 'parseFloat'].includes(node.text) && this.context.bindings.isStandard(node, node.text)) {
       this.context.runtime.add('scalarIntrinsic')
@@ -516,6 +550,7 @@ export class ExpressionLowering {
     if (this.context.bindings.isStandard(node, 'NaN')) return this.numberConstant('nan')
     if (this.context.bindings.isStandard(node, 'Infinity')) return this.numberConstant('positiveInfinity')
     if (this.context.bindings.isStandard(node, 'Math')) return this.context.runtimeCall('mathObject', [])
+    if (this.context.bindings.isStandard(node, 'JSON')) return this.context.runtimeCall('jsonIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'String')) return this.context.runtimeCall('stringIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Array')) return this.context.runtimeCall('arrayIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Object')) return this.context.runtimeCall('objectIntrinsic', [])
@@ -531,7 +566,6 @@ export class ExpressionLowering {
       return this.context.values.kind(node) === 'number' ? call(name('Float'), [value]) : value
     }
     if (native || this.context.bindings.libraryFunction(node)) return fail(node, 'Use native functions in direct calls.')
-    if (this.context.bindings.isUnboundAmbient(node)) return this.unboundName(node)
     const symbol = this.context.bindings.symbol(node)
     const member = symbol.valueDeclaration
     if (member && ts.isSourceFile(member) && this.context.project.files.has(member)) return this.context.namespaces.value(symbol)

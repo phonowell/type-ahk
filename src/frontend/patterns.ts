@@ -84,6 +84,7 @@ interface Operations {
   effect(value: Expression): void
   iterate(node: ts.Node, value: Expression, consume: (cursor: Expression, use: Operations) => void): void
   key(node: ts.PropertyName): Expression
+  property(source: Expression, key: Expression): Expression
   runtime(helper: RuntimeFunction, args: Expression[]): Expression
   withDefault(value: Expression, initializer: ts.Expression): Expression
 }
@@ -110,14 +111,14 @@ export function unpack(pattern: Pattern, value: Expression, use: Operations): vo
     })
     return
   }
-  const source = name(use.cache(value))
+  const source = name(use.cache(use.runtime('objectPatternSource', [value])))
   const excluded: Expression[] = []
   for (const entry of pattern.entries) {
     const key = use.key(entry.key)
     const storedKey = ts.isComputedPropertyName(entry.key)
       ? name(use.cache(key)) : key
     excluded.push(storedKey)
-    const property = use.runtime('optionalField', [source, storedKey])
+    const property = use.property(source, storedKey)
     unpack(entry.pattern, entry.initializer ? use.withDefault(property, entry.initializer) : property, use)
   }
   if (pattern.rest) {

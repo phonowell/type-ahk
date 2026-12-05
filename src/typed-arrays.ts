@@ -15,5 +15,5 @@ export const typedArrays = {
 export const typedArrayOperations = new Set([
   'copyWithin', 'every', 'fill', 'filter', 'find', 'findIndex', 'findLast', 'findLastIndex', 'forEach',
   'includes', 'indexOf', 'join', 'lastIndexOf', 'map', 'reduce', 'reduceRight', 'reverse', 'some',
-  'sort', 'toReversed', 'toSorted', 'toString', 'with',
+  'sort', 'toLocaleString', 'toReversed', 'toSorted', 'toString', 'with',
 ])

@@ -60,6 +60,11 @@ import { ownPropertyObservation } from './fixtures/own-property-observation/scen
 import { construction } from './fixtures/construction/scenario.ts'
 import { scalarConstructors } from './fixtures/scalar-constructors/scenario.ts'
 import { symbolIntrinsics } from './fixtures/symbol-intrinsics/scenario.ts'
+import { objectStringPrototypes } from './fixtures/object-string-prototypes/scenario.ts'
+import { unresolvedIdentifiers } from './fixtures/unresolved-identifiers/scenario.ts'
+import { arrayDescriptors } from './fixtures/array-descriptors/scenario.ts'
+import { arrayPropertyMethods } from './fixtures/array-property-methods/scenario.ts'
+import { datePromiseIntrinsics } from './fixtures/date-promise-intrinsics/scenario.ts'
 import { binaryIntrinsics } from './fixtures/binary-intrinsics/scenario.ts'
 import { propertyEnumeration } from './fixtures/property-enumeration/scenario.ts'
 import { globalMath } from './fixtures/global-math/scenario.ts'
@@ -69,6 +74,7 @@ import { objectPromise } from './fixtures/object-promise/scenario.ts'
 import { collectionText } from './fixtures/collection-text/scenario.ts'
 import { runtimeData } from './fixtures/runtime-data/scenario.ts'
 import { keyedCollections } from './fixtures/keyed-collections/scenario.ts'
+import { weakCollections } from './fixtures/weak-collections/scenario.ts'
 import { regex } from './fixtures/regex/scenario.ts'
 import { unicodeRegex } from './fixtures/unicode-regex/scenario.ts'
 import { abstractEquality } from './fixtures/abstract-equality/scenario.ts'
@@ -135,12 +141,16 @@ const cases = [
   ['native-numeric/main', nativeNumeric() + '\n'],
   ['modules/main', 'shared initialized\nloaded left\nloaded right\n'],
   ['closures', 'shadow\nclosures ok\n'],
-  ['expressions', '中文 "hi" ` 😀\tÅ\r\nexpressions ok\n'],
+  ['expressions', '中文 "hi" ` 😀\tÅ ; semicolon\r\nexpressions ok\n'],
   ['callbacks', 'callbacks ok\n'],
   ['callback-lifetime', 'callback identity ok\n'],
   ['native/main', '[editor][terminal]\n'],
   ['collections/main', exercise() + '\n' + exerciseRecords() + '\n' + exerciseLoops()],
-  ['collections/bounds', /Array index must be a whole number from 0 to length - 1/, 70],
+  ['collections/bounds', 'true|true|5|false|end|negative|fraction'],
+  ['array-property-methods/main', arrayPropertyMethods()],
+  ['array-descriptors/main', arrayDescriptors()],
+  ['unresolved-identifiers/main', unresolvedIdentifiers()],
+  ['object-string-prototypes/main', objectStringPrototypes()],
   ['automation/main', 'native API ok\n'],
   ['composition/main', 'initialized once\nbefore after after\ntrue|true|true|true|entry|undefined\n'],
   ['function-values/main', 'arrow values ok\n'],
@@ -208,6 +218,7 @@ const cases = [
   ['scalar-constructors/main', scalarConstructors()],
   ['symbol-intrinsics/main', symbolIntrinsics()],
   ['binary-intrinsics/main', binaryIntrinsics()],
+  ['date-promise-intrinsics/main', await datePromiseIntrinsics()],
   ['property-enumeration/main', await propertyEnumeration()],
   ['global-math/main', globalMath()],
   ['uri/main', uriOperations()],
@@ -216,6 +227,7 @@ const cases = [
   ['collection-text/main', collectionText()],
   ['runtime-data/main', runtimeData() + '\n' + runtimeFileHeader],
   ['keyed-collections/main', keyedCollections()],
+  ['weak-collections/main', weakCollections()],
   ['regex/main', regex()],
   ['unicode-regex/main', unicodeRegex()],
   ['abstract-equality/main', abstractEquality()],

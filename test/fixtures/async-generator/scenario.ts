@@ -99,7 +99,31 @@ export async function asyncGenerators(): Promise<string> {
   for await (const value of synchronous()) values += value
   const closeError = await consume(false)
   const bodyError = await consume(true)
+  const dynamic = await dynamicDelegation()
   return a.value + '/' + b.value + '/' + c.value + '/' + d.value + e.value + f.value + '/' + g.value + '/' + h.value
     + '/' + closing.value + '/' + unopened.value + '/' + yieldError.value + '/' + returnError.value
-    + '/' + syncFirst.value + '/' + syncLast.value + '/' + values + '/' + closeError + '/' + bodyError + '/' + trace
+    + '/' + syncFirst.value + '/' + syncLast.value + '/' + values + '/' + closeError + '/' + bodyError + '/' + trace + '/' + dynamic
+}
+
+async function dynamicDelegation(): Promise<string> {
+  const failure = {}
+  function abrupt(): never { throw failure }
+  async function* withError() { yield* (abrupt() as any) }
+  function* withValue(source: any) { yield* source }
+  async function* withAsyncValue(source: any) { yield* source }
+  const broken = withError()
+  let original = false
+  try { await broken.next() } catch (error) { original = error === failure }
+  let badSource = false
+  try { await withAsyncValue({}).next() } catch (error) { badSource = error instanceof TypeError }
+  const sync: any = withValue([35])
+  const asynchronous: any = withAsyncValue(['visible'])
+  const next = asynchronous.next
+  let brand = false
+  try { await next.call(sync) } catch (error) { brand = error instanceof TypeError }
+  return [withValue([1]).next().value, (await withAsyncValue(['ok']).next()).value,
+    original, (await broken.next()).done, badSource, 'next' in asynchronous,
+    sync[Symbol.iterator]() === sync, asynchronous[Symbol.asyncIterator]() === asynchronous,
+    sync.next().value, (await next.call(asynchronous)).value, (await asynchronous.return('done')).value,
+    next.name, next.length, brand, Object.prototype.toString.call(asynchronous)].join(',')
 }

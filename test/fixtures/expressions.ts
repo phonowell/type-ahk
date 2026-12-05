@@ -5,7 +5,7 @@ function unexpected() {
 }
 const a: string = "01"
 const b: string = "1"
-const text: string = "中文 \"hi\" ` 😀\tÅ\r\n"
+const text: string = "中文 \"hi\" ` 😀\tÅ ; semicolon\r\n"
 if ((a === b) || (1 + 2 * 3 !== 7) || (9007199254740992 + 1 !== 9007199254740992)) {
   ExitApp(1)
 }

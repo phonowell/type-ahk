@@ -1,4 +1,6 @@
 export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(method, view, args*) {
+    if !(view is ts_runtime_TypedArray)
+        throw TypeError("Expected a typed array receiver")
     view.RequireValid()
     length := view.Count
     first := args.Length ? args[1] : ts_runtime_undefined()
@@ -9,6 +11,14 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
         text := ""
         Loop length
             text .= (A_Index == 1 ? "" : separator) . ts_runtime_stringCoerce(view.Read(A_Index - 1))
+        return text
+    case "toLocaleString":
+        text := ""
+        Loop length {
+            value := view.Read(A_Index - 1)
+            methodValue := ts_runtime_dynamicRead(value, "toLocaleString")
+            text .= (A_Index == 1 ? "" : ",") . ts_runtime_stringCoerce(ts_runtime_dynamicInvoke(methodValue, value, first, second))
+        }
         return text
     case "includes", "indexOf", "lastIndexOf":
         return ts_runtime_typedArraySearch(view, method, first, args.Length > 1, second)

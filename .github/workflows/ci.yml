@@ -19,7 +19,7 @@ on:
         type: number
         default: 20
       benchmark_scenarios:
-        description: Compare Windows file, log, clipboard and timer workloads
+        description: Compare Windows automation and application workloads
         type: boolean
         default: false
       benchmark_idle_seconds:

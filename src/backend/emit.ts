@@ -4,12 +4,12 @@ import { resolveRuntime, runtimeHelpers } from './runtime.js'
 import { encodeNumericFunction, numericKernelRuntime, numericViewRuntime } from './native-numbers.js'
 
 const escapes = new Map([
-  ['`', '``'], ['"', '`"'], ['\n', '`n'], ['\r', '`r'], ['\t', '`t'],
+  ['`', '``'], ['"', '`"'], [';', '`;'], ['\n', '`n'], ['\r', '`r'], ['\t', '`t'],
   ['\b', '`b'], ['\v', '`v'], ['\f', '`f'],
 ])
 
 function quote(value: string): string {
-  return '"' + value.replace(/[`"\n\r\t\b\v\f]/g, (character) => escapes.get(character) ?? character) + '"'
+  return '"' + value.replace(/[`";\n\r\t\b\v\f]/g, (character) => escapes.get(character) ?? character) + '"'
 }
 
 function stringExpression(value: string): string {
@@ -152,8 +152,9 @@ function statements(nodes: readonly Statement[], depth: number, write: WriteLine
         statements(node.body, depth + 1, write)
         write(`${indent}}`)
         break
+      case 'counted-loop':
       case 'once':
-        mapped('Loop 1 {')
+        mapped(`Loop ${node.kind === 'once' ? 1 : node.count} {`)
         statements(node.body, depth + 1, write)
         write(`${indent}}`)
         break

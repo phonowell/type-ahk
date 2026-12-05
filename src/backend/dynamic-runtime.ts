@@ -8,56 +8,82 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return ts_runtime_errorInstanceProperty(receiver, key)
     if receiver is Map
         return receiver.Get(key, ts_runtime_undefined())
-    if receiver is Array && Type(key) == "String" {
-        if key == "length"
+    if Type(key) == "String" && key == "lastIndex" && receiver is ts_runtime_RegExp
+        return receiver.LastIndex
+    if receiver is Array {
+        if Type(key) == "String" && key == "length"
             return Float(receiver.Length)
-        index := ts_runtime_arrayKey(key)
-        if index
-            return receiver.Has(index) ? receiver[index] : ts_runtime_undefined()
+        index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
+        if index && index <= receiver.Length && receiver.Has(index)
+            return ts_runtime_arrayReadOwn(receiver, key, index, receiver)
+        state := ts_runtime_arrayProperties(receiver)
+        if state && state.Descriptors.HasOwnKey(key)
+            return ts_runtime_arrayReadOwn(receiver, key, index, receiver)
     }
-    if IsObject(receiver) && HasProp(receiver, "ts_runtime_jsTypedArrayName") && Type(key) == "String" {
-        index := ts_runtime_arrayKey(key)
-        if index
-            return receiver.Read(index - 1)
+    if IsObject(receiver) && HasProp(receiver, "ts_runtime_jsTypedArrayName") &&
+        ts_runtime_canonicalTypedIndex(key, &index)
+        return ts_runtime_validTypedIndex(receiver, index) ? receiver.Read(index) : ts_runtime_undefined()
+    if Type(receiver) == "String" || receiver is ts_runtime_BoxedString {
+        value := ts_runtime_stringGet(receiver, key)
+        if value != ts_runtime_undefined()
+            return value
+        return ts_runtime_readPrototype(ts_runtime_stringIntrinsic()["prototype"], key, receiver)
     }
-    if Type(receiver) == "String" || receiver is ts_runtime_BoxedString
-        return ts_runtime_stringGet(receiver, key)
     if Type(receiver) == "ts_runtime_SymbolValue" ||
         Type(receiver) == "ts_runtime_PrimitiveBox" && Type(receiver.Value) == "ts_runtime_SymbolValue" {
         prototype := ts_runtime_symbolIntrinsic()["prototype"]
         owner := prototype.FindOwner(key)
         return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
     }
-    if Type(receiver) == "ts_runtime_PrimitiveBox" && (key == "valueOf" || key == "toString" || key == "constructor") {
-        kind := Type(receiver.Value) == "Float" ? "Number" : Type(receiver.Value) == "Integer" ? "Boolean" : ""
-        if kind != ""
-            return ts_runtime_scalarIntrinsic(kind)["prototype"][key]
+    primitive := receiver is ts_runtime_PrimitiveBox ? receiver.Value : receiver
+    switch Type(primitive) {
+    case "Float": return ts_runtime_readPrototype(ts_runtime_scalarIntrinsic("Number")["prototype"], key, receiver)
+    case "Integer": return ts_runtime_readPrototype(ts_runtime_scalarIntrinsic("Boolean")["prototype"], key, receiver)
+    case "ts_runtime_BigInt": return ts_runtime_readPrototype(ts_runtime_builtInPrototype("BigInt"), key, receiver)
     }
     if !ts_runtime_isObjectValue(receiver)
-        return ts_runtime_undefined()
+        return ts_runtime_readPrototype(ts_runtime_objectPrototype(), key, receiver)
     if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
         return ts_runtime_sourcePrototype(receiver)
     member := ts_runtime_classKey(key)
     descriptor := ts_runtime_classDescriptor(receiver, member)
-    if !ObjHasOwnProp(receiver, member) && HasMethod(receiver, "ts_runtime_binaryPrototype") {
-        prototype := receiver.ts_runtime_binaryPrototype()
+    if !ObjHasOwnProp(receiver, member) {
+        property := ts_runtime_sourceFunctionProperty(receiver, key)
+        if !(property is Integer)
+            return property
+    }
+    if !ObjHasOwnProp(receiver, member) && HasMethod(receiver, "ts_runtime_intrinsicPrototype") {
+        prototype := receiver.ts_runtime_intrinsicPrototype()
         owner := prototype.FindOwner(key)
         return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
     }
     if descriptor && descriptor.HasOwnProp("Call")
-        return ts_runtime_classMethodValue(receiver, descriptor)
-    if !descriptor && receiver is Array
-        return ts_runtime_builtInPrototype("Array")[key]
+        return ts_runtime_classMethodValue(descriptor.Owner, member, descriptor)
+    if !descriptor && receiver is Array {
+        owner := ts_runtime_builtInPrototype("Array").FindOwner(key)
+        return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
+    }
     if !descriptor && ts_runtime_canStringifyFunction(receiver) {
         prototype := ts_runtime_builtInPrototype("Function")
         owner := prototype.FindOwner(key)
         if owner
             return owner.ReadOwn(key, receiver)
     }
-    return ts_runtime_classRead(receiver, member)
+    if descriptor
+        return ts_runtime_classRead(receiver, member)
+    if ObjHasOwnProp(receiver, "ts_runtime_nullClassPrototype")
+        return ts_runtime_undefined()
+    return ts_runtime_readPrototype(ts_runtime_objectPrototype(), key, receiver)
+}
+
+ts_runtime_readPrototype(prototype, key, receiver) {
+    owner := prototype.FindOwner(key)
+    return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
 }
 
 ts_runtime_dynamicWrite(receiver, key, value) {
+    if Type(key) == "String" && key == "lastIndex" && receiver is ts_runtime_RegExp
+        return receiver.LastIndex := value
     if !ts_runtime_isObjectValue(receiver) || receiver is ts_runtime_BoxedString
         throw TypeError("Cannot assign to a property of this value")
     if receiver is ts_runtime_RecordMap {
@@ -69,18 +95,17 @@ ts_runtime_dynamicWrite(receiver, key, value) {
         receiver.ts_runtime_sourcePrototypeValue := value
         return value
     }
-    if receiver is Array && Type(key) == "String" {
-        if key == "length"
-            return ts_runtime_setArrayLength(receiver, value)
-        index := ts_runtime_arrayKey(key)
-        if index {
-            if index > receiver.Length
-                receiver.Length := index
-            receiver[index] := value
-            return value
-        }
+    if receiver is Array {
+        if !ts_runtime_arraySetProperty(receiver, key, value)
+            throw TypeError("Cannot assign to array property")
+        return value
     }
-    return ts_runtime_classWrite(receiver, ts_runtime_classKey(key), value)
+    if HasProp(receiver, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
+        return receiver.Write(index, value)
+    member := ts_runtime_classKey(key)
+    if !ObjHasOwnProp(receiver, member) && !(ts_runtime_sourceFunctionProperty(receiver, key) is Integer)
+        throw TypeError("Cannot assign to a read-only function property")
+    return ts_runtime_classWrite(receiver, member, value)
 }
 
 ts_runtime_dynamicHas(key, receiver) {
@@ -89,13 +114,21 @@ ts_runtime_dynamicHas(key, receiver) {
     key := ts_runtime_propertyKey(key)
     if receiver is ts_runtime_RecordMap
         return receiver.Has(key)
+    if !(ts_runtime_sourceFunctionProperty(receiver, key) is Integer)
+        return true
     if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
         return true
     if receiver is Array
-        return ts_runtime_arrayHas(key, receiver) || ts_runtime_builtInPrototype("Array").Has(key)
+        return ts_runtime_arrayHas(key, receiver)
+    if HasProp(receiver, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
+        return ts_runtime_validTypedIndex(receiver, index)
     if receiver is ts_runtime_BoxedString
         return ts_runtime_stringGet(receiver, key) != ts_runtime_undefined()
-    return HasProp(receiver, ts_runtime_classKey(key))
+    if HasProp(receiver, ts_runtime_classKey(key))
+        return true
+    if HasMethod(receiver, "ts_runtime_intrinsicPrototype")
+        return !!receiver.ts_runtime_intrinsicPrototype().FindOwner(key)
+    return false
 }
 
 ts_runtime_dynamicInvoke(callback, receiver, args*) {
@@ -149,12 +182,8 @@ export const dynamicDeleteRuntime = `ts_runtime_dynamicDelete(receiver, key) {
         throw TypeError("Cannot delete a property of null or undefined")
     if receiver is Map
         return ts_runtime_recordDelete(receiver, key)
-    if receiver is Array {
-        if key == "length"
-            throw TypeError("Cannot delete array length")
-        if ts_runtime_arrayKey(key)
-            return ts_runtime_arrayDelete(receiver, key)
-    }
+    if receiver is Array
+        return ts_runtime_arrayDelete(receiver, key)
     if Type(receiver) == "String" || Type(receiver) == "ts_runtime_BoxedString" {
         index := ts_runtime_arrayKey(key)
         if key == "length" || index && index <= StrLen(ts_runtime_stringSource(receiver))
@@ -166,14 +195,16 @@ export const dynamicDeleteRuntime = `ts_runtime_dynamicDelete(receiver, key) {
         return true
     if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
         throw TypeError("Cannot delete a constructor prototype")
-    if HasProp(receiver, "ts_runtime_jsTypedArrayName") {
-        index := ts_runtime_arrayKey(key)
-        if index && index <= receiver.Count
+    if HasProp(receiver, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index) {
+        if ts_runtime_validTypedIndex(receiver, index)
             throw TypeError("Cannot delete a typed array element")
+        return true
     }
     member := ts_runtime_classKey(key)
     if ObjHasOwnProp(receiver, member)
         receiver.DeleteProp(member)
+    if !(ts_runtime_sourceFunctionProperty(receiver, key) is Integer)
+        receiver.DefineProp(ts_runtime_sourceFunctionSlot(key), {Value: false})
     return true
 }`
 

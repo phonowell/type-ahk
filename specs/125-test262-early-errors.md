@@ -1,0 +1,8 @@
+# 125 · Test262 early errors
+
+| ID | Expected behavior |
+| --- | --- |
+| EE1 | A parse-negative Test262 case passes when type-ahk reports the matching parser diagnostic at the original source position. |
+| EE2 | For early errors reported by the TypeScript checker, Node must independently reject the original JavaScript syntax in the declared script or module mode. The JavaScript checker and the compiler's TypeScript entry point must report the same recognized grammar diagnostic and source position. |
+| EE3 | A type error, unresolved value or unsupported lowering cannot establish a pass for a JavaScript early error. Reports retain the matched compiler diagnostic for verification. |
+| EE4 | The runner can execute parse-negative cases without an AutoHotkey installation. The full Windows report retains the same applicable corpus and continues to execute runtime cases on AutoHotkey. |

@@ -47,7 +47,7 @@ export class AssignmentLowering {
       }
     }
     this.context.runtime.add('numericUpdate')
-    if ((prefix || discard) && ts.isIdentifier(target) && !this.context.bindings.isUnboundAmbient(target) &&
+    if ((prefix || discard) && ts.isIdentifier(target) && !this.context.bindings.isRuntimeUnbound(target) &&
         this.context.values.kind(node.operand) === 'number') {
       const binding = this.assignmentTarget(target, scope)
       const value = name(binding)
@@ -89,7 +89,7 @@ export class AssignmentLowering {
       return { kind: 'assign-value', name: this.assignmentTarget(left, scope), value, operator: operation }
     }
     if ((operation === '+' || operation === '-' || operation === '*') &&
-        ts.isIdentifier(left) && !this.context.bindings.isUnboundAmbient(left) &&
+        ts.isIdentifier(left) && !this.context.bindings.isRuntimeUnbound(left) &&
         this.context.values.kind(node.left) === 'number' && this.context.values.kind(right) === 'number' &&
         (value.kind === 'number' || value.kind === 'name')) {
       const binding = this.assignmentTarget(left, scope)
@@ -139,7 +139,7 @@ export class AssignmentLowering {
       update = (value) => this.context.classes.runtimeSuperWrite(scope, key, value)
     } else if (ts.isIdentifier(left) || namespace) {
       const identifier = namespace || left as ts.Identifier
-      if (this.context.bindings.isUnboundAmbient(identifier)) {
+      if (this.context.bindings.isRuntimeUnbound(identifier)) {
         target = this.context.expressions.unboundName(identifier)
         update = (value) => this.context.expressions.unboundName(identifier, [value])
       } else {
@@ -204,10 +204,6 @@ export class AssignmentLowering {
         const index = cache(this.context.expressions.lower(left.argumentExpression, scope))
         target = call(memberExpression(receiver, 'Read'), [index])
         update = (value) => call(memberExpression(receiver, 'Write'), [index, value])
-      } else if (kind === 'regexp' && this.context.members.isRegExpLastIndex(left)) {
-        const member = memberExpression(receiver, 'LastIndex')
-        target = member
-        update = (value) => ({ kind: 'member-write', target: member, value })
       } else return unsupported(left)
     } else return unsupported(left)
     const old = this.context.bindings.allocate('previous')
@@ -236,11 +232,12 @@ export class AssignmentLowering {
       if (member) return this.writeTarget(member, value, scope, prepare)
     }
     if (ts.isIdentifier(node)) {
-      if (this.context.bindings.isUnboundAmbient(node)) return this.context.expressions.unboundName(node, [value])
+      if (this.context.bindings.isRuntimeUnbound(node)) return this.context.expressions.unboundName(node, [value])
       return { kind: 'assign-value', name: this.assignmentTarget(node, scope), value }
     }
     if (ts.isElementAccessExpression(node) &&
-        this.context.values.kind(node.expression) === 'byte-array') {
+        this.context.values.kind(node.expression) === 'byte-array' &&
+        this.context.values.kind(node.argumentExpression) === 'number') {
       this.context.values.require(node.argumentExpression, 'number')
       this.context.runtime.add('byteArray')
       const receiver = prepare(this.context.expressions.lower(node.expression, scope))
@@ -248,7 +245,8 @@ export class AssignmentLowering {
       return call(memberExpression(receiver, 'Write'), [index, value])
     }
     if (ts.isElementAccessExpression(node) &&
-        (this.context.values.kind(node.expression) === 'array' || this.context.members.isArraySubclassSlot(node)) && !this.context.members.isArrayLength(node)) {
+        (this.context.values.kind(node.expression) === 'array' || this.context.members.isArraySubclassSlot(node)) &&
+        this.context.values.kind(node.argumentExpression) === 'number' && !this.context.members.isArrayLength(node)) {
       return this.context.runtimeCall('arraySet', [...this.context.members.arrayIndex(node, scope).map(prepare), value])
     }
     if (ts.isElementAccessExpression(node) || ts.isPropertyAccessExpression(node)) {
@@ -261,7 +259,8 @@ export class AssignmentLowering {
       }
       const errorKey = kind === 'error' && this.context.calls.errorMember(node)
       if (errorKey) return this.context.calls.errorOperation('errorSet', [receiver, errorKey, value])
-      if (usesDynamicProperties(kind)) {
+      if (usesDynamicProperties(kind) || kind === 'byte-array' ||
+          kind === 'array' && !this.context.members.isArrayLength(node)) {
         const key = prepare(this.context.members.dynamicKey(node, scope))
         if (receiver.kind !== 'name') return this.context.members.dynamicOperation('Write', [receiver, key, value])
         const saved = this.context.bindings.allocate('member_receiver')
@@ -278,9 +277,6 @@ export class AssignmentLowering {
         const key = this.context.classes.classBracketKey(node, scope)
         if (key) return call(name('ts_runtime_classWrite'), [receiver, prepare(key), value])
         return { kind: 'member-write', target: this.context.classes.classAccess(node, receiver), value }
-      }
-      if (kind === 'regexp' && this.context.members.isRegExpLastIndex(node)) {
-        return { kind: 'member-write', target: memberExpression(receiver, 'LastIndex'), value }
       }
       this.context.values.require(node.expression, 'record')
       const { target } = this.context.records.recordField(node, receiver, scope)
@@ -422,6 +418,10 @@ export class AssignmentLowering {
     return {
       runtime: (helper: RuntimeFunction, args: Expression[]) => this.context.runtimeCall(helper, args),
       key: (node: ts.PropertyName) => this.context.records.propertyKey(node, scope),
+      property: (source: Expression, key: Expression): Expression => {
+        this.context.runtime.add('dynamicDispatch')
+        return call(name('ts_runtime_dynamicRead'), [source, key])
+      },
       withDefault: (value: Expression, initializer: ts.Expression): Expression => {
         const cached = this.context.bindings.allocate('default')
         return {

@@ -3,27 +3,34 @@ export const recordIntegrityRuntime = `ts_runtime_recordIntegrity(method, value 
     query := SubStr(method, 1, 2) == "is"
     if !ts_runtime_isObjectValue(value)
         return query ? method != "isExtensible" : value
-    ts_runtime_requireDescriptorRecord(value)
+    if value is Array {
+        state := ts_runtime_arrayProperties(value, !query)
+        extensible := !state || state.Extensible
+    } else {
+        ts_runtime_requireDescriptorRecord(value)
+        state := value
+        extensible := state.Extensible
+    }
     if method == "isExtensible"
-        return value.Extensible
+        return extensible
     if query {
-        if value.Extensible
+        if extensible
             return false
-        for key in ts_runtime_ownRecordKeys(value, true) {
-            descriptor := value.OwnDescriptor(key)
+        for key in ts_runtime_objectOwnKeys(value, true) {
+            descriptor := ts_runtime_ownPropertyDescriptor(value, key)
             if descriptor["configurable"] || method == "isFrozen" && descriptor.Get("writable", false)
                 return false
         }
         return true
     }
-    value.Extensible := false
+    state.Extensible := false
     if method != "preventExtensions" {
-        for key in ts_runtime_ownRecordKeys(value, true) {
-            descriptor := value.OwnDescriptor(key)
-            descriptor["configurable"] := false
+        for key in ts_runtime_objectOwnKeys(value, true) {
+            descriptor := ts_runtime_ownPropertyDescriptor(value, key)
+            changes := Map("configurable", false)
             if method == "freeze" && descriptor.Has("writable")
-                descriptor["writable"] := false
-            value.StoreDescriptor(key, descriptor)
+                changes["writable"] := false
+            ts_runtime_defineOwnDescriptor(value, key, changes)
         }
     }
     return value
@@ -66,33 +73,55 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
         arguments := ts_runtime_argumentList(second)
         return ts_runtime_dynamicInvoke(target, first, arguments*)
     }
-    if method == "getOwnPropertyDescriptor" {
-        if !ts_runtime_isObjectValue(target)
-            throw TypeError("Reflect.getOwnPropertyDescriptor requires an object")
-        return ts_runtime_objectGetOwnPropertyDescriptor(target, first)
-    }
-    ts_runtime_requireDescriptorRecord(target)
+    if !ts_runtime_isObjectValue(target)
+        throw TypeError("Reflect requires an object target")
     switch method {
+    case "getOwnPropertyDescriptor": return ts_runtime_objectGetOwnPropertyDescriptor(target, first)
     case "getPrototypeOf": return ts_runtime_objectGetPrototype(target)
     case "setPrototypeOf": return ts_runtime_trySetPrototype(target, first)
-    case "isExtensible": return target.Extensible
+    case "isExtensible": return ts_runtime_recordIntegrity("isExtensible", target)
     case "preventExtensions":
-        target.Extensible := false
+        ts_runtime_recordIntegrity("preventExtensions", target)
         return true
-    case "ownKeys": return ts_runtime_ownRecordKeys(target, true)
+    case "ownKeys": return ts_runtime_objectOwnKeys(target, true)
     }
     key := ts_runtime_propertyKey(first)
     switch method {
     case "get":
-        owner := target.FindOwner(key)
-        return owner ? owner.ReadOwn(key, hasSecond ? second : target) : ts_runtime_undefined()
+        if target is ts_runtime_RecordMap {
+            owner := target.FindOwner(key)
+            return owner ? owner.ReadOwn(key, hasSecond ? second : target) : ts_runtime_undefined()
+        }
+        if hasSecond && target is Array {
+            descriptor := ts_runtime_ownPropertyDescriptor(target, key)
+            if descriptor && descriptor.Has("get")
+                return ts_runtime_arrayReadOwn(target, key, 0, second)
+        }
+        return ts_runtime_dynamicRead(target, key)
     case "set":
-        return target.TrySet(key, second, receiver ?? target)
-    case "has": return target.Has(key)
+        if target is ts_runtime_RecordMap
+            return target.TrySet(key, second, receiver ?? target)
+        if target is Array
+            return ts_runtime_arraySetProperty(target, key, second, receiver?)
+        if HasProp(target, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index) {
+            if !IsSet(receiver) || receiver == target {
+                target.Write(index, second)
+                return true
+            }
+            return ts_runtime_validTypedIndex(target, index) ? ts_runtime_reflectSetOther(receiver, key, second) : true
+        }
+        return ts_runtime_reflectSetOther(receiver ?? target, key, second)
+    case "has": return ts_runtime_dynamicHas(key, target)
     case "deleteProperty":
-        if target.Attributes.Has(key) && !target.Attributes[key].Configurable
+        if target is Array
+            return ts_runtime_arrayDeleteProperty(target, key)
+        if target is ts_runtime_RecordMap && target.Attributes.Has(key) && !target.Attributes[key].Configurable
             return false
-        return ts_runtime_recordDelete(target, key)
-    case "defineProperty": return ts_runtime_tryDefineDescriptor(target, key, ts_runtime_toPropertyDescriptor(second))
+        if HasProp(target, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
+            return !ts_runtime_validTypedIndex(target, index)
+        return ts_runtime_dynamicDelete(target, key)
+    case "defineProperty":
+        ts_runtime_requireDescriptorTarget(target)
+        return ts_runtime_tryDefineDescriptor(target, key, ts_runtime_toPropertyDescriptor(second))
     }
 }`

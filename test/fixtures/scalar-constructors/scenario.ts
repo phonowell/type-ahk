@@ -17,5 +17,17 @@ export function scalarConstructors(): string {
     Object.getPrototypeOf(boolean) === Boolean.prototype, Boolean.prototype.valueOf(),
     Numeric.parseInt === parseInt, Numeric.parseFloat === parseFloat, parseInt('10', 16),
     Numeric.isInteger(4), Numeric.isNaN(Numeric.NaN), Numeric.isFinite('4'), Numeric.isNaN.length,
-    descriptor.value === Number.MAX_VALUE, descriptor.writable, descriptor.enumerable, descriptor.configurable, rejected].join('|')
+    descriptor.value === Number.MAX_VALUE, descriptor.writable, descriptor.enumerable, descriptor.configurable, rejected,
+    numericLocaleMethods()].join('|')
+}
+
+function numericLocaleMethods(): string {
+  const BigIntLocale = BigInt.prototype.toLocaleString
+  const NumberLocale = Number.prototype.toLocaleString
+  let rejectsBigInt = false
+  let rejectsNumber = false
+  try { BigIntLocale.call(12 as any) } catch (error) { rejectsBigInt = error instanceof TypeError }
+  try { NumberLocale.call(12n as any) } catch (error) { rejectsNumber = error instanceof TypeError }
+  return [BigIntLocale.name, BigIntLocale.length, NumberLocale.length, rejectsBigInt, rejectsNumber,
+    BigIntLocale.call(Object(1234n), 'en-US'), NumberLocale.call(new Number(1234), 'en-US')].join('/')
 }

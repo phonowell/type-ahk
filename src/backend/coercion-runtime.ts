@@ -90,11 +90,11 @@ ts_runtime_arrayPrimitive(items, active, separator := ",", length := unset) {
     active[items] := true
     text := ""
     try {
-        length := length ?? items.Length
+        length := length ?? ts_runtime_arrayLikeLength(items)
         Loop length {
             if A_Index > 1
                 text .= separator
-            item := items.Has(A_Index) ? items[A_Index] : ts_runtime_undefined()
+            item := ts_runtime_arrayLikeGet(items, A_Index - 1)
             if !ts_runtime_isNullish(item)
                 text .= ts_runtime_toString(ts_runtime_toPrimitive(item, "string", active))
         }

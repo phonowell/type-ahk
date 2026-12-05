@@ -148,7 +148,7 @@ ts_runtime_decoratorAccess(key, kind, owner) {
             ts_runtime_privateReceiver(receiver, owner, key)
         descriptor := ts_runtime_classDescriptor(receiver, key)
         if descriptor && descriptor.HasOwnProp("Call")
-            return ts_runtime_classMethodValue(receiver, descriptor)
+            return ts_runtime_classMethodValue(descriptor.Owner, key, descriptor)
         return ts_runtime_classRead(receiver, key)
     }
 

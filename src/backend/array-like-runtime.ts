@@ -1,0 +1,74 @@
+export const arrayLikeRuntime = `ts_runtime_arrayLike(value) {
+    if ts_runtime_isNullish(value)
+        throw TypeError("An array method requires a receiver")
+    return ts_runtime_objectConvert(value)
+}
+
+ts_runtime_arrayLikeLength(value) {
+    if value is Array
+        return value.Length
+    size := ts_runtime_toInteger(ts_runtime_dynamicRead(value, "length"))
+    return Integer(Max(0, Min(9007199254740991, size)))
+}
+
+ts_runtime_arrayLikeGet(value, index) {
+    if value is Array && index < value.Length && value.Has(index + 1) {
+        if !ObjHasOwnProp(value, "ts_runtime_arrayPropertyState")
+            return value[index + 1]
+        return ts_runtime_arrayReadOwn(value, String(index), index + 1, value)
+    }
+    key := String(index)
+    if Type(value) == "Array" && index < 4294967295 {
+        prototype := ts_runtime_builtInPrototype("Array")
+        owner := prototype.FindOwner(key)
+        return owner ? owner.ReadOwn(key, value) : ts_runtime_undefined()
+    }
+    return ts_runtime_dynamicRead(value, key)
+}
+
+ts_runtime_arrayLikeHas(value, index) {
+    if value is Array && index < value.Length && value.Has(index + 1)
+        return true
+    key := String(index)
+    if Type(value) == "Array" && index < 4294967295
+        return ts_runtime_builtInPrototype("Array").Has(key)
+    return ts_runtime_dynamicHas(key, value)
+}
+
+ts_runtime_arrayIteratorMethod(mode, receiver, *) {
+    return ts_runtime_ArrayIterator(ts_runtime_arrayLike(receiver), mode)
+}`
+
+export const arrayCallbackRuntime = `ts_runtime_arrayEach(items, callback := unset, target := unset, *) {
+    return ts_runtime_arrayVisit("each", items, callback?, target?)
+}
+
+ts_runtime_arrayMap(items, callback := unset, target := unset, *) {
+    return ts_runtime_arrayVisit("map", items, callback?, target?)
+}
+
+ts_runtime_arrayFilter(items, callback := unset, target := unset, *) {
+    return ts_runtime_arrayVisit("filter", items, callback?, target?)
+}
+
+ts_runtime_arrayVisit(mode, items, callback := unset, target := unset) {
+    items := ts_runtime_arrayLike(items)
+    length := ts_runtime_arrayLikeLength(items)
+    ts_runtime_requireArrayCallback(callback ?? ts_runtime_undefined())
+    callback := ts_runtime_bindReceiver(callback, target ?? ts_runtime_undefined())
+    result := []
+    if mode == "map"
+        ts_runtime_setArrayLength(result, Float(length))
+    Loop length {
+        index := A_Index - 1
+        if !ts_runtime_arrayLikeHas(items, index)
+            continue
+        value := ts_runtime_arrayLikeGet(items, index)
+        mapped := callback.Call(value, Float(index), items)
+        if mode == "map"
+            result[index + 1] := mapped
+        else if mode == "filter" && ts_runtime_truthy(mapped)
+            result.Push(value)
+    }
+    return mode == "each" ? ts_runtime_undefined() : result
+}`

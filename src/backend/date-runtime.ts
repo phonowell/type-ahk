@@ -1,4 +1,7 @@
 export const dateRuntime = String.raw`class ts_runtime_Date {
+    ts_runtime_intrinsicPrototype() => ts_runtime_dateIntrinsic()["prototype"]
+    ts_runtime_symbol_toPrimitive(hint) => ts_runtime_dateToPrimitive(this, hint)
+
     __New(values*) {
         if !values.Length
             this.Time := ts_runtime_dateNow()
@@ -17,6 +20,16 @@ export const dateRuntime = String.raw`class ts_runtime_Date {
 
     GetTime(*) => this.Time
     SetTime(value := unset, *) => this.Time := ts_runtime_dateClip(ts_runtime_dateNumber(value ?? ts_runtime_undefined()))
+
+    SetYear(value := unset, *) {
+        year := ts_runtime_dateNumber(value ?? ts_runtime_undefined())
+        if ts_runtime_numberIsFinite(year) {
+            year := year < 0 ? Ceil(year) : Floor(year)
+            if year >= 0 && year < 100
+                year += 1900
+        }
+        return this.SetFields(1, 1, true, year)
+    }
 
     ToISOString(*) {
         if !ts_runtime_numberIsFinite(this.Time)

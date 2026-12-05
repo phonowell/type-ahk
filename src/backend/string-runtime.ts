@@ -1,5 +1,5 @@
 export const stringCoercionRuntime = `ts_runtime_stringCoerce(value) {
-    return ts_runtime_toString(ts_runtime_toPrimitive(value, "string"))
+    return value is String ? value : ts_runtime_toString(ts_runtime_toPrimitive(value, "string"))
 }
 
 ts_runtime_stringConvert(value := unset, extra*) {
@@ -116,7 +116,12 @@ ts_runtime_stringMethod(method, value, first := unset, second := unset, extra*) 
         if method == "lastIndexOf" {
             from := IsSet(second) ? ts_runtime_toNumeric(second) : ts_runtime_numberConstant("nan")
             position := ts_runtime_numberIsNaN(from) ? length : Max(0, Min(length, ts_runtime_toInteger(from)))
-            return ts_runtime_stringLastIndexOf(text, needle, position)
+            width := StrLen(needle)
+            if !width
+                return Float(position)
+            finish := Min(length, position + width)
+            return Float(DllCall("FindStringOrdinal", "UInt", 0x00800000, "Ptr", StrPtr(text), "Int", finish,
+                "Ptr", StrPtr(needle), "Int", width, "Int", false, "Int"))
         }
         endSearch := method == "endsWith"
         position := IsSet(second) && (!endSearch || second != ts_runtime_undefined())
@@ -180,14 +185,4 @@ ts_runtime_stringIndexOf(&text, &needle, position, nulFree := unset) {
     return 0
 }
 
-ts_runtime_stringLastIndexOf(text, needle, position) {
-    if needle == ""
-        return Float(position)
-    offset := Min(position, StrLen(text) - StrLen(needle))
-    while offset >= 0 {
-        if ts_runtime_stringMatchesAt(text, needle, offset)
-            return Float(offset)
-        offset--
-    }
-    return -1.0
-}`
+`

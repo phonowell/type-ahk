@@ -25,7 +25,55 @@ export function keyedCollections(): string {
   const [[key, value]] = [...set.entries()]
   const [defaultKey] = [...map[Symbol.iterator]()]
   return `${normalizedZero}/${caseOrder}/${map.get(0)}/${map.get(NaN)}/${map.size}/${removed}/${tail}` +
-    `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}|${sharedSlots()}`
+    `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}|${sharedSlots()}|${collectionIntrinsics()}|${arraySources()}`
+}
+
+function arraySources(): string {
+  const set = new Set([1, , 1, 4])
+  const map = new Map<number | undefined, string | undefined>([[1, 'one'], [undefined, 'hole'], [1, 'updated']])
+  let invalidEntry = false
+  try {
+    new Map(new Array<[number, string]>(1))
+  } catch (error) {
+    invalidEntry = error instanceof TypeError
+  }
+  const zero = new Set([-0]).values().next().value
+  const zeros = new Set([0])
+  zeros.add(-0)
+  const mapZero = new Map([[-0, -0]])
+  const sparsePair = new Array<string>(2)
+  sparsePair[1] = 'value'
+  const fromSparsePair = new Map([sparsePair as [string, string]])
+  return [
+    set.size, set.has(undefined), [...set].join(','), map.size, map.get(1), map.get(undefined), invalidEntry,
+    new Map(null).size, new Set(undefined).size, Object.is(zero, 0), fromSparsePair.get(undefined as unknown as string),
+    Object.is(zeros.values().next().value, 0), Object.is(mapZero.get(0), -0),
+  ].join('/')
+}
+
+function collectionIntrinsics(): string {
+  const MapAlias = Map
+  const SetAlias = Set
+  const map = new MapAlias<unknown, unknown>([[1, 2]])
+  const set = new SetAlias([1, 2])
+  const groupBy = MapAlias.groupBy
+  const keys = groupBy([2, 4, 3], value => value % 2).get(0)?.join(',')
+  const size = Object.getOwnPropertyDescriptor(MapAlias.prototype, 'size')!
+  const method = Object.getOwnPropertyDescriptor(MapAlias.prototype, 'set')!
+  const prototype = Object.getOwnPropertyDescriptor(MapAlias, 'prototype')!
+  const sameMethods = map.get === MapAlias.prototype.get && set.values === SetAlias.prototype.values &&
+    MapAlias.prototype.entries === MapAlias.prototype[Symbol.iterator] &&
+    SetAlias.prototype.keys === SetAlias.prototype[Symbol.iterator]
+  const insertion = (map.set as any).call(map) === map && map.has(undefined) && map.get(undefined) === undefined
+  const identity = Object.getPrototypeOf(map) === MapAlias.prototype && map instanceof MapAlias &&
+    map.constructor === MapAlias && SetAlias[Symbol.species] === SetAlias
+  const tags = Object.prototype.toString.call(map) + Object.prototype.toString.call(set)
+  let brand = false
+  let requiresNew = false
+  try { size.get!.call(set) } catch (error) { brand = error instanceof TypeError }
+  try { (MapAlias as any)() } catch (error) { requiresNew = error instanceof TypeError }
+  return [MapAlias.name, MapAlias.length, SetAlias.name, size.get!.name, method.value.length, prototype.writable,
+    sameMethods, insertion, identity, tags, brand, requiresNew, keys].join('/')
 }
 
 function keyEdgeCases(): string {

@@ -21,6 +21,7 @@ Spec 018 extends [arrow functions](018-function-expressions.md) to ordinary call
 
 - Statements include declarations, calls, assignments, `return`, and `if` with an optional `else`. Module variables are shared with their closures. Each function has its own local bindings and parameters.
 - Expressions include string, number and boolean literals, identifiers, parenthesized expressions, calls, unary `!`, `+`, `-`, and the binary operations `+`, `-`, `*`, `===`, `!==`, `<`, `<=`, `>`, `>=`, `&&` and `||`. Numeric arithmetic uses IEEE-754 doubles for finite JS numbers. Arithmetic with non-finite results is outside this milestone.
+- String literals preserve semicolons, including after whitespace where AutoHotkey can start a comment.
 - Operators accept exact primitive types. Addition supports two numbers or two strings. Strict equality supports operands with the same primitive type. Ordered comparisons require numbers. Conditions and logical operators require booleans.
 - Statements reject unmodeled TS syntax with a source diagnostic. The supported value model covers primitive values and callable functions. Value unions across primitive kinds, `any`, implicit `undefined` values, collections and runtime assertions are outside this milestone. Void calls can be used as statements or in void returns.
 

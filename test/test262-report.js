@@ -13,7 +13,7 @@ let passed = 0
 
 for (const report of reports) {
   const [shard, count] = report.shard.split('/').map(Number)
-  if (report.revision !== revision || report.filter || report.passed === null || report.casesInCorpus !== total ||
+  if (report.revision !== revision || report.filter || report.parseOnly || report.passed === null || report.casesInCorpus !== total ||
       count !== reports.length || !Number.isInteger(shard) || shard < 1 || shard > count || shards.has(shard)) {
     throw new Error('Reports must cover each shard of the same complete Windows execution.')
   }

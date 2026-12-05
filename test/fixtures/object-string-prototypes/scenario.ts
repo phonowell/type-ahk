@@ -1,0 +1,39 @@
+export function objectStringPrototypes(): string {
+  const object = { title: 'item' }
+  const proto = Object.prototype
+  const tagged = { [Symbol.toStringTag]: 'Custom' }
+  const toTag = proto.toString
+  const names = [
+    object.toString(), toTag.call(null), toTag.call(undefined), toTag.call(tagged),
+    toTag.call(13), toTag.call('abc'), toTag.call([]), toTag.call(function () {}),
+    toTag.call(new Date(0)), toTag.call(/a/g),
+  ]
+  const base = { inherited: 2 }
+  const child = Object.create(base)
+  const parent = Object.getOwnPropertyDescriptor(proto, '__proto__')!
+  const plain = { base: true }
+  parent.set!.call(plain, base)
+  const values = [
+    (object as any).constructor === Object, object.toString === toTag, proto.isPrototypeOf(child),
+    base.isPrototypeOf(child), parent.get!.call(plain) === base, proto.valueOf.call(plain) === plain,
+    toTag.name, toTag.length, proto.hasOwnProperty.length, proto.propertyIsEnumerable.call(object, 'title'),
+  ]
+  const stringProto = String.prototype
+  const trim = stringProto.trim
+  const boxed = new String(' xy ')
+  const upper = stringProto.toUpperCase
+  const trimLeft = (stringProto as any).trimLeft
+  const iterator = stringProto[Symbol.iterator].call('😀a')
+  let rejectsNumber = false
+  try {
+    stringProto.valueOf.call(1)
+  } catch (error) {
+    rejectsNumber = error instanceof TypeError
+  }
+  const stringEffects = [
+    (' abc ' as any).trim === trim, boxed.trim === trim, trim.call(boxed), upper.call(12),
+    trimLeft === stringProto.trimStart, (stringProto as any).link.call('a', 'a"b'),
+    iterator.next().value, 'abcd'.slice === stringProto.slice, rejectsNumber,
+  ]
+  return [names.join(','), values.join(','), stringEffects.join(',')].join('|')
+}

@@ -10,3 +10,4 @@
 | --- | --- |
 | D3 | A Node and Windows fixture compares nested declarations, skipped elements, rename, defaults and rest, including null and missing values. |
 | D4 | The same fixture compares destructuring assignment, parameters, and loop bindings. |
+| D5 | Object patterns reject null and undefined, including empty patterns. Named properties use normal property lookup. Rest copies own enumerable keys, including symbols, after excluding keys already selected by the pattern. |

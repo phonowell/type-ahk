@@ -1,4 +1,5 @@
-export const functionSourceRuntime = `ts_runtime_functionSource(callback, source, constructorKind := 0) {
+export const functionSourceRuntime = `ts_runtime_functionSource(callback, source, constructorKind, length, label) {
+    ts_runtime_functionArity(callback, length, label)
     if constructorKind && !ObjHasOwnProp(callback, "ts_runtime_sourceConstructor")
         callback.DefineProp("ts_runtime_sourceConstructor", {Value: constructorKind})
     if Type(source) != "Integer" && !ObjHasOwnProp(callback, "ts_runtime_sourceText") {
@@ -11,6 +12,41 @@ export const functionSourceRuntime = `ts_runtime_functionSource(callback, source
         callback.DefineProp("ts_runtime_sourceText", {Value: source})
     }
     return callback
+}`
+
+export const functionArityRuntime = `ts_runtime_functionArity(callback, length, label := unset) {
+    if !ObjHasOwnProp(callback, "ts_runtime_functionArity")
+        callback.DefineProp("ts_runtime_functionArity", {Value: length})
+    if IsSet(label) && !ObjHasOwnProp(callback, "ts_runtime_functionName")
+        callback.DefineProp("ts_runtime_functionName", {Value: ts_runtime_functionDisplayName(label)})
+    return callback
+}
+
+ts_runtime_functionDisplayName(key, prefix := "") {
+    if Type(key) == "ts_runtime_SymbolValue"
+        key := key.Description == ts_runtime_undefined() ? "" : "[" . key.Description . "]"
+    return prefix . key
+}
+
+ts_runtime_sourceFunctionSlot(key) {
+    return Type(key) != "String" ? "" : key == "length" ? "ts_runtime_functionArity"
+        : key == "name" ? "ts_runtime_functionName" : ""
+}
+
+ts_runtime_sourceFunctionProperty(callback, key) {
+    if !IsObject(callback) || (slot := ts_runtime_sourceFunctionSlot(key)) == ""
+        return false
+    if ObjHasOwnProp(callback, slot)
+        return callback.%slot%
+    if callback is ts_runtime_ReceiverCallable
+        return ts_runtime_sourceFunctionProperty(callback.Callback, key)
+    return false
+}
+
+ts_runtime_nativeMethodArity(home, key, slot, length, label) {
+    descriptor := home.GetOwnPropDesc(key)
+    prefix := slot == "Get" ? "get " : slot == "Set" ? "set " : ""
+    ts_runtime_functionArity(descriptor.%slot%, length, ts_runtime_functionDisplayName(label, prefix))
 }`
 
 export const functionToStringRuntime = `ts_runtime_functionToString(callback, *) {

@@ -9,6 +9,8 @@ const classes = Object.entries(typedArrays).map(([name, element]) => `class ts_r
 }`).join('\n\n')
 
 export const byteArrayRuntime = `class ts_runtime_TypedArray {
+    ts_runtime_intrinsicPrototype() => ts_runtime_typedArrayIntrinsic(this.ts_runtime_jsTypedArrayName)["prototype"]
+
     __New(source := unset, byteOffset := unset, length := unset, extra*) {
         width := this.Width
         if IsSet(source) && source is ts_runtime_ByteBuffer {
@@ -190,9 +192,9 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
         return ts_runtime_undefined()
     }
 
-    Values() => ts_runtime_ByteArrayIterator(this, "values")
-    Keys() => ts_runtime_ByteArrayIterator(this, "keys")
-    Entries() => ts_runtime_ByteArrayIterator(this, "entries")
+    Values(*) => ts_runtime_ByteArrayIterator(this, "values")
+    Keys(*) => ts_runtime_ByteArrayIterator(this, "keys")
+    Entries(*) => ts_runtime_ByteArrayIterator(this, "entries")
     ts_runtime_symbol_iterator() => this.Values()
 }
 
@@ -216,6 +218,9 @@ class ts_runtime_ByteArrayIterator {
             value := [Float(index), value]
         return Map("done", false, "value", value)
     }
+
+    ts_runtime_iteratorNext(*) => this.Next()
+    ts_runtime_symbol_iterator(*) => this
 
     Close(*) {
         this.Index := -1

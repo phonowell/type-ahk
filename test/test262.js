@@ -7,12 +7,13 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 import ts from 'typescript'
 import { compile } from '../dist/index.js'
 import { inventory, revision } from './test262-scope.js'
-import { adaptDefaultHarness } from './test262-harness.js'
+import { adaptDefaultHarness, test262BufferHost } from './test262-harness.js'
+import { verifyParseFailure } from './test262-parse.js'
 
 const args = isMainThread ? parseArgs({
   allowPositionals: true,
   options: {
-    inventory: { type: 'boolean' }, filter: { type: 'string', multiple: true }, shard: { type: 'string', default: '1/1' },
+    inventory: { type: 'boolean' }, 'parse-only': { type: 'boolean' }, filter: { type: 'string', multiple: true }, shard: { type: 'string', default: '1/1' },
     revision: { type: 'string' }, 'progress-file': { type: 'string' },
     workers: { type: 'string', default: String(Math.min(2, availableParallelism())) },
   },
@@ -21,7 +22,7 @@ const { positionals: [directory], values } = args
 const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(values.shard)
 const concurrency = Number(values.workers)
 if (!directory || !match || Number(match[1]) > Number(match[2]) || !Number.isSafeInteger(concurrency) || concurrency < 1) {
-  throw new Error('Usage: node test/test262.js <pinned Test262 checkout> [--inventory] [--filter <path fragment>] [--shard 1/1] [--workers 2]')
+  throw new Error('Usage: node test/test262.js <pinned Test262 checkout> [--inventory] [--parse-only] [--filter <path fragment>] [--shard 1/1] [--workers 2]')
 }
 const root = resolve(directory)
 const interpreter = process.env.AHK_EXE
@@ -73,25 +74,6 @@ function moduleWorkspace(sourceFile, source, prefix, workspace) {
   return join(workspace, relative(testRoot, sourceFile).replace(/\.js$/, '.ts'))
 }
 
-function verifyParseFailure(test, file, source, folder) {
-  const prefix = test.mode === 'strict' ? '"use strict";\n' : ''
-  const original = ts.createSourceFile(file, prefix + source, ts.ScriptTarget.ES2024, true, ts.ScriptKind.JS)
-  const syntaxErrors = new Set(original.parseDiagnostics.map(({ code, start }) => {
-    const { line, character } = original.getLineAndCharacterOfPosition(start)
-    return `TS${code}:${line + 2}:${character + 1}`
-  }))
-  if (test.negative.type !== 'SyntaxError' || !syntaxErrors.size) {
-    return { status: 'adaptation failure', reason: 'Early errors without a TypeScript parser diagnostic' }
-  }
-  const entry = join(folder, 'parse.ts')
-  writeFileSync(entry, '// @ts-nocheck\n' + prefix + source)
-  const result = compile({ entry })
-  if (!result.ok && result.diagnostics.some(({ code, line, column }) => syntaxErrors.has(`${code}:${line}:${column}`))) {
-    return { status: 'passed' }
-  }
-  return { status: 'unexpected outcome', reason: 'The compiler did not reject the expected parse error' }
-}
-
 function execute(test, folder) {
   if (test.scope !== 'included') {
     return { status: test.scope === 'review' ? 'adaptation failure' : test.scope }
@@ -111,7 +93,9 @@ function execute(test, folder) {
   const hostPrint = usesHostPrint
     ? 'import { FileAppend } from "type-ahk/ahk"; function print(text: string) { FileAppend(text + "\\n", "*"); }\n'
     : ''
-  const prefix = '// @ts-nocheck\n' + strict + hostPrint + prelude + '\n'
+  const bufferHost = harness.has('detachArrayBuffer.js') || /\$262\.detachArrayBuffer\b/.test(source)
+    ? test262BufferHost() : ''
+  const prefix = '// @ts-nocheck\n' + strict + hostPrint + bufferHost + prelude + '\n'
   const workspace = join(folder, 'source')
   const script = join(folder, 'test.ahk')
   rmSync(workspace, { recursive: true, force: true })
@@ -195,11 +179,12 @@ async function main() {
   const checkout = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', windowsHide: true })
   const actualRevision = checkout.status === 0 ? checkout.stdout.trim() : values.revision
   if (actualRevision !== revision) throw new Error('Test262 revision must be ' + revision)
-  if (!values.inventory && (!interpreter || !existsSync(interpreter) || process.platform !== 'win32')) {
-    throw new Error('Set AHK_EXE to the AutoHotkey v2 executable on Windows, or pass --inventory.')
+  if (!values.inventory && !values['parse-only'] && (!interpreter || !existsSync(interpreter) || process.platform !== 'win32')) {
+    throw new Error('Set AHK_EXE to the AutoHotkey v2 executable on Windows, or pass --inventory or --parse-only.')
   }
   const corpus = inventory(root)
-  const rows = corpus.filter(({ path }) => !values.filter || values.filter.some(fragment => path.includes(fragment)))
+  const rows = corpus.filter(({ negative }) => !values['parse-only'] || negative?.phase === 'parse')
+    .filter(({ path }) => !values.filter || values.filter.some(fragment => path.includes(fragment)))
     .filter((_, index) => index % Number(match[2]) === Number(match[1]) - 1)
   const results = values.inventory ? rows : await runShard(rows)
   const attempted = results.filter(({ scope }) => scope === 'included' || scope === 'review').length
@@ -207,7 +192,7 @@ async function main() {
   const counts = Object.fromEntries([...Map.groupBy(results, row => row.status ?? row.scope)]
     .map(([status, group]) => [status, group.length]))
   console.log(JSON.stringify({
-    revision, shard: values.shard, filter: values.filter, casesInCorpus: corpus.length, attempted,
+    revision, shard: values.shard, filter: values.filter, parseOnly: values['parse-only'] ?? false, casesInCorpus: corpus.length, attempted,
     passed: values.inventory ? null : passed,
     percentage: !values.inventory && attempted ? 100 * passed / attempted : null, counts, results,
   }, null, 2))

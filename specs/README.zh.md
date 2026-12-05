@@ -128,6 +128,20 @@
 | 122 | [二进制存储构造器](122-binary-storage-intrinsics.md) |
 | 123 | [属性枚举](123-property-enumeration.md) |
 | 124 | [类方法作为值](124-class-method-values.md) |
+| 125 | [Test262 语法早期错误](125-test262-early-errors.md) |
+| 126 | [Date 与 Promise 内置对象](126-date-promise-intrinsics.md) |
+| 127 | [缓冲区特性检测](127-buffer-feature-detection.md) |
+| 128 | [数组属性与通用方法](128-array-property-and-generic-methods.md) |
+| 129 | [类型化数组原型方法](129-typed-array-prototype-methods.md) |
+| 130 | [数组和类型化数组的属性描述符](130-array-and-typed-array-descriptors.md) |
+| 131 | [未解析标识符的运行时行为](131-unresolved-runtime-identifiers.md) |
+| 132 | [对象与字符串原型方法](132-object-and-string-prototype-methods.md) |
+| 133 | [Map 和 Set 内建对象](133-map-set-intrinsics.md) |
+| 134 | [正则表达式原型方法](134-regexp-prototype-methods.md) |
+| 135 | [函数参数数量反射](135-runtime-function-length.md) |
+| 136 | [函数与类的运行时名称](136-runtime-function-names.md) |
+| 137 | [弱集合与 JSON 对象身份](137-weak-collections-and-json-identity.md) |
+| 138 | [RegExp 构造与反射](138-regexp-constructor.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 

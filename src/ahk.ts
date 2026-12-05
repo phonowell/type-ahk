@@ -34,10 +34,9 @@ export interface MemberValue {
   property: string
 }
 
-export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
-  | 'arrayEachValue' | 'arrayMapValue' | 'arrayFilterValue'
+export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayLike' | 'arrayCallbacks' | 'arrayProperties' | 'typedArrayIndex'
   | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'arrayMutation' | 'arrayReduce' | 'arraySlice' | 'arrayCallbackCheck' | 'objectEnumerable' | 'objectEntries'
-  | 'keyedCollections' | 'errors'
+  | 'keyedCollections' | 'keyedIntrinsic' | 'weakCollections' | 'errors' | 'jsonIntrinsic'
   | 'nativeCallback' | 'nativeNumberOutput' | 'nativeDllCall' | 'setIconTip'
   | 'javascriptBridge' | 'javascriptValue' | 'webView'
   | 'sharedBuffer' | 'byteArray' | 'typedArrayOperation' | 'dataView' | 'json' | 'stringSplit' | 'stringReplace' | 'stringSearch' | 'advanceStringIndex' | 'stringUnicode' | 'arraySort' | 'date' | 'unicodeCase' | 'functionSource' | 'functionToString'
@@ -49,13 +48,13 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'functionClassBase'
   | 'numberFormat' | 'numberToStringMethod' | 'math' | 'globalNumber' | 'uri' | 'primitiveOwn' | 'symbolRegistry' | 'symbolProperties'
   | 'recordIntegrity' | 'reflect' | 'bigintConversion' | 'stringConstruct' | 'atomicWait' | 'atomicInteger'
-  | 'intrinsicFunction' | 'functionPrototype' | 'argumentsObject' | 'mathObject' | 'stringIntrinsic' | 'symbolIntrinsic' | 'arrayIntrinsic' | 'arrayPrototype' | 'errorIntrinsic' | 'objectIntrinsic' | 'typedArrayIntrinsic' | 'scalarIntrinsic' | 'binaryIntrinsic'
+  | 'intrinsicFunction' | 'functionArity' | 'functionPrototype' | 'argumentsObject' | 'mathObject' | 'stringIntrinsic' | 'symbolIntrinsic' | 'arrayIntrinsic' | 'arrayPrototype' | 'errorIntrinsic' | 'objectIntrinsic' | 'objectPrototypeMethods' | 'stringPrototype' | 'typedArrayIntrinsic' | 'scalarIntrinsic' | 'binaryIntrinsic' | 'dateIntrinsic' | 'promiseIntrinsic'
   | 'iterator' | 'patternIterator'
   | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'looseEqual' | 'relational' | 'utf16Order' | 'optionalField' | 'unboundName'
   | 'arrayConcat' | 'arraySnapshot'
-  | 'arrayAt' | 'objectRest'
+  | 'arrayAt' | 'objectRest' | 'objectPatternSource' | 'generatorPrototype'
   | 'defineField' | 'runtimeClass' | 'privateMember' | 'classKey' | 'construct'
-  | 'builtinClass' | 'builtinArrayClass' | 'builtinRegExpClass' | 'builtinErrorClass'
+  | 'builtinClass' | 'builtinArrayClass' | 'builtinRegExpClass' | 'builtinErrorClass' | 'regexpPrototype'
   | 'receiverFunction' | 'callWithReceiver' | 'decorators' | 'wellKnownSymbol' | 'symbol' | 'propertyKey'
   | 'enumKey'
   | 'truthy' | 'typeOf' | 'toString' | 'numberString' | 'bitwise' | 'numberSpecial' | 'sameValue' | 'arithmetic' | 'numericUpdate'
@@ -67,7 +66,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'dispose' | 'asyncDispose'
   | 'recordCall' | 'recordSpreadInto'
   | 'arrayWithHoles' | 'arrayDelete' | 'arrayHas' | 'arrayKey'
-  | 'regexp'
+  | 'regexp' | 'regexpIntrinsic'
   | 'regexpMatch' | 'regexpMatchAll' | 'stringIterator'
   | 'bigint'
   | 'stringItems'
@@ -121,6 +120,7 @@ type StatementBody =
   | { kind: 'return'; value?: Expression }
   | { kind: 'if'; test: Expression; then: readonly Statement[]; otherwise?: readonly Statement[] }
   | { kind: 'while'; test: Expression; body: readonly Statement[] }
+  | { kind: 'counted-loop'; count: number; body: readonly Statement[] }
   | { kind: 'once'; body: readonly Statement[] }
   | { kind: 'break' | 'continue'; depth?: number }
   | { kind: 'throw'; value: Expression }

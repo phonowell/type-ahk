@@ -2,6 +2,7 @@ import ts from 'typescript'
 import { fail } from './diagnostic.js'
 import { typedArrays } from '../typed-arrays.js'
 import { binaryStorageConstructors } from '../binary-storage.js'
+import { keyedConstructors } from '../keyed-collections.js'
 
 type Primitive = 'string' | 'number' | 'boolean' | 'bigint'
 type ValueKind = Primitive | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
@@ -33,7 +34,10 @@ function classify(
   if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.NonPrimitive)) return 'opaque'
   const symbol = type.getSymbol()
   const symbolFlags = symbol?.flags ?? 0
-  if (isBinaryConstructor(type, isStandardFile)) return 'callable'
+  if (isBinaryConstructor(type, isStandardFile) || symbol &&
+      (symbol.name === 'PromiseConstructor' || symbol.name.endsWith('Constructor') &&
+        keyedConstructors.has(symbol.name.slice(0, -'Constructor'.length))) &&
+      symbol.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))) return 'callable'
   if (type.getCallSignatures().length > 0) return 'callable'
   if (type.getConstructSignatures().length > 0) return 'constructor'
   if (type.flags & (ts.TypeFlags.TypeParameter | ts.TypeFlags.IndexedAccess | ts.TypeFlags.Index |
@@ -57,7 +61,10 @@ function classify(
     kinds.delete('opaque')
     if (kinds.size === 0) return 'opaque'
     if (kinds.size === 1) return kinds.values().next().value
-    if (kinds.size === 2 && kinds.has('instance') && kinds.has('record')) return 'instance'
+    if (kinds.size === 2 && kinds.has('record')) {
+      if (kinds.has('instance')) return 'instance'
+      if (kinds.has('shared-buffer')) return 'shared-buffer'
+    }
   }
   if (type.flags & ts.TypeFlags.Object) {
     if (symbol?.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) {
@@ -76,7 +83,7 @@ function classify(
       if (symbol.name === 'Collator') return 'intl-collator'
       if (symbol.name === 'PluralRules') return 'intl-plural-rules'
       if (symbol.name === 'RelativeTimeFormat') return 'intl-relative-time'
-      if (symbol.name === 'Map' || symbol.name === 'Set' ||
+      if (keyedConstructors.has(symbol.name) ||
           symbol.name === 'ReadonlyMap' || symbol.name === 'ReadonlySet') return 'keyed-collection'
       if (['RegExpExecArray', 'RegExpMatchArray', 'RegExpIndicesArray'].includes(symbol.name)) return 'array'
       if (symbol.name === 'SuppressedError') return 'suppressed-error'
@@ -153,8 +160,9 @@ export class Values {
     if ((!ts.isIdentifier(property) || !ts.isPropertyAccessExpression(node)) && !ts.isStringLiteralLike(property)) return
     const receiver = node.expression
     if (property.text !== 'prototype' || !ts.isIdentifier(receiver) ||
-        !(['Object', 'Number', 'Boolean', 'String', 'BigInt', 'Symbol', 'Array', 'Function', 'RegExp', 'Promise']
-          .includes(receiver.text) || Object.hasOwn(typedArrays, receiver.text) || binaryStorageConstructors.has(receiver.text))) return
+        !(['Object', 'Number', 'Boolean', 'String', 'BigInt', 'Symbol', 'Array', 'Function', 'RegExp', 'Promise', 'Date']
+          .includes(receiver.text) || keyedConstructors.has(receiver.text) || Object.hasOwn(typedArrays, receiver.text) ||
+          binaryStorageConstructors.has(receiver.text))) return
     if (this.checker.getSymbolAtLocation(receiver)?.declarations?.some((declaration) =>
       this.isStandardFile(declaration.getSourceFile()))) return receiver.text
   }
@@ -227,5 +235,6 @@ export function usesDynamicDispatch(kind: ReturnType<Values['kind']>): boolean {
 }
 
 export function usesDynamicProperties(kind: ReturnType<Values['kind']>): boolean {
-  return usesDynamicDispatch(kind) || kind === 'callable'
+  return usesDynamicDispatch(kind) || kind === 'callable' || kind === 'date' || kind === 'promise' ||
+    kind === 'shared-buffer' || kind === 'keyed-collection' || kind === 'regexp'
 }

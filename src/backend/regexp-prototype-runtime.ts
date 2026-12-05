@@ -1,0 +1,87 @@
+const flagProperties = [
+  ['hasIndices', 'HasIndices', 'd'], ['global', 'Global', 'g'], ['ignoreCase', 'IgnoreCase', 'i'],
+  ['multiline', 'Multiline', 'm'], ['dotAll', 'DotAll', 's'], ['unicode', 'Unicode', 'u'],
+  ['unicodeSets', 'UnicodeSets', 'v'], ['sticky', 'Sticky', 'y'],
+] as const
+
+const flagGetters = flagProperties.map(([key, field]) =>
+  `    ts_runtime_installRegExpGetter(prototype, "${key}", ts_runtime_regexpFlag.Bind(prototype, "${field}"))`,
+).join('\n')
+
+const flagKeys = flagProperties.map(([key]) => `"${key}"`).join(', ')
+const flags = flagProperties.map(([, , flag]) => flag).join('')
+
+export const regexpPrototypeRuntime = `ts_runtime_installRegExpPrototype(prototype) {
+    for key, implementation in Map("exec", ts_runtime_regexpExec, "test", ts_runtime_regexpTest, "toString", ts_runtime_regexpString)
+        ts_runtime_intrinsicProperty(prototype, key, ts_runtime_IntrinsicFunction(key, key == "toString" ? 0.0 : 1.0,
+            implementation, false, true), true, true)
+${flagGetters}
+    ts_runtime_installRegExpGetter(prototype, "source", ts_runtime_regexpSource.Bind(prototype))
+    ts_runtime_installRegExpGetter(prototype, "flags", ts_runtime_regexpFlags)
+    matcher := ts_runtime_IntrinsicFunction("[Symbol.match]", 1.0, ts_runtime_regexpMatch, false, true)
+    matchAll := ts_runtime_IntrinsicFunction("[Symbol.matchAll]", 1.0, ts_runtime_regexpMatchAll, false, true)
+    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("match"), matcher, true, true)
+    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("matchAll"), matchAll, true, true)
+}
+
+ts_runtime_installRegExpGetter(prototype, key, implementation) {
+    getter := ts_runtime_IntrinsicFunction("get " . key, 0.0, implementation, false, true)
+    prototype.StoreDescriptor(key, Map("get", getter, "set", ts_runtime_undefined(), "enumerable", false, "configurable", true))
+}
+
+ts_runtime_regexpExec(receiver, input := unset, *) {
+    if !(receiver is ts_runtime_RegExp)
+        throw TypeError("RegExp.exec requires a regular expression")
+    return receiver.Exec(ts_runtime_stringCoerce(input ?? ts_runtime_undefined()))
+}
+
+ts_runtime_regexpTest(receiver, input := unset, *) {
+    if !ts_runtime_isObjectValue(receiver)
+        throw TypeError("RegExp.test requires an object receiver")
+    text := ts_runtime_stringCoerce(input ?? ts_runtime_undefined())
+    return ts_runtime_regexpExecResult(receiver, text) != ts_runtime_null()
+}
+
+ts_runtime_regexpExecResult(receiver, text) {
+    exec := ts_runtime_dynamicRead(receiver, "exec")
+    if ts_runtime_typeOf(exec) != "function"
+        return ts_runtime_regexpExec(receiver, text)
+    result := ts_runtime_dynamicInvoke(exec, receiver, text)
+    if result != ts_runtime_null() && !ts_runtime_isObjectValue(result)
+        throw TypeError("RegExp exec must return an object or null")
+    return result
+}
+
+ts_runtime_regexpString(receiver, *) {
+    if !ts_runtime_isObjectValue(receiver)
+        throw TypeError("RegExp.toString requires an object receiver")
+    source := ts_runtime_stringCoerce(ts_runtime_dynamicRead(receiver, "source"))
+    flags := ts_runtime_stringCoerce(ts_runtime_dynamicRead(receiver, "flags"))
+    return "/" . source . "/" . flags
+}
+
+ts_runtime_regexpSource(prototype, receiver, *) {
+    if receiver == prototype
+        return "(?:)"
+    if !(receiver is ts_runtime_RegExp)
+        throw TypeError("RegExp.source requires a regular expression")
+    return receiver.Source
+}
+
+ts_runtime_regexpFlag(prototype, field, receiver, *) {
+    if receiver == prototype
+        return ts_runtime_undefined()
+    if !(receiver is ts_runtime_RegExp)
+        throw TypeError("RegExp flag getter requires a regular expression")
+    return receiver.%field%
+}
+
+ts_runtime_regexpFlags(receiver, *) {
+    if !ts_runtime_isObjectValue(receiver)
+        throw TypeError("RegExp.flags requires an object receiver")
+    result := ""
+    for index, key in [${flagKeys}]
+        if ts_runtime_truthy(ts_runtime_dynamicRead(receiver, key))
+            result .= SubStr("${flags}", index, 1)
+    return result
+}`

@@ -58,22 +58,28 @@ class ts_runtime_ArrayIterator {
         this.Source := source
         this.Index := 0
         this.Mode := mode
+        this.Finished := false
     }
 
     Next(*) {
-        if this.Index >= this.Source.Length
+        if this.Finished || this.Index >= ts_runtime_arrayLikeLength(this.Source) {
+            this.Finished := true
             return this.Close()
+        }
         index := this.Index
         this.Index += 1
         if this.Mode == "keys"
             value := Float(index)
         else {
-            value := ts_runtime_arrayAt(this.Source, index)
+            value := ts_runtime_arrayLikeGet(this.Source, index)
             if this.Mode == "entries"
                 value := [Float(index), value]
         }
         return Map("done", false, "value", value)
     }
+
+    ts_runtime_iteratorNext(*) => this.Next()
+    ts_runtime_symbol_iterator(*) => this
 
     Close(value := unset) => Map("done", true, "value", IsSet(value) ? value : ts_runtime_undefined())
 

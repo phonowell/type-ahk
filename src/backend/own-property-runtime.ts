@@ -5,14 +5,21 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
         return receiver.OwnDescriptor(key)
     if receiver is Map
         return receiver.Has(key) ? ts_runtime_dataDescriptor(receiver[key]) : false
+    if receiver is Array {
+        descriptor := ts_runtime_arrayOwnDescriptor(receiver, key)
+        if descriptor
+            return descriptor
+    }
+    if IsObject(receiver) && HasProp(receiver, "ts_runtime_jsTypedArrayName") &&
+        ts_runtime_canonicalTypedIndex(key, &position)
+        return ts_runtime_validTypedIndex(receiver, position) ? ts_runtime_dataDescriptor(receiver.Read(position)) : false
     if Type(key) == "String" {
-        index := ts_runtime_arrayKey(key)
-        if receiver is Array {
-            if key == "length"
-                return ts_runtime_dataDescriptor(Float(receiver.Length), true, false, false)
-            if index && receiver.Has(index)
-                return ts_runtime_dataDescriptor(receiver[index])
+        if (key == "length" || key == "name") && (!IsObject(receiver) || !ObjHasOwnProp(receiver, ts_runtime_classKey(key))) {
+            property := ts_runtime_sourceFunctionProperty(receiver, key)
+            if !(property is Integer)
+                return ts_runtime_dataDescriptor(property, false, false, true)
         }
+        index := ts_runtime_arrayKey(key)
         if Type(receiver) == "String" || Type(receiver) == "ts_runtime_BoxedString" {
             text := Type(receiver) == "String" ? receiver : receiver.Value
             if key == "length"
@@ -22,8 +29,6 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
         }
         if Type(receiver) == "ts_runtime_RegExp" && key == "lastIndex"
             return ts_runtime_dataDescriptor(receiver.LastIndex, true, false, false)
-        if IsObject(receiver) && HasProp(receiver, "ts_runtime_jsTypedArrayName") && index && index <= receiver.Count
-            return ts_runtime_dataDescriptor(receiver.Read(index - 1))
     }
     if !ts_runtime_isObjectValue(receiver)
         return false
@@ -38,7 +43,7 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
     if native.HasOwnProp("Value")
         return ts_runtime_dataDescriptor(native.Value)
     if native.HasOwnProp("Call")
-        return ts_runtime_dataDescriptor(ts_runtime_classMethodValue(receiver, native), true, false)
+        return ts_runtime_dataDescriptor(ts_runtime_classMethodValue(receiver, member, native), true, false)
     return Map("get", native.HasOwnProp("Get") ? ts_runtime_receiverFunction(native.Get) : ts_runtime_undefined(),
         "set", native.HasOwnProp("Set") ? ts_runtime_receiverFunction(native.Set) : ts_runtime_undefined(),
         "enumerable", false, "configurable", true)

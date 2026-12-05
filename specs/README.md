@@ -128,6 +128,20 @@ English · [中文](README.zh.md)
 | 122 | [Binary storage constructors](122-binary-storage-intrinsics.md) |
 | 123 | [Property enumeration](123-property-enumeration.md) |
 | 124 | [Class methods as values](124-class-method-values.md) |
+| 125 | [Test262 early errors](125-test262-early-errors.md) |
+| 126 | [Date and Promise intrinsics](126-date-promise-intrinsics.md) |
+| 127 | [Buffer feature detection](127-buffer-feature-detection.md) |
+| 128 | [Array properties and generic methods](128-array-property-and-generic-methods.md) |
+| 129 | [TypedArray prototype methods](129-typed-array-prototype-methods.md) |
+| 130 | [Array and typed array property descriptors](130-array-and-typed-array-descriptors.md) |
+| 131 | [Unresolved runtime identifiers](131-unresolved-runtime-identifiers.md) |
+| 132 | [Object and String prototype methods](132-object-and-string-prototype-methods.md) |
+| 133 | [Map and Set intrinsics](133-map-set-intrinsics.md) |
+| 134 | [Regular expression prototype methods](134-regexp-prototype-methods.md) |
+| 135 | [Runtime function length](135-runtime-function-length.md) |
+| 136 | [Runtime function names](136-runtime-function-names.md) |
+| 137 | [Weak collections and JSON identity](137-weak-collections-and-json-identity.md) |
+| 138 | [RegExp construction](138-regexp-constructor.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

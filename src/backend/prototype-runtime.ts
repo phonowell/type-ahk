@@ -25,10 +25,8 @@ ts_runtime_objectGetPrototype(value) {
         throw TypeError("Cannot get the prototype of null or undefined")
     if value is ts_runtime_RecordMap
         return value.GetPrototype()
-    if IsObject(value) && HasProp(value, "ts_runtime_jsTypedArrayName")
-        return ts_runtime_builtInPrototype(value.ts_runtime_jsTypedArrayName)
-    if IsObject(value) && HasMethod(value, "ts_runtime_binaryPrototype")
-        return value.ts_runtime_binaryPrototype()
+    if IsObject(value) && HasMethod(value, "ts_runtime_intrinsicPrototype")
+        return value.ts_runtime_intrinsicPrototype()
     if value is Error {
         label := ts_runtime_errorIntrinsicLabel(value)
         if label != ""
@@ -46,18 +44,16 @@ ts_runtime_objectGetPrototype(value) {
     if Type(value) == "ts_runtime_PrimitiveBox"
         return ts_runtime_objectGetPrototype(value.Value)
     if Type(value) == "ts_runtime_BoxedString"
-        return ts_runtime_builtInPrototype("String")
+        return ts_runtime_stringIntrinsic()["prototype"]
     switch Type(value) {
-    case "Float": return ts_runtime_builtInPrototype("Number")
-    case "Integer": return ts_runtime_builtInPrototype("Boolean")
-    case "String": return ts_runtime_builtInPrototype("String")
+    case "Float": return ts_runtime_scalarIntrinsic("Number")["prototype"]
+    case "Integer": return ts_runtime_scalarIntrinsic("Boolean")["prototype"]
+    case "String": return ts_runtime_stringIntrinsic()["prototype"]
     case "ts_runtime_BigInt": return ts_runtime_builtInPrototype("BigInt")
     case "ts_runtime_SymbolValue": return ts_runtime_builtInPrototype("Symbol")
     case "Array": return ts_runtime_builtInPrototype("Array")
     case "Func", "Closure", "BoundFunc", "ts_runtime_ReceiverCallable", "ts_runtime_RecordMethod":
         return ts_runtime_builtInPrototype("Function")
-    case "ts_runtime_RegExp": return ts_runtime_builtInPrototype("RegExp")
-    case "ts_runtime_Promise": return ts_runtime_builtInPrototype("Promise")
     }
     base := ObjGetBase(value)
     if base == Object.Prototype
@@ -80,6 +76,10 @@ ts_runtime_builtInPrototype(kind) {
             ts_runtime_installFunctionPrototype(prototype)
         if kind == "Array"
             ts_runtime_installArrayPrototype(prototype)
+        if kind == "RegExp"
+            ts_runtime_installRegExpPrototype(prototype)
+        if kind == "BigInt"
+            ts_runtime_installNumericLocaleString(prototype, kind)
     }
     return prototypes[kind]
 }

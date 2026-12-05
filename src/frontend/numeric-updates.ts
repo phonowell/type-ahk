@@ -1,4 +1,5 @@
 import ts from 'typescript'
+import type { Bindings } from './bindings.js'
 import { arithmeticOperators, compoundOperators } from './operators.js'
 
 const floatOperators = new Set(['+', '-', '*'])
@@ -35,19 +36,32 @@ function intersect(left: ReadonlySet<ts.Symbol>, right: ReadonlySet<ts.Symbol>):
 
 export class NumericUpdates {
   private readonly proven = new WeakSet<Update>()
+  private readonly stableLeftOperands = new WeakSet<ts.BinaryExpression>()
 
-  constructor(private readonly checker: ts.TypeChecker) {}
+  constructor(
+    private readonly checker: ts.TypeChecker,
+    private readonly native: Pick<Bindings, 'native' | 'nativeMember' | 'namespaceMember'>,
+  ) {}
 
   has(update: Update): boolean {
     return this.proven.has(update)
   }
 
+  hasStableLeftOperand(node: ts.BinaryExpression): boolean {
+    return this.stableLeftOperands.has(node)
+  }
+
   analyze(file: ts.SourceFile): void {
     const captured = new Set<ts.Symbol>()
     const bodies: (ts.SourceFile | ts.Block)[] = [file]
+    const nativeOperandCandidates: ts.BinaryExpression[] = []
     const visit = (node: ts.Node): void => {
       if (ts.isTypeNode(node)) return
       if (ts.isFunctionLike(node) && 'body' in node && node.body && ts.isBlock(node.body)) bodies.push(node.body)
+      if (ts.isBinaryExpression(node) && ts.isIdentifier(node.left) &&
+          (ts.isPropertyAccessExpression(node.right) || ts.isCallExpression(node.right))) {
+        nativeOperandCandidates.push(node)
+      }
       if (ts.isIdentifier(node)) {
         const symbol = ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node
           ? this.checker.getShorthandAssignmentValueSymbol(node.parent) : this.checker.getSymbolAtLocation(node)
@@ -86,6 +100,28 @@ export class NumericUpdates {
       numericType.set(node, result)
       return result
     }
+    const nativeNumbers = new WeakMap<ts.Expression, boolean>()
+    const nativeNumber = (node: ts.Expression): boolean => {
+      const cached = nativeNumbers.get(node)
+      if (cached !== undefined) return cached
+      let proven = false
+      if (!ts.isOptionalChain(node) && hasNumberType(node) && !contains(node, writesBinding)) {
+        if (ts.isPropertyAccessExpression(node) && !this.native.namespaceMember(node)) {
+          proven = this.native.nativeMember(node)?.kind === 'value'
+        } else if (ts.isCallExpression(node)) {
+          const target = node.expression
+          if (ts.isIdentifier(target)) proven = this.native.native(target)?.kind === 'function'
+          else if (ts.isPropertyAccessExpression(target) && !this.native.namespaceMember(target)) {
+            proven = this.native.nativeMember(target)?.kind === 'function'
+          }
+        }
+      }
+      nativeNumbers.set(node, proven)
+      return proven
+    }
+    for (const candidate of nativeOperandCandidates) {
+      if (binding(candidate.left) && nativeNumber(candidate.right)) this.stableLeftOperands.add(candidate)
+    }
     const numeric = (node: ts.Expression, facts: ReadonlySet<ts.Symbol>): boolean => {
       if (ts.isNumericLiteral(node)) return true
       if (ts.isParenthesizedExpression(node)) return numeric(node.expression, facts)
@@ -93,6 +129,7 @@ export class NumericUpdates {
         const symbol = binding(node)
         return !!symbol && facts.has(symbol) && hasNumberType(node)
       }
+      if (ts.isPropertyAccessExpression(node) || ts.isCallExpression(node)) return nativeNumber(node)
       if (ts.isPrefixUnaryExpression(node) &&
           (node.operator === ts.SyntaxKind.PlusToken || node.operator === ts.SyntaxKind.MinusToken)) {
         return numeric(node.operand, facts)
@@ -159,6 +196,12 @@ export class NumericUpdates {
           const yes = statements([node.thenStatement], new Set(facts), mark)
           const no = node.elseStatement ? statements([node.elseStatement], new Set(facts), mark) : facts
           facts = intersect(yes, no)
+        } else if (ts.isTryStatement(node)) {
+          facts = statements(node.tryBlock.statements, facts, mark)
+          if (node.catchClause) {
+            facts = intersect(facts, statements(node.catchClause.block.statements, new Set(), mark))
+          }
+          if (node.finallyBlock) facts = statements(node.finallyBlock.statements, new Set(), mark)
         } else if (ts.isForStatement(node) || ts.isWhileStatement(node) || ts.isForOfStatement(node)) {
           if (contains(node.statement, (child) => ts.isBreakStatement(child) || ts.isContinueStatement(child))) {
             facts = new Set()

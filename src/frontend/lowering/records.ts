@@ -4,6 +4,7 @@ import type { Expression, IndexedValue } from '../../ahk.js'
 import { rejectDecorators } from '../classes.js'
 import { fail, unsupported } from '../diagnostic.js'
 import type { Scope, LoweringContext } from './context.js'
+import { functionLength, isAnonymousFunctionDefinition } from './function-syntax.js'
 
 export class RecordLowering {
   constructor(private readonly context: Pick<LoweringContext,
@@ -13,7 +14,8 @@ export class RecordLowering {
 
   record(node: ts.ObjectLiteralExpression, scope: Scope): Expression {
     if (node.properties.some((property) => ts.isMethodDeclaration(property) || ts.isAccessor(property) ||
-        !!this.literalPrototype(property))) {
+        !!this.literalPrototype(property) || ts.isPropertyAssignment(property) && ts.isComputedPropertyName(property.name) &&
+        isAnonymousFunctionDefinition(property.initializer))) {
       return this.buildRecord(node, scope)
     }
     if (node.properties.some((property) => ts.isSpreadAssignment(property) ||
@@ -69,7 +71,13 @@ export class RecordLowering {
         steps.push(this.context.runtimeCall('recordSpreadInto', [receiver, this.recordSpreadSource(property.expression, scope)]))
         continue
       }
-      const key = this.propertyKey(property.name, scope)
+      let key = this.propertyKey(property.name, scope)
+      const namesValue = ts.isPropertyAssignment(property) && isAnonymousFunctionDefinition(property.initializer)
+      if (key.kind !== 'string' && (namesValue || ts.isMethodDeclaration(property) || ts.isAccessor(property))) {
+        const cached = this.context.bindings.allocate('property_key')
+        steps.push({ kind: 'assign-value', name: cached, value: key })
+        key = name(cached)
+      }
       if (ts.isMethodDeclaration(property) || ts.isAccessor(property)) {
         if (!property.body) return unsupported(property)
         rejectDecorators(property)
@@ -81,13 +89,16 @@ export class RecordLowering {
         if (ts.isMethodDeclaration(property)) {
           this.context.runtime.add('recordCall')
           const method = call(name('ts_runtime_RecordMethod'), [name(callback)])
-          steps.push(call(member(receiver, 'SetData'), [key, this.context.functions.withFunctionSource(method, property)]))
-        } else steps.push(call(member(receiver, 'SetAccessor'), [
-          key, { kind: 'string', value: ts.isGetAccessorDeclaration(property) ? 'get' : 'set' }, name(callback),
-        ]))
+          steps.push(call(member(receiver, 'SetData'), [key, this.context.functions.withFunctionSource(method, property, key)]))
+        } else {
+          const kind = ts.isGetAccessorDeclaration(property) ? 'get' : 'set'
+          const label = call(name('ts_runtime_functionDisplayName'), [key, { kind: 'string', value: kind + ' ' }])
+          const callbackValue = this.context.runtimeCall('functionArity', [name(callback), { kind: 'number', value: functionLength(property) }, label])
+          steps.push(call(member(receiver, 'SetAccessor'), [key, { kind: 'string', value: kind }, callbackValue]))
+        }
       } else if (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) {
         const value = ts.isPropertyAssignment(property) ? property.initializer : property.name
-        steps.push(call(member(receiver, 'SetData'), [key, this.context.expressions.lower(value, scope)]))
+        steps.push(call(member(receiver, 'SetData'), [key, this.context.expressions.lower(value, scope, namesValue ? key : undefined)]))
       } else return unsupported(property)
     }
     return steps.reduceRight<Expression>((last, first) => ({ kind: 'sequence', first, last }), receiver)

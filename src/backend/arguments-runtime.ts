@@ -2,6 +2,7 @@ export const argumentsRuntime = `ts_runtime_argumentsObject(values) {
     static iterator := ts_runtime_IntrinsicFunction("values", 0.0, ts_runtime_argumentsValues, false, true)
     static forbidden := ts_runtime_IntrinsicFunction("", 0.0, ts_runtime_forbiddenArgumentsProperty)
     result := ts_runtime_RecordMap()
+    result.ts_runtime_argumentsObject := true
     for index, value in values
         result.SetData(String(index - 1), value)
     ts_runtime_intrinsicProperty(result, "length", Float(values.Length), true, true)

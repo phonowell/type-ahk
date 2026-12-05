@@ -1,6 +1,6 @@
 import ts from 'typescript'
 import { call, member, name } from '../../ahk.js'
-import type { Expression, IndexedValue } from '../../ahk.js'
+import type { Expression, IndexedValue, MemberValue } from '../../ahk.js'
 import { unsupported } from '../diagnostic.js'
 import type { Scope, LoweringContext } from './context.js'
 import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
@@ -22,7 +22,7 @@ export class MemberLowering {
       if (ts.isPropertyAccessExpression(member) || ts.isElementAccessExpression(member)) {
         const kind = ts.isPropertyAccessExpression(member) && ts.isPrivateIdentifier(member.name)
           ? 'instance' : this.context.values.kind(member.expression, true)
-        if (usesDynamicDispatch(kind)) {
+        if (usesDynamicProperties(kind)) {
           const invoke = (receiver: Expression) =>
             this.callDynamicMember(member, this.context.calls.arguments(node, scope), receiver, scope, use, !!node.questionDotToken)
           return this.chain(member.expression, scope, (receiver) =>
@@ -33,7 +33,7 @@ export class MemberLowering {
           return this.chain(member.expression, scope, (receiver) =>
             member.questionDotToken ? this.context.expressions.guard(receiver, this.context.runtimeCall('undefined', []), invoke) : invoke(receiver))
         }
-        if (kind === 'record' || kind === 'array' || kind === 'instance' || kind === 'constructor' || kind === 'keyed-collection') {
+        if (kind === 'record' || kind === 'array' || kind === 'instance' || kind === 'constructor') {
           return this.chainMemberCall(node, member, kind, scope, use)
         }
       }
@@ -52,13 +52,12 @@ export class MemberLowering {
 
   private chainMemberCall(
     node: ts.CallExpression, member: ts.PropertyAccessExpression | ts.ElementAccessExpression,
-    kind: 'record' | 'array' | 'instance' | 'constructor' | 'keyed-collection', scope: Scope, use: (value: Expression) => Expression,
+    kind: 'record' | 'array' | 'instance' | 'constructor', scope: Scope, use: (value: Expression) => Expression,
   ): Expression {
     const invoke = (receiver: Expression): Expression => {
       if (kind === 'array' && ts.isPropertyAccessExpression(member)) {
         return use(this.context.calls.arrayCall(node, member, scope, receiver))
       }
-      if (kind === 'keyed-collection') return use(this.context.calls.keyedCollectionCall(node, member, scope, receiver))
       if (kind === 'record' && !node.questionDotToken) {
         return use(this.context.calls.callRecordMember(node, member, scope, receiver))
       }
@@ -94,7 +93,10 @@ export class MemberLowering {
   readMember(
     node: ts.PropertyAccessExpression | ts.ElementAccessExpression, scope: Scope, receiver: Expression,
   ): Expression {
-    if (ts.isPropertyAccessExpression(node) && ts.isPrivateIdentifier(node.name)) return this.context.classes.classAccess(node, receiver)
+    if (ts.isPropertyAccessExpression(node) && ts.isPrivateIdentifier(node.name)) {
+      const target = this.context.classes.classAccess(node, receiver)
+      return this.context.bindings.isMethod(node.name) ? this.readClassMethod(target) : target
+    }
     const native = ts.isPropertyAccessExpression(node) ? this.context.bindings.nativeMember(node) : undefined
     if (native?.kind === 'value') {
       const value = member(receiver, native.name)
@@ -148,7 +150,7 @@ export class MemberLowering {
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
       if (key === 'BYTES_PER_ELEMENT') return member(receiver, 'BytesPerElement')
       if (key && ['length', 'byteLength', 'byteOffset', 'buffer'].includes(key)) return member(receiver, key)
-      return unsupported(node)
+      return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     if (usesDynamicProperties(kind)) {
       return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
@@ -168,16 +170,6 @@ export class MemberLowering {
       const property = { error: 'Error', suppressed: 'Suppressed', message: 'Message' }[node.name.text]
       return property ? member(receiver, property) : unsupported(node.name)
     }
-    if (kind === 'regexp') {
-      const key = ts.isPropertyAccessExpression(node) ? node.name.text
-        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
-      const property = {
-        source: 'Source', flags: 'Flags', lastIndex: 'LastIndex', global: 'Global',
-        ignoreCase: 'IgnoreCase', multiline: 'Multiline', dotAll: 'DotAll', sticky: 'Sticky',
-        unicode: 'Unicode', unicodeSets: 'UnicodeSets', hasIndices: 'HasIndices',
-      }[key ?? '']
-      return property ? member(receiver, property) : unsupported(node)
-    }
     if (kind === 'enum') {
       const index = ts.isPropertyAccessExpression(node)
         ? this.context.records.recordKey(node.name) : this.context.runtimeCall('enumKey', [this.context.expressions.lower(node.argumentExpression, scope)])
@@ -191,15 +183,22 @@ export class MemberLowering {
     }
     if (kind === 'instance' || kind === 'constructor') {
       const property = ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression
+      if (this.isObjectPrototypeAccess(node)) return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
+      if (kind === 'constructor' && (ts.isIdentifier(property) && ts.isPropertyAccessExpression(node) ||
+          ts.isStringLiteralLike(property)) && (property.text === 'length' || property.text === 'name')) {
+        return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
+      }
       if (kind === 'constructor' && (ts.isIdentifier(property) && ts.isPropertyAccessExpression(node) ||
           ts.isStringLiteralLike(property)) && property.text === 'prototype') {
         return member(receiver, 'Prototype')
       }
       const key = this.context.classes.classBracketKey(node, scope)
-      return key ? call(name('ts_runtime_classRead'), [receiver, key]) : this.context.classes.classAccess(node, receiver)
+      if (key) return call(name('ts_runtime_classRead'), [receiver, key])
+      const target = this.context.classes.classAccess(node, receiver)
+      return this.context.bindings.isMethod(property) ? this.readClassMethod(target) : target
     }
     if (kind === 'record') {
-      if (this.context.values.builtInPrototype(node.expression) ||
+      if (this.context.values.builtInPrototype(node.expression) || this.isObjectPrototypeAccess(node) ||
           ts.isElementAccessExpression(node) && this.context.values.kind(node.argumentExpression) === 'symbol') {
         return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
       }
@@ -207,12 +206,6 @@ export class MemberLowering {
       if (!optional) return target
       this.context.runtime.add('undefined')
       return this.context.runtimeCall('optionalField', [target.object, target.index])
-    }
-    if (kind === 'keyed-collection') {
-      const property = ts.isPropertyAccessExpression(node) ? node.name.text
-        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
-      if (property === 'size') return member(receiver, 'Size')
-      return unsupported(node)
     }
     if (kind === 'array') {
       if (this.isArrayLength(node)) return call(name('Float'), [member(receiver, 'Length')])
@@ -234,7 +227,7 @@ export class MemberLowering {
     }
     if (kind === 'string' || kind === 'boxed-string') {
       if (ts.isPropertyAccessExpression(node)) {
-        if (node.name.text !== 'length') return unsupported(node.name)
+        if (node.name.text !== 'length') return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
         if (kind === 'string') return call(name('Float'), [call(name('StrLen'), [receiver])])
         return this.stringOperation('stringGet', [receiver, { kind: 'string', value: 'length' }])
       }
@@ -244,12 +237,22 @@ export class MemberLowering {
         return this.stringOperation('stringGet', [receiver, this.context.expressions.lower(index, scope)])
       }
     }
+    if (kind === 'string' || kind === 'boxed-string' || kind === 'array' && this.isObjectPrototypeAccess(node)) {
+      return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
+    }
     return unsupported(node)
   }
 
-  isRegExpLastIndex(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): boolean {
-    if (ts.isPropertyAccessExpression(node)) return node.name.text === 'lastIndex'
-    return ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === 'lastIndex'
+  private readClassMethod(target: MemberValue): Expression {
+    this.context.runtime.add('runtimeClass')
+    return call(name('ts_runtime_classRead'), [target.object, { kind: 'string', value: target.property }])
+  }
+
+  isObjectPrototypeAccess(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): boolean {
+    const key = ts.isPropertyAccessExpression(node) ? node.name.text
+      : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
+    return key !== undefined && ['constructor', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable',
+      'toLocaleString', 'toString', 'valueOf', '__proto__'].includes(key)
   }
 
   isArrayLength(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): boolean {

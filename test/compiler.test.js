@@ -444,7 +444,7 @@ test('N5 diagnoses a construct in the module that contains it', (t) => {
   writeFileSync(join(root, 'entry.ts'), 'import "./unsupported.js"\n')
   const entry = join(root, 'entry.ts')
   const dependency = join(root, 'unsupported.ts')
-  writeFileSync(dependency, '\nconst values = new WeakMap()\n')
+  writeFileSync(dependency, '\nconst values = new WeakRef({})\n')
   const result = compile({ entry })
   assert.equal(result.ok, false)
   assert.deepEqual(result.diagnostics.map(({ code, file, line, column }) => ({ code, file, line, column })), [
@@ -468,7 +468,7 @@ test('N5 CLI handles errors and writes BOM only on successful compilation', (t) 
   const entry = join(root, 'entry.ts')
   const output = join(root, 'entry.ahk')
   writeFileSync(output, 'previous output')
-  writeFileSync(entry, 'const x = new WeakMap()\n')
+  writeFileSync(entry, 'const x = new WeakRef({})\n')
   const failed = spawnSync(process.execPath, [cli, entry], { encoding: 'utf8' })
   assert.equal(failed.status, 1)
   assert.match(failed.stderr, /entry\.ts:1:15.*AHK1001/)
@@ -565,7 +565,7 @@ test('E2 packaging usage and missing tool failures preserve the destination', (t
 test('A3 and AI4 compile array methods and the species getter', (t) => {
   const entry = join(workspace(t), 'entry.ts')
   writeFileSync(entry, 'const values = [1, 2]\nvalues.filter((value) => value)\n')
-  assert.match(assertCode(entry), /ts_runtime_arrayFilterValue\(ts_values,/)
+  assert.match(assertCode(entry), /ts_runtime_arrayFilter\(ts_array_receiver,/)
 
   writeFileSync(entry, 'const values = [1, 2]\nvalues.toSpliced(0, 1)\n')
   assert.match(assertCode(entry), /ts_runtime_arrayToSpliced\(ts_array_receiver, 0\.0, 1\.0\)/)
@@ -574,14 +574,10 @@ test('A3 and AI4 compile array methods and the species getter', (t) => {
   assert.match(assertCode(entry), /ts_runtime_dynamicRead\(ts_runtime_arrayIntrinsic\(\), ts_runtime_propertyKey\(ts_runtime_wellKnownSymbol\("species"\)\)\)/)
 })
 
-test('R2 and OP1 report unsupported object operations and emit literal prototypes', (t) => {
+test('PS1 and OP1 lower inherited object methods and emit literal prototypes', (t) => {
   const entry = join(workspace(t), 'entry.ts')
   writeFileSync(entry, 'const record = { title: "note" }\nconst method = record.toString\n')
-  const method = compile({ entry })
-  assert.equal(method.ok, false)
-  assert.equal(method.diagnostics[0].code, 'AHK1003')
-  assert.equal(method.diagnostics[0].line, 2)
-  assert.equal(method.diagnostics[0].column, 23)
+  assert.match(assertCode(entry), /ts_runtime_dynamicRead\(ts_record, "toString"\)/)
 
   writeFileSync(entry, 'const prototype = {}\nconst record = { __proto__: prototype }\n')
   assert.match(assertCode(entry), /ts_runtime_literalPrototype\(ts_record, ts_prototype\)/)
@@ -722,7 +718,7 @@ test('F2 template substitutions preserve function source text', (t) => {
   const entry = join(workspace(t), 'entry.ts')
   writeFileSync(entry, 'const callback = () => 0\nconst value = `object = ${callback}`\n')
   const code = assertCode(entry)
-  assert.match(code, /ts_runtime_functionSource\(ts_callback(?:_\d+)?\.Bind\(\), "\(\) => 0"\)/)
+  assert.match(code, /ts_runtime_functionSource\(ts_callback(?:_\d+)?\.Bind\(\), "\(\) => 0", 0\.0, 0\.0, "callback"\)/)
   assert.match(code, /^ts_runtime_functionToString\(/m)
 })
 
@@ -794,10 +790,10 @@ test('K2 handwritten functions type-check inline callback results', (t) => {
 
 test('PF1 and PF2 put the step at the end of a loop without continue', (t) => {
   const entry = join(workspace(t), 'numeric-loop.ts')
-  writeFileSync(entry, 'let total = 0\nfor (let index = 0; index < 10; index++) total += index\n')
+  writeFileSync(entry, 'let total = 0\nconst limit = 10\nfor (let index = 0; index < limit; index++) total += index\n')
   const code = assertCode(entry)
   assert.doesNotMatch(code, /first_iteration/)
-  assert.match(code, /while \(ts_index < 10\.0\)/)
+  assert.match(code, /while \(ts_index < ts_limit\)/)
   assert.match(code, /ts_total \+= ts_index/)
   assert.match(code, /ts_index \+= 1\.0/)
   assert.doesNotMatch(code, /ts_runtime_stepNumeric/)
@@ -810,6 +806,75 @@ test('PF1 and PF2 put the step at the end of a loop without continue', (t) => {
   assert.match(assertCode(entry), /ts_left_operand := ts_total/)
 })
 
+
+test('PF24 proves native numeric updates in try blocks and retains checks across exceptional entry', (t) => {
+  const entry = join(workspace(t), 'native-float.ts')
+  writeFileSync(entry, `import { Buffer, NumGet } from 'type-ahk/ahk'
+const bytes = new Buffer(4)
+let total = 0
+try {
+  for (let index = 0; index < bytes.Size; index++) total += NumGet(bytes, index, 'UChar')
+} finally {
+  total += 1
+}
+`)
+  const code = assertCode(entry)
+  assert.match(code, /ts_total \+= Float\(NumGet\(ts_bytes, Integer\(ts_index\), "UChar"\)\)/)
+  assert.match(code, /ts_index \+= 1\.0/)
+  assert.match(code, /finally \{\s+ts_total := \(\(ts_total is Float\)/)
+})
+
+test('PF27 keeps the early read for captured bindings and writes inside native operands', (t) => {
+  const entry = join(workspace(t), 'native-operands.ts')
+  writeFileSync(entry, `import { Buffer, NumGet } from 'type-ahk/ahk'
+const bytes = new Buffer(8)
+for (let index = 0; index < bytes.Size; index++) {
+  const beforeWrite = index + NumGet(bytes, (index = 0), 'UChar')
+}
+function captured() {
+  let counter = 2
+  const change = () => { counter = 0; return 0 }
+  return counter + NumGet(bytes, change(), 'UChar')
+}
+`)
+  const code = assertCode(entry)
+  assert.match(code, /while \(ts_index < Float\(ts_bytes.Size\)\)/)
+  assert.match(code, /ts_left_operand\w* := ts_index/)
+  assert.match(code, /ts_left_operand\w* := ts_counter/)
+})
+
+test('PF28 counts only fixed loops whose bodies leave the lexical counter alone', (t) => {
+  const entry = join(workspace(t), 'counted.ts')
+  writeFileSync(entry, `let total = 0
+for (let i = 0; i < 32; ++i) total += i
+for (let j = 0; j < 16; j++) {
+  total += j
+  j++
+}
+const captured: (() => number)[] = []
+for (let k = 0; k < 8; k++) captured.push(() => k)
+`)
+  const code = assertCode(entry)
+  assert.match(code, /Loop 32 \{\s+(?:local|global) ts_i := \(A_Index - 1\.0\)/)
+  assert.doesNotMatch(code, /Loop (?:16|8) \{/)
+
+  writeFileSync(entry, `import { A_TickCount } from 'type-ahk/ahk'
+for (let i = 0; A_TickCount < 100; i++) {
+  const untouched = i
+}
+`)
+  assert.match(assertCode(entry), /while \(Float\(A_TickCount\) < 100\.0\)/)
+})
+
+test('PF31 emits native division only for a known nonzero divisor', (t) => {
+  const entry = join(workspace(t), 'division.ts')
+  writeFileSync(entry, 'function quotient(value: number) { return value / 2 }\n')
+  const direct = assertCode(entry)
+  assert.match(direct, /return \(ts_value \/ 2\.0\)/)
+  assert.doesNotMatch(direct, /ts_runtime_numberDivide/)
+  writeFileSync(entry, 'function quotient(value: number) { return value / -0 }\n')
+  assert.match(assertCode(entry), /ts_runtime_numberDivide\(ts_(?:value|left_operand)(?:_\d+)?,/)
+})
 
 test('NN2 emits native code only for closed numeric functions with loops', (t) => {
   const entry = join(workspace(t), 'native-numbers.ts')

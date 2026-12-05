@@ -132,20 +132,19 @@ ts_runtime_allocateClassObject(prototype) {
 }
 
 ts_runtime_defineClassMethod(target, key, callback) {
-    if key == "__New" {
-        target.DefineProp(key, {Call: callback})
-        return
-    }
     if target.HasOwnProp(key)
         target.DeleteProp(key)
-    method := ts_runtime_receiverFunction(callback)
-    target.DefineProp(key, {Call: callback, Get: ts_runtime_getClassMethod.Bind(method)})
+    target.DefineProp(key, {Call: callback})
 }
 
 ts_runtime_getClassMethod(method, receiver) => method
 
-ts_runtime_classMethodValue(receiver, descriptor) {
-    return descriptor.HasOwnProp("Get") ? descriptor.Get.Call(receiver) : ts_runtime_receiverFunction(descriptor.Call)
+ts_runtime_classMethodValue(owner, key, descriptor) {
+    if descriptor.HasOwnProp("Get")
+        return descriptor.Get.Call(owner)
+    method := ts_runtime_receiverFunction(descriptor.Call)
+    owner.DefineProp(key, {Get: ts_runtime_getClassMethod.Bind(method)})
+    return method
 }
 
 ts_runtime_defineClassAccessor(target, key, accessor, callback) {
@@ -169,8 +168,11 @@ ts_runtime_classDescriptor(owner, key) {
     if !HasProp(owner, key)
         return 0
     while IsObject(owner) {
-        if ObjHasOwnProp(owner, key)
-            return owner.GetOwnPropDesc(key)
+        if ObjHasOwnProp(owner, key) {
+            descriptor := owner.GetOwnPropDesc(key)
+            descriptor.Owner := owner
+            return descriptor
+        }
         owner := ObjGetBase(owner)
     }
     return 0
@@ -179,7 +181,13 @@ ts_runtime_classDescriptor(owner, key) {
 ts_runtime_superMethod(home, receiver, key) {
     if key == "__New" && ObjGetBase(home) == Object.Prototype
         return ObjHasOwnProp(home, "ts_runtime_nullClassPrototype") ? ts_runtime_nullSuper : ts_runtime_objectSuper
-    descriptor := ts_runtime_classDescriptor(ObjGetBase(home), key)
+    base := ObjGetBase(home)
+    if !ObjHasOwnProp(base, key) {
+        property := ts_runtime_superFunctionProperty(base, key)
+        if !(property is Integer)
+            return property
+    }
+    descriptor := ts_runtime_classDescriptor(base, key)
     if descriptor {
         if descriptor.HasOwnProp("Call")
             return descriptor.Call.Bind(receiver)
@@ -210,7 +218,10 @@ ts_runtime_invokeSuper(home, receiver, initialized, args*) {
 }
 
 ts_runtime_superWrite(home, receiver, key, value) {
-    descriptor := ts_runtime_classDescriptor(ObjGetBase(home), key)
+    base := ObjGetBase(home)
+    if !ObjHasOwnProp(base, key) && !(ts_runtime_superFunctionProperty(base, key) is Integer)
+        throw TypeError("Cannot assign to a read-only function property")
+    descriptor := ts_runtime_classDescriptor(base, key)
     if descriptor {
         if descriptor.HasOwnProp("Set") {
             descriptor.Set.Call(receiver, value)
@@ -228,8 +239,21 @@ ts_runtime_superWrite(home, receiver, key, value) {
     return value
 }
 
+ts_runtime_superFunctionProperty(base, member) {
+    for key in ["name", "length"] {
+        if ts_runtime_classKey(key) == member
+            return ts_runtime_sourceFunctionProperty(base, key)
+    }
+    return false
+}
+
 ts_runtime_classRead(receiver, key) {
-    return HasProp(receiver, key) ? receiver.%key% : ts_runtime_undefined()
+    descriptor := ts_runtime_classDescriptor(receiver, key)
+    if !descriptor
+        return ts_runtime_undefined()
+    if descriptor.HasOwnProp("Call")
+        return ts_runtime_classMethodValue(descriptor.Owner, key, descriptor)
+    return receiver.%key%
 }
 
 ts_runtime_classCallTarget(receiver, key) {
@@ -264,8 +288,8 @@ ts_runtime_classKey(value) {
     }
     if !keys.Has(key) {
         keys[key] := "ts_computed_" . ++nextKey
-        ts_runtime_classNameTable()[keys[key]] := key
     }
+    ts_runtime_classNameTable()[keys[key]] := key
     return keys[key]
 }
 
