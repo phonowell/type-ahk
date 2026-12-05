@@ -37,6 +37,7 @@ function intrinsics(): string {
   const signed = Convert.asIntN
   const print = 255n.toString
   const descriptor = Object.getOwnPropertyDescriptor(BigInt.prototype, 'valueOf')!
+  const printLength = Object.getOwnPropertyDescriptor(print, 'length')!
   let type = false
   let radix = false
   let construct = false
@@ -46,5 +47,6 @@ function intrinsics(): string {
   return [Convert === BigInt, Convert.name, Convert.length, Convert('42'), signed(8, 255n),
     BigInt.prototype.constructor === Convert, Object.getPrototypeOf(box) === BigInt.prototype,
     BigInt.prototype.valueOf.call(box), print.call(box, 16), (-255n).toString(2),
-    (1295n).toString(36), descriptor.enumerable, Object.prototype.toString.call(box), type, radix, construct].join(',')
+    (1295n).toString(36), descriptor.enumerable, printLength.value, printLength.writable,
+    printLength.enumerable, printLength.configurable, Object.prototype.toString.call(box), type, radix, construct].join(',')
 }

@@ -8,6 +8,9 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return ts_runtime_errorInstanceProperty(receiver, key)
     if receiver is Map
         return receiver.Get(key, ts_runtime_undefined())
+    if receiver is ts_runtime_KeyedCollection && Type(key) == "String" && key != "length" && key != "name"
+        && !HasProp(receiver, ts_runtime_classKey(key))
+        return receiver.ts_runtime_intrinsicPrototype().ReadProperty(key, receiver)
     if Type(key) == "String" && key == "lastIndex" && receiver is ts_runtime_RegExp
         return receiver.LastIndex
     if receiver is Array {
@@ -77,8 +80,7 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
 }
 
 ts_runtime_readPrototype(prototype, key, receiver) {
-    owner := prototype.FindOwner(key)
-    return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
+    return prototype.ReadProperty(key, receiver)
 }
 
 ts_runtime_dynamicWrite(receiver, key, value) {

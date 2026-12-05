@@ -8,7 +8,7 @@ ts_runtime_newBigIntIntrinsic() {
     prototype := ts_runtime_builtInPrototype("BigInt")
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
     ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
-    ts_runtime_intrinsicProperty(prototype, "toString", ts_runtime_IntrinsicFunction("toString", 1.0, ts_runtime_bigIntString, false, true), true, true)
+    ts_runtime_intrinsicProperty(prototype, "toString", ts_runtime_IntrinsicFunction("toString", 0.0, ts_runtime_bigIntString, false, true), true, true)
     ts_runtime_intrinsicProperty(prototype, "valueOf", ts_runtime_IntrinsicFunction("valueOf", 0.0, ts_runtime_bigIntValueOf, false, true), true, true)
     ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("toStringTag"), "BigInt", false, true)
     ts_runtime_intrinsicProperty(constructor, "asIntN", ts_runtime_IntrinsicFunction("asIntN", 2.0, ts_runtime_bigIntWidth.Bind(true)), true, true)

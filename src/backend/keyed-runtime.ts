@@ -87,7 +87,10 @@ class ts_runtime_KeyedCollection {
 }
 
 class ts_runtime_JSMap extends ts_runtime_KeyedCollection {
-    ts_runtime_intrinsicPrototype() => ts_runtime_keyedIntrinsic("Map")["prototype"]
+    ts_runtime_intrinsicPrototype() {
+        static prototype := ts_runtime_keyedIntrinsic("Map")["prototype"]
+        return prototype
+    }
 
     LoadEntry(entry) {
         if entry is Array {
@@ -109,7 +112,10 @@ class ts_runtime_JSMap extends ts_runtime_KeyedCollection {
 }
 
 class ts_runtime_JSSet extends ts_runtime_KeyedCollection {
-    ts_runtime_intrinsicPrototype() => ts_runtime_keyedIntrinsic("Set")["prototype"]
+    ts_runtime_intrinsicPrototype() {
+        static prototype := ts_runtime_keyedIntrinsic("Set")["prototype"]
+        return prototype
+    }
 
     Add(value) => this.Store(value, value)
     ts_runtime_symbol_iterator() => this.Values()

@@ -539,7 +539,11 @@ export class StatementLowering {
     return {
       kind: 'array-loop', scope: scope.kind, items: kind === 'string' ? this.context.runtimeCall('stringItems', [value]) : value,
       valueName: this.context.bindings.allocate('loop_value'),
-      ...(kind === 'array' && { missing: this.context.runtimeCall('undefined', []) }),
+      ...(kind === 'array' && { array: {
+        sourceName: this.context.bindings.allocate('loop_array'),
+        slotName: this.context.bindings.allocate('loop_slot'),
+        missing: this.context.runtimeCall('undefined', []),
+      } }),
       itemName, body: [
         ...(identifier ? [] : this.iterationBinding(binding, name(itemName), scope)),
         ...this.branch(node.statement, scope),

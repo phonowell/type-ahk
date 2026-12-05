@@ -25,7 +25,36 @@ export function keyedCollections(): string {
   const [[key, value]] = [...set.entries()]
   const [defaultKey] = [...map[Symbol.iterator]()]
   return `${normalizedZero}/${caseOrder}/${map.get(0)}/${map.get(NaN)}/${map.size}/${removed}/${tail}` +
-    `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}|${sharedSlots()}|${collectionIntrinsics()}|${arraySources()}`
+    `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}|${sharedSlots()}|${collectionIntrinsics()}|${arraySources()}|${overriddenMethods()}`
+}
+
+function overriddenMethods(): string {
+  const map = new Map([[1, 'original']])
+  const descriptor = Object.getOwnPropertyDescriptor(Map.prototype, 'get')!
+  const original = map.get
+  const order: string[] = []
+  let sameReceiver = false
+  Object.defineProperty(Map.prototype, 'get', {
+    configurable: true,
+    get(this: Map<number, string>) {
+      sameReceiver = this === map
+      order.push('lookup')
+      return original
+    },
+  })
+  try {
+    const replace = () => {
+      order.push('argument')
+      Object.defineProperty(Map.prototype, 'get', { value: () => 'replacement', writable: true })
+      return 1
+    }
+    const first = map.get(replace())
+    const second = map.get(1)
+    map.get = () => 'own'
+    return [first, second, map.get(1), sameReceiver, order.join(',')].join('/')
+  } finally {
+    Object.defineProperty(Map.prototype, 'get', descriptor)
+  }
 }
 
 function arraySources(): string {

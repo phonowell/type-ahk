@@ -227,16 +227,15 @@ ts_runtime_arrayFold(items, callback, reverse, initial*) {
     if initial.Length
         accumulated := initial[1]
     else {
-        while index != end && !ts_runtime_arrayLikeHas(items, index)
+        while index != end && !ts_runtime_arrayLikeReadPresent(items, index, &accumulated)
             index += step
         if index == end
             throw TypeError("Reduce of empty array with no initial value")
-        accumulated := ts_runtime_arrayLikeGet(items, index)
         index += step
     }
     while index != end {
-        if ts_runtime_arrayLikeHas(items, index)
-            accumulated := callback.Call(accumulated, ts_runtime_arrayLikeGet(items, index), Float(index), items)
+        if ts_runtime_arrayLikeReadPresent(items, index, &value)
+            accumulated := callback.Call(accumulated, value, Float(index), items)
         index += step
     }
     return accumulated
