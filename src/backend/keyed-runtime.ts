@@ -82,7 +82,9 @@ class ts_runtime_KeyedCollection {
 }
 
 class ts_runtime_JSMap extends ts_runtime_KeyedCollection {
-    __New(source := unset) {
+    ts_runtime_intrinsicPrototype() => ts_runtime_keyedIntrinsic("Map")["prototype"]
+
+    __New(source := unset, *) {
         super.__New()
         if IsSet(source) && !ts_runtime_isNullish(source)
             ts_runtime_fillKeyedCollection(source, ObjBindMethod(this, "LoadEntry"))
@@ -107,7 +109,9 @@ class ts_runtime_JSMap extends ts_runtime_KeyedCollection {
 }
 
 class ts_runtime_JSSet extends ts_runtime_KeyedCollection {
-    __New(source := unset) {
+    ts_runtime_intrinsicPrototype() => ts_runtime_keyedIntrinsic("Set")["prototype"]
+
+    __New(source := unset, *) {
         super.__New()
         if IsSet(source) && !ts_runtime_isNullish(source)
             ts_runtime_fillKeyedCollection(source, ObjBindMethod(this, "Add"))

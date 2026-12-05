@@ -9,7 +9,7 @@ import { fail, unsupported } from '../diagnostic.js'
 import type { Values } from '../values.js'
 import type { Scope, LoweringContext } from './context.js'
 import { errorConstructors, intlConstructors } from './builtins.js'
-import { usesDynamicDispatch } from '../values.js'
+import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
 
 const atomicIntegerOperations = new Map([
   ['load', 'load'], ['store', 'store'], ['exchange', 'exchange'], ['compareExchange', 'compareExchange'],
@@ -162,11 +162,6 @@ export class CallLowering {
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Reflect')) {
         return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
       }
-      if (member.name.text === 'groupBy' && ts.isIdentifier(member.expression) &&
-          this.context.bindings.isStandard(member.expression, 'Map')) {
-        this.context.runtime.add('objectEntries')
-        return call(name('ts_runtime_mapGroupBy'), this.arguments(node, scope))
-      }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, member.expression.text)) {
         const owner = member.expression.text
         const args = () => this.arguments(node, scope)
@@ -210,15 +205,12 @@ export class CallLowering {
           const callee = this.context.classes.classAccess(member, this.context.expressions.lower(member.expression, scope))
           return call(this.context.bindings.isMethod(member.name) ? callee : { kind: 'group', value: callee }, this.arguments(node, scope))
         }
-        if (receiver === 'callable' || receiver === 'date' || receiver === 'promise' || receiver === 'shared-buffer' || this.context.values.builtInPrototype(member.expression)) {
+        if (usesDynamicProperties(receiver) || this.context.values.builtInPrototype(member.expression)) {
           return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
         }
         if (receiver === 'record') return this.callRecordMember(node, member, scope)
         if (receiver === 'error' && member.name.text === 'toString') {
           return this.errorOperation('errorString', [this.context.expressions.lower(member.expression, scope), ...this.arguments(node, scope)])
-        }
-        if (receiver === 'keyed-collection') {
-          return this.keyedCollectionCall(node, member, scope, this.context.expressions.lower(member.expression, scope))
         }
         if (receiver === 'string' || receiver === 'boxed-string') {
           return this.stringCall(node, member, scope, this.context.expressions.lower(member.expression, scope))
@@ -242,11 +234,8 @@ export class CallLowering {
         }
       }
       if (kind === 'array' && this.context.classes.wellKnownSymbol(member.argumentExpression) !== 'iterator' ||
-          kind === 'callable' || kind === 'date' || kind === 'promise' || kind === 'shared-buffer' || kind === 'symbol' || usesDynamicDispatch(kind) || this.context.values.builtInPrototype(member.expression)) {
+          kind === 'symbol' || usesDynamicProperties(kind) || this.context.values.builtInPrototype(member.expression)) {
         return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
-      }
-      if (kind === 'keyed-collection') {
-        return this.keyedCollectionCall(node, member, scope, this.context.expressions.lower(member.expression, scope))
       }
       if (kind === 'string' || kind === 'boxed-string') {
         if (this.context.classes.wellKnownSymbol(member.argumentExpression) === 'iterator') {
@@ -431,24 +420,6 @@ export class CallLowering {
       return call({ kind: 'group', value: method }, this.arguments(node, scope))
     }
     return this.context.runtimeCall('recordCall', [target.object, target.index, ...this.arguments(node, scope)])
-  }
-
-  keyedCollectionCall(
-    node: ts.CallExpression, member: ts.PropertyAccessExpression | ts.ElementAccessExpression,
-    scope: Scope, receiver: Expression,
-  ): Expression {
-    const methods = {
-      get: 'Get', set: 'Set', add: 'Add', has: 'Has', delete: 'Delete', clear: 'Clear',
-      keys: 'Keys', values: 'Values', entries: 'Entries', forEach: 'ForEach',
-    } as const
-    const key = ts.isPropertyAccessExpression(member) ? member.name.text
-      : ts.isStringLiteralLike(member.argumentExpression) ? member.argumentExpression.text : undefined
-    const method = key && Object.hasOwn(methods, key) ? methods[key as keyof typeof methods]
-      : ts.isElementAccessExpression(member) && this.context.classes.wellKnownSymbol(member.argumentExpression) === 'iterator'
-        ? 'ts_runtime_symbol_iterator' : undefined
-    if (!method) return unsupported(member)
-    this.context.runtime.add('keyedCollections')
-    return call(memberExpression(receiver, method), this.arguments(node, scope))
   }
 
   arguments(node: ts.CallExpression | ts.NewExpression, scope: Scope, native?: NativeCall): Expression[] {

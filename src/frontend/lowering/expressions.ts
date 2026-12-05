@@ -115,6 +115,10 @@ export class ExpressionLowering {
       const symbolProperty = this.context.members.symbolProperty(node)
       if (symbolProperty) return symbolProperty
       const prototype = this.context.values.builtInPrototype(node)
+      if (prototype === 'Map' || prototype === 'Set') {
+        const constructor = this.context.runtimeCall('keyedIntrinsic', [{ kind: 'string', value: prototype }])
+        return this.context.members.dynamicOperation('Read', [constructor, { kind: 'string', value: 'prototype' }])
+      }
       if (prototype && binaryStorageConstructors.has(prototype)) {
         const intrinsic = this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: prototype }])
         return this.context.members.dynamicOperation('Read', [intrinsic, { kind: 'string', value: 'prototype' }])
@@ -501,6 +505,9 @@ export class ExpressionLowering {
     if (this.context.bindings.isRuntimeUnbound(node)) return this.unboundName(node)
     if (binaryStorageConstructors.has(node.text) && this.context.bindings.isStandard(node, node.text)) {
       return this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: node.text }])
+    }
+    if ((node.text === 'Map' || node.text === 'Set') && this.context.bindings.isStandard(node, node.text)) {
+      return this.context.runtimeCall('keyedIntrinsic', [{ kind: 'string', value: node.text }])
     }
     if (this.context.bindings.isStandard(node, 'Date')) return this.context.runtimeCall('dateIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Promise')) return this.context.runtimeCall('promiseIntrinsic', [])

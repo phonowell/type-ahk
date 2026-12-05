@@ -33,7 +33,8 @@ function classify(
   if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.NonPrimitive)) return 'opaque'
   const symbol = type.getSymbol()
   const symbolFlags = symbol?.flags ?? 0
-  if (isBinaryConstructor(type, isStandardFile) || symbol?.name === 'PromiseConstructor' &&
+  if (isBinaryConstructor(type, isStandardFile) || symbol &&
+      ['PromiseConstructor', 'MapConstructor', 'SetConstructor'].includes(symbol.name) &&
       symbol.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))) return 'callable'
   if (type.getCallSignatures().length > 0) return 'callable'
   if (type.getConstructSignatures().length > 0) return 'constructor'
@@ -157,7 +158,7 @@ export class Values {
     if ((!ts.isIdentifier(property) || !ts.isPropertyAccessExpression(node)) && !ts.isStringLiteralLike(property)) return
     const receiver = node.expression
     if (property.text !== 'prototype' || !ts.isIdentifier(receiver) ||
-        !(['Object', 'Number', 'Boolean', 'String', 'BigInt', 'Symbol', 'Array', 'Function', 'RegExp', 'Promise', 'Date']
+        !(['Object', 'Number', 'Boolean', 'String', 'BigInt', 'Symbol', 'Array', 'Function', 'RegExp', 'Promise', 'Date', 'Map', 'Set']
           .includes(receiver.text) || Object.hasOwn(typedArrays, receiver.text) || binaryStorageConstructors.has(receiver.text))) return
     if (this.checker.getSymbolAtLocation(receiver)?.declarations?.some((declaration) =>
       this.isStandardFile(declaration.getSourceFile()))) return receiver.text
@@ -231,5 +232,6 @@ export function usesDynamicDispatch(kind: ReturnType<Values['kind']>): boolean {
 }
 
 export function usesDynamicProperties(kind: ReturnType<Values['kind']>): boolean {
-  return usesDynamicDispatch(kind) || kind === 'callable' || kind === 'date' || kind === 'promise' || kind === 'shared-buffer'
+  return usesDynamicDispatch(kind) || kind === 'callable' || kind === 'date' || kind === 'promise' ||
+    kind === 'shared-buffer' || kind === 'keyed-collection'
 }

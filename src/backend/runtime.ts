@@ -45,6 +45,7 @@ import { ownPropertyRuntime } from './own-property-runtime.js'
 import { objectEntriesRuntime } from './object-entries-runtime.js'
 import { recordRuntime } from './record-runtime.js'
 import { keyedCollectionsRuntime } from './keyed-runtime.js'
+import { keyedIntrinsicRuntime } from './keyed-intrinsic-runtime.js'
 import { errorRuntime } from './error-runtime.js'
 import { sharedBufferRuntime } from './shared-buffer-runtime.js'
 import { dataViewRuntime } from './data-view-runtime.js'
@@ -118,6 +119,7 @@ const definitions: Record<RuntimeFunction, string> = {
   objectEnumerable: objectEnumerableRuntime,
   objectEntries: objectEntriesRuntime,
   keyedCollections: keyedCollectionsRuntime,
+  keyedIntrinsic: keyedIntrinsicRuntime,
   errors: errorRuntime,
   setIconTip: `ts_runtime_setIconTip(text) {
     A_IconTip := text
@@ -442,7 +444,8 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arraySlice: ['arrayLike', 'looseEqual', 'undefined'],
   objectEntries: ['propertyDescriptors', 'recordSpreadInto', 'dynamicDispatch', 'objectConvert', 'keyedCollections', 'typeOf', 'iterator'],
   objectEnumerable: ['objectEntries', 'ownProperty'],
-  keyedCollections: ['iterator', 'optionalField', 'callWithReceiver'],
+  keyedCollections: ['iterator', 'optionalField', 'callWithReceiver', 'keyedIntrinsic'],
+  keyedIntrinsic: ['keyedCollections', 'intrinsicFunction', 'objectEntries', 'wellKnownSymbol'],
   errors: ['looseEqual', 'optionalField'],
   nativeCallback: ['undefined'],
   nativeNumberOutput: ['undefined'],

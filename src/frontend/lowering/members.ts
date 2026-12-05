@@ -33,7 +33,7 @@ export class MemberLowering {
           return this.chain(member.expression, scope, (receiver) =>
             member.questionDotToken ? this.context.expressions.guard(receiver, this.context.runtimeCall('undefined', []), invoke) : invoke(receiver))
         }
-        if (kind === 'record' || kind === 'array' || kind === 'instance' || kind === 'constructor' || kind === 'keyed-collection') {
+        if (kind === 'record' || kind === 'array' || kind === 'instance' || kind === 'constructor') {
           return this.chainMemberCall(node, member, kind, scope, use)
         }
       }
@@ -52,13 +52,12 @@ export class MemberLowering {
 
   private chainMemberCall(
     node: ts.CallExpression, member: ts.PropertyAccessExpression | ts.ElementAccessExpression,
-    kind: 'record' | 'array' | 'instance' | 'constructor' | 'keyed-collection', scope: Scope, use: (value: Expression) => Expression,
+    kind: 'record' | 'array' | 'instance' | 'constructor', scope: Scope, use: (value: Expression) => Expression,
   ): Expression {
     const invoke = (receiver: Expression): Expression => {
       if (kind === 'array' && ts.isPropertyAccessExpression(member)) {
         return use(this.context.calls.arrayCall(node, member, scope, receiver))
       }
-      if (kind === 'keyed-collection') return use(this.context.calls.keyedCollectionCall(node, member, scope, receiver))
       if (kind === 'record' && !node.questionDotToken) {
         return use(this.context.calls.callRecordMember(node, member, scope, receiver))
       }
@@ -212,12 +211,6 @@ export class MemberLowering {
       if (!optional) return target
       this.context.runtime.add('undefined')
       return this.context.runtimeCall('optionalField', [target.object, target.index])
-    }
-    if (kind === 'keyed-collection') {
-      const property = ts.isPropertyAccessExpression(node) ? node.name.text
-        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
-      if (property === 'size') return member(receiver, 'Size')
-      return unsupported(node)
     }
     if (kind === 'array') {
       if (this.isArrayLength(node)) return call(name('Float'), [member(receiver, 'Length')])
