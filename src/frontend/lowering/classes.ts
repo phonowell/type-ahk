@@ -284,7 +284,8 @@ export class ClassLowering {
         target.callbacks.push(this.context.functions.lower(callback, member, member.body, {
           receiver: name(receiver), receiverParameter: receiver, superHome: home,
         }))
-        const implementation = this.context.functions.withFunctionSource(name(callback), member)
+        const implementation = this.context.runtimeCall('functionArity', [name(callback),
+          { kind: 'number', value: functionLength(member) }])
         if (ts.isMethodDeclaration(member)) {
           installMethod(home, property!, implementation, member)
         } else {

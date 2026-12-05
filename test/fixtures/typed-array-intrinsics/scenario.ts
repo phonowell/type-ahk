@@ -45,6 +45,17 @@ export function typedArrayIntrinsics(): string {
     rejectsCall, rejectsReceiver, map === shared.map, map === receiver.map,
     mapped[0], tag.call(bytes), tag.call({}) === undefined,
     shared.values === shared[Symbol.iterator], receiver[Symbol.toStringTag],
-    sizeBefore, sizeAfter, rejectsMethod,
+    sizeBefore, sizeAfter, rejectsMethod, localizedElements(shared.toLocaleString),
   ].join('/')
+}
+
+function localizedElements(localeString: (...args: any[]) => string): string {
+  let rejectsReceiver = false
+  let rejectsDetached = false
+  const detached = new Uint8Array([1])
+  detached.buffer.transfer(0)
+  try { localeString.call([1, 2]) } catch (error) { rejectsReceiver = error instanceof TypeError }
+  try { localeString.call(detached) } catch (error) { rejectsDetached = error instanceof TypeError }
+  return [localeString.length, rejectsReceiver, rejectsDetached, new Uint16Array([1000, 20]).toLocaleString('en-US'),
+    new BigInt64Array([1234n]).toLocaleString('en-US')].join(':')
 }

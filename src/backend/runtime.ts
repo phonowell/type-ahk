@@ -524,7 +524,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   stringIntrinsic: ['intrinsicFunction', 'stringConstruct', 'stringPrototype'],
   arrayIntrinsic: ['intrinsicFunction', 'arrayFactory', 'arrayFrom', 'wellKnownSymbol'],
   arrayPrototype: ['arrayCallbacks', 'arrayLike', 'intrinsicFunction', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'arrayPush'],
-  scalarIntrinsic: ['intrinsicFunction', 'objectConvert', 'arithmetic', 'globalNumber', 'numberToStringMethod', 'truthy'],
+  scalarIntrinsic: ['intrinsicFunction', 'objectConvert', 'arithmetic', 'globalNumber', 'numberToStringMethod', 'truthy', 'intlNumberFormat'],
   errorIntrinsic: ['intrinsicFunction', 'errors'],
   objectIntrinsic: ['intrinsicFunction', 'objectConvert', 'objectEntries', 'objectEnumerable', 'recordIntegrity', 'sameValue'],
   typedArrayIntrinsic: ['intrinsicFunction', 'typedArrayOperation', 'wellKnownSymbol'],

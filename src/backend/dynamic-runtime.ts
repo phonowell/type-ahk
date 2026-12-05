@@ -35,10 +35,11 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         owner := prototype.FindOwner(key)
         return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
     }
-    if Type(receiver) == "ts_runtime_PrimitiveBox" && (key == "valueOf" || key == "toString" || key == "constructor") {
-        kind := Type(receiver.Value) == "Float" ? "Number" : Type(receiver.Value) == "Integer" ? "Boolean" : ""
-        if kind != ""
-            return ts_runtime_scalarIntrinsic(kind)["prototype"][key]
+    primitive := receiver is ts_runtime_PrimitiveBox ? receiver.Value : receiver
+    switch Type(primitive) {
+    case "Float": return ts_runtime_readPrototype(ts_runtime_scalarIntrinsic("Number")["prototype"], key, receiver)
+    case "Integer": return ts_runtime_readPrototype(ts_runtime_scalarIntrinsic("Boolean")["prototype"], key, receiver)
+    case "ts_runtime_BigInt": return ts_runtime_readPrototype(ts_runtime_builtInPrototype("BigInt"), key, receiver)
     }
     if !ts_runtime_isObjectValue(receiver)
         return ts_runtime_readPrototype(ts_runtime_objectPrototype(), key, receiver)

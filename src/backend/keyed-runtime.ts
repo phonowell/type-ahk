@@ -127,6 +127,12 @@ class ts_runtime_JSSet extends ts_runtime_KeyedCollection {
 }
 
 ts_runtime_fillKeyedCollection(source, append) {
+    if Type(source) == "Array" && !HasMethod(source, "Next") {
+        index := 0
+        while index < source.Length
+            append.Call(ts_runtime_arrayLikeGet(source, index++))
+        return
+    }
     iterator := ts_runtime_syncIterator(source)
     Loop {
         result := iterator.Next()

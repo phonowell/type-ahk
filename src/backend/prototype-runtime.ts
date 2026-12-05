@@ -46,8 +46,8 @@ ts_runtime_objectGetPrototype(value) {
     if Type(value) == "ts_runtime_BoxedString"
         return ts_runtime_stringIntrinsic()["prototype"]
     switch Type(value) {
-    case "Float": return ts_runtime_builtInPrototype("Number")
-    case "Integer": return ts_runtime_builtInPrototype("Boolean")
+    case "Float": return ts_runtime_scalarIntrinsic("Number")["prototype"]
+    case "Integer": return ts_runtime_scalarIntrinsic("Boolean")["prototype"]
     case "String": return ts_runtime_stringIntrinsic()["prototype"]
     case "ts_runtime_BigInt": return ts_runtime_builtInPrototype("BigInt")
     case "ts_runtime_SymbolValue": return ts_runtime_builtInPrototype("Symbol")
@@ -78,6 +78,8 @@ ts_runtime_builtInPrototype(kind) {
             ts_runtime_installArrayPrototype(prototype)
         if kind == "RegExp"
             ts_runtime_installRegExpPrototype(prototype)
+        if kind == "BigInt"
+            ts_runtime_installNumericLocaleString(prototype, kind)
     }
     return prototypes[kind]
 }

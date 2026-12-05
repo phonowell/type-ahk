@@ -140,7 +140,7 @@ const cases = [
   ['native-numeric/main', nativeNumeric() + '\n'],
   ['modules/main', 'shared initialized\nloaded left\nloaded right\n'],
   ['closures', 'shadow\nclosures ok\n'],
-  ['expressions', '中文 "hi" ` 😀\tÅ\r\nexpressions ok\n'],
+  ['expressions', '中文 "hi" ` 😀\tÅ ; semicolon\r\nexpressions ok\n'],
   ['callbacks', 'callbacks ok\n'],
   ['callback-lifetime', 'callback identity ok\n'],
   ['native/main', '[editor][terminal]\n'],

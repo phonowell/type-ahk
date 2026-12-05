@@ -321,14 +321,7 @@ export class CallLowering {
     if (!node.arguments.length && key === 'toString') return this.context.runtimeCall('toString', [receiver])
     if (!node.arguments.length && key === 'valueOf') return receiver
     if (kind !== 'boolean' && key === 'toLocaleString') {
-      this.context.runtime.add('intlNumberFormat')
-      const args = this.arguments(node, scope)
-      if (receiver.kind !== 'name' || !args.length) return call(name('ts_runtime_intlNumericString'), [receiver, ...args])
-      const saved = this.context.bindings.allocate('locale_number')
-      return {
-        kind: 'sequence', first: { kind: 'assign-value', name: saved, value: receiver },
-        last: call(name('ts_runtime_intlNumericString'), [name(saved), ...args]),
-      }
+      return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
     }
     if (key === 'hasOwnProperty') {
       return this.context.runtimeCall('primitiveOwn', [receiver, ...this.arguments(node, scope)])
