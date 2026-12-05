@@ -871,6 +871,16 @@ for (let i = 0; A_TickCount < 100; i++) {
   assert.match(assertCode(entry), /while \(Float\(A_TickCount\) < 100\.0\)/)
 })
 
+test('PF31 emits native division only for a known nonzero divisor', (t) => {
+  const entry = join(workspace(t), 'division.ts')
+  writeFileSync(entry, 'function quotient(value: number) { return value / 2 }\n')
+  const direct = assertCode(entry)
+  assert.match(direct, /return \(ts_value \/ 2\.0\)/)
+  assert.doesNotMatch(direct, /ts_runtime_numberDivide/)
+  writeFileSync(entry, 'function quotient(value: number) { return value / -0 }\n')
+  assert.match(assertCode(entry), /ts_runtime_numberDivide\(ts_value,/)
+})
+
 test('NN2 emits native code only for closed numeric functions with loops', (t) => {
   const entry = join(workspace(t), 'native-numbers.ts')
   writeFileSync(entry, 'let offset = 1\nfunction sum(n: number): number {\n' +
