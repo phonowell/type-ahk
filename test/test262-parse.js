@@ -53,9 +53,10 @@ export function verifyParseFailure(test, file, source, folder) {
     return { status: 'adaptation failure', reason: 'Unsupported negative parse error type' }
   }
   const js = (test.mode === 'strict' ? '"use strict";\n' : '') + source
-  const original = ts.createSourceFile(file, js, ts.ScriptTarget.ES2024, true, ts.ScriptKind.JS)
+  const sourcePath = file.replaceAll('\\', '/')
+  const original = ts.createSourceFile(sourcePath, js, ts.ScriptTarget.ES2024, true, ts.ScriptKind.JS)
   const parserError = original.parseDiagnostics.length !== 0
-  const errors = parserError ? original.parseDiagnostics : javaScriptGrammarErrors(file, original, test.mode)
+  const errors = parserError ? original.parseDiagnostics : javaScriptGrammarErrors(sourcePath, original, test.mode)
   if (!errors.length || !parserError && !javaScriptRejects(file, js, test.mode)) {
     return { status: 'adaptation failure', reason: 'Early error without a verified TypeScript grammar diagnostic' }
   }
