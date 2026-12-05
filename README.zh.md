@@ -132,13 +132,15 @@ pnpm exec type-ahk src/main.ts --exe -o app.exe
 
 ## 语言支持与诊断
 
-编译器使用固定的严格 TypeScript 检查规则和 ES 模块语义。从入口就近读取 `tsconfig.json` 中的项目路径和别名，也可用 `-p` 选用其他配置。TypeScript 6.0.3 合规测试语料中符合编译条件的 1,208 个用例全部通过。 [语法覆盖](docs/syntax-coverage.zh.md) · [运行时 API 覆盖](docs/runtime-coverage.zh.md) · [验收规范索引](specs/README.zh.md)
+编译器使用固定的严格 TypeScript 检查规则和 ES 模块语义。从入口就近读取 `tsconfig.json` 中的项目路径和别名，也可用 `-p` 选用其他配置。TypeScript 6.0.3 合规测试语料中符合编译条件的 1,212 个用例全部通过。 [语法覆盖](docs/syntax-coverage.zh.md) · [运行时 API 覆盖](docs/runtime-coverage.zh.md) · [验收规范索引](specs/README.zh.md)
 
 使用 `--source-map` 生成用于调试的脚本，再运行 `pnpm exec type-ahk --locate script.ahk 42`，即可将 AutoHotkey 报出的行号映射回 TypeScript 源码。 [运行时错误定位](specs/008-runtime-source-locations.md)
 
 模块解析和依赖类型信息的转换属于 TypeScript 前端。AutoHotkey 目标表示和代码生成由后端负责。在 Windows、macOS 和 Linux 上都可以用 Node.js 编译脚本。
 
 ## 基准测试
+
+运行 `pnpm exec type-ahk main.ts --native-numbers`，符合条件的数值函数在 Windows x64 上可执行原生代码。生成脚本保留 AutoHotkey 实现以供回退。 [原生数值构建选项](specs/098-native-numeric-functions.md)
 
 运行 `pnpm benchmark` 测量构建开销和产物体积。Windows 套件还测量启动、工作区交互、常驻资源以及 QuickJS 调用。 [实测结论与复现方法](docs/benchmarks.zh.md)
 

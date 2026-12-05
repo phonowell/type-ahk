@@ -22,9 +22,9 @@ The suspension fixtures cover nested loops, labeled jumps, pending completions t
 
 The baseline uses the [TypeScript 6.0.3 conformance corpus](https://github.com/microsoft/TypeScript/tree/050880ce59e30b356b686bd3144efe24f875ebc8/tests/cases/conformance) and the compiler's strict ES module profile. It compiles each eligible `.ts` file in isolation. Files outside that entry format, files with explicit non-strict settings, and harness-defined projects with virtual files or links have separate counts. TypeScript diagnostics under the current profile also have a separate count. The denominator contains successful compilations, `type-ahk` diagnostics and compiler exceptions. The report includes per-file results and totals by upstream directory. Windows differential fixtures measure runtime behavior separately.
 
-The initial baseline passed **721 of 1,208 eligible files (59.7%)**. Of the 5,908 corpus files, 1,161 explicitly relaxed a strictness option, 1,007 used virtual files or links, 249 used other file formats, and 2,283 produced TypeScript diagnostics under the current profile.
+The initial baseline passed **721 of 1,208 eligible files (59.7%)**. Of the 5,908 corpus files, 1,161 explicitly relaxed a strictness option, 1,007 used virtual files or links, 249 used other file formats, and 2,283 produced TypeScript diagnostics under the initial profile.
 
-The current compiler passes **1,208 of 1,208 eligible cases (100%)** on the same corpus. The two decorator directories contribute 61 passing cases.
+The current compiler passes **1,212 of 1,212 eligible cases (100%)** on the same corpus. Under the current profile, 2,279 files produce TypeScript diagnostics. The two decorator directories contribute 61 passing cases.
 
 | Upstream directory | Initial | Current |
 | --- | ---: | ---: |

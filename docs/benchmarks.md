@@ -2,6 +2,92 @@
 
 [中文](benchmarks.zh.md)
 
+## Native remainder and division sign
+
+On Windows x64 the runtime uses native floating-point remainder when the divisor is nonzero. Division by zero reads a nonzero dividend’s sign with a floating-point comparison. The numeric benchmark changed generated script size by +163 B. The Unicode log executable changed by +512 B. [Full results](benchmarks.zh.md#原生数值取余与除法符号) · [Scenario samples](benchmark-data/windows-native-remainder-scenarios.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47541556399) · [Compute samples](benchmark-data/windows-native-remainder-compare.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47541556343) · [Numeric samples](benchmark-data/windows-native-remainder-values.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47541556060)
+
+## Division and special numbers
+
+The compiler emits native division for numeric operands with known nonzero literal divisors. The runtime reuses NaN, infinity and negative zero. The numeric benchmark changed generated script size by -59 B. The Unicode log executable changed by +0 B. [Full results](benchmarks.zh.md#除法与特殊数值) · [Scenario samples](benchmark-data/windows-compact-number-scenarios.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47539243003) · [Compute samples](benchmark-data/windows-compact-number-compare.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47539242717) · [Numeric samples](benchmark-data/windows-compact-number-values.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47539209566)
+
+In a 24-sample comparison on the same Windows runner, the two candidates were within 0.25 ms at p50 for division. Reusing the floating-point values reduced the special-number p50 from 808.60 ms to 588.77 ms and had the lowest p95 of the type-ahk variants at 613.69 ms. [Same-runner results](benchmark-data/windows-numeric-runtime-same-runner.json)
+
+## Collection runtime size and access
+
+Map and Set share initialization. The runtime reads array pairs at their fixed positions and normalizes collection zeros in the common write path while preserving Map values. The constructor benchmark changed generated script size by -177 B. The Unicode log executable changed by -512 B. [Full results](benchmarks.zh.md#集合运行时的体积与读写) · [Scenario samples](benchmark-data/windows-compact-keyed-scenarios.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47533233005) · [Compute samples](benchmark-data/windows-compact-keyed-compare.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47533233225) · [Constructor samples](benchmark-data/windows-compact-keyed-construction.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47533161878)
+
+## Counted loops and collection construction
+
+A fixed numeric loop with a private, zero-based counter and a scalar body can use an AHK counted loop. The compute median fell from 70.51 ms to 57.57 ms. Tuned handwritten AHK took 31.03 ms and Node.js took 3.87 ms. The same-compiler collection benchmark measured 43.4% less time to construct Maps and 54.7% less time to construct Sets from arrays. Its executable size matched, and the generated script grew by 200 B. [Full results](benchmarks.zh.md#固定次数循环与集合构造) · [Compute samples](benchmark-data/windows-counted-loop-compare.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47521069532) · [Constructor samples](benchmark-data/windows-keyed-array-constructor.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47521526356)
+
+The combined run measured ten workloads at three scales and recorded process latency, deployment size, peak working set, idle private memory and CPU. [Scenario samples](benchmark-data/windows-counted-and-keyed-scenarios.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47522040469)
+
+## Native numeric operands and binary processing
+
+Initialized local bindings that cannot be changed by a native numeric operand can skip a temporary. The Windows scenario suite covered ten workloads at three sizes. The 128 KiB binary stream p50 fell from 118.03 ms to 114.43 ms and its script shrank by 40 B. Handwritten AHK took 62.96 ms and Node.js took 70.05 ms. Executable sizes matched in all ten workloads. The DataView word swap and array merge candidates each added 512 B to their measured executables and were dropped. [Full results](benchmarks.zh.md#原生数值表达式与二进制处理) · [Scenario samples](benchmark-data/windows-native-operands-scenarios.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47519170196) · [Compute samples](benchmark-data/windows-native-operands-compare.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47519170543)
+
+## Text runtime and scenario measurements
+
+`lastIndexOf` uses Win32 ordinal search over the eligible UTF-16 prefix. Explicit lengths preserve embedded NULs and unpaired surrogates. Primitive strings bypass coercion. A literal split with a zero limit still coerces an object separator. The AHK v2.0.33 run alternated two implementations in the same process and verified each against Node.js. Each measurement batch contains 96 searches. The Map iterator experiment was reverted after its numeric-key median rose from 181.51 ms to 183.30 ms. [Full report](benchmarks.zh.md#文本运行时与全场景复测) · [Reverse search samples](benchmark-data/windows-ordinal-search.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47516425306)
+
+The Windows suite covered ten workloads at three scales, with 12 timed samples per scale and variant. It changed only the text runtime within the same compiler snapshot. The 12,000-line Unicode log p50 fell from 286.53 ms to 273.36 ms. Handwritten AHK and Node.js took 65.52 ms and 81.07 ms. All ten executable sizes stayed the same, while private memory and tail latency varied by workload. The independent compute run kept 16 timed samples per variant and workload, and its six compute medians moved by less than 1%. [Scenario samples](benchmark-data/windows-text-throughput-scenarios.json) · [Compute samples](benchmark-data/windows-text-throughput-compare.json)
+
+## Native numeric updates and string sorting
+
+The Windows scenario run alternated the default compilers at `350a19d` and `20d677c` across ten workloads at three sizes. At 128 KiB, the binary stream took 266.22 → 102.85 ms at p50. Directory scanning at 1,024 files took 57.10 → 49.72 ms. The compiler carries Float facts into try blocks and recognizes numeric results of direct native calls. Default sorting uses the existing UTF-16 comparison directly for primitive strings. [Full results](benchmarks.zh.md#原生数值更新与字符串排序复测) · [Scenario samples](benchmark-data/windows-native-number-sort-scenarios.json) · [Compute samples](benchmark-data/windows-native-number-sort-compare.json)
+
+## Map and array sorting performance
+
+Windows x64 alternated default builds from `0e8d03c` and `abb5781`, with two warmups and 16 measured samples per input. Numeric Map p50 was 104.32 → 103.16 ms. Mixed-key Map p50 was 69.12 → 67.84 ms. Map writes reuse the lookup reference, and string keys use a one-character prefix. Copying sorts reuse the sorted work array. The trial with native enumeration for array callbacks was withdrawn after two array workloads slowed down. [Full comparison](benchmarks.zh.md#map-与数组排序优化) · [Compute samples](benchmark-data/windows-map-sort-compare.json) · [Scenario samples](benchmark-data/windows-map-sort-scenarios.json)
+
+## Operand evaluation in binary expressions
+
+Windows x64 alternated default builds from `8d6fa77` and `0e8d03c`, with two warmups and 16 measured samples per input. The mixed numeric traversal took 20.63 → 18.95 ms at p50. Tuned handwritten AHK took 12.39 ms and Node.js took 3.61 ms. An initialized lexical binding no longer needs a temporary when the right operand reads variables and literals and performs only native arithmetic. Calls, property access and writes still require reading the left operand first. The Windows scenario suite also measured end-to-end latency, EXE size, peak working set and post-task private memory. [Full comparison](benchmarks.zh.md#二元表达式的求值顺序优化) · [Compute samples](benchmark-data/windows-operand-snapshots-compare.json) · [Scenario samples](benchmark-data/windows-operand-snapshots-scenarios.json)
+
+## Floating-point compound assignment in loops
+
+Windows x64 alternated default builds from `a813651` and `8d6fa77`, with two warmups and 16 measured samples per input. The mixed numeric traversal took 141.94 → 20.68 ms at p50. Tuned handwritten AHK took 12.40 ms and Node.js took 3.48 ms. Float facts that hold at both loop entry and the back edge allow direct compound assignments. Typed arithmetic with a proven Float operand can establish the result representation, independent of the array element type annotation. The Windows scenario suite also measured end-to-end latency, EXE size, peak working set and post-task private memory. [Full comparison](benchmarks.zh.md#循环的浮点复合赋值复测) · [Compute samples](benchmark-data/windows-float-enumeration-compare.json) · [Scenario samples](benchmark-data/windows-float-enumeration-scenarios.json)
+
+## Native array enumeration
+
+Windows x64 alternated default builds from `9f32183` and `a813651`, with two warmups and 16 measured samples per input. The mixed numeric traversal took 175.37 → 115.95 ms at p50. Tuned handwritten AHK took 12.35 ms and Node.js took 3.67 ms. Synchronous array iteration uses the native enumerator with JavaScript undefined for holes. The Windows scenario suite also measured end-to-end latency, EXE size, peak working set and post-task private memory. [Full comparison](benchmarks.zh.md#原生数组枚举复测) · [Compute samples](benchmark-data/windows-native-enumeration-compare.json) · [Scenario samples](benchmark-data/windows-native-enumeration-scenarios.json)
+
+## Array callback and reduction performance
+
+The Windows x64 benchmark alternated default builds from `a624f66` and `9f32183`, with two warmups and 12 measured samples per input. The fixed array pipeline took 136.54 → 129.78 ms at p50. Tuned handwritten AHK took 8.28 ms and Node.js took 1.54 ms. The sparse array workload with a mutating callback took 23.92 → 24.02 ms. The compiler omits source metadata for inline arrows consumed by supported array methods. An eligible callback can receive the element alone. When both callback forms are needed for a method, they share the general traversal. Reductions select their initial accumulator and traversal direction before calling the reducer. [Comparison samples](benchmark-data/windows-array-compare.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47498105675)
+
+The fixed and mixed compute script deployments were 45,867 → 45,832 B and 49,642 → 49,589 B. The four scenario scripts were byte-identical in a local comparison. The Windows tables cover end-to-end latency, EXE size, peak working set, and post-task private memory. A trial with adjacent Map and Set entry slots was reverted after two runs recorded a 512 B increase in the Unicode log EXE. [Full comparison](benchmarks.zh.md#数组回调和归约优化复测) · [Scenario samples](benchmark-data/windows-array-scenarios.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47498111511)
+
+## Numeric update performance
+
+On one Windows x64 runner, the default generated AHK script completed the fixed numeric loop in **88.71 ms** at p50, down from **578.77 ms** for `71dee1f`, a **6.52×** speedup. Handwritten AHK and Node.js took 39.87 and 3.45 ms. The compiler uses native compound assignments when control-flow analysis proves Float operands. Each iteration preserves its source order and intermediate rounding. The fixed and mixed compute deployments shrank from 46,400 to 45,867 B and from 50,259 to 49,642 B. [Full comparison](benchmarks.zh.md#数值更新优化复测) · [Raw samples](benchmark-data/windows-numeric-flow-compare.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47324147537)
+
+End-to-end p50 varied by at most 1.5% across the four largest scenario inputs, with the same EXE sizes in each pair. The observed timer p95 rose from 45.77 to 59.10 ms. Peak working set in one archival and one clipboard observation rose by 12 KiB each. [Scenario samples](benchmark-data/windows-numeric-flow-scenarios.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47324153110)
+
+## Text runtime performance
+
+On one Windows x64 runner, the default type-ahk EXE processed 12,000 Unicode log lines in **287.11 ms** at p50, down from **2,547.94 ms** on `745a6aa`. Handwritten AHK and Node.js took 63.81 and 79.91 ms. The benchmarks kept 12 samples per input after two warmups. The log EXE size changed by -6,144 B. Its post-task private memory changed by -632 KiB, and its peak working set changed by -636 KiB in a separate process sample. [Full tables](benchmarks.zh.md#文本运行时优化复测) · [Raw samples](benchmark-data/windows-text-runtime-scenarios.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47320080000)
+
+Literal splitting and replacement reuse input checks. Native ASCII casing uses the invariant Windows locale, and whitespace trimming uses the ECMAScript character set. The compiler emits string operation helpers by usage. A separate runner measured workspace configuration and the fixed numeric, array, and Map programs against the same compiler baseline. [Compute and configuration samples](benchmark-data/windows-text-runtime-compare.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47320079595)
+
+## Default EXE runtime optimization
+
+On one Windows Server 2022 x64 runner, the default workspace configuration EXE processed 2,048 records in **327.75 ms** at p50, down from **1,953.94 ms** on baseline `2fd237f`. The p95 fell from 2,733.73 to 348.14 ms. For 64 records, the p50 fell from 59.11 to 50.22 ms. The benchmark rotated builds and kept 12 samples after two warmups. Each run checked the complete rewritten file and stdout. [Source program](../examples/workspace/config/main.ts) · [Raw samples](benchmark-data/windows-default-runtime.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47310143360)
+
+The EXE measured 1,172,480 B in both builds. The standalone AHK script grew by 507 B. Five AHK process samples per build put the p50 peak working set 72 KiB higher and the p50 post-task private memory 784 KiB lower. The median idle CPU time was 0 ms in each five-second observation window.
+
+An instrumented run measured read and parse at 72.42 ms p50, down from 1,176.36 ms. Filtering and stable sorting fell from 292.72 to 102.21 ms. The parser shares its input across recursive calls and scans only the current token. Own data reads can use the native backing map. String comparisons use the Windows UTF-16 ordinal comparator. [Full measurements](benchmarks.zh.md) · [Win32 comparison algorithm](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-ucoderef/ba172a49-1971-4448-855e-448f8804127e)
+
+The fixed numeric loop, array pipeline, and numeric Map benchmark measured 559.04, 126.08, and 192.44 ms at p50. Node.js took 3.90, 1.63, and 3.83 ms, while the fastest handwritten AHK variants took 34.61, 7.58, and 14.02 ms. These three type-ahk workloads stayed within 0.5% of baseline. [Raw samples](benchmark-data/windows-default-runtime.json)
+
+## End-to-end performance of the default artifact
+
+On the same Windows runner, the default workspace configuration EXE went from 1,655.81 ms to 1,259.51 ms at p50 for 2,048 records. The measurement includes process startup, loading, parsing, validation, filtering, sorting, writing, and exit. Both versions produced the expected file and stdout. The EXE grew by 512 B. Separate process snapshots showed lower private memory after the task and a 128 KiB increase in peak working set. [Full results](benchmarks.zh.md) · [Raw samples](benchmark-data/windows-program-performance.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47303505684)
+
+## Native numeric profile on Windows x64
+
+With `--native-numbers`, eligible closed numeric functions execute as SSE2 while the artifact also carries the AutoHotkey fallback. On one Windows runner, four steady-state cases ran **389–637× faster** than the fallback in the same artifact. The cases used runtime input and covered scalar loops, branching, nested loops, and a bounded byte-view scan. The test deployment grew from 50,736 B to 56,734 B. [Full results](benchmarks.zh.md) · [Raw samples](benchmark-data/windows-native-numbers.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47299700279)
+
 ## General runtime comparison
 
 Current builds execute numeric loops one iteration at a time. The current compiler and its baseline both omit the arithmetic-series rewrite. On one Windows runner, the fixed numeric, array, and Map workloads measured 426.82 ms, 99.86 ms, and 151.99 ms at p50, respectively. The best handwritten AHK results were 28.45 ms, 5.49 ms, and 10.55 ms. The fixed and mixed script payloads fell from 53,886 B to 46,297 B and from 56,638 B to 50,156 B. The mixed workload uses runtime inputs, sparse array mutation, and shared maps with mixed key types. [Complete results](benchmarks.zh.md) · [Raw samples](benchmark-data/windows-general-runtime.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47295267920)
@@ -31,6 +117,24 @@ On an Apple M4 with 16 GiB RAM and Node.js 26.8.1, fresh CLI builds had median w
 
 On the Windows Server 2022 runner, the workspace launcher shipped as a 65,761 B script or a 1,153,024 B EXE. The EXE reached ready in 46.2 ms at p50 and 46.6 ms at p95, with 3.86 MiB of private memory at idle. The controlled launcher reached its search box in 15.9 ms at p50 and arranged two existing windows in 124.1 ms at p50. Each resident process recorded 0 ms of CPU time during its single 60-second idle window. Across the three fixed compute workloads, generated AHK took 18.5–125.8× the handwritten AHK median. [Windows samples](benchmark-data/windows-x64.json) · [Windows CI run](https://github.com/phonowell/type-ahk/actions/runs/47283140064)
 
+## Expanding workload coverage
+
+AutoHotkeyUX ships Window Spy, Launcher, and Dash with AutoHotkey v2. Their workflows provide inputs for desktop benchmarks. The repository's own `identify-tests.ahk` covers script identification. The public AutoHotkey repositories reviewed did not expose a unified performance suite for language and desktop workloads. [Official repositories](https://github.com/AutoHotkey) · [AutoHotkeyUX](https://github.com/AutoHotkey/AutoHotkeyUX) · [Script identification tests](https://github.com/AutoHotkey/AutoHotkeyUX/blob/main/tools/identify-tests.ahk)
+
+Node.js Core Benchmarks provides upstream cases for filesystem operations, streams, subprocesses, timers, and networking. JetStream 3 lists 77 default workloads, including candidates for regular expression, typed-array, and async-iteration performance. Test262 supplies ECMAScript conformance cases. The Chinese workload plan records the proposed desktop and shared-host coverage and the measurements for those cases. [Node.js Core Benchmarks](https://github.com/nodejs/node/blob/main/benchmark/README.md) · [JetStream workloads](https://browserbench.org/JetStream3.0/in-depth.html) · [Test262](https://github.com/tc39/test262) · [Workload plan](benchmarks.zh.md#上游用例来源)
+
+Are We Fast Yet provides a cross-language starting point. DeltaBlue, Richards, Havlak, Storage, and NBody exercise method calls, task dispatch, graph traversal, allocation, and floating-point arithmetic. Keep the original algorithms and result checks when porting to type-ahk and handwritten AHK. Selected JetStream 3 workloads can add coverage for Unicode regular expressions, promises, and async iteration. The repository's Test262 runner verifies language semantics. [Are We Fast Yet](https://github.com/smarr/are-we-fast-yet#current-status) · [JetStream 3](https://browserbench.org/JetStream3.0/in-depth.html) · [Test262 integration](runtime-coverage.md)
+
+The `--scenarios` suite runs ten workloads at three input sizes. It checks file archival, Unicode log aggregation, clipboard formatting, timer bursts, directory scanning, subprocesses, binary file streaming, loopback HTTP, window activation, and GUI events. Every run verifies the output. The desktop cases require an interactive Windows desktop. [Workload matrix](benchmarks.zh.md#用例集扩展)
+
+### Expanded Windows scenario measurements
+
+The suite covers ten scenarios at three sizes each. Six additions exercise recursive directory scanning, child process output and exit codes, block-based binary reads, loopback HTTP, foreground window activation, and native GUI click events. The Windows run completed 2 warmups and 12 samples per input and checked an independent input seed. The report contains full-process latency, desktop operation latency, deployment bytes and process resources. [Full results](benchmarks.zh.md#十类-windows-场景实测) · [Raw samples](benchmark-data/windows-expanded-scenarios.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47510949650)
+
+### First Windows scenario measurements
+
+At the largest tested inputs, the default type-ahk EXE processed 384 files in 305.60 ms, aggregated 12,000 Unicode log lines in 2,657.58 ms, formatted 512 clipboard rows in 54.18 ms, and completed 128 timer callbacks in 44.34 ms at p50 from process launch to exit. Handwritten AHK took 277.20, 64.10, 30.96, and 44.09 ms. Node.js took 327.06, 78.53, and 79.47 ms for the three workloads with Node.js implementations. The log workload took 41.5× the handwritten AHK time. The data includes file sizes, working set, idle private memory, idle CPU, and an earlier type-ahk baseline. [Full tables](benchmarks.zh.md#四类真实场景的-windows-基线) · [Raw samples](benchmark-data/windows-real-scenarios.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47316083939)
+
 ## Reproduce
 
 Run `pnpm benchmark` for CLI CPU time, wall time and peak RSS, script sizes, and offline Playground size. Add `--browser` to measure when fresh output and diagnostics appear in Chromium. The browser suite requires agent-browser with a Chromium installation.
@@ -38,3 +142,5 @@ Run `pnpm benchmark` for CLI CPU time, wall time and peak RSS, script sizes, and
 On a Windows x64 interactive desktop, set `AHK_EXE` and run `pnpm benchmark --windows`. Set `AHK2EXE` to include EXE measurements and `TYPE_AHK_JS_DLL` to include QuickJS deployment and runtime samples. The GitHub Actions **CI** workflow can run the same suite with its `benchmark` dispatch input. Its `type-ahk-benchmark-windows-x64` artifact holds the raw JSON. [CI workflow](../.github/workflows/ci.yml)
 
 The default report is `dist/benchmark.json`. It includes the revision, environment and measurements. Use `--output` to change the location. Defaults are 20 measured samples, two warmups and a 60-second idle observation window. The Chinese report includes the complete workload definitions and measurement boundaries. [Specification](../specs/094-benchmarks.md)
+
+Run `pnpm benchmark --scenarios --samples 12 --idle-seconds 5` or dispatch CI with `benchmark_scenarios`. Set `TYPE_AHK_BASELINE_CLI` to an earlier built compiler to include it in the same run. Node.js participates in seven workloads. The Windows clipboard, window activation and GUI events use handwritten AHK and type-ahk.

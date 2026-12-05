@@ -1,0 +1,5738 @@
+{
+  "schemaVersion": 1,
+  "collectedAt": "2026-12-05T14:57:33.315Z",
+  "revision": "cf6659511b465940f2cdb5a1a554139b862bd01d",
+  "dirty": false,
+  "environment": {
+    "platform": "win32",
+    "release": "10.0.20348",
+    "arch": "x64",
+    "node": "v22.23.5",
+    "cpu": "AMD EPYC 9V74 80-Core Processor                ",
+    "logicalCpus": 4,
+    "memoryBytes": 17174360064,
+    "runnerImage": "win22",
+    "runnerImageVersion": "20261129.381.1",
+    "autoHotkey": "2.0.33",
+    "autoHotkeyBinary": "404ead3f4adc43cf59a80b01c3e9097595c5f41a",
+    "ahk2ExeBinary": "8bbc807173d1af28b7ad439a8cce963bc1b018e6",
+    "nodeBinary": "29bc3ae19834f37615feca0fe9efc1370df04d10"
+  },
+  "options": {
+    "samples": 12,
+    "warmups": 2,
+    "idleSeconds": 2,
+    "windows": true,
+    "compare": false,
+    "scenarios": true,
+    "browser": false
+  },
+  "measurements": [
+    {
+      "workload": "autohotkey",
+      "metric": "interpreter",
+      "unit": "bytes",
+      "samples": [
+        1096704
+      ],
+      "p50": 1096704,
+      "p95": 1096704
+    },
+    {
+      "workload": "file-archive-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1785
+      ],
+      "p50": 1785,
+      "p95": 1785
+    },
+    {
+      "workload": "file-archive-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1098489
+      ],
+      "p50": 1098489,
+      "p95": 1098489
+    },
+    {
+      "workload": "file-archive-node",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        2051
+      ],
+      "p50": 2051,
+      "p95": 2051
+    },
+    {
+      "workload": "file-archive-node",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        87079755
+      ],
+      "p50": 87079755,
+      "p95": 87079755
+    },
+    {
+      "workload": "file-archive-type-ahk",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        52432
+      ],
+      "p50": 52432,
+      "p95": 52432
+    },
+    {
+      "workload": "file-archive-type-ahk",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1141248
+      ],
+      "p50": 1141248,
+      "p95": 1141248
+    },
+    {
+      "workload": "file-archive-type-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1141248
+      ],
+      "p50": 1141248,
+      "p95": 1141248
+    },
+    {
+      "workload": "file-archive-type-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1141248
+      ],
+      "p50": 1141248,
+      "p95": 1141248
+    },
+    {
+      "workload": "file-archive-type-ahk-baseline",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        52432
+      ],
+      "p50": 52432,
+      "p95": 52432
+    },
+    {
+      "workload": "file-archive-type-ahk-baseline",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1141248
+      ],
+      "p50": 1141248,
+      "p95": 1141248
+    },
+    {
+      "workload": "file-archive-type-ahk-baseline",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1141248
+      ],
+      "p50": 1141248,
+      "p95": 1141248
+    },
+    {
+      "workload": "file-archive-type-ahk-baseline",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1141248
+      ],
+      "p50": 1141248,
+      "p95": 1141248
+    },
+    {
+      "workload": "file-archive-ahk",
+      "metric": "process-to-exit-12",
+      "unit": "ms",
+      "samples": [
+        30.545500000000175,
+        30.327699999999822,
+        33.12930000000051,
+        33.96299999999974,
+        31.245499999999993,
+        30.762500000000728,
+        29.08129999999983,
+        32.618500000000495,
+        33.105899999999565,
+        31.14690000000064,
+        32.93499999999949,
+        32.59490000000005
+      ],
+      "p50": 31.245499999999993,
+      "p95": 33.96299999999974
+    },
+    {
+      "workload": "file-archive-node",
+      "metric": "process-to-exit-12",
+      "unit": "ms",
+      "samples": [
+        63.511600000000726,
+        80.51330000000053,
+        65.13749999999982,
+        68.48190000000068,
+        60.761100000000624,
+        61.863500000000386,
+        63.71430000000055,
+        64.79149999999936,
+        63.266200000000026,
+        63.57920000000013,
+        62.618499999999585,
+        63.23359999999957
+      ],
+      "p50": 63.511600000000726,
+      "p95": 80.51330000000053
+    },
+    {
+      "workload": "file-archive-type-ahk",
+      "metric": "process-to-exit-12",
+      "unit": "ms",
+      "samples": [
+        37.36239999999998,
+        40.105899999999565,
+        37.13199999999961,
+        38.4978000000001,
+        37.56959999999981,
+        36.436899999999696,
+        35.92999999999938,
+        37.92100000000028,
+        43.0014000000001,
+        35.965400000000045,
+        38.58479999999963,
+        38.38470000000052
+      ],
+      "p50": 37.56959999999981,
+      "p95": 43.0014000000001
+    },
+    {
+      "workload": "file-archive-type-ahk-baseline",
+      "metric": "process-to-exit-12",
+      "unit": "ms",
+      "samples": [
+        35.511499999999614,
+        35.921800000000076,
+        37.44380000000001,
+        38.2465000000002,
+        36.493900000000394,
+        36.32050000000072,
+        35.1855000000005,
+        36.90220000000045,
+        40.46339999999964,
+        37.085000000000036,
+        36.079499999999825,
+        37.79210000000057
+      ],
+      "p50": 36.493900000000394,
+      "p95": 40.46339999999964
+    },
+    {
+      "workload": "file-archive-ahk",
+      "metric": "process-to-exit-96",
+      "unit": "ms",
+      "samples": [
+        83.16170000000056,
+        90.94820000000072,
+        85.50619999999981,
+        82.59990000000107,
+        83.49399999999878,
+        80.86130000000048,
+        90.33550000000105,
+        105.39189999999871,
+        90.10729999999967,
+        84.1797000000006,
+        81.8122000000003,
+        83.33269999999902
+      ],
+      "p50": 83.49399999999878,
+      "p95": 105.39189999999871
+    },
+    {
+      "workload": "file-archive-node",
+      "metric": "process-to-exit-96",
+      "unit": "ms",
+      "samples": [
+        115.49039999999877,
+        114.90220000000045,
+        118.5049999999992,
+        127.90229999999974,
+        137.8179999999993,
+        124.42979999999989,
+        113.84939999999915,
+        115.79460000000108,
+        115.34900000000198,
+        116.7471000000005,
+        116.52370000000155,
+        112.57330000000002
+      ],
+      "p50": 115.79460000000108,
+      "p95": 137.8179999999993
+    },
+    {
+      "workload": "file-archive-type-ahk",
+      "metric": "process-to-exit-96",
+      "unit": "ms",
+      "samples": [
+        84.11599999999999,
+        85.46290000000045,
+        91.86310000000049,
+        85.69679999999971,
+        90.8060000000005,
+        98.02830000000176,
+        219.10230000000047,
+        87.08829999999944,
+        91.4894000000022,
+        100.96589999999924,
+        96.76729999999952,
+        85.72109999999884
+      ],
+      "p50": 90.8060000000005,
+      "p95": 219.10230000000047
+    },
+    {
+      "workload": "file-archive-type-ahk-baseline",
+      "metric": "process-to-exit-96",
+      "unit": "ms",
+      "samples": [
+        95.82569999999942,
+        106.15279999999984,
+        87.3184999999994,
+        84.09859999999935,
+        91.11139999999978,
+        92.34950000000026,
+        94.3572000000022,
+        90.07800000000134,
+        89.72949999999764,
+        105.06659999999829,
+        87.87800000000061,
+        83.42710000000079
+      ],
+      "p50": 90.07800000000134,
+      "p95": 106.15279999999984
+    },
+    {
+      "workload": "file-archive-ahk",
+      "metric": "process-to-exit-384",
+      "unit": "ms",
+      "samples": [
+        473.64849999999933,
+        242.9318999999996,
+        238.1703000000016,
+        214.7806999999957,
+        488.67229999999836,
+        773.3369999999995,
+        271.10779999999795,
+        217.81720000000496,
+        243.5384000000049,
+        220.60959999999614,
+        240.88969999999972,
+        222.82100000000355
+      ],
+      "p50": 240.88969999999972,
+      "p95": 773.3369999999995
+    },
+    {
+      "workload": "file-archive-node",
+      "metric": "process-to-exit-384",
+      "unit": "ms",
+      "samples": [
+        272.3037000000004,
+        254.8688000000002,
+        296.21359999999913,
+        765.1382000000012,
+        252.80569999999716,
+        459.62089999999444,
+        274.39160000000265,
+        259.5194999999949,
+        869.1892000000007,
+        253.02909999999974,
+        264.9213000000018,
+        259.9343999999983
+      ],
+      "p50": 264.9213000000018,
+      "p95": 869.1892000000007
+    },
+    {
+      "workload": "file-archive-type-ahk",
+      "metric": "process-to-exit-384",
+      "unit": "ms",
+      "samples": [
+        240.91239999999743,
+        239.3194999999978,
+        238.39280000000144,
+        254.98040000000037,
+        226.52550000000338,
+        233.60130000000208,
+        238.13430000000517,
+        234.1359999999986,
+        569.523000000001,
+        234.7002000000066,
+        255.91889999999694,
+        238.61879999999655
+      ],
+      "p50": 238.39280000000144,
+      "p95": 569.523000000001
+    },
+    {
+      "workload": "file-archive-type-ahk-baseline",
+      "metric": "process-to-exit-384",
+      "unit": "ms",
+      "samples": [
+        513.597099999999,
+        254.9520999999986,
+        247.8032000000021,
+        237.55369999999675,
+        227.7853000000032,
+        217.2419000000009,
+        689.9149000000034,
+        292.62029999999504,
+        235.6241000000009,
+        244.0694999999978,
+        242.24810000000434,
+        224.76640000000043
+      ],
+      "p50": 242.24810000000434,
+      "p95": 689.9149000000034
+    },
+    {
+      "workload": "file-archive-ahk",
+      "metric": "process-to-hold-384",
+      "unit": "ms",
+      "samples": [
+        221.22810000000027
+      ],
+      "p50": 221.22810000000027,
+      "p95": 221.22810000000027
+    },
+    {
+      "workload": "file-archive-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        11087872
+      ],
+      "p50": 11087872,
+      "p95": 11087872
+    },
+    {
+      "workload": "file-archive-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        2576384
+      ],
+      "p50": 2576384,
+      "p95": 2576384
+    },
+    {
+      "workload": "file-archive-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "file-archive-node",
+      "metric": "process-to-hold-384",
+      "unit": "ms",
+      "samples": [
+        274.06090000000404
+      ],
+      "p50": 274.06090000000404,
+      "p95": 274.06090000000404
+    },
+    {
+      "workload": "file-archive-node",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        41283584
+      ],
+      "p50": 41283584,
+      "p95": 41283584
+    },
+    {
+      "workload": "file-archive-node",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        18591744
+      ],
+      "p50": 18591744,
+      "p95": 18591744
+    },
+    {
+      "workload": "file-archive-node",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "file-archive-type-ahk",
+      "metric": "process-to-hold-384",
+      "unit": "ms",
+      "samples": [
+        226.01340000000346
+      ],
+      "p50": 226.01340000000346,
+      "p95": 226.01340000000346
+    },
+    {
+      "workload": "file-archive-type-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        12001280
+      ],
+      "p50": 12001280,
+      "p95": 12001280
+    },
+    {
+      "workload": "file-archive-type-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        3444736
+      ],
+      "p50": 3444736,
+      "p95": 3444736
+    },
+    {
+      "workload": "file-archive-type-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "file-archive-type-ahk-baseline",
+      "metric": "process-to-hold-384",
+      "unit": "ms",
+      "samples": [
+        225.4088999999949
+      ],
+      "p50": 225.4088999999949,
+      "p95": 225.4088999999949
+    },
+    {
+      "workload": "file-archive-type-ahk-baseline",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        12017664
+      ],
+      "p50": 12017664,
+      "p95": 12017664
+    },
+    {
+      "workload": "file-archive-type-ahk-baseline",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        3485696
+      ],
+      "p50": 3485696,
+      "p95": 3485696
+    },
+    {
+      "workload": "file-archive-type-ahk-baseline",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "unicode-log-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        2066
+      ],
+      "p50": 2066,
+      "p95": 2066
+    },
+    {
+      "workload": "unicode-log-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1098770
+      ],
+      "p50": 1098770,
+      "p95": 1098770
+    },
+    {
+      "workload": "unicode-log-node",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        2051
+      ],
+      "p50": 2051,
+      "p95": 2051
+    },
+    {
+      "workload": "unicode-log-node",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        87079755
+      ],
+      "p50": 87079755,
+      "p95": 87079755
+    },
+    {
+      "workload": "unicode-log-type-ahk",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        112109
+      ],
+      "p50": 112109,
+      "p95": 112109
+    },
+    {
+      "workload": "unicode-log-type-ahk",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1195008
+      ],
+      "p50": 1195008,
+      "p95": 1195008
+    },
+    {
+      "workload": "unicode-log-type-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1195008
+      ],
+      "p50": 1195008,
+      "p95": 1195008
+    },
+    {
+      "workload": "unicode-log-type-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1195008
+      ],
+      "p50": 1195008,
+      "p95": 1195008
+    },
+    {
+      "workload": "unicode-log-type-ahk-baseline",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        112286
+      ],
+      "p50": 112286,
+      "p95": 112286
+    },
+    {
+      "workload": "unicode-log-type-ahk-baseline",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1195520
+      ],
+      "p50": 1195520,
+      "p95": 1195520
+    },
+    {
+      "workload": "unicode-log-type-ahk-baseline",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1195520
+      ],
+      "p50": 1195520,
+      "p95": 1195520
+    },
+    {
+      "workload": "unicode-log-type-ahk-baseline",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1195520
+      ],
+      "p50": 1195520,
+      "p95": 1195520
+    },
+    {
+      "workload": "unicode-log-ahk",
+      "metric": "process-to-exit-100",
+      "unit": "ms",
+      "samples": [
+        23.298399999999674,
+        22.903900000004796,
+        23.045899999997346,
+        24.581200000000536,
+        22.924599999998463,
+        22.72620000000461,
+        22.179699999993318,
+        23.451900000000023,
+        22.960600000005797,
+        22.733800000001793,
+        22.455999999991036,
+        24.449500000002445
+      ],
+      "p50": 22.924599999998463,
+      "p95": 24.581200000000536
+    },
+    {
+      "workload": "unicode-log-node",
+      "metric": "process-to-exit-100",
+      "unit": "ms",
+      "samples": [
+        52.70270000000892,
+        53.88779999999679,
+        53.81700000001001,
+        54.518700000000536,
+        53.0969000000041,
+        54.76260000000184,
+        51.87949999999546,
+        55.29650000001129,
+        52.661900000006426,
+        52.398099999991246,
+        54.92380000000412,
+        56.66259999999602
+      ],
+      "p50": 53.81700000001001,
+      "p95": 56.66259999999602
+    },
+    {
+      "workload": "unicode-log-type-ahk",
+      "metric": "process-to-exit-100",
+      "unit": "ms",
+      "samples": [
+        31.539299999989453,
+        32.314299999998184,
+        31.978100000007544,
+        33.31360000000859,
+        32.66049999999814,
+        32.19580000000133,
+        32.8237000000081,
+        33.12239999999292,
+        32.34310000001278,
+        32.54979999999341,
+        33.28949999999895,
+        33.8920999999973
+      ],
+      "p50": 32.54979999999341,
+      "p95": 33.8920999999973
+    },
+    {
+      "workload": "unicode-log-type-ahk-baseline",
+      "metric": "process-to-exit-100",
+      "unit": "ms",
+      "samples": [
+        31.72380000000703,
+        32.199600000007194,
+        30.866200000004028,
+        32.96450000000186,
+        33.552800000004936,
+        32.63690000001225,
+        33.36000000000058,
+        32.518700000000536,
+        32.22280000000319,
+        32.51029999999446,
+        33.34209999999439,
+        33.59470000000147
+      ],
+      "p50": 32.518700000000536,
+      "p95": 33.59470000000147
+    },
+    {
+      "workload": "unicode-log-ahk",
+      "metric": "process-to-exit-2000",
+      "unit": "ms",
+      "samples": [
+        27.088999999992666,
+        27.0795000000071,
+        27.299700000003213,
+        26.77599999999802,
+        26.816800000000512,
+        27.083099999988917,
+        29.21259999999893,
+        27.079299999997602,
+        27.785799999997835,
+        27.022100000001956,
+        28.5514000000112,
+        27.493800000011106
+      ],
+      "p50": 27.083099999988917,
+      "p95": 29.21259999999893
+    },
+    {
+      "workload": "unicode-log-node",
+      "metric": "process-to-exit-2000",
+      "unit": "ms",
+      "samples": [
+        53.993900000001304,
+        55.52619999999297,
+        54.441500000000815,
+        55.673299999994924,
+        54.79559999999765,
+        56.61860000000161,
+        56.48780000000261,
+        54.27419999999984,
+        54.026599999997416,
+        53.953999999997905,
+        56.11820000001171,
+        56.81999999999243
+      ],
+      "p50": 54.79559999999765,
+      "p95": 56.81999999999243
+    },
+    {
+      "workload": "unicode-log-type-ahk",
+      "metric": "process-to-exit-2000",
+      "unit": "ms",
+      "samples": [
+        57.90260000000126,
+        58.030200000008335,
+        58.28200000000652,
+        58.56590000000142,
+        58.04059999999299,
+        58.71349999999802,
+        58.03889999999956,
+        58.5167999999976,
+        57.45200000000477,
+        59.898300000000745,
+        58.53049999999348,
+        58.51510000000417
+      ],
+      "p50": 58.28200000000652,
+      "p95": 59.898300000000745
+    },
+    {
+      "workload": "unicode-log-type-ahk-baseline",
+      "metric": "process-to-exit-2000",
+      "unit": "ms",
+      "samples": [
+        57.78289999999106,
+        63.95779999998922,
+        57.73970000000554,
+        58.007199999992736,
+        57.59530000000086,
+        58.424400000003516,
+        57.384599999990314,
+        57.25539999999455,
+        57.82949999999255,
+        59.14100000000326,
+        58.791499999992084,
+        57.86239999999816
+      ],
+      "p50": 57.82949999999255,
+      "p95": 63.95779999998922
+    },
+    {
+      "workload": "unicode-log-ahk",
+      "metric": "process-to-exit-12000",
+      "unit": "ms",
+      "samples": [
+        50.04710000001069,
+        48.803699999989476,
+        49.54649999999674,
+        49.97490000000107,
+        49.02409999999509,
+        48.79330000000482,
+        49.64869999999064,
+        48.724400000006426,
+        47.968499999988126,
+        49.045799999992596,
+        49.469000000011874,
+        49.50350000000617
+      ],
+      "p50": 49.045799999992596,
+      "p95": 50.04710000001069
+    },
+    {
+      "workload": "unicode-log-node",
+      "metric": "process-to-exit-12000",
+      "unit": "ms",
+      "samples": [
+        64.50979999999981,
+        63.34629999999015,
+        63.557299999985844,
+        66.23390000000654,
+        66.20769999999902,
+        67.72729999999865,
+        62.78549999999814,
+        63.32240000000456,
+        64.45900000000256,
+        63.61059999999998,
+        65.71600000000035,
+        63.807300000000396
+      ],
+      "p50": 63.807300000000396,
+      "p95": 67.72729999999865
+    },
+    {
+      "workload": "unicode-log-type-ahk",
+      "metric": "process-to-exit-12000",
+      "unit": "ms",
+      "samples": [
+        197.34389999999257,
+        198.54339999999502,
+        198.87889999999607,
+        201.36249999998836,
+        197.6926999999996,
+        209.7207000000053,
+        206.13189999999304,
+        199.1409999999887,
+        200.61080000000948,
+        199.28789999999572,
+        198.9484999999986,
+        199.8353999999963
+      ],
+      "p50": 199.1409999999887,
+      "p95": 209.7207000000053
+    },
+    {
+      "workload": "unicode-log-type-ahk-baseline",
+      "metric": "process-to-exit-12000",
+      "unit": "ms",
+      "samples": [
+        199.4496000000072,
+        200.5746999999974,
+        200.23110000000452,
+        197.91539999999804,
+        196.9831000000122,
+        197.50920000000042,
+        201.0448000000033,
+        197.29770000001008,
+        199.40409999999974,
+        197.18530000001192,
+        196.82059999999183,
+        198.7771000000066
+      ],
+      "p50": 197.91539999999804,
+      "p95": 201.0448000000033
+    },
+    {
+      "workload": "unicode-log-ahk",
+      "metric": "process-to-hold-12000",
+      "unit": "ms",
+      "samples": [
+        52.18319999999949
+      ],
+      "p50": 52.18319999999949,
+      "p95": 52.18319999999949
+    },
+    {
+      "workload": "unicode-log-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        18325504
+      ],
+      "p50": 18325504,
+      "p95": 18325504
+    },
+    {
+      "workload": "unicode-log-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        3743744
+      ],
+      "p50": 3743744,
+      "p95": 3743744
+    },
+    {
+      "workload": "unicode-log-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "unicode-log-node",
+      "metric": "process-to-hold-12000",
+      "unit": "ms",
+      "samples": [
+        62.095000000001164
+      ],
+      "p50": 62.095000000001164,
+      "p95": 62.095000000001164
+    },
+    {
+      "workload": "unicode-log-node",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        43823104
+      ],
+      "p50": 43823104,
+      "p95": 43823104
+    },
+    {
+      "workload": "unicode-log-node",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        22937600
+      ],
+      "p50": 22937600,
+      "p95": 22937600
+    },
+    {
+      "workload": "unicode-log-node",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "unicode-log-type-ahk",
+      "metric": "process-to-hold-12000",
+      "unit": "ms",
+      "samples": [
+        193.68039999999746
+      ],
+      "p50": 193.68039999999746,
+      "p95": 193.68039999999746
+    },
+    {
+      "workload": "unicode-log-type-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        21544960
+      ],
+      "p50": 21544960,
+      "p95": 21544960
+    },
+    {
+      "workload": "unicode-log-type-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        5849088
+      ],
+      "p50": 5849088,
+      "p95": 5849088
+    },
+    {
+      "workload": "unicode-log-type-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "unicode-log-type-ahk-baseline",
+      "metric": "process-to-hold-12000",
+      "unit": "ms",
+      "samples": [
+        203.3070000000007
+      ],
+      "p50": 203.3070000000007,
+      "p95": 203.3070000000007
+    },
+    {
+      "workload": "unicode-log-type-ahk-baseline",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        21520384
+      ],
+      "p50": 21520384,
+      "p95": 21520384
+    },
+    {
+      "workload": "unicode-log-type-ahk-baseline",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        5857280
+      ],
+      "p50": 5857280,
+      "p95": 5857280
+    },
+    {
+      "workload": "unicode-log-type-ahk-baseline",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "clipboard-format-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1935
+      ],
+      "p50": 1935,
+      "p95": 1935
+    },
+    {
+      "workload": "clipboard-format-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1098639
+      ],
+      "p50": 1098639,
+      "p95": 1098639
+    },
+    {
+      "workload": "clipboard-format-type-ahk",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        60646
+      ],
+      "p50": 60646,
+      "p95": 60646
+    },
+    {
+      "workload": "clipboard-format-type-ahk",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1148416
+      ],
+      "p50": 1148416,
+      "p95": 1148416
+    },
+    {
+      "workload": "clipboard-format-type-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1148416
+      ],
+      "p50": 1148416,
+      "p95": 1148416
+    },
+    {
+      "workload": "clipboard-format-type-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1148416
+      ],
+      "p50": 1148416,
+      "p95": 1148416
+    },
+    {
+      "workload": "clipboard-format-type-ahk-baseline",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        60646
+      ],
+      "p50": 60646,
+      "p95": 60646
+    },
+    {
+      "workload": "clipboard-format-type-ahk-baseline",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1148416
+      ],
+      "p50": 1148416,
+      "p95": 1148416
+    },
+    {
+      "workload": "clipboard-format-type-ahk-baseline",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1148416
+      ],
+      "p50": 1148416,
+      "p95": 1148416
+    },
+    {
+      "workload": "clipboard-format-type-ahk-baseline",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1148416
+      ],
+      "p50": 1148416,
+      "p95": 1148416
+    },
+    {
+      "workload": "clipboard-format-ahk",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        23.771899999992456,
+        25.517900000006193,
+        25.197299999999814,
+        24.080199999996694,
+        24.021900000007008,
+        23.664899999988847,
+        24.296199999997043,
+        24.153800000000047,
+        23.14079999999376,
+        23.803700000004028,
+        24.675600000002305,
+        24.01380000000063
+      ],
+      "p50": 24.021900000007008,
+      "p95": 25.517900000006193
+    },
+    {
+      "workload": "clipboard-format-type-ahk",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        30.41150000000198,
+        31.457500000004075,
+        29.780799999993178,
+        30.315600000001723,
+        29.799800000007963,
+        30.16820000000007,
+        30.24670000000333,
+        28.682700000004843,
+        28.58650000000489,
+        29.85779999999795,
+        29.7783000000054,
+        30.50449999999546
+      ],
+      "p50": 29.85779999999795,
+      "p95": 31.457500000004075
+    },
+    {
+      "workload": "clipboard-format-type-ahk-baseline",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        29.499100000000908,
+        30.27599999999802,
+        30.81500000000233,
+        29.821300000010524,
+        29.233699999997043,
+        29.636799999992945,
+        29.09990000000107,
+        28.792699999990873,
+        28.41929999999411,
+        28.830900000000838,
+        29.17029999999795,
+        29.68949999999313
+      ],
+      "p50": 29.233699999997043,
+      "p95": 30.81500000000233
+    },
+    {
+      "workload": "clipboard-format-ahk",
+      "metric": "process-to-exit-64",
+      "unit": "ms",
+      "samples": [
+        23.645199999999022,
+        23.397899999996298,
+        24.519599999999627,
+        23.72479999999632,
+        23.34889999999723,
+        23.835999999995693,
+        23.159299999999348,
+        24.237099999998463,
+        23.88850000000093,
+        23.929099999993923,
+        24.733399999997346,
+        23.97609999999986
+      ],
+      "p50": 23.835999999995693,
+      "p95": 24.733399999997346
+    },
+    {
+      "workload": "clipboard-format-type-ahk",
+      "metric": "process-to-exit-64",
+      "unit": "ms",
+      "samples": [
+        29.264199999990524,
+        29.211000000010245,
+        30.288400000004913,
+        28.915500000002794,
+        30.884799999999814,
+        30.627000000007683,
+        29.894700000004377,
+        31.59990000000107,
+        30.817500000004657,
+        30.16130000000703,
+        30.899600000004284,
+        30.21259999999893
+      ],
+      "p50": 30.21259999999893,
+      "p95": 31.59990000000107
+    },
+    {
+      "workload": "clipboard-format-type-ahk-baseline",
+      "metric": "process-to-exit-64",
+      "unit": "ms",
+      "samples": [
+        30.34530000000086,
+        31.010800000003655,
+        30.859499999991385,
+        29.98739999999816,
+        30.81140000000596,
+        30.882299999997485,
+        29.50239999999758,
+        31.534700000003795,
+        29.71620000000985,
+        32.37360000000626,
+        30.113100000002305,
+        30.836999999999534
+      ],
+      "p50": 30.81140000000596,
+      "p95": 32.37360000000626
+    },
+    {
+      "workload": "clipboard-format-ahk",
+      "metric": "process-to-exit-512",
+      "unit": "ms",
+      "samples": [
+        24.415099999998347,
+        24.159899999998743,
+        26.031300000002375,
+        25.390500000008615,
+        23.835399999996298,
+        23.45910000000731,
+        24.627899999992223,
+        24.214999999996508,
+        24.615700000009383,
+        24.45470000000205,
+        24.33499999999185,
+        24.303899999998976
+      ],
+      "p50": 24.33499999999185,
+      "p95": 26.031300000002375
+    },
+    {
+      "workload": "clipboard-format-type-ahk",
+      "metric": "process-to-exit-512",
+      "unit": "ms",
+      "samples": [
+        34.89449999999488,
+        34.92139999999199,
+        35.27019999999902,
+        35.04760000000533,
+        37.32829999999376,
+        35.50749999999243,
+        34.55469999999332,
+        34.52430000000459,
+        35.2899000000034,
+        35.880799999999,
+        34.81739999999991,
+        34.86019999999553
+      ],
+      "p50": 34.92139999999199,
+      "p95": 37.32829999999376
+    },
+    {
+      "workload": "clipboard-format-type-ahk-baseline",
+      "metric": "process-to-exit-512",
+      "unit": "ms",
+      "samples": [
+        34.85020000000077,
+        34.51820000000589,
+        34.65009999999893,
+        39.21769999999378,
+        34.5118000000075,
+        34.59230000000389,
+        35.18319999999949,
+        54.40260000000126,
+        34.74520000000484,
+        35.28310000000056,
+        35.719000000011874,
+        36.04509999998845
+      ],
+      "p50": 34.85020000000077,
+      "p95": 54.40260000000126
+    },
+    {
+      "workload": "clipboard-format-ahk",
+      "metric": "process-to-hold-512",
+      "unit": "ms",
+      "samples": [
+        20.132499999992433
+      ],
+      "p50": 20.132499999992433,
+      "p95": 20.132499999992433
+    },
+    {
+      "workload": "clipboard-format-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        11624448
+      ],
+      "p50": 11624448,
+      "p95": 11624448
+    },
+    {
+      "workload": "clipboard-format-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        2818048
+      ],
+      "p50": 2818048,
+      "p95": 2818048
+    },
+    {
+      "workload": "clipboard-format-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "clipboard-format-type-ahk",
+      "metric": "process-to-hold-512",
+      "unit": "ms",
+      "samples": [
+        31.169799999988754
+      ],
+      "p50": 31.169799999988754,
+      "p95": 31.169799999988754
+    },
+    {
+      "workload": "clipboard-format-type-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        12709888
+      ],
+      "p50": 12709888,
+      "p95": 12709888
+    },
+    {
+      "workload": "clipboard-format-type-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        4005888
+      ],
+      "p50": 4005888,
+      "p95": 4005888
+    },
+    {
+      "workload": "clipboard-format-type-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "clipboard-format-type-ahk-baseline",
+      "metric": "process-to-hold-512",
+      "unit": "ms",
+      "samples": [
+        31.198199999998906
+      ],
+      "p50": 31.198199999998906,
+      "p95": 31.198199999998906
+    },
+    {
+      "workload": "clipboard-format-type-ahk-baseline",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        12709888
+      ],
+      "p50": 12709888,
+      "p95": 12709888
+    },
+    {
+      "workload": "clipboard-format-type-ahk-baseline",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        4014080
+      ],
+      "p50": 4014080,
+      "p95": 4014080
+    },
+    {
+      "workload": "clipboard-format-type-ahk-baseline",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "timer-burst-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        2810
+      ],
+      "p50": 2810,
+      "p95": 2810
+    },
+    {
+      "workload": "timer-burst-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1099514
+      ],
+      "p50": 1099514,
+      "p95": 1099514
+    },
+    {
+      "workload": "timer-burst-node",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        2051
+      ],
+      "p50": 2051,
+      "p95": 2051
+    },
+    {
+      "workload": "timer-burst-node",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        87079755
+      ],
+      "p50": 87079755,
+      "p95": 87079755
+    },
+    {
+      "workload": "timer-burst-type-ahk",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        64313
+      ],
+      "p50": 64313,
+      "p95": 64313
+    },
+    {
+      "workload": "timer-burst-type-ahk",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1151488
+      ],
+      "p50": 1151488,
+      "p95": 1151488
+    },
+    {
+      "workload": "timer-burst-type-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1151488
+      ],
+      "p50": 1151488,
+      "p95": 1151488
+    },
+    {
+      "workload": "timer-burst-type-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1151488
+      ],
+      "p50": 1151488,
+      "p95": 1151488
+    },
+    {
+      "workload": "timer-burst-type-ahk-baseline",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        64313
+      ],
+      "p50": 64313,
+      "p95": 64313
+    },
+    {
+      "workload": "timer-burst-type-ahk-baseline",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1151488
+      ],
+      "p50": 1151488,
+      "p95": 1151488
+    },
+    {
+      "workload": "timer-burst-type-ahk-baseline",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1151488
+      ],
+      "p50": 1151488,
+      "p95": 1151488
+    },
+    {
+      "workload": "timer-burst-type-ahk-baseline",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1151488
+      ],
+      "p50": 1151488,
+      "p95": 1151488
+    },
+    {
+      "workload": "timer-burst-ahk",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        29.908600000009756,
+        29.391300000002957,
+        29.636899999997695,
+        30.100800000000163,
+        29.440400000006775,
+        29.666800000006333,
+        45.423300000009476,
+        29.74779999999737,
+        29.82270000000426,
+        28.885500000003958,
+        29.15810000000056,
+        29.539499999998952
+      ],
+      "p50": 29.636899999997695,
+      "p95": 45.423300000009476
+    },
+    {
+      "workload": "timer-burst-ahk",
+      "metric": "dispatch-8",
+      "unit": "ms",
+      "samples": [
+        5.6206,
+        5.6549,
+        6.6262,
+        6.1057,
+        6.1452,
+        6.3026,
+        20.9176,
+        6.5018,
+        4.057,
+        5.7631,
+        5.0764,
+        6.4314
+      ],
+      "p50": 6.1057,
+      "p95": 20.9176
+    },
+    {
+      "workload": "timer-burst-node",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        79.80830000000424,
+        79.94070000000647,
+        64.03640000001178,
+        63.357600000003,
+        64.55190000000584,
+        64.8012000000017,
+        79.67369999999937,
+        64.62029999999504,
+        64.31480000000738,
+        64.55410000000848,
+        79.89659999999276,
+        64.36059999999998
+      ],
+      "p50": 64.55410000000848,
+      "p95": 79.94070000000647
+    },
+    {
+      "workload": "timer-burst-node",
+      "metric": "dispatch-8",
+      "unit": "ms",
+      "samples": [
+        21.9449,
+        21.3294,
+        7.2017,
+        7.0867,
+        7.5864,
+        8.5507,
+        22.0118,
+        8.5432,
+        7.0253,
+        9.8058,
+        21.3441,
+        7.7142
+      ],
+      "p50": 8.5432,
+      "p95": 22.0118
+    },
+    {
+      "workload": "timer-burst-type-ahk",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        30.65810000000056,
+        43.52780000001076,
+        44.28659999999218,
+        43.63319999999658,
+        30.358800000001793,
+        43.4887000000017,
+        43.49309999999241,
+        43.07300000000396,
+        46.818299999999,
+        44.06600000000617,
+        43.582399999999325,
+        43.45579999999609
+      ],
+      "p50": 43.49309999999241,
+      "p95": 46.818299999999
+    },
+    {
+      "workload": "timer-burst-type-ahk",
+      "metric": "dispatch-8",
+      "unit": "ms",
+      "samples": [
+        0.9593,
+        13.8707,
+        14.2269,
+        13.6364,
+        0.4315,
+        12.9377,
+        12.9856,
+        13.2395,
+        17.8686,
+        13.6198,
+        13.4741,
+        13.4508
+      ],
+      "p50": 13.4508,
+      "p95": 17.8686
+    },
+    {
+      "workload": "timer-burst-type-ahk-baseline",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        30.051299999991897,
+        43.34870000000228,
+        30.28310000000056,
+        29.83060000000114,
+        30.098200000007637,
+        43.35409999999683,
+        29.34870000000228,
+        30.559799999988172,
+        30.097899999993388,
+        43.81609999999637,
+        30.10120000000461,
+        29.909900000013295
+      ],
+      "p50": 30.098200000007637,
+      "p95": 43.81609999999637
+    },
+    {
+      "workload": "timer-burst-type-ahk-baseline",
+      "metric": "dispatch-8",
+      "unit": "ms",
+      "samples": [
+        0.3645,
+        13.1218,
+        1.2901,
+        1.2981,
+        0.9434,
+        13.3999,
+        0.7119,
+        1.6191,
+        0.8169,
+        13.8726,
+        0.6317,
+        1.0248
+      ],
+      "p50": 1.0248,
+      "p95": 13.8726
+    },
+    {
+      "workload": "timer-burst-ahk",
+      "metric": "process-to-exit-32",
+      "unit": "ms",
+      "samples": [
+        29.35809999999765,
+        29.184699999997974,
+        29.972399999998743,
+        45.939299999998184,
+        29.43300000000454,
+        29.305399999997462,
+        29.281999999991967,
+        29.129300000000512,
+        29.58969999999681,
+        30.051899999991292,
+        29.31019999999262,
+        29.449600000007194
+      ],
+      "p50": 29.35809999999765,
+      "p95": 45.939299999998184
+    },
+    {
+      "workload": "timer-burst-ahk",
+      "metric": "dispatch-32",
+      "unit": "ms",
+      "samples": [
+        6.01,
+        5.4593,
+        2.3554,
+        21.3142,
+        5.5394,
+        5.93,
+        5.7825,
+        6.3513,
+        6.5311,
+        5.2642,
+        5.836,
+        7.1
+      ],
+      "p50": 5.836,
+      "p95": 21.3142
+    },
+    {
+      "workload": "timer-burst-node",
+      "metric": "process-to-exit-32",
+      "unit": "ms",
+      "samples": [
+        64.18520000000717,
+        64.71169999999984,
+        80.01340000001073,
+        78.58969999999681,
+        64.00460000000021,
+        64.34379999998782,
+        64.23780000000261,
+        73.27449999999953,
+        64.35390000000189,
+        79.41770000000542,
+        64.88770000000659,
+        63.30999999999767
+      ],
+      "p50": 64.35390000000189,
+      "p95": 80.01340000001073
+    },
+    {
+      "workload": "timer-burst-node",
+      "metric": "dispatch-32",
+      "unit": "ms",
+      "samples": [
+        9.8017,
+        7.9222,
+        18.926,
+        21.1062,
+        7.9219,
+        9.3803,
+        8.2068,
+        17.1735,
+        8.3292,
+        21.0724,
+        7.2542,
+        9.0554
+      ],
+      "p50": 9.0554,
+      "p95": 21.1062
+    },
+    {
+      "workload": "timer-burst-type-ahk",
+      "metric": "process-to-exit-32",
+      "unit": "ms",
+      "samples": [
+        46.982300000003306,
+        43.765099999989616,
+        42.55680000000575,
+        43.915399999998044,
+        30.507299999997485,
+        44.035900000002584,
+        43.79290000000037,
+        43.853100000007544,
+        31.436699999991106,
+        43.83400000000256,
+        43.70639999999548,
+        44.07020000000193
+      ],
+      "p50": 43.79290000000037,
+      "p95": 46.982300000003306
+    },
+    {
+      "workload": "timer-burst-type-ahk",
+      "metric": "dispatch-32",
+      "unit": "ms",
+      "samples": [
+        16.3225,
+        13.0296,
+        11.9198,
+        13.3605,
+        1.0402,
+        14.0767,
+        13.8742,
+        14.238,
+        2.6902,
+        13.6481,
+        12.7423,
+        14.4097
+      ],
+      "p50": 13.3605,
+      "p95": 16.3225
+    },
+    {
+      "workload": "timer-burst-type-ahk-baseline",
+      "metric": "process-to-exit-32",
+      "unit": "ms",
+      "samples": [
+        44.98960000000079,
+        60.03519999999844,
+        46.402799999996205,
+        45.6079000000027,
+        46.15140000000247,
+        43.8978000000061,
+        37.16580000000249,
+        29.8923000000068,
+        30.62740000001213,
+        43.99510000000009,
+        45.072199999995064,
+        29.849400000006426
+      ],
+      "p50": 43.99510000000009,
+      "p95": 60.03519999999844
+    },
+    {
+      "workload": "timer-burst-type-ahk-baseline",
+      "metric": "dispatch-32",
+      "unit": "ms",
+      "samples": [
+        15.5479,
+        25.8043,
+        15.1869,
+        16.1048,
+        16.0868,
+        13.9239,
+        8.3646,
+        1.5157,
+        1.884,
+        14.1465,
+        15.725,
+        1.4753
+      ],
+      "p50": 14.1465,
+      "p95": 25.8043
+    },
+    {
+      "workload": "timer-burst-ahk",
+      "metric": "process-to-exit-128",
+      "unit": "ms",
+      "samples": [
+        28.808199999999488,
+        29.16019999999844,
+        28.95440000000235,
+        28.230500000005122,
+        28.77039999999397,
+        28.802700000000186,
+        28.479000000006636,
+        28.41479999999865,
+        28.76810000000114,
+        28.96329999998852,
+        28.709499999997206,
+        28.50789999999688
+      ],
+      "p50": 28.76810000000114,
+      "p95": 29.16019999999844
+    },
+    {
+      "workload": "timer-burst-ahk",
+      "metric": "dispatch-128",
+      "unit": "ms",
+      "samples": [
+        5.094,
+        5.7229,
+        3.6558,
+        4.3192,
+        4.5258,
+        4.6402,
+        3.4767,
+        3.3834,
+        3.4044,
+        5.1967,
+        3.995,
+        3.8531
+      ],
+      "p50": 3.995,
+      "p95": 5.7229
+    },
+    {
+      "workload": "timer-burst-node",
+      "metric": "process-to-exit-128",
+      "unit": "ms",
+      "samples": [
+        63.7502000000095,
+        64.42889999999898,
+        79.56290000000445,
+        78.71679999999469,
+        64.16700000000128,
+        80.10619999999471,
+        79.85130000000936,
+        78.97639999999956,
+        64.89440000000468,
+        64.69740000000456,
+        79.23510000000533,
+        79.2438000000111
+      ],
+      "p50": 78.71679999999469,
+      "p95": 80.10619999999471
+    },
+    {
+      "workload": "timer-burst-node",
+      "metric": "dispatch-128",
+      "unit": "ms",
+      "samples": [
+        8.0431,
+        7.7956,
+        21.9726,
+        20.7414,
+        7.6467,
+        21.0024,
+        21.8909,
+        19.183,
+        7.1037,
+        7.9725,
+        22.3155,
+        9.5997
+      ],
+      "p50": 9.5997,
+      "p95": 22.3155
+    },
+    {
+      "workload": "timer-burst-type-ahk",
+      "metric": "process-to-exit-128",
+      "unit": "ms",
+      "samples": [
+        46.98359999999229,
+        44.26380000000063,
+        45.29209999999148,
+        44.73540000000503,
+        31.53759999999602,
+        44.46579999999085,
+        44.418599999989965,
+        43.69569999999658,
+        46.80380000000878,
+        44.50890000000072,
+        44.529000000009546,
+        44.04069999999774
+      ],
+      "p50": 44.46579999999085,
+      "p95": 46.98359999999229
+    },
+    {
+      "workload": "timer-burst-type-ahk",
+      "metric": "dispatch-128",
+      "unit": "ms",
+      "samples": [
+        16.9666,
+        13.8128,
+        14.1023,
+        13.8331,
+        2.5803,
+        13.2487,
+        13.1712,
+        12.6338,
+        16.5178,
+        13.3692,
+        11.5955,
+        12.7522
+      ],
+      "p50": 13.2487,
+      "p95": 16.9666
+    },
+    {
+      "workload": "timer-burst-type-ahk-baseline",
+      "metric": "process-to-exit-128",
+      "unit": "ms",
+      "samples": [
+        45.736799999998766,
+        44.23829999999725,
+        45.07710000000952,
+        45.58780000000843,
+        46.135699999998906,
+        45.09999999999127,
+        45.60759999998845,
+        46.85319999999774,
+        46.27969999999914,
+        43.20449999999255,
+        45.56290000000445,
+        45.70709999999963
+      ],
+      "p50": 45.58780000000843,
+      "p95": 46.85319999999774
+    },
+    {
+      "workload": "timer-burst-type-ahk-baseline",
+      "metric": "dispatch-128",
+      "unit": "ms",
+      "samples": [
+        13.6546,
+        13.9238,
+        15.0599,
+        14.2333,
+        16.667,
+        14.2437,
+        15.6237,
+        16.1068,
+        15.759,
+        12.7779,
+        3.8439,
+        15.6324
+      ],
+      "p50": 14.2437,
+      "p95": 16.667
+    },
+    {
+      "workload": "timer-burst-ahk",
+      "metric": "process-to-hold-128",
+      "unit": "ms",
+      "samples": [
+        23.169800000003306
+      ],
+      "p50": 23.169800000003306,
+      "p95": 23.169800000003306
+    },
+    {
+      "workload": "timer-burst-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        11149312
+      ],
+      "p50": 11149312,
+      "p95": 11149312
+    },
+    {
+      "workload": "timer-burst-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        2605056
+      ],
+      "p50": 2605056,
+      "p95": 2605056
+    },
+    {
+      "workload": "timer-burst-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "timer-burst-node",
+      "metric": "process-to-hold-128",
+      "unit": "ms",
+      "samples": [
+        72.857600000003
+      ],
+      "p50": 72.857600000003,
+      "p95": 72.857600000003
+    },
+    {
+      "workload": "timer-burst-node",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        39411712
+      ],
+      "p50": 39411712,
+      "p95": 39411712
+    },
+    {
+      "workload": "timer-burst-node",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        16576512
+      ],
+      "p50": 16576512,
+      "p95": 16576512
+    },
+    {
+      "workload": "timer-burst-node",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "timer-burst-type-ahk",
+      "metric": "process-to-hold-128",
+      "unit": "ms",
+      "samples": [
+        38.34889999999723
+      ],
+      "p50": 38.34889999999723,
+      "p95": 38.34889999999723
+    },
+    {
+      "workload": "timer-burst-type-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        12263424
+      ],
+      "p50": 12263424,
+      "p95": 12263424
+    },
+    {
+      "workload": "timer-burst-type-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        3686400
+      ],
+      "p50": 3686400,
+      "p95": 3686400
+    },
+    {
+      "workload": "timer-burst-type-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "timer-burst-type-ahk-baseline",
+      "metric": "process-to-hold-128",
+      "unit": "ms",
+      "samples": [
+        40.248099999997066
+      ],
+      "p50": 40.248099999997066,
+      "p95": 40.248099999997066
+    },
+    {
+      "workload": "timer-burst-type-ahk-baseline",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        12267520
+      ],
+      "p50": 12267520,
+      "p95": 12267520
+    },
+    {
+      "workload": "timer-burst-type-ahk-baseline",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        3747840
+      ],
+      "p50": 3747840,
+      "p95": 3747840
+    },
+    {
+      "workload": "timer-burst-type-ahk-baseline",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "directory-scan-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        2961
+      ],
+      "p50": 2961,
+      "p95": 2961
+    },
+    {
+      "workload": "directory-scan-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1099665
+      ],
+      "p50": 1099665,
+      "p95": 1099665
+    },
+    {
+      "workload": "directory-scan-node",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        2741
+      ],
+      "p50": 2741,
+      "p95": 2741
+    },
+    {
+      "workload": "directory-scan-node",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        87080445
+      ],
+      "p50": 87080445,
+      "p95": 87080445
+    },
+    {
+      "workload": "directory-scan-type-ahk",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        45825
+      ],
+      "p50": 45825,
+      "p95": 45825
+    },
+    {
+      "workload": "directory-scan-type-ahk",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1135616
+      ],
+      "p50": 1135616,
+      "p95": 1135616
+    },
+    {
+      "workload": "directory-scan-type-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1135616
+      ],
+      "p50": 1135616,
+      "p95": 1135616
+    },
+    {
+      "workload": "directory-scan-type-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1135616
+      ],
+      "p50": 1135616,
+      "p95": 1135616
+    },
+    {
+      "workload": "directory-scan-type-ahk-baseline",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        45825
+      ],
+      "p50": 45825,
+      "p95": 45825
+    },
+    {
+      "workload": "directory-scan-type-ahk-baseline",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1135616
+      ],
+      "p50": 1135616,
+      "p95": 1135616
+    },
+    {
+      "workload": "directory-scan-type-ahk-baseline",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1135616
+      ],
+      "p50": 1135616,
+      "p95": 1135616
+    },
+    {
+      "workload": "directory-scan-type-ahk-baseline",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1135616
+      ],
+      "p50": 1135616,
+      "p95": 1135616
+    },
+    {
+      "workload": "directory-scan-ahk",
+      "metric": "process-to-exit-32",
+      "unit": "ms",
+      "samples": [
+        28.220300000015413,
+        27.705400000006193,
+        27.161599999992177,
+        26.95110000000568,
+        26.61119999998482,
+        28.03299999999581,
+        25.413200000009965,
+        27.347399999998743,
+        27.332500000018626,
+        27.44680000000517,
+        27.307900000014342,
+        26.718699999997625
+      ],
+      "p50": 27.307900000014342,
+      "p95": 28.220300000015413
+    },
+    {
+      "workload": "directory-scan-node",
+      "metric": "process-to-exit-32",
+      "unit": "ms",
+      "samples": [
+        63.14220000000205,
+        64.49640000000363,
+        62.8125,
+        63.73440000001574,
+        72.7039999999979,
+        63.88649999999325,
+        60.968800000002375,
+        65.00909999999567,
+        64.66040000002249,
+        64.32039999999688,
+        63.132400000002235,
+        64.53580000001239
+      ],
+      "p50": 63.88649999999325,
+      "p95": 72.7039999999979
+    },
+    {
+      "workload": "directory-scan-type-ahk",
+      "metric": "process-to-exit-32",
+      "unit": "ms",
+      "samples": [
+        31.846300000004703,
+        32.4256999999925,
+        30.7839999999851,
+        32.42200000002049,
+        32.17360000000917,
+        31.403599999990547,
+        31.089399999997113,
+        31.48530000000028,
+        32.52950000000419,
+        32.12339999998221,
+        32.540500000002794,
+        31.32730000000447
+      ],
+      "p50": 31.846300000004703,
+      "p95": 32.540500000002794
+    },
+    {
+      "workload": "directory-scan-type-ahk-baseline",
+      "metric": "process-to-exit-32",
+      "unit": "ms",
+      "samples": [
+        31.793900000018766,
+        32.32699999999022,
+        31.823099999979604,
+        31.98379999998724,
+        32.08240000001388,
+        32.93319999999949,
+        32.015400000003865,
+        31.74439999999595,
+        32.88269999998738,
+        32.30019999999786,
+        31.47400000001653,
+        31.98629999998957
+      ],
+      "p50": 31.98629999998957,
+      "p95": 32.93319999999949
+    },
+    {
+      "workload": "directory-scan-ahk",
+      "metric": "process-to-exit-256",
+      "unit": "ms",
+      "samples": [
+        28.762799999996787,
+        28.167699999990873,
+        28.767800000001444,
+        27.599800000025425,
+        27.378700000001118,
+        27.83400000000256,
+        28.33839999997872,
+        29.156199999997625,
+        27.848999999987427,
+        27.911800000001676,
+        27.3179999999993,
+        28.244000000006054
+      ],
+      "p50": 27.911800000001676,
+      "p95": 29.156199999997625
+    },
+    {
+      "workload": "directory-scan-node",
+      "metric": "process-to-exit-256",
+      "unit": "ms",
+      "samples": [
+        78.71119999999064,
+        78.612999999983,
+        82.0222000000067,
+        78.04370000000927,
+        79.67770000000019,
+        77.84260000000359,
+        78.26329999999143,
+        87.01940000001923,
+        76.99559999999474,
+        78.81429999999818,
+        78.03599999999278,
+        77.33150000000023
+      ],
+      "p50": 78.26329999999143,
+      "p95": 87.01940000001923
+    },
+    {
+      "workload": "directory-scan-type-ahk",
+      "metric": "process-to-exit-256",
+      "unit": "ms",
+      "samples": [
+        34.74540000001434,
+        34.436900000000605,
+        33.20069999998668,
+        34.61230000000796,
+        34.318800000008196,
+        34.44440000000759,
+        34.31620000000112,
+        34.67639999999665,
+        35.14400000000023,
+        34.67739999998594,
+        44.040299999993294,
+        34.42379999998957
+      ],
+      "p50": 34.44440000000759,
+      "p95": 44.040299999993294
+    },
+    {
+      "workload": "directory-scan-type-ahk-baseline",
+      "metric": "process-to-exit-256",
+      "unit": "ms",
+      "samples": [
+        35.64999999999418,
+        34.986999999993714,
+        35.06470000001718,
+        34.579899999982445,
+        34.764300000009825,
+        34.6080999999831,
+        35.180500000016764,
+        34.63560000000871,
+        35.41819999998552,
+        33.66689999998198,
+        35.593699999997625,
+        35.344799999991665
+      ],
+      "p50": 34.986999999993714,
+      "p95": 35.64999999999418
+    },
+    {
+      "workload": "directory-scan-ahk",
+      "metric": "process-to-exit-1024",
+      "unit": "ms",
+      "samples": [
+        29.772899999981746,
+        29.97249999997439,
+        29.59990000000107,
+        29.81789999999455,
+        29.451199999981327,
+        29.612200000003213,
+        31.20900000000256,
+        30.031500000011874,
+        29.268400000000838,
+        29.192399999999907,
+        29.65799999999581,
+        30.882600000011735
+      ],
+      "p50": 29.65799999999581,
+      "p95": 31.20900000000256
+    },
+    {
+      "workload": "directory-scan-node",
+      "metric": "process-to-exit-1024",
+      "unit": "ms",
+      "samples": [
+        121.13449999998556,
+        122.59940000000643,
+        133.89650000000256,
+        120.12380000000121,
+        121.68900000001304,
+        121.34699999997974,
+        120.41380000000936,
+        139.15929999999935,
+        121.07319999998435,
+        121.051300000021,
+        135.6652999999933,
+        119.93549999999232
+      ],
+      "p50": 121.13449999998556,
+      "p95": 139.15929999999935
+    },
+    {
+      "workload": "directory-scan-type-ahk",
+      "metric": "process-to-exit-1024",
+      "unit": "ms",
+      "samples": [
+        43.13719999999739,
+        44.79420000000391,
+        44.01110000000335,
+        42.95889999999781,
+        43.31500000000233,
+        43.78580000001239,
+        43.18360000001849,
+        43.88990000000922,
+        43.32579999999143,
+        43.366199999989476,
+        43.749700000014855,
+        43.0625
+      ],
+      "p50": 43.32579999999143,
+      "p95": 44.79420000000391
+    },
+    {
+      "workload": "directory-scan-type-ahk-baseline",
+      "metric": "process-to-exit-1024",
+      "unit": "ms",
+      "samples": [
+        42.88560000000871,
+        43.361000000004424,
+        43.87489999999525,
+        43.08429999998771,
+        43.141399999993155,
+        42.70750000001863,
+        42.953999999997905,
+        42.798399999999674,
+        49.131099999998696,
+        42.87389999997686,
+        42.90320000000065,
+        43.94969999999739
+      ],
+      "p50": 42.953999999997905,
+      "p95": 49.131099999998696
+    },
+    {
+      "workload": "directory-scan-ahk",
+      "metric": "process-to-hold-1024",
+      "unit": "ms",
+      "samples": [
+        24.890299999999115
+      ],
+      "p50": 24.890299999999115,
+      "p95": 24.890299999999115
+    },
+    {
+      "workload": "directory-scan-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        11665408
+      ],
+      "p50": 11665408,
+      "p95": 11665408
+    },
+    {
+      "workload": "directory-scan-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        2932736
+      ],
+      "p50": 2932736,
+      "p95": 2932736
+    },
+    {
+      "workload": "directory-scan-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "directory-scan-node",
+      "metric": "process-to-hold-1024",
+      "unit": "ms",
+      "samples": [
+        128.53680000000168
+      ],
+      "p50": 128.53680000000168,
+      "p95": 128.53680000000168
+    },
+    {
+      "workload": "directory-scan-node",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        42790912
+      ],
+      "p50": 42790912,
+      "p95": 42790912
+    },
+    {
+      "workload": "directory-scan-node",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        21090304
+      ],
+      "p50": 21090304,
+      "p95": 21090304
+    },
+    {
+      "workload": "directory-scan-node",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "directory-scan-type-ahk",
+      "metric": "process-to-hold-1024",
+      "unit": "ms",
+      "samples": [
+        38.16829999999027
+      ],
+      "p50": 38.16829999999027,
+      "p95": 38.16829999999027
+    },
+    {
+      "workload": "directory-scan-type-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        13115392
+      ],
+      "p50": 13115392,
+      "p95": 13115392
+    },
+    {
+      "workload": "directory-scan-type-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        3940352
+      ],
+      "p50": 3940352,
+      "p95": 3940352
+    },
+    {
+      "workload": "directory-scan-type-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "directory-scan-type-ahk-baseline",
+      "metric": "process-to-hold-1024",
+      "unit": "ms",
+      "samples": [
+        38.171000000002095
+      ],
+      "p50": 38.171000000002095,
+      "p95": 38.171000000002095
+    },
+    {
+      "workload": "directory-scan-type-ahk-baseline",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        13070336
+      ],
+      "p50": 13070336,
+      "p95": 13070336
+    },
+    {
+      "workload": "directory-scan-type-ahk-baseline",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        3874816
+      ],
+      "p50": 3874816,
+      "p95": 3874816
+    },
+    {
+      "workload": "directory-scan-type-ahk-baseline",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "child-process-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1772
+      ],
+      "p50": 1772,
+      "p95": 1772
+    },
+    {
+      "workload": "child-process-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1098476
+      ],
+      "p50": 1098476,
+      "p95": 1098476
+    },
+    {
+      "workload": "child-process-node",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        2741
+      ],
+      "p50": 2741,
+      "p95": 2741
+    },
+    {
+      "workload": "child-process-node",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        87080445
+      ],
+      "p50": 87080445,
+      "p95": 87080445
+    },
+    {
+      "workload": "child-process-type-ahk",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        61188
+      ],
+      "p50": 61188,
+      "p95": 61188
+    },
+    {
+      "workload": "child-process-type-ahk",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1148928
+      ],
+      "p50": 1148928,
+      "p95": 1148928
+    },
+    {
+      "workload": "child-process-type-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1148928
+      ],
+      "p50": 1148928,
+      "p95": 1148928
+    },
+    {
+      "workload": "child-process-type-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1148928
+      ],
+      "p50": 1148928,
+      "p95": 1148928
+    },
+    {
+      "workload": "child-process-type-ahk-baseline",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        61188
+      ],
+      "p50": 61188,
+      "p95": 61188
+    },
+    {
+      "workload": "child-process-type-ahk-baseline",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1148928
+      ],
+      "p50": 1148928,
+      "p95": 1148928
+    },
+    {
+      "workload": "child-process-type-ahk-baseline",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1148928
+      ],
+      "p50": 1148928,
+      "p95": 1148928
+    },
+    {
+      "workload": "child-process-type-ahk-baseline",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1148928
+      ],
+      "p50": 1148928,
+      "p95": 1148928
+    },
+    {
+      "workload": "child-process-ahk",
+      "metric": "process-to-exit-2",
+      "unit": "ms",
+      "samples": [
+        91.42920000001322,
+        91.86159999997471,
+        92.38330000001588,
+        106.77499999999418,
+        90.89859999998589,
+        107.11759999999776,
+        106.91160000002128,
+        107.41630000001169,
+        91.82500000001164,
+        91.90340000001015,
+        91.08819999999832,
+        91.97529999999097
+      ],
+      "p50": 91.90340000001015,
+      "p95": 107.41630000001169
+    },
+    {
+      "workload": "child-process-node",
+      "metric": "process-to-exit-2",
+      "unit": "ms",
+      "samples": [
+        110.99239999998827,
+        105.5395000000135,
+        105.42770000000019,
+        106.38670000000275,
+        103.26290000000154,
+        111.88479999999981,
+        105.1195000000007,
+        107.9260999999824,
+        104.613400000002,
+        110.011599999998,
+        106.09290000001783,
+        104.73919999998179
+      ],
+      "p50": 105.5395000000135,
+      "p95": 111.88479999999981
+    },
+    {
+      "workload": "child-process-type-ahk",
+      "metric": "process-to-exit-2",
+      "unit": "ms",
+      "samples": [
+        123.9782000000123,
+        109.65810000000056,
+        94.32059999997728,
+        125.56720000001951,
+        124.35910000000149,
+        119.66099999999278,
+        126.60680000000866,
+        124.22239999999874,
+        124.44480000002659,
+        106.0219999999972,
+        110.38959999999497,
+        95.24229999998352
+      ],
+      "p50": 119.66099999999278,
+      "p95": 126.60680000000866
+    },
+    {
+      "workload": "child-process-type-ahk-baseline",
+      "metric": "process-to-exit-2",
+      "unit": "ms",
+      "samples": [
+        122.88390000001527,
+        121.16640000001644,
+        107.41950000001816,
+        123.22320000000764,
+        107.49760000000242,
+        97.4715000000142,
+        107.93429999999353,
+        108.1765000000014,
+        122.35409999999683,
+        95.26000000000931,
+        107.10400000002119,
+        107.56199999997625
+      ],
+      "p50": 107.56199999997625,
+      "p95": 123.22320000000764
+    },
+    {
+      "workload": "child-process-ahk",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        398.1334999999963,
+        389.7871000000159,
+        388.6449000000139,
+        370.21530000001076,
+        346.62590000001364,
+        371.6591999999946,
+        326.23139999998966,
+        358.95940000002156,
+        348.66870000000927,
+        350.63809999998193,
+        361.7865999999922,
+        511.66090000001714
+      ],
+      "p50": 361.7865999999922,
+      "p95": 511.66090000001714
+    },
+    {
+      "workload": "child-process-node",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        261.5854999999865,
+        255.98540000000503,
+        255.6689999999944,
+        260.21710000000894,
+        253.07189999998081,
+        251.97899999999208,
+        254.5506999999925,
+        253.3798999999999,
+        258.02249999999185,
+        255.55839999997988,
+        264.7674999999872,
+        241.05590000000666
+      ],
+      "p50": 255.55839999997988,
+      "p95": 264.7674999999872
+    },
+    {
+      "workload": "child-process-type-ahk",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        405.9365000000107,
+        412.8307999999961,
+        398.0822000000044,
+        406.61879999999655,
+        360.93350000001374,
+        338.1744999999937,
+        368.87900000001537,
+        336.2673000000068,
+        362.3115000000107,
+        362.95860000001267,
+        570.6581999999762,
+        396.5798000000068
+      ],
+      "p50": 368.87900000001537,
+      "p95": 570.6581999999762
+    },
+    {
+      "workload": "child-process-type-ahk-baseline",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        395.47849999999744,
+        406.92680000001565,
+        423.0546000000031,
+        392.44169999999576,
+        361.7783000000054,
+        359.3530000000028,
+        367.315499999997,
+        346.00949999998556,
+        358.8798999999999,
+        397.6212999999989,
+        317.4290000000037,
+        407.1300999999803
+      ],
+      "p50": 367.315499999997,
+      "p95": 423.0546000000031
+    },
+    {
+      "workload": "child-process-ahk",
+      "metric": "process-to-exit-24",
+      "unit": "ms",
+      "samples": [
+        780.1972999999998,
+        779.523600000015,
+        810.6508999999787,
+        842.070299999963,
+        842.9357000000309,
+        810.8258999999962,
+        858.4484999999986,
+        858.0375999999815,
+        842.2532000000356,
+        795.7939000000479,
+        952.9481999999844,
+        919.3821999999927
+      ],
+      "p50": 842.070299999963,
+      "p95": 952.9481999999844
+    },
+    {
+      "workload": "child-process-node",
+      "metric": "process-to-exit-24",
+      "unit": "ms",
+      "samples": [
+        597.0795000000217,
+        604.2209999999905,
+        586.2864000000118,
+        596.1853000000119,
+        607.0946000000113,
+        590.4822999999742,
+        597.5573999999906,
+        691.0634999999893,
+        611.0623999999953,
+        602.1132000000216,
+        602.1503999999841,
+        607.063199999975
+      ],
+      "p50": 602.1132000000216,
+      "p95": 691.0634999999893
+    },
+    {
+      "workload": "child-process-type-ahk",
+      "metric": "process-to-exit-24",
+      "unit": "ms",
+      "samples": [
+        780.7900999999838,
+        784.9164999999921,
+        802.6267999999982,
+        809.4071000000113,
+        782.0288999999757,
+        791.6415999999736,
+        798.3371000000043,
+        1130.0427999999956,
+        812.5720999999903,
+        943.016900000046,
+        787.992600000056,
+        820.3896999999997
+      ],
+      "p50": 798.3371000000043,
+      "p95": 1130.0427999999956
+    },
+    {
+      "workload": "child-process-type-ahk-baseline",
+      "metric": "process-to-exit-24",
+      "unit": "ms",
+      "samples": [
+        779.781799999997,
+        1027.616800000018,
+        795.9226000000199,
+        780.8943000000436,
+        842.8068999999668,
+        960.256400000013,
+        796.9970999999787,
+        999.0033999999869,
+        857.7592000000295,
+        959.7179999999935,
+        859.1732999999658,
+        904.7751999999746
+      ],
+      "p50": 857.7592000000295,
+      "p95": 1027.616800000018
+    },
+    {
+      "workload": "child-process-ahk",
+      "metric": "process-to-hold-24",
+      "unit": "ms",
+      "samples": [
+        779.9674000000232
+      ],
+      "p50": 779.9674000000232,
+      "p95": 779.9674000000232
+    },
+    {
+      "workload": "child-process-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        11149312
+      ],
+      "p50": 11149312,
+      "p95": 11149312
+    },
+    {
+      "workload": "child-process-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        2584576
+      ],
+      "p50": 2584576,
+      "p95": 2584576
+    },
+    {
+      "workload": "child-process-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "child-process-node",
+      "metric": "process-to-hold-24",
+      "unit": "ms",
+      "samples": [
+        589.3497999999672
+      ],
+      "p50": 589.3497999999672,
+      "p95": 589.3497999999672
+    },
+    {
+      "workload": "child-process-node",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        39170048
+      ],
+      "p50": 39170048,
+      "p95": 39170048
+    },
+    {
+      "workload": "child-process-node",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        18939904
+      ],
+      "p50": 18939904,
+      "p95": 18939904
+    },
+    {
+      "workload": "child-process-node",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "child-process-type-ahk",
+      "metric": "process-to-hold-24",
+      "unit": "ms",
+      "samples": [
+        786.5979999999981
+      ],
+      "p50": 786.5979999999981,
+      "p95": 786.5979999999981
+    },
+    {
+      "workload": "child-process-type-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        12070912
+      ],
+      "p50": 12070912,
+      "p95": 12070912
+    },
+    {
+      "workload": "child-process-type-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        3391488
+      ],
+      "p50": 3391488,
+      "p95": 3391488
+    },
+    {
+      "workload": "child-process-type-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "child-process-type-ahk-baseline",
+      "metric": "process-to-hold-24",
+      "unit": "ms",
+      "samples": [
+        803.8464999999851
+      ],
+      "p50": 803.8464999999851,
+      "p95": 803.8464999999851
+    },
+    {
+      "workload": "child-process-type-ahk-baseline",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        12103680
+      ],
+      "p50": 12103680,
+      "p95": 12103680
+    },
+    {
+      "workload": "child-process-type-ahk-baseline",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        3440640
+      ],
+      "p50": 3440640,
+      "p95": 3440640
+    },
+    {
+      "workload": "child-process-type-ahk-baseline",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "binary-stream-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        3251
+      ],
+      "p50": 3251,
+      "p95": 3251
+    },
+    {
+      "workload": "binary-stream-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1099955
+      ],
+      "p50": 1099955,
+      "p95": 1099955
+    },
+    {
+      "workload": "binary-stream-node",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        2741
+      ],
+      "p50": 2741,
+      "p95": 2741
+    },
+    {
+      "workload": "binary-stream-node",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        87080445
+      ],
+      "p50": 87080445,
+      "p95": 87080445
+    },
+    {
+      "workload": "binary-stream-type-ahk",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        38488
+      ],
+      "p50": 38488,
+      "p95": 38488
+    },
+    {
+      "workload": "binary-stream-type-ahk",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1129472
+      ],
+      "p50": 1129472,
+      "p95": 1129472
+    },
+    {
+      "workload": "binary-stream-type-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1129472
+      ],
+      "p50": 1129472,
+      "p95": 1129472
+    },
+    {
+      "workload": "binary-stream-type-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1129472
+      ],
+      "p50": 1129472,
+      "p95": 1129472
+    },
+    {
+      "workload": "binary-stream-type-ahk-baseline",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        38488
+      ],
+      "p50": 38488,
+      "p95": 38488
+    },
+    {
+      "workload": "binary-stream-type-ahk-baseline",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1129472
+      ],
+      "p50": 1129472,
+      "p95": 1129472
+    },
+    {
+      "workload": "binary-stream-type-ahk-baseline",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1129472
+      ],
+      "p50": 1129472,
+      "p95": 1129472
+    },
+    {
+      "workload": "binary-stream-type-ahk-baseline",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1129472
+      ],
+      "p50": 1129472,
+      "p95": 1129472
+    },
+    {
+      "workload": "binary-stream-ahk",
+      "metric": "process-to-exit-4096",
+      "unit": "ms",
+      "samples": [
+        25.183900000003632,
+        24.861300000047777,
+        26.551400000054855,
+        26.70240000000922,
+        26.945499999972526,
+        28.11050000000978,
+        26.28200000000652,
+        26.708500000007916,
+        26.552199999976438,
+        24.96950000000652,
+        25.50069999997504,
+        26.258800000010524
+      ],
+      "p50": 26.28200000000652,
+      "p95": 28.11050000000978
+    },
+    {
+      "workload": "binary-stream-node",
+      "metric": "process-to-exit-4096",
+      "unit": "ms",
+      "samples": [
+        56.437099999981,
+        59.62030000000959,
+        58.37120000005234,
+        59.89019999996526,
+        60.08640000002924,
+        58.619699999981094,
+        57.90580000000773,
+        59.40320000000065,
+        58.34070000000065,
+        57.443499999993946,
+        59.51339999999618,
+        59.96860000002198
+      ],
+      "p50": 58.619699999981094,
+      "p95": 60.08640000002924
+    },
+    {
+      "workload": "binary-stream-type-ahk",
+      "metric": "process-to-exit-4096",
+      "unit": "ms",
+      "samples": [
+        30.464700000011362,
+        31.822899999970105,
+        31.68550000002142,
+        32.211200000019744,
+        32.245299999951385,
+        32.19720000005327,
+        31.915500000002794,
+        31.848699999973178,
+        32.51360000000568,
+        30.900399999984074,
+        31.443899999954738,
+        31.74580000003334
+      ],
+      "p50": 31.822899999970105,
+      "p95": 32.51360000000568
+    },
+    {
+      "workload": "binary-stream-type-ahk-baseline",
+      "metric": "process-to-exit-4096",
+      "unit": "ms",
+      "samples": [
+        29.863700000045355,
+        30.631099999998696,
+        32.30770000000484,
+        32.151099999959115,
+        33.678700000047684,
+        31.87349999998696,
+        31.75030000001425,
+        31.714199999987613,
+        30.84279999998398,
+        30.71830000000773,
+        31.635000000009313,
+        32.742800000007264
+      ],
+      "p50": 31.714199999987613,
+      "p95": 33.678700000047684
+    },
+    {
+      "workload": "binary-stream-ahk",
+      "metric": "process-to-exit-32768",
+      "unit": "ms",
+      "samples": [
+        31.151699999987613,
+        30.884699999995064,
+        31.633700000005774,
+        31.131200000003446,
+        30.986200000043027,
+        32.536800000001676,
+        32.22049999999581,
+        31.255599999974947,
+        31.268000000040047,
+        31.100300000049174,
+        30.693499999993946,
+        32.37569999997504
+      ],
+      "p50": 31.151699999987613,
+      "p95": 32.536800000001676
+    },
+    {
+      "workload": "binary-stream-node",
+      "metric": "process-to-exit-32768",
+      "unit": "ms",
+      "samples": [
+        58.25219999998808,
+        58.60140000004321,
+        60.898700000019744,
+        56.927700000000186,
+        58.31679999997141,
+        59.961300000024494,
+        58.59799999999814,
+        61.135299999965355,
+        58.37070000002859,
+        55.773400000005495,
+        57.375,
+        58.28849999996601
+      ],
+      "p50": 58.31679999997141,
+      "p95": 61.135299999965355
+    },
+    {
+      "workload": "binary-stream-type-ahk",
+      "metric": "process-to-exit-32768",
+      "unit": "ms",
+      "samples": [
+        42.45889999996871,
+        43.25090000004275,
+        42.86149999999907,
+        42.994899999990594,
+        42.72920000000158,
+        44.02440000005299,
+        43.81380000000354,
+        44.52430000004824,
+        42.43869999999879,
+        43.16730000003008,
+        42.72179999999935,
+        44.0789999999688
+      ],
+      "p50": 42.994899999990594,
+      "p95": 44.52430000004824
+    },
+    {
+      "workload": "binary-stream-type-ahk-baseline",
+      "metric": "process-to-exit-32768",
+      "unit": "ms",
+      "samples": [
+        42.73670000000857,
+        43.78489999996964,
+        42.59030000003986,
+        43.026599999982864,
+        43.82420000003185,
+        44.18939999997383,
+        45.33289999997942,
+        44.91749999998137,
+        42.89319999999134,
+        42.65169999998761,
+        44.507000000041444,
+        45.50099999998929
+      ],
+      "p50": 43.78489999996964,
+      "p95": 45.50099999998929
+    },
+    {
+      "workload": "binary-stream-ahk",
+      "metric": "process-to-exit-131072",
+      "unit": "ms",
+      "samples": [
+        51.757800000021234,
+        51.147500000020955,
+        52.225900000019465,
+        51.12700000003679,
+        51.36920000001555,
+        51.197199999995064,
+        51.193599999998696,
+        50.98029999999562,
+        50.12409999995725,
+        49.442600000009406,
+        50.47209999995539,
+        51.07629999995697
+      ],
+      "p50": 51.12700000003679,
+      "p95": 52.225900000019465
+    },
+    {
+      "workload": "binary-stream-node",
+      "metric": "process-to-exit-131072",
+      "unit": "ms",
+      "samples": [
+        63.44810000003781,
+        62.084800000011455,
+        62.46909999998752,
+        62.9495000000461,
+        61.648400000005495,
+        61.99850000004517,
+        61.47179999999935,
+        61.24599999998463,
+        58.72909999999683,
+        58.75010000000475,
+        59.75559999997495,
+        61.83299999998417
+      ],
+      "p50": 61.648400000005495,
+      "p95": 63.44810000003781
+    },
+    {
+      "workload": "binary-stream-type-ahk",
+      "metric": "process-to-exit-131072",
+      "unit": "ms",
+      "samples": [
+        86.30450000002747,
+        85.65000000002328,
+        85.3640000000014,
+        85.72970000002533,
+        86.48480000003474,
+        85.32140000001527,
+        85.7322999999742,
+        86.67849999997998,
+        85.73869999998715,
+        84.68880000000354,
+        85.53090000001248,
+        84.60920000000624
+      ],
+      "p50": 85.65000000002328,
+      "p95": 86.67849999997998
+    },
+    {
+      "workload": "binary-stream-type-ahk-baseline",
+      "metric": "process-to-exit-131072",
+      "unit": "ms",
+      "samples": [
+        86.43150000000605,
+        89.4433999999892,
+        85.55560000002151,
+        85.37619999999879,
+        88.62979999999516,
+        85.4271000000299,
+        86.35540000000037,
+        84.22389999998268,
+        84.9311999999918,
+        85.00070000003325,
+        84.52269999997225,
+        86.41869999998016
+      ],
+      "p50": 85.4271000000299,
+      "p95": 89.4433999999892
+    },
+    {
+      "workload": "binary-stream-ahk",
+      "metric": "process-to-hold-131072",
+      "unit": "ms",
+      "samples": [
+        45.162500000034925
+      ],
+      "p50": 45.162500000034925,
+      "p95": 45.162500000034925
+    },
+    {
+      "workload": "binary-stream-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        11091968
+      ],
+      "p50": 11091968,
+      "p95": 11091968
+    },
+    {
+      "workload": "binary-stream-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        2650112
+      ],
+      "p50": 2650112,
+      "p95": 2650112
+    },
+    {
+      "workload": "binary-stream-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "binary-stream-node",
+      "metric": "process-to-hold-131072",
+      "unit": "ms",
+      "samples": [
+        55.15570000000298
+      ],
+      "p50": 55.15570000000298,
+      "p95": 55.15570000000298
+    },
+    {
+      "workload": "binary-stream-node",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        36388864
+      ],
+      "p50": 36388864,
+      "p95": 36388864
+    },
+    {
+      "workload": "binary-stream-node",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        16818176
+      ],
+      "p50": 16818176,
+      "p95": 16818176
+    },
+    {
+      "workload": "binary-stream-node",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "binary-stream-type-ahk",
+      "metric": "process-to-hold-131072",
+      "unit": "ms",
+      "samples": [
+        79.38980000000447
+      ],
+      "p50": 79.38980000000447,
+      "p95": 79.38980000000447
+    },
+    {
+      "workload": "binary-stream-type-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        11714560
+      ],
+      "p50": 11714560,
+      "p95": 11714560
+    },
+    {
+      "workload": "binary-stream-type-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        2949120
+      ],
+      "p50": 2949120,
+      "p95": 2949120
+    },
+    {
+      "workload": "binary-stream-type-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "binary-stream-type-ahk-baseline",
+      "metric": "process-to-hold-131072",
+      "unit": "ms",
+      "samples": [
+        79.72419999999693
+      ],
+      "p50": 79.72419999999693,
+      "p95": 79.72419999999693
+    },
+    {
+      "workload": "binary-stream-type-ahk-baseline",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        11710464
+      ],
+      "p50": 11710464,
+      "p95": 11710464
+    },
+    {
+      "workload": "binary-stream-type-ahk-baseline",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        2957312
+      ],
+      "p50": 2957312,
+      "p95": 2957312
+    },
+    {
+      "workload": "binary-stream-type-ahk-baseline",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "http-loopback-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        3086
+      ],
+      "p50": 3086,
+      "p95": 3086
+    },
+    {
+      "workload": "http-loopback-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1099790
+      ],
+      "p50": 1099790,
+      "p95": 1099790
+    },
+    {
+      "workload": "http-loopback-node",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        2741
+      ],
+      "p50": 2741,
+      "p95": 2741
+    },
+    {
+      "workload": "http-loopback-node",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        87080445
+      ],
+      "p50": 87080445,
+      "p95": 87080445
+    },
+    {
+      "workload": "http-loopback-type-ahk",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        60519
+      ],
+      "p50": 60519,
+      "p95": 60519
+    },
+    {
+      "workload": "http-loopback-type-ahk",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1147904
+      ],
+      "p50": 1147904,
+      "p95": 1147904
+    },
+    {
+      "workload": "http-loopback-type-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1147904
+      ],
+      "p50": 1147904,
+      "p95": 1147904
+    },
+    {
+      "workload": "http-loopback-type-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1147904
+      ],
+      "p50": 1147904,
+      "p95": 1147904
+    },
+    {
+      "workload": "http-loopback-type-ahk-baseline",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        60519
+      ],
+      "p50": 60519,
+      "p95": 60519
+    },
+    {
+      "workload": "http-loopback-type-ahk-baseline",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1147904
+      ],
+      "p50": 1147904,
+      "p95": 1147904
+    },
+    {
+      "workload": "http-loopback-type-ahk-baseline",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1147904
+      ],
+      "p50": 1147904,
+      "p95": 1147904
+    },
+    {
+      "workload": "http-loopback-type-ahk-baseline",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1147904
+      ],
+      "p50": 1147904,
+      "p95": 1147904
+    },
+    {
+      "workload": "http-loopback-ahk",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        36.554999999993015,
+        41.18459999997867,
+        36.664700000023004,
+        36.91860000003362,
+        36.53179999999702,
+        35.83760000002803,
+        36.5800000000163,
+        38.77179999998771,
+        38.44039999996312,
+        35.661000000021886,
+        36.42480000003707,
+        35.58079999999609
+      ],
+      "p50": 36.554999999993015,
+      "p95": 41.18459999997867
+    },
+    {
+      "workload": "http-loopback-node",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        147.85189999995055,
+        144.11249999998836,
+        141.01889999996638,
+        142.08480000001146,
+        147.9094000000041,
+        143.08520000003045,
+        146.2853999999934,
+        144.23990000004414,
+        147.00130000000354,
+        145.77390000002924,
+        145.66690000001108,
+        147.16460000001825
+      ],
+      "p50": 145.66690000001108,
+      "p95": 147.9094000000041
+    },
+    {
+      "workload": "http-loopback-type-ahk",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        41.88400000002002,
+        41.95110000000568,
+        41.48550000000978,
+        41.7324999999837,
+        42.27109999995446,
+        43.899499999999534,
+        41.67369999998482,
+        43.09909999999218,
+        44.51000000000931,
+        43.50449999998091,
+        41.40570000000298,
+        41.77079999999842
+      ],
+      "p50": 41.88400000002002,
+      "p95": 44.51000000000931
+    },
+    {
+      "workload": "http-loopback-type-ahk-baseline",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        42.26650000002701,
+        42.386399999959394,
+        41.77089999994496,
+        42.427100000029895,
+        41.929000000003725,
+        41.555400000012014,
+        42.725199999986216,
+        43.17440000001807,
+        44.88929999998072,
+        41.82380000001285,
+        42.48700000002282,
+        41.319000000017695
+      ],
+      "p50": 42.26650000002701,
+      "p95": 44.88929999998072
+    },
+    {
+      "workload": "http-loopback-ahk",
+      "metric": "process-to-exit-32",
+      "unit": "ms",
+      "samples": [
+        48.056999999971595,
+        47.8859999999986,
+        46.02720000001136,
+        46.86000000004424,
+        45.916299999982584,
+        46.9033000000054,
+        47.44029999995837,
+        46.65770000003977,
+        47.40870000002906,
+        47.47850000002654,
+        46.26309999998193,
+        46.84949999995297
+      ],
+      "p50": 46.86000000004424,
+      "p95": 48.056999999971595
+    },
+    {
+      "workload": "http-loopback-node",
+      "metric": "process-to-exit-32",
+      "unit": "ms",
+      "samples": [
+        148.8012999999919,
+        152.4639999999781,
+        143.91890000004787,
+        145.7947999999742,
+        144.45310000004247,
+        147.40380000002915,
+        145.20110000000568,
+        146.73749999998836,
+        145.75969999999506,
+        149.49619999999413,
+        148.28130000003148,
+        148.2399999999907
+      ],
+      "p50": 146.73749999998836,
+      "p95": 152.4639999999781
+    },
+    {
+      "workload": "http-loopback-type-ahk",
+      "metric": "process-to-exit-32",
+      "unit": "ms",
+      "samples": [
+        51.28200000000652,
+        52.387399999948684,
+        51.72010000003502,
+        51.71980000002077,
+        52.29759999999078,
+        51.12539999996079,
+        51.37060000002384,
+        50.8752000000095,
+        52.992900000012014,
+        52.62129999999888,
+        51.56349999998929,
+        52.27249999996275
+      ],
+      "p50": 51.71980000002077,
+      "p95": 52.992900000012014
+    },
+    {
+      "workload": "http-loopback-type-ahk-baseline",
+      "metric": "process-to-exit-32",
+      "unit": "ms",
+      "samples": [
+        52.458600000012666,
+        51.1931999999797,
+        51.13550000003306,
+        51.67049999994924,
+        50.7160000000149,
+        51.1072999999742,
+        50.82749999995576,
+        52.134399999980815,
+        53.74780000001192,
+        52.617800000007264,
+        50.743499999982305,
+        52.35680000000866
+      ],
+      "p50": 51.1931999999797,
+      "p95": 53.74780000001192
+    },
+    {
+      "workload": "http-loopback-ahk",
+      "metric": "process-to-exit-96",
+      "unit": "ms",
+      "samples": [
+        68.71729999996023,
+        68.96230000001378,
+        67.59940000000643,
+        71.78730000002543,
+        68.53220000001602,
+        67.81939999997849,
+        68.05879999999888,
+        68.39220000000205,
+        68.60609999997541,
+        67.19020000001183,
+        69.20659999997588,
+        68.58149999997113
+      ],
+      "p50": 68.53220000001602,
+      "p95": 71.78730000002543
+    },
+    {
+      "workload": "http-loopback-node",
+      "metric": "process-to-exit-96",
+      "unit": "ms",
+      "samples": [
+        148.60529999999562,
+        150.7365999999456,
+        148.21789999998873,
+        149.64660000003641,
+        148.22870000003604,
+        149.109300000011,
+        152.27210000000196,
+        146.8057999999728,
+        149.3930999999866,
+        151.64179999998305,
+        148.80649999994785,
+        149.7481999999727
+      ],
+      "p50": 149.109300000011,
+      "p95": 152.27210000000196
+    },
+    {
+      "workload": "http-loopback-type-ahk",
+      "metric": "process-to-exit-96",
+      "unit": "ms",
+      "samples": [
+        76.9152999999933,
+        73.56309999997029,
+        75.26720000000205,
+        73.48530000000028,
+        74.36649999994552,
+        74.85859999997774,
+        73.24760000000242,
+        73.46969999995781,
+        74.10330000001704,
+        74.19719999999506,
+        74.10329999995884,
+        73.83279999997467
+      ],
+      "p50": 74.10329999995884,
+      "p95": 76.9152999999933
+    },
+    {
+      "workload": "http-loopback-type-ahk-baseline",
+      "metric": "process-to-exit-96",
+      "unit": "ms",
+      "samples": [
+        75.93839999998454,
+        77.27740000002086,
+        74.11370000004536,
+        76.77720000001136,
+        73.96500000002561,
+        73.4716999999946,
+        73.71929999999702,
+        73.78669999999693,
+        74.48019999999087,
+        77.15379999997094,
+        75.29080000001704,
+        75.41039999999339
+      ],
+      "p50": 74.48019999999087,
+      "p95": 77.27740000002086
+    },
+    {
+      "workload": "http-loopback-ahk",
+      "metric": "process-to-hold-96",
+      "unit": "ms",
+      "samples": [
+        61.79290000000037
+      ],
+      "p50": 61.79290000000037,
+      "p95": 61.79290000000037
+    },
+    {
+      "workload": "http-loopback-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        14217216
+      ],
+      "p50": 14217216,
+      "p95": 14217216
+    },
+    {
+      "workload": "http-loopback-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        3452928
+      ],
+      "p50": 3452928,
+      "p95": 3452928
+    },
+    {
+      "workload": "http-loopback-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "http-loopback-node",
+      "metric": "process-to-hold-96",
+      "unit": "ms",
+      "samples": [
+        140.61600000003818
+      ],
+      "p50": 140.61600000003818,
+      "p95": 140.61600000003818
+    },
+    {
+      "workload": "http-loopback-node",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        63381504
+      ],
+      "p50": 63381504,
+      "p95": 63381504
+    },
+    {
+      "workload": "http-loopback-node",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        31985664
+      ],
+      "p50": 31985664,
+      "p95": 31985664
+    },
+    {
+      "workload": "http-loopback-node",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "http-loopback-type-ahk",
+      "metric": "process-to-hold-96",
+      "unit": "ms",
+      "samples": [
+        67.81100000004517
+      ],
+      "p50": 67.81100000004517,
+      "p95": 67.81100000004517
+    },
+    {
+      "workload": "http-loopback-type-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        15065088
+      ],
+      "p50": 15065088,
+      "p95": 15065088
+    },
+    {
+      "workload": "http-loopback-type-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        4161536
+      ],
+      "p50": 4161536,
+      "p95": 4161536
+    },
+    {
+      "workload": "http-loopback-type-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "http-loopback-type-ahk-baseline",
+      "metric": "process-to-hold-96",
+      "unit": "ms",
+      "samples": [
+        67.96719999995548
+      ],
+      "p50": 67.96719999995548,
+      "p95": 67.96719999995548
+    },
+    {
+      "workload": "http-loopback-type-ahk-baseline",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        15130624
+      ],
+      "p50": 15130624,
+      "p95": 15130624
+    },
+    {
+      "workload": "http-loopback-type-ahk-baseline",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        4399104
+      ],
+      "p50": 4399104,
+      "p95": 4399104
+    },
+    {
+      "workload": "http-loopback-type-ahk-baseline",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "window-activation-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        4328
+      ],
+      "p50": 4328,
+      "p95": 4328
+    },
+    {
+      "workload": "window-activation-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1101032
+      ],
+      "p50": 1101032,
+      "p95": 1101032
+    },
+    {
+      "workload": "window-activation-type-ahk",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        61899
+      ],
+      "p50": 61899,
+      "p95": 61899
+    },
+    {
+      "workload": "window-activation-type-ahk",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1149440
+      ],
+      "p50": 1149440,
+      "p95": 1149440
+    },
+    {
+      "workload": "window-activation-type-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1149440
+      ],
+      "p50": 1149440,
+      "p95": 1149440
+    },
+    {
+      "workload": "window-activation-type-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1149440
+      ],
+      "p50": 1149440,
+      "p95": 1149440
+    },
+    {
+      "workload": "window-activation-type-ahk-baseline",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        61899
+      ],
+      "p50": 61899,
+      "p95": 61899
+    },
+    {
+      "workload": "window-activation-type-ahk-baseline",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1149440
+      ],
+      "p50": 1149440,
+      "p95": 1149440
+    },
+    {
+      "workload": "window-activation-type-ahk-baseline",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1149440
+      ],
+      "p50": 1149440,
+      "p95": 1149440
+    },
+    {
+      "workload": "window-activation-type-ahk-baseline",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1149440
+      ],
+      "p50": 1149440,
+      "p95": 1149440
+    },
+    {
+      "workload": "window-activation-ahk",
+      "metric": "process-to-exit-2",
+      "unit": "ms",
+      "samples": [
+        76.94740000000456,
+        75.2324999999837,
+        76.35659999999916,
+        76.90460000000894,
+        76.73910000000615,
+        75.09429999999702,
+        76.22489999997197,
+        75.86269999999786,
+        75.45230000000447,
+        76.63839999999618,
+        76.3632000000216,
+        75.1588000000338
+      ],
+      "p50": 76.22489999997197,
+      "p95": 76.94740000000456
+    },
+    {
+      "workload": "window-activation-ahk",
+      "metric": "dispatch-2",
+      "unit": "ms",
+      "samples": [
+        28.985,
+        29.3169,
+        29.092,
+        32.0918,
+        30.0831,
+        27.1654,
+        30.48,
+        29.0551,
+        28.2227,
+        30.6568,
+        29.0155,
+        29.9086
+      ],
+      "p50": 29.092,
+      "p95": 32.0918
+    },
+    {
+      "workload": "window-activation-type-ahk",
+      "metric": "process-to-exit-2",
+      "unit": "ms",
+      "samples": [
+        78.26600000000326,
+        77.70620000001509,
+        91.77589999994962,
+        77.28030000004219,
+        77.00800000003073,
+        93.52040000003763,
+        78.93609999999171,
+        78.23019999999087,
+        77.07510000001639,
+        93.95069999998668,
+        76.82049999997253,
+        78.65720000001602
+      ],
+      "p50": 78.23019999999087,
+      "p95": 93.95069999998668
+    },
+    {
+      "workload": "window-activation-type-ahk",
+      "metric": "dispatch-2",
+      "unit": "ms",
+      "samples": [
+        25.5662,
+        25.5079,
+        39.4951,
+        25.2475,
+        25.389,
+        40.3943,
+        26.9311,
+        26.0239,
+        25.4501,
+        42.1579,
+        25.9506,
+        25.8007
+      ],
+      "p50": 25.8007,
+      "p95": 42.1579
+    },
+    {
+      "workload": "window-activation-type-ahk-baseline",
+      "metric": "process-to-exit-2",
+      "unit": "ms",
+      "samples": [
+        91.41870000003837,
+        93.46950000000652,
+        93.07439999998314,
+        77.15419999998994,
+        92.23440000001574,
+        93.9887999999919,
+        76.12109999998938,
+        91.98729999997886,
+        77.86650000000373,
+        76.88610000000335,
+        76.91769999999087,
+        92.1757000000216
+      ],
+      "p50": 91.41870000003837,
+      "p95": 93.9887999999919
+    },
+    {
+      "workload": "window-activation-type-ahk-baseline",
+      "metric": "dispatch-2",
+      "unit": "ms",
+      "samples": [
+        39.9144,
+        41.0119,
+        39.9321,
+        26.432,
+        40.3918,
+        40.1425,
+        25.6081,
+        40.5702,
+        26.0303,
+        26.2419,
+        25.8189,
+        40.288
+      ],
+      "p50": 39.9144,
+      "p95": 41.0119
+    },
+    {
+      "workload": "window-activation-ahk",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        170.0803999999771,
+        171.08009999996284,
+        169.50729999999749,
+        186.56670000002487,
+        169.73889999999665,
+        169.17559999995865,
+        169.52250000002095,
+        169.4892000000109,
+        170.5339999999851,
+        170.96040000003995,
+        170.28640000004089,
+        169.33270000002813
+      ],
+      "p50": 169.73889999999665,
+      "p95": 186.56670000002487
+    },
+    {
+      "workload": "window-activation-ahk",
+      "metric": "dispatch-8",
+      "unit": "ms",
+      "samples": [
+        122.0748,
+        122.8223,
+        123.1542,
+        137.861,
+        122.3342,
+        122.4044,
+        123.0916,
+        122.5507,
+        122.5871,
+        125.6193,
+        123.506,
+        122.1989
+      ],
+      "p50": 122.5871,
+      "p95": 137.861
+    },
+    {
+      "workload": "window-activation-type-ahk",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        186.67129999998724,
+        186.37829999998212,
+        185.64079999999376,
+        187.03429999999935,
+        186.1067000000039,
+        186.4827000000514,
+        187.95110000000568,
+        187.27370000001974,
+        186.69270000001416,
+        186.7733999999473,
+        171.69899999996414,
+        170.3562999999849
+      ],
+      "p50": 186.4827000000514,
+      "p95": 187.95110000000568
+    },
+    {
+      "workload": "window-activation-type-ahk",
+      "metric": "dispatch-8",
+      "unit": "ms",
+      "samples": [
+        134.12,
+        133.4853,
+        133.9891,
+        133.7966,
+        134.9187,
+        132.4745,
+        134.9941,
+        134.6943,
+        133.1127,
+        134.7987,
+        119.4627,
+        118.5805
+      ],
+      "p50": 133.7966,
+      "p95": 134.9941
+    },
+    {
+      "workload": "window-activation-type-ahk-baseline",
+      "metric": "process-to-exit-8",
+      "unit": "ms",
+      "samples": [
+        187.50439999997616,
+        186.85580000001937,
+        187.6413000000175,
+        172.01950000005309,
+        171.67820000002393,
+        187.82070000004023,
+        171.77100000000792,
+        188.09799999999814,
+        185.64389999996638,
+        185.39889999997104,
+        186.4369000000297,
+        187.5740999999689
+      ],
+      "p50": 186.4369000000297,
+      "p95": 188.09799999999814
+    },
+    {
+      "workload": "window-activation-type-ahk-baseline",
+      "metric": "dispatch-8",
+      "unit": "ms",
+      "samples": [
+        134.8174,
+        134.3278,
+        134.7033,
+        120.7136,
+        119.6787,
+        133.233,
+        120.0379,
+        135.0298,
+        132.9912,
+        134.0371,
+        134.2564,
+        133.9756
+      ],
+      "p50": 133.9756,
+      "p95": 135.0298
+    },
+    {
+      "workload": "window-activation-ahk",
+      "metric": "process-to-exit-24",
+      "unit": "ms",
+      "samples": [
+        420.29920000000857,
+        419.71899999998277,
+        420.93070000002626,
+        422.47689999995055,
+        419.8964000000269,
+        419.0883000000031,
+        421.366399999999,
+        419.6024000000325,
+        420.38240000000224,
+        419.6346000000485,
+        421.03270000003977,
+        419.1465999999782
+      ],
+      "p50": 419.8964000000269,
+      "p95": 422.47689999995055
+    },
+    {
+      "workload": "window-activation-ahk",
+      "metric": "dispatch-24",
+      "unit": "ms",
+      "samples": [
+        373.2143,
+        373.1367,
+        373.8874,
+        376.2406,
+        373.0018,
+        373.0411,
+        374.3026,
+        373.0786,
+        373.568,
+        373.8127,
+        373.497,
+        372.641
+      ],
+      "p50": 373.2143,
+      "p95": 376.2406
+    },
+    {
+      "workload": "window-activation-type-ahk",
+      "metric": "process-to-exit-24",
+      "unit": "ms",
+      "samples": [
+        438.01919999998063,
+        422.32990000001155,
+        436.62489999999525,
+        422.8152000000118,
+        436.59149999998044,
+        436.5334000000148,
+        437.49789999995846,
+        437.48479999997653,
+        436.48830000002636,
+        421.5216000000364,
+        437.93109999998705,
+        437.8384000000078
+      ],
+      "p50": 436.59149999998044,
+      "p95": 438.01919999998063
+    },
+    {
+      "workload": "window-activation-type-ahk",
+      "metric": "dispatch-24",
+      "unit": "ms",
+      "samples": [
+        384.8792,
+        370.1436,
+        383.4445,
+        369.7146,
+        385.0361,
+        383.6878,
+        383.9694,
+        384.7354,
+        383.555,
+        369.894,
+        385.3986,
+        382.672
+      ],
+      "p50": 383.555,
+      "p95": 385.3986
+    },
+    {
+      "workload": "window-activation-type-ahk-baseline",
+      "metric": "process-to-exit-24",
+      "unit": "ms",
+      "samples": [
+        421.5700999999535,
+        436.6284999999916,
+        435.3202000000165,
+        421.5680000000284,
+        436.4391000000178,
+        437.4270999999717,
+        422.5427999999956,
+        422.30670000001555,
+        436.31670000002487,
+        438.6131999999634,
+        436.0964999999851,
+        437.5425999999861
+      ],
+      "p50": 436.0964999999851,
+      "p95": 438.6131999999634
+    },
+    {
+      "workload": "window-activation-type-ahk-baseline",
+      "metric": "dispatch-24",
+      "unit": "ms",
+      "samples": [
+        370.0198,
+        384.6118,
+        383.0382,
+        370.3931,
+        383.9707,
+        384.6758,
+        370.8145,
+        370.1583,
+        384.0894,
+        385.1289,
+        384.0202,
+        384.7657
+      ],
+      "p50": 383.9707,
+      "p95": 385.1289
+    },
+    {
+      "workload": "window-activation-ahk",
+      "metric": "process-to-hold-24",
+      "unit": "ms",
+      "samples": [
+        408.1333999999915
+      ],
+      "p50": 408.1333999999915,
+      "p95": 408.1333999999915
+    },
+    {
+      "workload": "window-activation-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        13967360
+      ],
+      "p50": 13967360,
+      "p95": 13967360
+    },
+    {
+      "workload": "window-activation-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        2850816
+      ],
+      "p50": 2850816,
+      "p95": 2850816
+    },
+    {
+      "workload": "window-activation-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "window-activation-type-ahk",
+      "metric": "process-to-hold-24",
+      "unit": "ms",
+      "samples": [
+        423.8488999999827
+      ],
+      "p50": 423.8488999999827,
+      "p95": 423.8488999999827
+    },
+    {
+      "workload": "window-activation-type-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        14798848
+      ],
+      "p50": 14798848,
+      "p95": 14798848
+    },
+    {
+      "workload": "window-activation-type-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        3674112
+      ],
+      "p50": 3674112,
+      "p95": 3674112
+    },
+    {
+      "workload": "window-activation-type-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "window-activation-type-ahk-baseline",
+      "metric": "process-to-hold-24",
+      "unit": "ms",
+      "samples": [
+        423.67090000002645
+      ],
+      "p50": 423.67090000002645,
+      "p95": 423.67090000002645
+    },
+    {
+      "workload": "window-activation-type-ahk-baseline",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        14807040
+      ],
+      "p50": 14807040,
+      "p95": 14807040
+    },
+    {
+      "workload": "window-activation-type-ahk-baseline",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        3665920
+      ],
+      "p50": 3665920,
+      "p95": 3665920
+    },
+    {
+      "workload": "window-activation-type-ahk-baseline",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "gui-events-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        4752
+      ],
+      "p50": 4752,
+      "p95": 4752
+    },
+    {
+      "workload": "gui-events-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1101456
+      ],
+      "p50": 1101456,
+      "p95": 1101456
+    },
+    {
+      "workload": "gui-events-type-ahk",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        66050
+      ],
+      "p50": 66050,
+      "p95": 66050
+    },
+    {
+      "workload": "gui-events-type-ahk",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1153024
+      ],
+      "p50": 1153024,
+      "p95": 1153024
+    },
+    {
+      "workload": "gui-events-type-ahk",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1153024
+      ],
+      "p50": 1153024,
+      "p95": 1153024
+    },
+    {
+      "workload": "gui-events-type-ahk",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1153024
+      ],
+      "p50": 1153024,
+      "p95": 1153024
+    },
+    {
+      "workload": "gui-events-type-ahk-baseline",
+      "metric": "script-payload",
+      "unit": "bytes",
+      "samples": [
+        66050
+      ],
+      "p50": 66050,
+      "p95": 66050
+    },
+    {
+      "workload": "gui-events-type-ahk-baseline",
+      "metric": "exe",
+      "unit": "bytes",
+      "samples": [
+        1153024
+      ],
+      "p50": 1153024,
+      "p95": 1153024
+    },
+    {
+      "workload": "gui-events-type-ahk-baseline",
+      "metric": "payload",
+      "unit": "bytes",
+      "samples": [
+        1153024
+      ],
+      "p50": 1153024,
+      "p95": 1153024
+    },
+    {
+      "workload": "gui-events-type-ahk-baseline",
+      "metric": "deployment",
+      "unit": "bytes",
+      "samples": [
+        1153024
+      ],
+      "p50": 1153024,
+      "p95": 1153024
+    },
+    {
+      "workload": "gui-events-ahk",
+      "metric": "process-to-exit-4",
+      "unit": "ms",
+      "samples": [
+        52.541299999982584,
+        50.75109999999404,
+        50.57490000000689,
+        52.740700000023935,
+        53.227599999983795,
+        52.192700000014156,
+        50.7949999999837,
+        52.42829999997048,
+        52.61410000000615,
+        52.92319999996107,
+        52.070699999982025,
+        51.87699999997858
+      ],
+      "p50": 52.192700000014156,
+      "p95": 53.227599999983795
+    },
+    {
+      "workload": "gui-events-ahk",
+      "metric": "dispatch-4",
+      "unit": "ms",
+      "samples": [
+        11.8682,
+        11.847,
+        11.0828,
+        11.3217,
+        11.7862,
+        12.5791,
+        11.2461,
+        11.9136,
+        11.9923,
+        11.7263,
+        10.5978,
+        12.0609
+      ],
+      "p50": 11.7862,
+      "p95": 12.5791
+    },
+    {
+      "workload": "gui-events-type-ahk",
+      "metric": "process-to-exit-4",
+      "unit": "ms",
+      "samples": [
+        58.103000000002794,
+        59.26849999994738,
+        58.01170000003185,
+        57.07549999997718,
+        59.88980000000447,
+        57.710499999986496,
+        56.687099999981,
+        58.07300000003306,
+        57.59429999999702,
+        57.0454000000027,
+        55.51370000001043,
+        57.68349999998463
+      ],
+      "p50": 57.68349999998463,
+      "p95": 59.88980000000447
+    },
+    {
+      "workload": "gui-events-type-ahk",
+      "metric": "dispatch-4",
+      "unit": "ms",
+      "samples": [
+        11.9602,
+        13.2509,
+        10.8695,
+        12.3098,
+        13.3778,
+        12.8936,
+        12.4686,
+        13.2982,
+        11.7785,
+        12.9802,
+        11.0759,
+        11.1535
+      ],
+      "p50": 12.3098,
+      "p95": 13.3778
+    },
+    {
+      "workload": "gui-events-type-ahk-baseline",
+      "metric": "process-to-exit-4",
+      "unit": "ms",
+      "samples": [
+        58.81549999996787,
+        58.39289999997709,
+        64.13809999998193,
+        58.319699999992736,
+        58.119799999985844,
+        57.32260000001406,
+        57.382299999997485,
+        56.919299999950454,
+        57.06679999997141,
+        62.69070000003558,
+        56.962799999979325,
+        55.81400000001304
+      ],
+      "p50": 57.382299999997485,
+      "p95": 64.13809999998193
+    },
+    {
+      "workload": "gui-events-type-ahk-baseline",
+      "metric": "dispatch-4",
+      "unit": "ms",
+      "samples": [
+        11.3099,
+        13.4698,
+        11.984,
+        12.6245,
+        13.0176,
+        13.2064,
+        11.9874,
+        11.6888,
+        11.9804,
+        14.1474,
+        12.7181,
+        12.101
+      ],
+      "p50": 12.101,
+      "p95": 14.1474
+    },
+    {
+      "workload": "gui-events-ahk",
+      "metric": "process-to-exit-16",
+      "unit": "ms",
+      "samples": [
+        59.11489999998594,
+        60.21789999998873,
+        55.6074999999837,
+        60.52880000002915,
+        57.69189999997616,
+        59.98050000000512,
+        58.23010000004433,
+        58.33009999996284,
+        60.834600000001956,
+        60.238500000035856,
+        57.03269999998156,
+        61.37089999997988
+      ],
+      "p50": 59.11489999998594,
+      "p95": 61.37089999997988
+    },
+    {
+      "workload": "gui-events-ahk",
+      "metric": "dispatch-16",
+      "unit": "ms",
+      "samples": [
+        19.722,
+        20.5373,
+        15.1162,
+        19.778,
+        18.3536,
+        19.4741,
+        17.5391,
+        18.3617,
+        20.7776,
+        19.7355,
+        16.2213,
+        21.3094
+      ],
+      "p50": 19.4741,
+      "p95": 21.3094
+    },
+    {
+      "workload": "gui-events-type-ahk",
+      "metric": "process-to-exit-16",
+      "unit": "ms",
+      "samples": [
+        64.69419999996899,
+        65.87200000003213,
+        61.89020000002347,
+        65.3808999999892,
+        64.2553000000189,
+        66.08910000004107,
+        64.2324999999837,
+        63.522800000035204,
+        65.19679999997607,
+        64.84200000000419,
+        62.603100000007544,
+        67.27759999997215
+      ],
+      "p50": 64.69419999996899,
+      "p95": 67.27759999997215
+    },
+    {
+      "workload": "gui-events-type-ahk",
+      "metric": "dispatch-16",
+      "unit": "ms",
+      "samples": [
+        20.346,
+        20.2448,
+        16.202,
+        19.7377,
+        19.9935,
+        20.9816,
+        18.5757,
+        19.3116,
+        20.5902,
+        19.9533,
+        16.6417,
+        21.8408
+      ],
+      "p50": 19.9533,
+      "p95": 21.8408
+    },
+    {
+      "workload": "gui-events-type-ahk-baseline",
+      "metric": "process-to-exit-16",
+      "unit": "ms",
+      "samples": [
+        64.09399999998277,
+        64.54220000002533,
+        61.17469999997411,
+        66.61630000005243,
+        66.10379999998258,
+        64.84689999994589,
+        63.837100000004284,
+        63.23489999998128,
+        66.33559999999125,
+        64.6982999999891,
+        62.59049999999115,
+        68.19860000000335
+      ],
+      "p50": 64.54220000002533,
+      "p95": 68.19860000000335
+    },
+    {
+      "workload": "gui-events-type-ahk-baseline",
+      "metric": "dispatch-16",
+      "unit": "ms",
+      "samples": [
+        19.9882,
+        20.5922,
+        16.4764,
+        20.756,
+        20.7329,
+        20.4832,
+        18.1175,
+        18.8564,
+        20.0793,
+        20.8125,
+        17.5148,
+        22.227
+      ],
+      "p50": 20.0793,
+      "p95": 22.227
+    },
+    {
+      "workload": "gui-events-ahk",
+      "metric": "process-to-exit-64",
+      "unit": "ms",
+      "samples": [
+        83.75069999997504,
+        84.49419999995735,
+        80.37410000001546,
+        88.26510000001872,
+        86.15200000000186,
+        84.29759999999078,
+        83.07589999999618,
+        84.9204000000027,
+        82.35330000001704,
+        84.47029999998631,
+        81.14540000003763,
+        90.88980000000447
+      ],
+      "p50": 84.29759999999078,
+      "p95": 90.88980000000447
+    },
+    {
+      "workload": "gui-events-ahk",
+      "metric": "dispatch-64",
+      "unit": "ms",
+      "samples": [
+        42.4876,
+        45.1025,
+        40.8568,
+        48.4964,
+        45.059,
+        43.6847,
+        43.4182,
+        44.4781,
+        43.0942,
+        44.5355,
+        40.748,
+        49.7709
+      ],
+      "p50": 43.6847,
+      "p95": 49.7709
+    },
+    {
+      "workload": "gui-events-type-ahk",
+      "metric": "process-to-exit-64",
+      "unit": "ms",
+      "samples": [
+        91.41849999997066,
+        93.1984999999986,
+        86.81969999999274,
+        96.15049999998882,
+        93.52960000000894,
+        91.95130000001518,
+        90.40170000004582,
+        93.06540000002133,
+        93.81130000000121,
+        92.92020000005141,
+        88.48449999996228,
+        95.10060000000522
+      ],
+      "p50": 92.92020000005141,
+      "p95": 96.15049999998882
+    },
+    {
+      "workload": "gui-events-type-ahk",
+      "metric": "dispatch-64",
+      "unit": "ms",
+      "samples": [
+        46.4579,
+        49.1149,
+        43.0462,
+        51.6797,
+        48.9713,
+        46.9233,
+        45.3267,
+        47.2194,
+        46.8757,
+        47.3183,
+        43.9525,
+        51.0042
+      ],
+      "p50": 46.9233,
+      "p95": 51.6797
+    },
+    {
+      "workload": "gui-events-type-ahk-baseline",
+      "metric": "process-to-exit-64",
+      "unit": "ms",
+      "samples": [
+        91.20199999999022,
+        92.3185999999987,
+        89.89949999999953,
+        97.22039999999106,
+        93.33740000001853,
+        91.3752000000095,
+        90.64089999999851,
+        91.21139999997104,
+        90.46789999998873,
+        92.17509999999311,
+        88.85440000001108,
+        97.00309999997262
+      ],
+      "p50": 91.21139999997104,
+      "p95": 97.22039999999106
+    },
+    {
+      "workload": "gui-events-type-ahk-baseline",
+      "metric": "dispatch-64",
+      "unit": "ms",
+      "samples": [
+        46.9285,
+        46.8468,
+        43.833,
+        52.1625,
+        47.6571,
+        45.3033,
+        46.3463,
+        47.0808,
+        45.9554,
+        48.0379,
+        43.2922,
+        51.3196
+      ],
+      "p50": 46.8468,
+      "p95": 52.1625
+    },
+    {
+      "workload": "gui-events-ahk",
+      "metric": "process-to-hold-64",
+      "unit": "ms",
+      "samples": [
+        74.72590000001946
+      ],
+      "p50": 74.72590000001946,
+      "p95": 74.72590000001946
+    },
+    {
+      "workload": "gui-events-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        12496896
+      ],
+      "p50": 12496896,
+      "p95": 12496896
+    },
+    {
+      "workload": "gui-events-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        2646016
+      ],
+      "p50": 2646016,
+      "p95": 2646016
+    },
+    {
+      "workload": "gui-events-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "gui-events-type-ahk",
+      "metric": "process-to-hold-64",
+      "unit": "ms",
+      "samples": [
+        82.74619999999413
+      ],
+      "p50": 82.74619999999413,
+      "p95": 82.74619999999413
+    },
+    {
+      "workload": "gui-events-type-ahk",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        13475840
+      ],
+      "p50": 13475840,
+      "p95": 13475840
+    },
+    {
+      "workload": "gui-events-type-ahk",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        3457024
+      ],
+      "p50": 3457024,
+      "p95": 3457024
+    },
+    {
+      "workload": "gui-events-type-ahk",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workload": "gui-events-type-ahk-baseline",
+      "metric": "process-to-hold-64",
+      "unit": "ms",
+      "samples": [
+        83.70339999999851
+      ],
+      "p50": 83.70339999999851,
+      "p95": 83.70339999999851
+    },
+    {
+      "workload": "gui-events-type-ahk-baseline",
+      "metric": "peak-working-set",
+      "unit": "bytes",
+      "samples": [
+        13467648
+      ],
+      "p50": 13467648,
+      "p95": 13467648
+    },
+    {
+      "workload": "gui-events-type-ahk-baseline",
+      "metric": "idle-private",
+      "unit": "bytes",
+      "samples": [
+        3469312
+      ],
+      "p50": 3469312,
+      "p95": 3469312
+    },
+    {
+      "workload": "gui-events-type-ahk-baseline",
+      "metric": "idle-cpu",
+      "unit": "ms",
+      "samples": [
+        0
+      ],
+      "p50": 0,
+      "p95": 0
+    }
+  ],
+  "skipped": [
+    {
+      "workload": "clipboard-format-node",
+      "reason": "Node.js has no built-in Windows clipboard API"
+    },
+    {
+      "workload": "window-activation-node",
+      "reason": "Node.js has no built-in Windows desktop window and control API"
+    },
+    {
+      "workload": "gui-events-node",
+      "reason": "Node.js has no built-in Windows desktop window and control API"
+    }
+  ],
+  "scenarios": {
+    "measuredSeeds": [
+      17,
+      29,
+      43,
+      61,
+      73,
+      89,
+      103,
+      137
+    ],
+    "validationSeed": 271,
+    "workloads": [
+      {
+        "name": "file-archive",
+        "sizes": [
+          12,
+          96,
+          384
+        ]
+      },
+      {
+        "name": "unicode-log",
+        "sizes": [
+          100,
+          2000,
+          12000
+        ]
+      },
+      {
+        "name": "clipboard-format",
+        "sizes": [
+          8,
+          64,
+          512
+        ]
+      },
+      {
+        "name": "timer-burst",
+        "sizes": [
+          8,
+          32,
+          128
+        ]
+      },
+      {
+        "name": "directory-scan",
+        "sizes": [
+          32,
+          256,
+          1024
+        ],
+        "upstream": "https://github.com/nodejs/node/tree/60553651579ec33ca1aef9e1eedab2c3855f1f7e/benchmark/fs"
+      },
+      {
+        "name": "child-process",
+        "sizes": [
+          2,
+          8,
+          24
+        ],
+        "upstream": "https://github.com/nodejs/node/tree/60553651579ec33ca1aef9e1eedab2c3855f1f7e/benchmark/child_process"
+      },
+      {
+        "name": "binary-stream",
+        "sizes": [
+          4096,
+          32768,
+          131072
+        ],
+        "upstream": "https://github.com/nodejs/node/tree/60553651579ec33ca1aef9e1eedab2c3855f1f7e/benchmark/fs"
+      },
+      {
+        "name": "http-loopback",
+        "sizes": [
+          8,
+          32,
+          96
+        ],
+        "upstream": "https://github.com/nodejs/node/tree/60553651579ec33ca1aef9e1eedab2c3855f1f7e/benchmark/http"
+      },
+      {
+        "name": "window-activation",
+        "sizes": [
+          2,
+          8,
+          24
+        ],
+        "upstream": "https://github.com/AutoHotkey/AutoHotkeyUX/blob/579ef139678ab5f2eb4a84d0bbf7b5b7d851f384/WindowSpy.ahk"
+      },
+      {
+        "name": "gui-events",
+        "sizes": [
+          4,
+          16,
+          64
+        ],
+        "upstream": "https://github.com/AutoHotkey/AutoHotkeyUX/blob/579ef139678ab5f2eb4a84d0bbf7b5b7d851f384/ui-dash.ahk"
+      }
+    ]
+  }
+}
