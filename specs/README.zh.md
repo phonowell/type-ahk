@@ -130,6 +130,7 @@
 | 124 | [类方法作为值](124-class-method-values.md) |
 | 125 | [Test262 语法早期错误](125-test262-early-errors.md) |
 | 126 | [Date 与 Promise 内置对象](126-date-promise-intrinsics.md) |
+| 127 | [缓冲区特性检测](127-buffer-feature-detection.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 

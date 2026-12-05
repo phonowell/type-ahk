@@ -62,7 +62,6 @@ ts_runtime_requireDate(receiver) {
 }
 
 ts_runtime_dateMethod(method, args*) {
-    // Bind captures the operation parameters before the receiver supplied by JavaScript.
     switch method {
         case "DateField": return ts_runtime_dateFieldMethod(args*)
         case "SetFields": return ts_runtime_dateSetFieldsMethod(args*)

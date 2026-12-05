@@ -58,7 +58,10 @@ function classify(
     kinds.delete('opaque')
     if (kinds.size === 0) return 'opaque'
     if (kinds.size === 1) return kinds.values().next().value
-    if (kinds.size === 2 && kinds.has('instance') && kinds.has('record')) return 'instance'
+    if (kinds.size === 2 && kinds.has('record')) {
+      if (kinds.has('instance')) return 'instance'
+      if (kinds.has('shared-buffer')) return 'shared-buffer'
+    }
   }
   if (type.flags & ts.TypeFlags.Object) {
     if (symbol?.declarations?.some((declaration) => isStandardFile(declaration.getSourceFile()))) {
@@ -228,5 +231,5 @@ export function usesDynamicDispatch(kind: ReturnType<Values['kind']>): boolean {
 }
 
 export function usesDynamicProperties(kind: ReturnType<Values['kind']>): boolean {
-  return usesDynamicDispatch(kind) || kind === 'callable' || kind === 'date' || kind === 'promise'
+  return usesDynamicDispatch(kind) || kind === 'callable' || kind === 'date' || kind === 'promise' || kind === 'shared-buffer'
 }

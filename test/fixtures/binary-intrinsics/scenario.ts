@@ -23,6 +23,15 @@ export function binaryIntrinsics(): string {
   } catch (error) {
     needsNew = error instanceof TypeError
   }
+  const prospective = buffer as ArrayBuffer & { transferWithCustomOptions?: (length: number) => ArrayBuffer }
+  let checkedArgs = 0
+  const skipped = prospective.transferWithCustomOptions?.(++checkedArgs)
+  let missingMethod = false
+  try {
+    prospective.transferWithCustomOptions!(1)
+  } catch (error) {
+    missingMethod = error instanceof TypeError
+  }
   return [
     BufferType === ArrayBuffer, BufferType.name, BufferType.length,
     BufferType[Symbol.species] === BufferType, SharedType[Symbol.species] === SharedType,
@@ -30,6 +39,6 @@ export function binaryIntrinsics(): string {
     Object.getPrototypeOf(shared) === SharedType.prototype, Object.getPrototypeOf(view) === ViewType.prototype,
     get === ViewType.prototype.getUint8, get.call(view, 0), getLength.call(buffer),
     ArrayBuffer.prototype.slice.call(buffer, 1, 2).byteLength, shared.byteLength,
-    isView(view), isView(new Uint8Array(2)), isView(buffer), wrongBrand, needsNew,
+    isView(view), isView(new Uint8Array(2)), isView(buffer), wrongBrand, needsNew, skipped === undefined, checkedArgs, missingMethod,
   ].join('|')
 }

@@ -213,7 +213,7 @@ export class CallLowering {
           const callee = this.context.classes.classAccess(member, this.context.expressions.lower(member.expression, scope))
           return call(this.context.bindings.isMethod(member.name) ? callee : { kind: 'group', value: callee }, this.arguments(node, scope))
         }
-        if (receiver === 'callable' || receiver === 'date' || receiver === 'promise' || this.context.values.builtInPrototype(member.expression)) {
+        if (receiver === 'callable' || receiver === 'date' || receiver === 'promise' || receiver === 'shared-buffer' || this.context.values.builtInPrototype(member.expression)) {
           return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
         }
         if (receiver === 'record') return this.callRecordMember(node, member, scope)
@@ -244,7 +244,7 @@ export class CallLowering {
           return call(memberExpression(this.context.expressions.lower(member.expression, scope), member.argumentExpression.text), this.arguments(node, scope))
         }
       }
-      if (kind === 'callable' || kind === 'date' || kind === 'promise' || kind === 'symbol' || usesDynamicDispatch(kind) || this.context.values.builtInPrototype(member.expression)) {
+      if (kind === 'callable' || kind === 'date' || kind === 'promise' || kind === 'shared-buffer' || kind === 'symbol' || usesDynamicDispatch(kind) || this.context.values.builtInPrototype(member.expression)) {
         return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
       }
       if (kind === 'keyed-collection') {
