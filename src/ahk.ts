@@ -44,7 +44,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'intlLocale' | 'intlLocales' | 'intlSegmenter' | 'intlListFormat' | 'intlNumberFormat'
   | 'intlDateFormat' | 'intlSupportedValues' | 'intlUnits'
   | 'intlCase' | 'intlCollator' | 'intlPluralRules' | 'intlRelativeTime'
-  | 'dynamicDispatch' | 'instanceOf'
+  | 'dynamicDispatch' | 'dynamicDelete' | 'instanceOf'
   | 'dynamicEnumeration'
   | 'functionClassBase'
   | 'numberFormat' | 'numberToStringMethod' | 'math' | 'globalNumber' | 'uri' | 'primitiveOwn' | 'symbolRegistry' | 'symbolProperties'

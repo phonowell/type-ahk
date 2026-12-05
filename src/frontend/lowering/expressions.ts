@@ -8,7 +8,7 @@ import { prepareRegExp } from '../regexp.js'
 import type { Scope, LoweringContext } from './context.js'
 import { numberConstants, intlConstructors } from './builtins.js'
 import { mathConstants } from '../../math-intrinsics.js'
-import { usesDynamicDispatch } from '../values.js'
+import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
 
 export class ExpressionLowering {
   constructor(private readonly context: Pick<LoweringContext,
@@ -209,7 +209,11 @@ export class ExpressionLowering {
     if (ts.isDeleteExpression(node)) {
       const target = node.expression
       if (!ts.isPropertyAccessExpression(target) && !ts.isElementAccessExpression(target)) return unsupported(target)
-      if (ts.isElementAccessExpression(target) && this.context.values.kind(target.expression) === 'array') {
+      const kind = this.context.values.kind(target.expression)
+      if (usesDynamicProperties(kind)) {
+        return this.context.runtimeCall('dynamicDelete', [this.lower(target.expression, scope), this.context.members.dynamicKey(target, scope)])
+      }
+      if (ts.isElementAccessExpression(target) && kind === 'array') {
         return this.context.runtimeCall('arrayDelete', [
           this.lower(target.expression, scope), this.context.records.dataKey(target.argumentExpression, scope),
         ])

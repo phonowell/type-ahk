@@ -55,7 +55,7 @@ import { intlCaseRuntime, intlCollatorRuntime, intlPluralRulesRuntime, intlRelat
 import { unicodeCaseRuntime } from './unicode-case-runtime.js'
 import { functionSourceRuntime, functionToStringRuntime } from './function-source-runtime.js'
 import { stringCoercionRuntime, stringOperationsRuntime } from './string-runtime.js'
-import { dynamicEnumerationRuntime, dynamicRuntime, instanceofRuntime } from './dynamic-runtime.js'
+import { dynamicDeleteRuntime, dynamicEnumerationRuntime, dynamicRuntime, instanceofRuntime } from './dynamic-runtime.js'
 import { numberFormatRuntime, numberToStringMethodRuntime } from './number-format-runtime.js'
 import { globalNumberRuntime } from './global-number-runtime.js'
 import { uriRuntime } from './uri-runtime.js'
@@ -203,6 +203,7 @@ ts_runtime_nativeOutputRef(slot) {
   stringCoerce: stringCoercionRuntime,
   stringOperations: stringOperationsRuntime,
   dynamicDispatch: dynamicRuntime,
+  dynamicDelete: dynamicDeleteRuntime,
   dynamicEnumeration: dynamicEnumerationRuntime,
   instanceOf: instanceofRuntime,
   ...generatorRuntime,
@@ -476,6 +477,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   unicodeCase: ['stringOperations'],
   dynamicDispatch: ['classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionPrototype', 'errorIntrinsic'],
   dynamicEnumeration: ['recordKeys', 'arrayKeys', 'arrayHas', 'stringOperations'],
+  dynamicDelete: ['dynamicDispatch', 'recordDelete', 'arrayDelete'],
   instanceOf: ['looseEqual', 'objectPrototype', 'recordCall', 'truthy'],
   arrayWithHoles: ['arrayAt'],
   arraySnapshot: ['undefined'],

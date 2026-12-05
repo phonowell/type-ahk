@@ -12,6 +12,16 @@ export function objectIntrinsics(): string {
   } catch (failure: any) {
     error = failure.constructor === TypeError
   }
+  const deletable: any = Object.create({ inherited: 1 }, {
+    removable: { value: 1, configurable: true }, permanent: { value: 2 },
+  })
+  const deleted = delete deletable.removable && delete deletable.absent && delete deletable.inherited
+  let locked = false
+  try {
+    delete deletable.permanent
+  } catch (failure: any) {
+    locked = failure.constructor === TypeError
+  }
 
   function replace(): string {
     constructor.hasOwn = () => false
@@ -28,7 +38,7 @@ export function objectIntrinsics(): string {
       Object.assign.name, Object.assign.length, Object.create.length, Object.defineProperty.length,
       (Object.is as (...args: unknown[]) => boolean)(), error,
       Object.hasOwn(existing, replace()), constructor['hasOwn'](existing, 'value'),
-      hasOwn(existing, 'value'),
+      hasOwn(existing, 'value'), deleted, locked, deletable.removable, deletable.inherited, deletable.permanent,
     ].join('/')
   } finally {
     constructor.hasOwn = hasOwn

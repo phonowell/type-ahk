@@ -129,6 +129,37 @@ export const instanceofRuntime = `ts_runtime_instanceOf(value, target) {
     return value is target
 }`
 
+export const dynamicDeleteRuntime = `ts_runtime_dynamicDelete(receiver, key) {
+    if ts_runtime_isNullish(receiver)
+        throw TypeError("Cannot delete a property of null or undefined")
+    if receiver is Map
+        return ts_runtime_recordDelete(receiver, key)
+    if receiver is Array {
+        if key == "length"
+            throw TypeError("Cannot delete array length")
+        if ts_runtime_arrayKey(key)
+            return ts_runtime_arrayDelete(receiver, key)
+    }
+    if Type(receiver) == "String" || Type(receiver) == "ts_runtime_BoxedString" {
+        index := ts_runtime_arrayKey(key)
+        if key == "length" || index && index <= StrLen(ts_runtime_stringSource(receiver))
+            throw TypeError("Cannot delete a string index or length")
+        if Type(receiver) == "String"
+            return true
+    }
+    if !ts_runtime_isObjectValue(receiver)
+        return true
+    if HasProp(receiver, "ts_runtime_jsTypedArrayName") {
+        index := ts_runtime_arrayKey(key)
+        if index && index <= receiver.Count
+            throw TypeError("Cannot delete a typed array element")
+    }
+    member := ts_runtime_classKey(key)
+    if ObjHasOwnProp(receiver, member)
+        receiver.DeleteProp(member)
+    return true
+}`
+
 export const dynamicEnumerationRuntime = `ts_runtime_dynamicEnumeration(value) {
     if value is ts_runtime_RecordMap
         return ts_runtime_recordEnumeration(value)
