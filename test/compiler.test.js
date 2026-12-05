@@ -829,6 +829,25 @@ try {
   assert.match(code, /finally \{\s+ts_total := \(\(ts_total is Float\)/)
 })
 
+test('PF27 keeps the early read for captured bindings and writes inside native operands', (t) => {
+  const entry = join(workspace(t), 'native-operands.ts')
+  writeFileSync(entry, `import { Buffer, NumGet } from 'type-ahk/ahk'
+const bytes = new Buffer(8)
+for (let index = 0; index < bytes.Size; index++) {
+  const beforeWrite = index + NumGet(bytes, (index = 0), 'UChar')
+}
+function captured() {
+  let counter = 2
+  const change = () => { counter = 0; return 0 }
+  return counter + NumGet(bytes, change(), 'UChar')
+}
+`)
+  const code = assertCode(entry)
+  assert.match(code, /while \(ts_index < Float\(ts_bytes.Size\)\)/)
+  assert.match(code, /ts_left_operand\w* := ts_index/)
+  assert.match(code, /ts_left_operand\w* := ts_counter/)
+})
+
 test('NN2 emits native code only for closed numeric functions with loops', (t) => {
   const entry = join(workspace(t), 'native-numbers.ts')
   writeFileSync(entry, 'let offset = 1\nfunction sum(n: number): number {\n' +

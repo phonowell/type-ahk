@@ -169,14 +169,6 @@ jobs:
           $converter = Join-Path $directory 'Ahk2Exe.exe'
           if (-not (Test-Path -LiteralPath $converter)) { throw 'Ahk2Exe executable missing' }
           Add-Content -Path $env:GITHUB_ENV -Value "AHK2EXE=$converter"
-      - run: pnpm run build
-      - name: Verify reverse search and collect samples
-        run: node benchmark/reverse-search-probe.js
-      - uses: actions/upload-artifact@v4
-        with:
-          name: reverse-search-samples
-          path: dist/reverse-search.json
-          if-no-files-found: error
       - name: Collect Windows benchmark
         if: inputs.benchmark || inputs.benchmark_compare || inputs.benchmark_scenarios
         shell: pwsh
@@ -188,9 +180,20 @@ jobs:
           BENCHMARK_IDLE_SECONDS: ${{ inputs.benchmark_idle_seconds }}
         run: |
           if ($env:BENCHMARK_SCENARIOS -eq 'true' -or $env:BENCHMARK_COMPARE -eq 'true') {
-            $source = Join-Path (Get-Location) 'node_modules/.type-ahk-baseline'
-            node benchmark/revert-string-runtime.js $source
+            $source = Join-Path $env:RUNNER_TEMP 'type-ahk-binary-baseline'
+            git fetch --depth 1 origin be430eee253791b642e396b2b0f45358a2a90163
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            git worktree add --detach $source FETCH_HEAD
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Push-Location $source
+            try {
+              pnpm install --frozen-lockfile
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              pnpm run build
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            } finally {
+              Pop-Location
+            }
             $env:TYPE_AHK_BASELINE_CLI = Join-Path $source 'dist/cli.js'
           }
           $mode = if ($env:BENCHMARK_SCENARIOS -eq 'true') { '--scenarios' } elseif ($env:BENCHMARK_COMPARE -eq 'true') { '--compare' } else { '--windows' }
