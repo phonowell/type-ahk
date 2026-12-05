@@ -61,5 +61,15 @@ function sharedSlots(): string {
   const tail = [...iterator].join(',')
   alias.clear()
   alias.set(object, 'reset')
-  return `${first}:${tail}:${map.get(1)}:${map.get(object)}:${map.size}`
+  const updated = new Map<number, string>()
+  updated.set(1, 'a').set(2, 'b').set(3, 'c')
+  const seen: string[] = []
+  updated.forEach((value, key) => {
+    seen.push(value)
+    if (key === 1) {
+      updated.delete(2)
+      updated.set(3, 'updated').set(2, 'reinserted')
+    }
+  })
+  return `${first}:${tail}:${map.get(1)}:${map.get(object)}:${map.size}:${seen.join(',')}`
 }

@@ -35,6 +35,7 @@ export interface MemberValue {
 }
 
 export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach' | 'arrayMap' | 'arrayFilter'
+  | 'arrayEachValue' | 'arrayMapValue' | 'arrayFilterValue'
   | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'arrayReduce' | 'arraySlice' | 'arrayCallbackCheck' | 'objectEnumerable'
   | 'keyedCollections' | 'errors'
   | 'nativeCallback' | 'nativeNumberOutput' | 'nativeDllCall' | 'setIconTip'

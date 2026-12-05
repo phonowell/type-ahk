@@ -10,9 +10,9 @@ import { errorConstructors, intlConstructors } from './builtins.js'
 import { usesDynamicDispatch } from '../values.js'
 
 const arrayCallbacks = {
-  forEach: 'arrayEach',
-  map: 'arrayMap',
-  filter: 'arrayFilter',
+  forEach: ['arrayEach', 'arrayEachValue'],
+  map: ['arrayMap', 'arrayMapValue'],
+  filter: ['arrayFilter', 'arrayFilterValue'],
 } as const
 
 const dateFields = new Map([
@@ -566,7 +566,11 @@ export class CallLowering {
       return fail(node, `Array ${method} takes one callback.`)
     }
     this.context.values.kind(node)
-    return this.context.runtimeCall(arrayCallbacks[method], [receiver, this.context.functions.callback(callback, scope)])
+    const valueOnly = ts.isArrowFunction(callback) && callback.parameters.length <= 1 &&
+      !callback.parameters[0]?.dotDotDotToken
+    const [standard, compact] = arrayCallbacks[method]
+    const callable = this.context.functions.callback(callback, scope, !valueOnly)
+    return this.context.runtimeCall(valueOnly ? compact : standard, [receiver, callable])
   }
 
   sharedBufferClass(): Expression {
