@@ -70,7 +70,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayEach
   | 'regexp'
   | 'regexpMatch' | 'regexpMatchAll' | 'stringIterator'
   | 'bigint'
-  | 'stringItems' | 'arrayKeys'
+  | 'stringItems'
 
 export type BinaryOperator =
   | '+' | '-' | '*' | '/' | '**' | '.' | '==' | '!==' | '<' | '<=' | '>' | '>=' | '&&' | '||' | 'is'

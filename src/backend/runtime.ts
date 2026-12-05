@@ -76,22 +76,19 @@ const arrayIndex = `ts_runtime_arrayIndex(items, index) {
     return Integer(index) + 1
 }`
 
-function arrayCallbackRuntime(method: 'Each' | 'Map' | 'Filter', valueOnly = false): string {
-  const args = valueOnly ? 'value' : 'value, Float(index - 1), items'
-  const invoke = `callback.Call(${args})`
+function arrayValueCallbackRuntime(method: 'Each' | 'Map' | 'Filter'): string {
   const setup = method === 'Each' ? '' : method === 'Map'
-    ? '    result := []\n    result.Length := length\n' : '    result := []\n'
-  const body = method === 'Each' ? invoke : method === 'Map' ? `result[index] := ${invoke}`
-    : `if ts_runtime_truthy(${invoke})\n            result.Push(value)`
-  const finish = method === 'Each' ? '' : '\n    return result'
-  return `ts_runtime_array${method}${valueOnly ? 'Value' : ''}(items, callback) {
-    length := items.Length
-${setup}    for index, value in items {
-        if index > length
-            break
-        if !IsSet(value)
+    ? '    result := []\n    result.Length := items.Length\n' : '    result := []\n'
+  const traversal = method === 'Filter' ? `        if !items.Has(A_Index)
             continue
-        ${body}
+        value := items[A_Index]
+        if ts_runtime_truthy(callback.Call(value))
+            result.Push(value)` : `        if items.Has(A_Index)
+            ${method === 'Map' ? 'result[A_Index] := ' : ''}callback.Call(items[A_Index])`
+  const finish = method === 'Each' ? '' : '\n    return result'
+  return `ts_runtime_array${method}Value(items, callback) {
+${setup}    Loop items.Length {
+${traversal}
     }${finish}
 }`
 }
@@ -296,12 +293,36 @@ ts_runtime_runContinuation(result) {
     items.Push(values*)
     return Float(items.Length)
 }`,
-  arrayEachValue: arrayCallbackRuntime('Each', true),
-  arrayMapValue: arrayCallbackRuntime('Map', true),
-  arrayFilterValue: arrayCallbackRuntime('Filter', true),
-  arrayEach: arrayCallbackRuntime('Each'),
-  arrayMap: arrayCallbackRuntime('Map'),
-  arrayFilter: arrayCallbackRuntime('Filter'),
+  arrayEachValue: arrayValueCallbackRuntime('Each'),
+  arrayMapValue: arrayValueCallbackRuntime('Map'),
+  arrayFilterValue: arrayValueCallbackRuntime('Filter'),
+  arrayEach: `ts_runtime_arrayEach(items, callback) {
+    Loop items.Length {
+        if items.Has(A_Index)
+            callback.Call(items[A_Index], Float(A_Index - 1), items)
+    }
+}`,
+  arrayMap: `ts_runtime_arrayMap(items, callback) {
+    result := []
+    result.Length := items.Length
+    Loop items.Length {
+        if items.Has(A_Index)
+            result[A_Index] := callback.Call(items[A_Index], Float(A_Index - 1), items)
+    }
+    return result
+}`,
+  arrayFilter: `ts_runtime_arrayFilter(items, callback) {
+    result := []
+    Loop items.Length {
+        if !items.Has(A_Index)
+            continue
+        value := items[A_Index]
+        if ts_runtime_truthy(callback.Call(value, Float(A_Index - 1), items)) {
+            result.Push(value)
+        }
+    }
+    return result
+}`,
   null: `ts_runtime_null() {
     static value := Object()
     return value
@@ -370,15 +391,6 @@ ts_runtime_runContinuation(result) {
   arrayHas: `ts_runtime_arrayHas(key, items) {
     index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
     return index ? items.Has(index) : HasProp(items, ts_runtime_classKey(key))
-}`,
-  arrayKeys: `ts_runtime_arrayKeys(items) {
-    result := []
-    Loop items.Length {
-        if items.Has(A_Index)
-            result.Push(String(A_Index - 1))
-    }
-    result.Push(ts_runtime_ownRecordKeys(ts_runtime_classOwnKeys(items), false)*)
-    return result
 }`,
   stringItems: `ts_runtime_stringItems(text) {
     result := []
@@ -499,7 +511,6 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayWithHoles: ['arrayAt'],
   arraySnapshot: ['undefined'],
   arrayHas: ['arrayKey', 'classKey'],
-  arrayKeys: ['recordSpreadInto'],
   arrayDelete: ['arrayKey', 'arrayAt'],
   arrayAt: ['undefined'],
   isNullish: ['null', 'undefined'],

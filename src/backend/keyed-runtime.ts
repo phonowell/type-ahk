@@ -2,11 +2,9 @@ export const keyedCollectionsRuntime = `ts_runtime_collectionKey(value) {
     switch Type(value) {
         case "String": return ":" . value
         case "Float":
-            if value >= -9007199254740991 && value <= 9007199254740991 {
-                numberKey := Integer(value)
-                if numberKey == value
-                    return numberKey
-            }
+            if value >= -9007199254740991 && value <= 9007199254740991
+                && (numberKey := Integer(value)) == value
+                return numberKey
             if value != value
                 return "number:nan"
             bits := Buffer(8)
@@ -21,7 +19,6 @@ export const keyedCollectionsRuntime = `ts_runtime_collectionKey(value) {
 class ts_runtime_KeyedCollection {
     __New() {
         this.Lookup := Map()
-        this.Lookup.CaseSense := "On"
         this.Slots := []
         this.Generation := 0
     }
@@ -36,7 +33,7 @@ class ts_runtime_KeyedCollection {
         if (slot := lookup.Get(indexKey, false))
             slot[2] := value
         else {
-            if indexKey is Integer && indexKey == 0
+            if key is Float && key == 0
                 key := 0.0
             slot := [key, value]
             this.Slots.Push(slot)

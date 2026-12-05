@@ -136,7 +136,7 @@ export class MemberLowering {
     if (kind === 'data-view') {
       const key = ts.isPropertyAccessExpression(node) ? node.name.text
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
-      return key && ['buffer', 'byteOffset', 'byteLength'].includes(key) ? member(receiver, key) 
+      return key && ['buffer', 'byteOffset', 'byteLength'].includes(key) ? member(receiver, key)
         : this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     if (kind === 'byte-array') {

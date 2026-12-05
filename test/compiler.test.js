@@ -192,7 +192,7 @@ test('Y1, Y2 compile truthiness, logical assignments, conversions and bitwise up
 test('R3, R4 compile computed records, spread, membership, deletion and iteration', () => {
   const code = assertCode(join(fixtures, 'record-operations/main.ts'))
   assert.match(code, /class ts_runtime_RecordMap extends Map/)
-  assert.match(code, /ts_runtime_recordKeys/)
+  assert.match(code, /ts_runtime_dynamicEnumeration\(ts_enumeration_source/)
   assert.match(code, /ts_runtime_recordSpread/)
 })
 
@@ -226,7 +226,7 @@ test('Z3, Z4 compile generator loops through the shared continuation runner', ()
 test('Q7, Z5 compile suspended collection loops with live value and key checks', () => {
   const code = assertCode(join(fixtures, 'suspended-enumeration/main.ts'))
   assert.match(code, /ts_enumeration_items.*\.Length/)
-  assert.match(code, /ts_runtime_recordHas\(ts_enumeration_item/)
+  assert.match(code, /ts_runtime_enumerationHas\(ts_enumeration_item/)
   assert.match(code, /ts_runtime_stringItems\(ts_enumeration_source/)
 })
 
@@ -428,7 +428,7 @@ test('BI1–BI3 compile exact BigInt literals, arithmetic and signed bitwise ope
 test('IT1 compiles string traversal and array key iteration', () => {
   const code = assertCode(join(fixtures, 'iteration/main.ts'))
   assert.match(code, /ts_runtime_stringItems/)
-  assert.match(code, /ts_runtime_arrayKeys/)
+  assert.match(code, /ts_runtime_dynamicEnumeration\(ts_enumeration_source/)
 })
 
 test('IP1–IP3 compile iterator factories, delegation and spread', () => {
