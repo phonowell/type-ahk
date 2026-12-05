@@ -271,8 +271,8 @@ ts_runtime_classKey(value) {
     }
     if !keys.Has(key) {
         keys[key] := "ts_computed_" . ++nextKey
-        ts_runtime_classNameTable()[keys[key]] := key
     }
+    ts_runtime_classNameTable()[keys[key]] := key
     return keys[key]
 }
 

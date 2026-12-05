@@ -6,7 +6,7 @@ import { classHeritage, classKey, decoratorsOf, hasModifier, rejectDecorators } 
 import { fail, sourcePosition, unsupported } from '../diagnostic.js'
 import type { Scope, FunctionOptions, LoweringContext } from './context.js'
 import { wellKnownSymbols } from '../../symbol-intrinsics.js'
-import { classLength, functionLength } from './function-syntax.js'
+import { classLength, functionLength, inferredFunctionName } from './function-syntax.js'
 
 interface ElementDecorators {
   callbacks: Expression
@@ -88,13 +88,13 @@ export class ClassLowering {
     const staticScope: Scope = { ...scope, receiver: staticReceiver }
     const staticBody = this.installPrivateMethods(node, staticReceiver, true)
     const reflection: Statement[] = [{ kind: 'expression', expression: this.context.runtimeCall('functionArity', [
-      staticReceiver, { kind: 'number', value: classLength(node) },
+      staticReceiver, { kind: 'number', value: classLength(node) }, { kind: 'string', value: node.name?.text ?? 'default' },
     ]) }]
     const markArity = (method: ts.MethodDeclaration | ts.AccessorDeclaration, isStatic: boolean, slot: string) => {
       reflection.push({ kind: 'expression', expression: call(name('ts_runtime_nativeMethodArity'), [
         isStatic ? staticReceiver : member(staticReceiver, 'Prototype'),
         { kind: 'string', value: this.classMemberName(method.name) },
-        { kind: 'string', value: slot }, { kind: 'number', value: functionLength(method) },
+        { kind: 'string', value: slot }, { kind: 'number', value: functionLength(method) }, this.displayName(method.name),
       ]) })
     }
     const properties = new Map<string, Extract<ClassDeclaration['members'][number], { kind: 'property' }>>()
@@ -134,7 +134,7 @@ export class ClassLowering {
     return [...reflection, ...staticBody]
   }
 
-  runtimeClass(node: ts.ClassLikeDeclaration, scope: Scope): Expression {
+  runtimeClass(node: ts.ClassLikeDeclaration, scope: Scope, bindingName?: Expression): Expression {
     this.context.runtime.add('runtimeClass')
     const factory = this.context.bindings.allocate('class_factory')
     const className = node.name ? this.context.bindings.identifier(node.name)
@@ -171,9 +171,10 @@ export class ClassLowering {
     const createClass = this.context.runtimeCall('functionArity', [call(name('ts_runtime_createClass'), [
       base,
       { kind: 'boolean', value: nullPrototype },
-      { kind: 'string', value: this.context.bindings.namedClassMember('name') },
-      { kind: 'string', value: node.name?.text ?? (ts.isClassDeclaration(node) ? 'default' : '') },
-    ]), { kind: 'number', value: classLength(node) }])
+    ]), { kind: 'number', value: classLength(node) },
+    node.name ? { kind: 'string', value: node.name.text } : bindingName ?? {
+      kind: 'string', value: ts.isClassDeclaration(node) ? 'default' : inferredFunctionName(node),
+    }])
     args.push(hasSuspendedElements ? { kind: 'assign-value', name: evaluationOwner, value: createClass } : createClass)
     const homeClass = name(original)
     const prototype = member(homeClass, 'Prototype')
@@ -284,8 +285,11 @@ export class ClassLowering {
         target.callbacks.push(this.context.functions.lower(callback, member, member.body, {
           receiver: name(receiver), receiverParameter: receiver, superHome: home,
         }))
+        const prefix = ts.isGetAccessorDeclaration(member) ? 'get ' : ts.isSetAccessorDeclaration(member) ? 'set ' : ''
         const implementation = this.context.runtimeCall('functionArity', [name(callback),
-          { kind: 'number', value: functionLength(member) }])
+          { kind: 'number', value: functionLength(member) }, call(name('ts_runtime_functionDisplayName'), [
+            this.displayName(member.name, keys.get(member)), { kind: 'string', value: prefix },
+          ])])
         if (ts.isMethodDeclaration(member)) {
           installMethod(home, property!, implementation, member)
         } else {
@@ -500,7 +504,8 @@ export class ClassLowering {
     backing?: Expression,
   ): Statement[] {
     if (hasModifier(node, ts.SyntaxKind.DeclareKeyword) || hasModifier(node, ts.SyntaxKind.AbstractKeyword)) return []
-    const initial = node.initializer ? this.context.expressions.lower(node.initializer, scope) : this.context.runtimeCall('undefined', [])
+    const initial = node.initializer ? this.context.expressions.lower(node.initializer, scope,
+      ts.isComputedPropertyName(node.name) ? this.displayName(node.name, key) : undefined) : this.context.runtimeCall('undefined', [])
     const value = decoration?.initializers
       ? call(name('ts_runtime_runDecorators'), [receiver, decoration.initializers, initial]) : initial
     const define = backing ? this.context.runtimeCall('defineField', [receiver, backing, value]) : ts.isPrivateIdentifier(node.name)
@@ -550,6 +555,12 @@ export class ClassLowering {
     if (symbol === 'asyncDispose') return 'ts_async_dispose'
     if (symbol) return 'ts_runtime_symbol_' + symbol
     return this.context.bindings.classMember(classKey(node))
+  }
+
+  private displayName(node: ts.PropertyName, computedKey?: Expression): Expression {
+    if (computedKey) return { kind: 'indexed', object: call(name('ts_runtime_classNameTable'), []), index: computedKey }
+    const symbol = ts.isComputedPropertyName(node) && this.wellKnownSymbol(node.expression)
+    return symbol ? this.symbolValue(symbol) : { kind: 'string', value: classKey(node).text }
   }
 
   wellKnownSymbol(node: ts.Node): string | undefined {

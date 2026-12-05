@@ -139,6 +139,7 @@
 | 133 | [Map 和 Set 内建对象](133-map-set-intrinsics.md) |
 | 134 | [正则表达式原型方法](134-regexp-prototype-methods.md) |
 | 135 | [函数参数数量反射](135-runtime-function-length.md) |
+| 136 | [函数与类的运行时名称](136-runtime-function-names.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 

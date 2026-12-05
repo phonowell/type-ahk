@@ -34,8 +34,10 @@ export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols :=
     }
     if ts_runtime_isObjectValue(source) {
         own := ts_runtime_classOwnKeys(source)
-        if ts_runtime_sourceFunctionLength(source) is Float && !own.HasOwnKey("length")
-            keys.Push("length")
+        for key in ["length", "name"] {
+            if !(ts_runtime_sourceFunctionProperty(source, key) is Integer) && !own.HasOwnKey(key)
+                keys.Push(key)
+        }
         keys.Push(ts_runtime_ownRecordKeys(own, symbols)*)
     }
     return keys

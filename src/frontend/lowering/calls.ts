@@ -197,6 +197,9 @@ export class CallLowering {
           return call(memberExpression(this.context.expressions.lower(member.expression, scope), method), this.arguments(node, scope))
         }
         if (receiver === 'instance' || receiver === 'constructor') {
+          if (this.context.members.isObjectPrototypeAccess(member)) {
+            return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
+          }
           const callee = this.context.classes.classAccess(member, this.context.expressions.lower(member.expression, scope))
           return call(this.context.bindings.isMethod(member.name) ? callee : { kind: 'group', value: callee }, this.arguments(node, scope))
         }

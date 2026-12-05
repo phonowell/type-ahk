@@ -5,7 +5,7 @@ import { hasModifier, rejectDecorators } from '../classes.js'
 import type { FunctionNode } from '../classes.js'
 import { sourcePosition, unsupported } from '../diagnostic.js'
 import type { Scope, FunctionOptions, LoweringContext } from './context.js'
-import { functionLength, isOrdinaryFunction, needsReceiver, usesFunctionNewTarget } from './function-syntax.js'
+import { functionLength, inferredFunctionName, isOrdinaryFunction, needsReceiver, usesFunctionNewTarget } from './function-syntax.js'
 import { lowerNativeNumbers } from './native-numbers.js'
 
 export class FunctionLowering {
@@ -216,7 +216,7 @@ export class FunctionLowering {
     return declaration && preserveSource ? this.withFunctionSource(value, declaration) : value
   }
 
-  withFunctionSource(value: Expression, declaration: ts.FunctionLikeDeclaration): Expression {
+  withFunctionSource(value: Expression, declaration: ts.FunctionLikeDeclaration, propertyName?: Expression): Expression {
     const file = declaration.getSourceFile()
     const lastExport = ts.getModifiers(declaration)?.filter(modifier =>
       modifier.kind === ts.SyntaxKind.ExportKeyword || modifier.kind === ts.SyntaxKind.DefaultKeyword).at(-1)
@@ -233,11 +233,14 @@ export class FunctionLowering {
       kind: 'array', elements: source.match(/[\s\S]{1,2048}/gu)!.map(value => ({ kind: 'string', value })),
     }
     const constructorKind = !isOrdinaryFunction(declaration) ? 0 : usesFunctionNewTarget(declaration) ? 2 : 1
+    const label = declaration.name && ts.isIdentifier(declaration.name) ? declaration.name.text
+      : ts.isArrowFunction(declaration) || ts.isFunctionExpression(declaration) ? inferredFunctionName(declaration)
+      : ts.isFunctionDeclaration(declaration) ? 'default' : ''
     return this.context.runtimeCall('functionSource', [value, sourceText, { kind: 'number', value: constructorKind },
-      { kind: 'number', value: functionLength(declaration) }])
+      { kind: 'number', value: functionLength(declaration) }, propertyName ?? { kind: 'string', value: label }])
   }
 
-  callback(node: ts.Expression, scope: Scope, preserveSource = true): Expression {
+  callback(node: ts.Expression, scope: Scope, bindingName?: Expression): Expression {
     this.context.values.require(node, 'callable')
     if (!ts.isArrowFunction(node) && !ts.isFunctionExpression(node)) return this.context.expressions.lower(node, scope)
     if (node.modifiers?.some((modifier) => modifier.kind !== ts.SyntaxKind.AsyncKeyword)) return unsupported(node)
@@ -250,7 +253,7 @@ export class FunctionLowering {
       }
       const receiver = this.context.bindings.allocate('receiver')
       scope.callbacks.push(this.lower(callback, node, node.body, { receiver: name(receiver), receiverParameter: receiver }))
-      return this.withFunctionSource(this.context.runtimeCall('receiverFunction', [{ kind: 'bind', name: callback }]), node)
+      return this.withFunctionSource(this.context.runtimeCall('receiverFunction', [{ kind: 'bind', name: callback }]), node, bindingName)
     }
     const receiver = ts.isArrowFunction(node) ? scope.receiver : undefined
     const superHome = ts.isArrowFunction(node) ? scope.superHome : undefined
@@ -261,6 +264,6 @@ export class FunctionLowering {
       ...(argumentsObject && { argumentsObject }),
     }))
     const reference: Expression = { kind: 'bind', name: callback }
-    return preserveSource ? this.withFunctionSource(reference, node) : reference
+    return this.withFunctionSource(reference, node, ts.isFunctionExpression(node) && node.name ? undefined : bindingName)
   }
 }

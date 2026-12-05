@@ -17,10 +17,12 @@ export const keyedCollectionsRuntime = `ts_runtime_collectionKey(value) {
 }
 
 class ts_runtime_KeyedCollection {
-    __New() {
+    __New(source := unset, *) {
         this.Lookup := Map()
         this.Slots := []
         this.Generation := 0
+        if IsSet(source) && !ts_runtime_isNullish(source)
+            ts_runtime_fillKeyedCollection(source, ObjBindMethod(this, this is ts_runtime_JSMap ? "LoadEntry" : "Add"))
     }
 
     Size => Float(this.Lookup.Count)
@@ -33,7 +35,7 @@ class ts_runtime_KeyedCollection {
         if (slot := lookup.Get(indexKey, false))
             slot[2] := value
         else {
-            if key is Float && key == 0
+            if indexKey == 0
                 key := 0.0
             slot := [key, value]
             this.Slots.Push(slot)
@@ -84,16 +86,11 @@ class ts_runtime_KeyedCollection {
 class ts_runtime_JSMap extends ts_runtime_KeyedCollection {
     ts_runtime_intrinsicPrototype() => ts_runtime_keyedIntrinsic("Map")["prototype"]
 
-    __New(source := unset, *) {
-        super.__New()
-        if IsSet(source) && !ts_runtime_isNullish(source)
-            ts_runtime_fillKeyedCollection(source, ObjBindMethod(this, "LoadEntry"))
-    }
-
     LoadEntry(entry) {
-        if entry is Array
-            this.Set(ts_runtime_arrayAt(entry, 0), ts_runtime_arrayAt(entry, 1))
-        else if entry is Map
+        if entry is Array {
+            missing := ts_runtime_undefined()
+            this.Set(entry.Has(1) ? entry[1] : missing, entry.Has(2) ? entry[2] : missing)
+        } else if entry is Map
             this.Set(ts_runtime_optionalField(entry, "0"), ts_runtime_optionalField(entry, "1"))
         else
             throw TypeError("Map entries must be arrays or records")
@@ -111,15 +108,9 @@ class ts_runtime_JSMap extends ts_runtime_KeyedCollection {
 class ts_runtime_JSSet extends ts_runtime_KeyedCollection {
     ts_runtime_intrinsicPrototype() => ts_runtime_keyedIntrinsic("Set")["prototype"]
 
-    __New(source := unset, *) {
-        super.__New()
-        if IsSet(source) && !ts_runtime_isNullish(source)
-            ts_runtime_fillKeyedCollection(source, ObjBindMethod(this, "Add"))
-    }
-
     Add(value) {
-        if Type(value) == "Float" && value == 0
-            value := Float(0)
+        if value is Float && value == 0
+            value := 0.0
         return this.Store(value, value)
     }
 

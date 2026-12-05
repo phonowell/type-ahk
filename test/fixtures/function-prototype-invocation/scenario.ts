@@ -22,8 +22,34 @@ export function functionPrototypeInvocation(): string {
     descriptor.writable, descriptor.enumerable, descriptor.configurable,
     combine.call(receiver, 3, 4), combine.apply(receiver, [, 6]), combine.apply(receiver, null as any),
     uncurried(receiver, 3, 8), bound(5), boundMath(3), boundMath.name, boundMath.length,
-    Object.getPrototypeOf(boundMath) === Function.prototype, new boundArray().length, rejects, functionLengths(),
+    Object.getPrototypeOf(boundMath) === Function.prototype, new boundArray().length, rejects, functionLengths(), functionNames(),
   ].join('/')
+}
+
+function functionNames(): string {
+  function declared() {}
+  const arrow = () => 1
+  const explicit = function original() {}
+  const [fromArray = () => 2, FromClass = class {}] = [] as [(() => number)?, (typeof Native)?]
+  const { other: fromObject = function* () {} } = {} as { other?: () => Generator }
+  function defaults(value = function () {}) { return value.name }
+  let assigned: (() => number) | undefined
+  assigned ??= () => 3
+  let evaluations = 0
+  const symbol = Symbol('key')
+  function key() { evaluations += 1; return symbol }
+  const object = { [key()]: class {}, ['literal']() {}, get value() { return 1 } }
+  const Custom = class { static name() { return 'custom' } }
+  const Ordinary = class { static field = function () {}; [symbol]() {} }
+  const descriptor = Object.getOwnPropertyDescriptor(arrow, 'name')!
+  let rejected = false
+  try { (arrow as any).name = 'reassigned' } catch (error) { rejected = error instanceof TypeError }
+  const deleted = delete (assigned as any).name
+  return [declared.name, declared.bind(null).name, arrow.name, explicit.name, fromArray.name, FromClass.name,
+    fromObject.name, defaults(), assigned.name, deleted, Object.hasOwn(assigned, 'name'), evaluations, object[symbol].name,
+    object.literal.name, Object.getOwnPropertyDescriptor(object, 'value')!.get!.name, Native.name, Native.method.name,
+    Custom.name(), Ordinary.field.name, Ordinary.prototype[symbol].name, descriptor.value,
+    descriptor.writable, descriptor.enumerable, descriptor.configurable, rejected].join(',')
 }
 
 class Native {

@@ -362,10 +362,11 @@ export class StatementLowering {
         !ts.isNumericLiteral(declaration.initializer) || Number(declaration.initializer.text) !== 0) return
     const count = Number(condition.right.text)
     if (!Number.isSafeInteger(count) || count <= 0) return
-    const counter = this.context.bindings.identifier(declaration.name)
-    if (this.context.bindings.identifier(condition.left) !== counter ||
-        this.context.bindings.identifier(incrementor.operand) !== counter ||
-        !canUseNativeLoop(body, counter)) return
+    const bindings = this.context.bindings
+    const symbol = bindings.symbol(declaration.name)
+    if (bindings.symbol(condition.left) !== symbol || bindings.symbol(incrementor.operand) !== symbol) return
+    const counter = bindings.identifier(declaration.name)
+    if (!canUseNativeLoop(body, counter)) return
     // AHK's counted loop index is one-based. The body has only scalar operations.
     const offset: Expression = { kind: 'binary', operator: '-', left: name('A_Index'), right: { kind: 'number', value: 1 } }
     return {

@@ -183,8 +183,9 @@ export class MemberLowering {
     }
     if (kind === 'instance' || kind === 'constructor') {
       const property = ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression
+      if (this.isObjectPrototypeAccess(node)) return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
       if (kind === 'constructor' && (ts.isIdentifier(property) && ts.isPropertyAccessExpression(node) ||
-          ts.isStringLiteralLike(property)) && property.text === 'length') {
+          ts.isStringLiteralLike(property)) && (property.text === 'length' || property.text === 'name')) {
         return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
       }
       if (kind === 'constructor' && (ts.isIdentifier(property) && ts.isPropertyAccessExpression(node) ||

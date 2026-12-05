@@ -34,7 +34,7 @@ export class ExpressionLowering {
     return unsupported(node)
   }
 
-  lower(node: ts.Expression, scope: Scope): Expression {
+  lower(node: ts.Expression, scope: Scope, bindingName?: Expression): Expression {
     if (scope.suspensionSites && (ts.isAwaitExpression(node) || ts.isYieldExpression(node))) {
       const placeholder = name('')
       scope.suspensionSites.set(placeholder, {
@@ -43,20 +43,19 @@ export class ExpressionLowering {
       })
       return placeholder
     }
-    if (ts.isParenthesizedExpression(node)) return this.lower(node.expression, scope)
-    if (ts.isNonNullExpression(node)) return this.lower(node.expression, scope)
+    if (ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node)) return this.lower(node.expression, scope, bindingName)
     if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) {
       const inner = node.expression
-      if (this.context.values.isNever(node)) return this.lower(inner, scope)
+      if (this.context.values.isNever(node)) return this.lower(inner, scope, bindingName)
       if (ts.isIdentifier(inner) && this.context.bindings.isCatchBinding(inner)) {
         return name(this.context.bindings.identifier(inner))
       }
       const from = this.context.values.kind(inner)
       const to = this.context.values.kind(node)
       if (to !== from && from !== 'opaque' && to !== 'opaque') return unsupported(node)
-      return this.lower(inner, scope)
+      return this.lower(inner, scope, bindingName)
     }
-    if (ts.isSatisfiesExpression(node) || ts.isExpressionWithTypeArguments(node)) return this.lower(node.expression, scope)
+    if (ts.isSatisfiesExpression(node) || ts.isExpressionWithTypeArguments(node)) return this.lower(node.expression, scope, bindingName)
     if (ts.isMetaProperty(node)) {
       if (node.keywordToken === ts.SyntaxKind.NewKeyword) return scope.newTarget ?? this.context.runtimeCall('undefined', [])
       const index = this.context.project.indices.get(node.getSourceFile())
@@ -97,7 +96,7 @@ export class ExpressionLowering {
       return this.context.calls.arrayElements(node.elements, scope)
     }
     if (ts.isObjectLiteralExpression(node)) return this.context.records.record(node, scope)
-    if (ts.isClassExpression(node)) return this.context.classes.runtimeClass(node, scope)
+    if (ts.isClassExpression(node)) return this.context.classes.runtimeClass(node, scope, bindingName)
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
       const property = ts.isPropertyAccessExpression(node) ? node.name.text
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
@@ -167,7 +166,7 @@ export class ExpressionLowering {
       if (scope.argumentsObject && this.context.bindings.isImplicitArguments(node)) return scope.argumentsObject
       return this.reference(node)
     }
-    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return this.context.functions.callback(node, scope)
+    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return this.context.functions.callback(node, scope, bindingName)
     if (ts.isCallExpression(node)) return this.context.calls.lower(node, scope)
     if (ts.isNewExpression(node)) {
       const constructorName = ts.isIdentifier(node.expression) ? node.expression
@@ -234,7 +233,7 @@ export class ExpressionLowering {
       if (usesDynamicProperties(kind)) {
         return this.context.runtimeCall('dynamicDelete', [this.lower(target.expression, scope), this.context.members.dynamicKey(target, scope)])
       }
-      if (kind === 'array' || kind === 'byte-array' || kind === 'instance') {
+      if (kind === 'array' || kind === 'byte-array' || kind === 'instance' || kind === 'constructor') {
         return this.context.runtimeCall('dynamicDelete', [
           this.lower(target.expression, scope), this.context.members.dynamicKey(target, scope),
         ])
