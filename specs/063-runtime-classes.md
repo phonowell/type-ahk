@@ -9,3 +9,4 @@ Runtime classes support fields, constructor parameters, static methods and block
 | RC1 | Repeated evaluations create distinct class and prototype identities, independent static state, and live captures. |
 | RC2 | A differential fixture compares lazy heritage evaluation, constructor and field order, accessors, static initialization and inherited `super` calls. |
 | RC3 | A local class and a class expression returned from a callback run through the CLI and offline compiler. |
+| RC4 | A top-level derived class preserves the defining class and current receiver for `super` in async methods, generators, arrows, static fields, and static blocks. |

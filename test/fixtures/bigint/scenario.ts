@@ -28,5 +28,23 @@ export function bigIntegers(): string {
   return `${computed}/${quotient}/${remainder}/${same}/${quotient < 0n}/${!zero}/${typeof computed}` +
     `/${wide & mask}/${wide | mask}/${-wide ^ mask}/${-wide & -mask}/${-wide | -mask}/${~wide}/${~-wide}` +
     `/${-wide >> 94n}/${wide >> -3n}/${-wide >> huge}/${wide << -huge}/${assigned}` +
-    `/${converted.join(',')}/${invalid.join(',')}`
+    `/${converted.join(',')}/${invalid.join(',')}/${intrinsics()}`
+}
+
+function intrinsics(): string {
+  const Convert = BigInt
+  const box = Object(255n)
+  const signed = Convert.asIntN
+  const print = 255n.toString
+  const descriptor = Object.getOwnPropertyDescriptor(BigInt.prototype, 'valueOf')!
+  let type = false
+  let radix = false
+  let construct = false
+  try { print.call(1 as any) } catch (error) { type = error instanceof TypeError }
+  try { 5n.toString(1) } catch (error) { radix = error instanceof RangeError }
+  try { new (Convert as any)(1) } catch (error) { construct = error instanceof TypeError }
+  return [Convert === BigInt, Convert.name, Convert.length, Convert('42'), signed(8, 255n),
+    BigInt.prototype.constructor === Convert, Object.getPrototypeOf(box) === BigInt.prototype,
+    BigInt.prototype.valueOf.call(box), print.call(box, 16), (-255n).toString(2),
+    (1295n).toString(36), descriptor.enumerable, Object.prototype.toString.call(box), type, radix, construct].join(',')
 }

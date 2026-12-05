@@ -15,8 +15,8 @@ interface ElementDecorators {
   initializers?: Expression
 }
 
-function findInConstructorScope(
-  node: ts.ConstructorDeclaration | ts.FunctionExpression, test: (child: ts.Node) => boolean,
+function findInElementScope(
+  node: ts.ClassElement | ts.FunctionExpression, test: (child: ts.Node) => boolean,
 ): ts.Node | undefined {
   const visit = (child: ts.Node): ts.Node | undefined => {
     if (test(child)) return child
@@ -30,12 +30,26 @@ function findInConstructorScope(
 }
 
 function usesNewTarget(node: ts.ConstructorDeclaration): boolean {
-  return !!findInConstructorScope(node, (child) => ts.isMetaProperty(child) && child.keywordToken === ts.SyntaxKind.NewKeyword)
+  return !!findInElementScope(node, (child) => ts.isMetaProperty(child) && child.keywordToken === ts.SyntaxKind.NewKeyword)
 }
 
 function hasSuperExpression(node: ts.ConstructorDeclaration): boolean {
-  return !!findInConstructorScope(node, (child) => ts.isCallExpression(child) &&
+  return !!findInElementScope(node, (child) => ts.isCallExpression(child) &&
     child.expression.kind === ts.SyntaxKind.SuperKeyword && !ts.isExpressionStatement(child.parent))
+}
+
+function needsLexicalSuper(member: ts.ClassElement): boolean {
+  const outsideMethod = ts.isClassStaticBlockDeclaration(member) ||
+    (ts.isPropertyDeclaration(member) && hasModifier(member, ts.SyntaxKind.StaticKeyword)) ||
+    (ts.isMethodDeclaration(member) && (!!member.asteriskToken || hasModifier(member, ts.SyntaxKind.AsyncKeyword)))
+  return !!findInElementScope(member, (child) => {
+    if (child.kind !== ts.SyntaxKind.SuperKeyword) return false
+    if (outsideMethod) return true
+    for (let owner = child.parent; owner !== member; owner = owner.parent) {
+      if (ts.isArrowFunction(owner)) return true
+    }
+    return false
+  })
 }
 
 export class ClassLowering {
@@ -56,6 +70,7 @@ export class ClassLowering {
     if (decoratorsOf(node).length || node.members.some((member) => decoratorsOf(member).length)) return false
     if (node.members.some((member) => hasModifier(member, ts.SyntaxKind.AccessorKeyword))) return false
     if (node.members.some((member) => ts.isConstructorDeclaration(member) && hasSuperExpression(member))) return false
+    if (node.members.some(needsLexicalSuper)) return false
     if (node.members.some((member) => member.name && ts.isComputedPropertyName(member.name) &&
         this.isDynamicClassKey(member.name.expression))) return false
     const computedSuper = (child: ts.Node): true | undefined => {
@@ -342,10 +357,10 @@ export class ClassLowering {
 
   private classBase(node: ts.Expression, scope: Scope): Expression {
     if (ts.isFunctionExpression(node) && !node.asteriskToken && !hasModifier(node, ts.SyntaxKind.AsyncKeyword)) {
-      const newTarget = findInConstructorScope(node, (child) =>
+      const newTarget = findInElementScope(node, (child) =>
         ts.isMetaProperty(child) && child.keywordToken === ts.SyntaxKind.NewKeyword)
       if (newTarget) return fail(newTarget, 'A function expression used as a superclass cannot inspect new.target.')
-      const replacement = findInConstructorScope(node, (child) => {
+      const replacement = findInElementScope(node, (child) => {
         if (!ts.isReturnStatement(child) || !child.expression) return false
         return !['number', 'string', 'boolean', 'bigint', 'symbol', 'null', 'undefined'].includes(this.context.values.kind(child.expression))
       })

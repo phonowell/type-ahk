@@ -134,6 +134,10 @@ export class ExpressionLowering {
         const constructor = this.context.runtimeCall('scalarIntrinsic', [{ kind: 'string', value: prototype }])
         return this.context.members.dynamicOperation('Read', [constructor, { kind: 'string', value: 'prototype' }])
       }
+      if (prototype === 'BigInt') {
+        return this.context.members.dynamicOperation('Read', [this.context.runtimeCall('bigintIntrinsic', []),
+          { kind: 'string', value: 'prototype' }])
+      }
       if (prototype) {
         this.context.runtime.add('objectPrototype')
         return call(name('ts_runtime_builtInPrototype'), [{ kind: 'string', value: prototype }])
@@ -551,6 +555,8 @@ export class ExpressionLowering {
     if (this.context.bindings.isStandard(node, 'Infinity')) return this.numberConstant('positiveInfinity')
     if (this.context.bindings.isStandard(node, 'Math')) return this.context.runtimeCall('mathObject', [])
     if (this.context.bindings.isStandard(node, 'JSON')) return this.context.runtimeCall('jsonIntrinsic', [])
+    if (this.context.bindings.isStandard(node, 'Atomics')) return this.context.runtimeCall('atomicsIntrinsic', [])
+    if (this.context.bindings.isStandard(node, 'BigInt')) return this.context.runtimeCall('bigintIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'String')) return this.context.runtimeCall('stringIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Array')) return this.context.runtimeCall('arrayIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Object')) return this.context.runtimeCall('objectIntrinsic', [])

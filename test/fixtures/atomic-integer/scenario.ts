@@ -27,7 +27,13 @@ export function atomicInteger(): string {
   try { Atomics.load(new Uint8ClampedArray(2) as never, 0) } catch (error) { typeRejected = error instanceof TypeError }
   let rangeRejected = false
   try { Atomics.load(bytes, 99) } catch (error) { rangeRejected = error instanceof RangeError }
+  const atomic = Atomics
+  const load = atomic.load
+  const descriptor = Object.getOwnPropertyDescriptor(atomic, 'compareExchange')!
+  const size = { valueOf() { return 4 } }
   return [stored, signed, exchanged, missed, added, subtracted, and, or, xor, Atomics.load(aliases, 0),
     bigStored, bigOld, bigAdd, bigExchange, Atomics.load(big, 0), largeOld, Atomics.load(large, 0),
-    revalidated, view[0], typeRejected, rangeRejected].join('/')
+    revalidated, view[0], typeRejected, rangeRejected, atomic === Atomics, load.call(null, big, 0),
+    load.name, load.length, descriptor.value.length, descriptor.writable, descriptor.enumerable,
+    Object.prototype.toString.call(atomic), atomic.isLockFree(size as any), atomic.isLockFree(3)].join('/')
 }

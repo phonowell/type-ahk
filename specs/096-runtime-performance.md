@@ -50,3 +50,4 @@ The JSON parser reads ordinary string spans in chunks, while the serializer dire
 | PF30 | Map and Set share collection initialization. Each constructor retains its own entry validation and value handling. An omitted, null or undefined source creates an empty collection, and a signed zero stored by Set is observed as positive zero. |
 | PF31 | Number division with a nonzero numeric literal divisor can use native floating-point division. Division by zero and dynamically coerced operands retain their JavaScript behavior. |
 | PF32 | The runtime may reuse lazily initialized representations for NaN, both infinities and negative zero. Each call returns a Number with the same observable value. |
+| PF33 | On Windows x64, remainder with two Number operands and a nonzero divisor may use native floating-point remainder. NaN, infinity, subnormals and signed zero retain their JavaScript behavior. Number division by zero determines the infinity sign from both operands. |

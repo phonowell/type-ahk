@@ -39,7 +39,7 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
     switch Type(primitive) {
     case "Float": return ts_runtime_readPrototype(ts_runtime_scalarIntrinsic("Number")["prototype"], key, receiver)
     case "Integer": return ts_runtime_readPrototype(ts_runtime_scalarIntrinsic("Boolean")["prototype"], key, receiver)
-    case "ts_runtime_BigInt": return ts_runtime_readPrototype(ts_runtime_builtInPrototype("BigInt"), key, receiver)
+    case "ts_runtime_BigInt": return ts_runtime_readPrototype(ts_runtime_bigintIntrinsic()["prototype"], key, receiver)
     }
     if !ts_runtime_isObjectValue(receiver)
         return ts_runtime_readPrototype(ts_runtime_objectPrototype(), key, receiver)

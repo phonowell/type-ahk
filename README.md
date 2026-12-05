@@ -132,13 +132,15 @@ Import `RunWait`, `Gui`, monitor queries and typed `DllCall` from `type-ahk/ahk`
 
 ## Language and diagnostics
 
-The compiler uses a fixed strict TypeScript profile with ES modules. It reads project paths and aliases from the nearest `tsconfig.json`. Use `-p` to select a different configuration. The compiler passes 1,208 of 1,208 eligible cases from the TypeScript 6.0.3 conformance corpus. [Syntax coverage](docs/syntax-coverage.md) · [Runtime API coverage](docs/runtime-coverage.md) · [Specifications](specs/README.md)
+The compiler uses a fixed strict TypeScript profile with ES modules. It reads project paths and aliases from the nearest `tsconfig.json`. Use `-p` to select a different configuration. The compiler passes 1,212 of 1,212 eligible cases from the TypeScript 6.0.3 conformance corpus. [Syntax coverage](docs/syntax-coverage.md) · [Runtime API coverage](docs/runtime-coverage.md) · [Specifications](specs/README.md)
 
 Build a debug script with `--source-map` and use `pnpm exec type-ahk --locate script.ahk 42` to map a reported AutoHotkey line back to TypeScript. [Runtime source locations](specs/008-runtime-source-locations.md)
 
 The compiler separates module resolution and type-aware lowering from its AutoHotkey representation and emitter. Node can compile scripts on macOS, Linux, and Windows.
 
 ## Benchmarks
+
+Use `pnpm exec type-ahk main.ts --native-numbers` to enable the Windows x64 numeric backend for eligible functions. The generated script includes the ordinary AutoHotkey implementation for fallback. [Native numeric profile](specs/098-native-numeric-functions.md)
 
 Run `pnpm benchmark` to measure build costs and artifact size. The Windows suite also measures startup, workspace interactions, idle resources and the QuickJS bridge. [Results and reproduction](docs/benchmarks.md)
 

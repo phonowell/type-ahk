@@ -11,11 +11,6 @@ import type { Scope, LoweringContext } from './context.js'
 import { errorConstructors, intlConstructors } from './builtins.js'
 import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
 
-const atomicIntegerOperations = new Map([
-  ['load', 'load'], ['store', 'store'], ['exchange', 'exchange'], ['compareExchange', 'compareExchange'],
-  ['add', '+'], ['sub', '-'], ['and', '&'], ['or', '|'], ['xor', '^'],
-])
-
 const stringMethods = new Set([
   'toString', 'valueOf', 'trim', 'at', 'charAt', 'charCodeAt', 'codePointAt',
   'slice', 'substring', 'indexOf', 'lastIndexOf', 'concat', 'includes', 'startsWith', 'endsWith', 'hasOwnProperty',
@@ -131,15 +126,6 @@ export class CallLowering {
           return call(name('ts_runtime_intl' + constructor + 'SupportedLocales'), this.arguments(node, scope))
         }
       }
-      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Atomics')) {
-        const operation = atomicIntegerOperations.get(member.name.text)
-        if (operation !== undefined) {
-          return this.context.runtimeCall('atomicInteger', [{ kind: 'string', value: operation }, ...this.arguments(node, scope)])
-        }
-        if (['wait', 'waitAsync', 'notify'].includes(member.name.text)) {
-          return this.context.runtimeCall('atomicWait', [{ kind: 'string', value: member.name.text }, ...this.arguments(node, scope)])
-        }
-      }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'String') &&
           ['fromCharCode', 'fromCodePoint', 'raw'].includes(member.name.text)) {
         this.context.runtime.add('stringIntrinsic')
@@ -150,13 +136,6 @@ export class CallLowering {
         this.context.runtime.add('mathObject')
         const method = call(name('ts_runtime_mathMethod'), [{ kind: 'string', value: member.name.text }])
         return call({ kind: 'group', value: method }, this.arguments(node, scope))
-      }
-      if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'BigInt') &&
-          (member.name.text === 'asIntN' || member.name.text === 'asUintN')) {
-        this.context.runtime.add('bigintConversion')
-        return call(name('ts_runtime_bigIntWidth'), [
-          { kind: 'boolean', value: member.name.text === 'asIntN' }, ...this.arguments(node, scope),
-        ])
       }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'Reflect')) {
         return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
@@ -319,6 +298,7 @@ export class CallLowering {
     const receiver = this.context.expressions.lower(member.expression, scope)
     if (!node.arguments.length && key === 'toString') return this.context.runtimeCall('toString', [receiver])
     if (!node.arguments.length && key === 'valueOf') return receiver
+    if (kind === 'bigint' && key === 'toString') return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
     if (kind !== 'boolean' && key === 'toLocaleString') {
       return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
     }

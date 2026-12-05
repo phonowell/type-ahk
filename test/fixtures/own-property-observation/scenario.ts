@@ -29,4 +29,3 @@ export function ownPropertyObservation(): string {
     named.description, nameless.description === undefined, dynamic.description, uncheckedRecordExtension(),
   ].join('|')
 }
-

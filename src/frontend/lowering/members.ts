@@ -237,7 +237,7 @@ export class MemberLowering {
         return this.stringOperation('stringGet', [receiver, this.context.expressions.lower(index, scope)])
       }
     }
-    if (kind === 'string' || kind === 'boxed-string' || kind === 'array' && this.isObjectPrototypeAccess(node)) {
+    if (kind === 'string' || kind === 'boxed-string' || kind === 'bigint' || kind === 'array' && this.isObjectPrototypeAccess(node)) {
       return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     return unsupported(node)

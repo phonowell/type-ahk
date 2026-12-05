@@ -86,6 +86,8 @@ export function arithmeticCoercion(): string {
 
 function numericConstants(): string {
   function divide(value: number): number { return value / 2 }
+  function dynamicDivide(left: number, right: number): number { return left / right }
+  function remainder(left: number, right: number): number { return left % right }
   let samples = ''
   for (const value of [7, Infinity, -Infinity, NaN, -0, 5e-324]) {
     const quotient = divide(value)
@@ -95,6 +97,13 @@ function numericConstants(): string {
     Number.isNaN(divide(NaN)), divide(Infinity) === Infinity,
     Object.is(divide(-0), -0), Object.is(-4 % 2, -0), Object.is(-6 % 2, -0),
     1 / 0 === Infinity, -1 / 0 === -Infinity, Number.isNaN(0 / 0),
+    dynamicDivide(-5e-324, -0) === Infinity, dynamicDivide(Infinity, -0) === -Infinity,
+    dynamicDivide(-Infinity, 0) === -Infinity, Number.isNaN(dynamicDivide(NaN, -0)),
+    Object.is(remainder(-0, 2), -0), Object.is(remainder(-0, Infinity), -0),
+    Object.is(remainder(-8, -2), -0), remainder(5, -Infinity) === 5,
+    Number.isNaN(remainder(NaN, 4)), Number.isNaN(remainder(2, NaN)),
+    Number.isNaN(remainder(Infinity, 2)), Number.isNaN(remainder(2, -0)),
+    remainder(5e-324, 1) === 5e-324, remainder(1e300, 3) === 0,
   ].join('/')
 }
 

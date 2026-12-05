@@ -24,6 +24,8 @@ import { bigintRuntime } from './bigint-runtime.js'
 import { bigintConversionRuntime } from './bigint-conversion-runtime.js'
 import { atomicWaitRuntime } from './atomic-wait-runtime.js'
 import { atomicIntegerRuntime } from './atomic-integer-runtime.js'
+import { atomicsIntrinsicRuntime } from './atomics-intrinsic-runtime.js'
+import { bigintIntrinsicRuntime } from './bigint-intrinsic-runtime.js'
 import { intrinsicFunctionRuntime, mathObjectRuntime } from './math-object-runtime.js'
 import { stringIntrinsicRuntime } from './string-intrinsic-runtime.js'
 import { arrayIntrinsicRuntime } from './array-intrinsic-runtime.js'
@@ -261,6 +263,8 @@ ts_runtime_runContinuation(result) {
   bigintConversion: bigintConversionRuntime,
   atomicWait: atomicWaitRuntime,
   atomicInteger: atomicIntegerRuntime,
+  atomicsIntrinsic: atomicsIntrinsicRuntime,
+  bigintIntrinsic: bigintIntrinsicRuntime,
   intrinsicFunction: intrinsicFunctionRuntime,
   mathObject: mathObjectRuntime,
   stringIntrinsic: stringIntrinsicRuntime,
@@ -497,7 +501,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   intlPluralRules: ['intlLocales'],
   intlRelativeTime: ['intlLocales'],
   unicodeCase: ['stringOperations'],
-  dynamicDispatch: ['stringIntrinsic', 'typedArrayIndex', 'classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionPrototype', 'errorIntrinsic', 'scalarIntrinsic', 'symbolIntrinsic'],
+  dynamicDispatch: ['stringIntrinsic', 'typedArrayIndex', 'classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionPrototype', 'errorIntrinsic', 'scalarIntrinsic', 'symbolIntrinsic', 'bigintIntrinsic'],
   dynamicEnumeration: ['objectEntries', 'ownProperty', 'objectPrototype'],
   dynamicDelete: ['dynamicDispatch', 'recordDelete', 'arrayDelete'],
   instanceOf: ['looseEqual', 'objectPrototype', 'recordCall', 'truthy', 'construct'],
@@ -533,6 +537,8 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   bigintConversion: ['errors'],
   atomicWait: ['byteArray', 'async', 'bitwise', 'recordMap'],
   atomicInteger: ['byteArray'],
+  atomicsIntrinsic: ['atomicInteger', 'atomicWait', 'intrinsicFunction', 'wellKnownSymbol'],
+  bigintIntrinsic: ['bigintConversion', 'intrinsicFunction', 'wellKnownSymbol', 'looseEqual'],
   intrinsicFunction: ['objectPrototype'],
   mathObject: ['math', 'intrinsicFunction', 'wellKnownSymbol'],
   stringIntrinsic: ['intrinsicFunction', 'stringConstruct', 'stringPrototype'],
