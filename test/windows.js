@@ -94,6 +94,7 @@ import { fixedPathAliases } from './fixtures/fixed-path-aliases/scenario.ts'
 import { jsonNamespaceImports } from './fixtures/json-namespace-imports/scenario.ts'
 import { classPrototypeMutation } from './fixtures/class-prototype-mutation/scenario.ts'
 import { regexpBackreferences } from './fixtures/regexp-backreferences/scenario.ts'
+import { regexpProtocols } from './fixtures/regexp-protocols/scenario.ts'
 import { bigIntegers } from './fixtures/bigint/scenario.ts'
 import { iteration } from './fixtures/iteration/scenario.ts'
 import { internationalization } from './fixtures/intl/scenario.ts'
@@ -251,6 +252,7 @@ const cases = [
   ['json-namespace-imports/main', await jsonNamespaceImports()],
   ['class-prototype-mutation/main', classPrototypeMutation()],
   ['regexp-backreferences/main', regexpBackreferences()],
+  ['regexp-protocols/main', regexpProtocols()],
   ['bigint/main', bigIntegers()],
   ['iteration/main', iteration()],
   ['intl/main', internationalization()],

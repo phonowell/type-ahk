@@ -8,9 +8,20 @@ const weakMethods = [['has', 'Has', 1], ['delete', 'Delete', 1]] as const
 
 function installMethods(methods: readonly (readonly [string, string, number])[], indent = '    '): string {
   return methods.map(([key, implementation, length]) =>
-    `${indent}ts_runtime_installKeyedMethod(prototype, native, "${key}", "${implementation}", ${length}.0)`,
+    `${indent}ts_runtime_installKeyedMethod(prototype, native, "${key}", ts_runtime_keyed${implementation}, ${length}.0)`,
   ).join('\n')
 }
+
+const implementations = [...commonMethods, ...mapMethods, ...setMethods].map(([, method, length]) => {
+  const parameters = ['first', 'second'].slice(0, method === 'ForEach' ? 2 : length)
+  const signature = parameters.map((parameter) => `, ${parameter} := unset`).join('')
+  const args = parameters.map((parameter) => `${parameter} ?? ts_runtime_undefined()`).join(', ')
+  return `ts_runtime_keyed${method}(native, receiver${signature}, *) {
+    if !(receiver is native)
+        throw TypeError("Incompatible collection receiver")
+    return receiver.${method}(${args})
+}`
+}).join('\n\n')
 
 export const keyedIntrinsicRuntime = `ts_runtime_keyedIntrinsic(label) {
     static constructors := Map()
@@ -57,9 +68,8 @@ ${installMethods(setMethods, '        ')}
     return constructor
 }
 
-ts_runtime_installKeyedMethod(prototype, native, key, method, length) {
-    implementation := ts_runtime_keyedMethod.Bind(native, method, Integer(length))
-    value := ts_runtime_IntrinsicFunction(key, length, implementation, false, true)
+ts_runtime_installKeyedMethod(prototype, native, key, implementation, length) {
+    value := ts_runtime_IntrinsicFunction(key, length, implementation.Bind(native), false, true)
     ts_runtime_intrinsicProperty(prototype, key, value, true, true)
 }
 
@@ -75,14 +85,4 @@ ts_runtime_keyedSize(native, receiver, *) {
     return receiver.Size
 }
 
-ts_runtime_keyedMethod(native, method, length, receiver, args*) {
-    if !(receiver is native)
-        throw TypeError("Incompatible collection receiver")
-    first := args.Length >= 1 ? args[1] : ts_runtime_undefined()
-    second := args.Length >= 2 ? args[2] : ts_runtime_undefined()
-    if length == 0
-        return receiver.%method%()
-    if length == 2 || method == "ForEach"
-        return receiver.%method%(first, second)
-    return receiver.%method%(first)
-}`
+${implementations}`

@@ -50,14 +50,16 @@ ts_runtime_stringPrototypeMethod(method, basic, receiver, args*) {
         return ts_runtime_stringSource(receiver)
     if method == "match" || method == "matchAll"
         return ts_runtime_stringMatch(method, receiver, args*)
+    switch method {
+    case "split": return ts_runtime_stringSplit(receiver, args*)
+    case "replace": return ts_runtime_stringReplace(receiver, args*)
+    case "replaceAll": return ts_runtime_stringReplaceAll(receiver, args*)
+    case "search": return ts_runtime_stringSearch(receiver, args*)
+    }
     text := ts_runtime_stringReceiver(receiver)
     if basic
         return ts_runtime_stringMethod(method, text, args*)
     switch method {
-    case "split": return ts_runtime_stringSplit(text, args*)
-    case "replace": return ts_runtime_stringReplace(text, args*)
-    case "replaceAll": return ts_runtime_stringReplaceAll(text, args*)
-    case "search": return ts_runtime_stringSearch(text, args*)
     case "toUpperCase", "toLowerCase": return ts_runtime_unicodeCase(text, method == "toUpperCase", args*)
     case "toLocaleUpperCase", "toLocaleLowerCase": return ts_runtime_intlCase(method == "toLocaleUpperCase", text, args*)
     case "localeCompare": return ts_runtime_intlCompare(text, args*)

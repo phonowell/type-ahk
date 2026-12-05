@@ -126,7 +126,7 @@ export const regexpMatchRuntime = `ts_runtime_regexpMatch(pattern, value := unse
         matched := ts_runtime_stringCoerce(ts_runtime_dynamicRead(result, "0"))
         matches.Push(matched)
         if !StrLen(matched) {
-            index := Max(0, Min(9007199254740991, ts_runtime_toInteger(ts_runtime_dynamicRead(pattern, "lastIndex"))))
+            index := ts_runtime_regexpLastIndex(pattern)
             ts_runtime_dynamicWrite(pattern, "lastIndex", Float(ts_runtime_advanceStringIndex(input, index, unicode)))
         }
     }
@@ -141,32 +141,37 @@ export const regexpMatchRuntime = `ts_runtime_regexpMatch(pattern, value := unse
 }`
 
 export const regexpMatchAllRuntime = `ts_runtime_regexpMatchAll(pattern, value := unset, *) {
-    if !(pattern is ts_runtime_RegExp)
-        throw TypeError("RegExp matching requires a regular expression")
+    if !ts_runtime_isObjectValue(pattern)
+        throw TypeError("RegExp matching requires an object receiver")
     text := ts_runtime_stringCoerce(value ?? ts_runtime_undefined())
-    matcher := ts_runtime_RegExp(pattern.Source, pattern.Flags, [], pattern.Surrogate)
-    matcher.Pattern := pattern.Pattern
-    matcher.LastIndex := Max(0, Min(9007199254740991, ts_runtime_toInteger(pattern.LastIndex)))
-    return ts_runtime_RegExpStringIterator(matcher, text)
+    constructor := ts_runtime_regexpSpeciesConstructor(pattern)
+    flags := ts_runtime_stringCoerce(ts_runtime_dynamicRead(pattern, "flags"))
+    matcher := ts_runtime_construct(constructor, pattern, flags)
+    ts_runtime_dynamicWrite(matcher, "lastIndex", Float(ts_runtime_regexpLastIndex(pattern)))
+    unicode := InStr(flags, "u", true) || InStr(flags, "v", true)
+    return ts_runtime_RegExpStringIterator(matcher, text, InStr(flags, "g", true) != 0, unicode)
 }
 
 class ts_runtime_RegExpStringIterator {
-    __New(matcher, text) {
+    __New(matcher, text, globalMatch, unicode) {
         this.Matcher := matcher
         this.Text := text
+        this.GlobalMatch := globalMatch
+        this.Unicode := unicode
         this.Complete := false
     }
 
     Next(*) {
         if !this.Complete {
             matcher := this.Matcher
-            result := matcher.Exec(this.Text)
+            result := ts_runtime_regexpExecResult(matcher, this.Text)
             if result != ts_runtime_null() {
-                if !matcher.Global
+                if !this.GlobalMatch
                     this.Complete := true
-                else if !StrLen(result[1])
-                    matcher.LastIndex := Float(ts_runtime_advanceStringIndex(this.Text, Integer(matcher.LastIndex),
-                        matcher.Unicode || matcher.UnicodeSets))
+                else if !StrLen(ts_runtime_stringCoerce(ts_runtime_dynamicRead(result, "0"))) {
+                    next := ts_runtime_advanceStringIndex(this.Text, ts_runtime_regexpLastIndex(matcher), this.Unicode)
+                    ts_runtime_dynamicWrite(matcher, "lastIndex", Float(next))
+                }
                 return Map("done", false, "value", result)
             }
         }

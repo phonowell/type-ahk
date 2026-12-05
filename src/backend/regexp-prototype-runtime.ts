@@ -18,10 +18,12 @@ export const regexpPrototypeRuntime = `ts_runtime_installRegExpPrototype(prototy
 ${flagGetters}
     ts_runtime_installRegExpGetter(prototype, "source", ts_runtime_regexpSource.Bind(prototype))
     ts_runtime_installRegExpGetter(prototype, "flags", ts_runtime_regexpFlags)
-    matcher := ts_runtime_IntrinsicFunction("[Symbol.match]", 1.0, ts_runtime_regexpMatch, false, true)
-    matchAll := ts_runtime_IntrinsicFunction("[Symbol.matchAll]", 1.0, ts_runtime_regexpMatchAll, false, true)
-    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("match"), matcher, true, true)
-    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("matchAll"), matchAll, true, true)
+    for key, implementation in Map("match", ts_runtime_regexpMatch, "matchAll", ts_runtime_regexpMatchAll,
+        "replace", ts_runtime_regexpReplace, "search", ts_runtime_regexpSearch, "split", ts_runtime_regexpSplit) {
+        method := ts_runtime_IntrinsicFunction("[Symbol." . key . "]", key == "replace" || key == "split" ? 2.0 : 1.0,
+            implementation, false, true)
+        ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol(key), method, true, true)
+    }
 }
 
 ts_runtime_installRegExpGetter(prototype, key, implementation) {
@@ -50,6 +52,24 @@ ts_runtime_regexpExecResult(receiver, text) {
     if result != ts_runtime_null() && !ts_runtime_isObjectValue(result)
         throw TypeError("RegExp exec must return an object or null")
     return result
+}
+
+ts_runtime_regexpLastIndex(pattern) {
+    return Max(0, Min(9007199254740991, ts_runtime_toInteger(ts_runtime_dynamicRead(pattern, "lastIndex"))))
+}
+
+ts_runtime_regexpSpeciesConstructor(pattern) {
+    constructor := ts_runtime_dynamicRead(pattern, "constructor")
+    if constructor == ts_runtime_undefined()
+        return ts_runtime_regexpIntrinsic()
+    if !ts_runtime_isObjectValue(constructor)
+        throw TypeError("RegExp constructor property must be an object")
+    species := ts_runtime_dynamicRead(constructor, ts_runtime_wellKnownSymbol("species"))
+    if ts_runtime_isNullish(species)
+        return ts_runtime_regexpIntrinsic()
+    if !ts_runtime_isConstructor(species)
+        throw TypeError("RegExp species must be a constructor")
+    return species
 }
 
 ts_runtime_regexpString(receiver, *) {

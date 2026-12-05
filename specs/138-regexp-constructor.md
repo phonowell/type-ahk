@@ -6,6 +6,9 @@
 | RC2 | Direct calls and construction with string literals use the same translation as regular expression literals. Invalid flags and patterns throw a catchable `SyntaxError`. |
 | RC3 | Runtime string patterns accept the common syntax and flags of the AutoHotkey regular-expression engine, with ECMAScript constructor coercion, normalized flags and escaped source text. Runtime Unicode property escapes and Unicode sets require a compile-time pattern. |
 | RC4 | String `match` and `matchAll` invoke custom symbol methods with the original receiver, and construct a regular expression when the protocol method is absent. The built-in `Symbol.match` observes `exec` and the receiver's flags. Direct RegExp `Symbol.matchAll` invocation also supports a non-global matcher. |
+| RC5 | String `search`, `replace`, `replaceAll` and `split` dispatch their symbol methods before converting the string receiver. A present non-callable method throws. `replaceAll` validates the global flag before looking up the method for a RegExp. |
+| RC6 | The RegExp symbol methods accept object receivers, use the receiver's observable `exec`, and preserve the ordering of input coercion, state changes and result reads. Search restores `lastIndex` after a completed match attempt. Replace supports capture substitutions and callback arguments from custom match objects. |
+| RC7 | RegExp split and matchAll create a matcher via `Symbol.species`. Split adds the sticky flag and includes captures. MatchAll copies the starting index and advances zero-width matches in Unicode mode. |
 
 Dynamic patterns remain subject to AutoHotkey engine differences in grammar and matching. Use literal patterns for Unicode set operations and property escapes.
 

@@ -24,25 +24,28 @@ ts_runtime_regexpIsPattern(value) {
     return marker == ts_runtime_undefined() ? value is ts_runtime_RegExp : ts_runtime_truthy(marker)
 }
 
-ts_runtime_stringMatch(method, receiver, pattern := unset, *) {
+ts_runtime_stringPatternMethod(receiver, pattern, method, requireGlobal := false) {
     if ts_runtime_isNullish(receiver)
         throw TypeError("A string method requires a receiver")
+    if ts_runtime_isNullish(pattern)
+        return ts_runtime_undefined()
+    if requireGlobal && ts_runtime_regexpIsPattern(pattern) {
+        flags := ts_runtime_dynamicRead(pattern, "flags")
+        if ts_runtime_isNullish(flags) || !InStr(ts_runtime_stringCoerce(flags), "g", true)
+            throw TypeError("A global regular expression is required")
+    }
+    return ts_runtime_dynamicRead(pattern, ts_runtime_wellKnownSymbol(method))
+}
+
+ts_runtime_stringMatch(method, receiver, pattern := unset, *) {
     pattern := pattern ?? ts_runtime_undefined()
     all := method == "matchAll"
-    symbol := ts_runtime_wellKnownSymbol(method)
-    if !ts_runtime_isNullish(pattern) {
-        if all && ts_runtime_regexpIsPattern(pattern) {
-            flags := ts_runtime_dynamicRead(pattern, "flags")
-            if ts_runtime_isNullish(flags) || !InStr(ts_runtime_stringCoerce(flags), "g", true)
-                throw TypeError("String.matchAll requires a global regular expression")
-        }
-        callback := ts_runtime_dynamicRead(pattern, symbol)
-        if !ts_runtime_isNullish(callback)
-            return ts_runtime_dynamicInvoke(callback, pattern, receiver)
-    }
+    callback := ts_runtime_stringPatternMethod(receiver, pattern, method, all)
+    if !ts_runtime_isNullish(callback)
+        return ts_runtime_dynamicInvoke(callback, pattern, receiver)
     text := ts_runtime_stringCoerce(receiver)
     regex := ts_runtime_regexpConstruct(pattern, all ? "g" : "")
-    callback := ts_runtime_dynamicRead(regex, symbol)
+    callback := ts_runtime_dynamicRead(regex, ts_runtime_wellKnownSymbol(method))
     return ts_runtime_dynamicInvoke(callback, regex, text)
 }
 
@@ -63,9 +66,10 @@ ts_runtime_regexpConstruct(pattern := unset, flags := unset, *) {
 ts_runtime_regexpCreate(pattern, flags := unset, isPattern := false) {
     specifyFlags := IsSet(flags) && flags != ts_runtime_undefined()
     if pattern is ts_runtime_RegExp {
-        if !specifyFlags {
-            copy := ts_runtime_RegExp(pattern.Source, pattern.Flags, [], pattern.Surrogate)
-            copy.Pattern := pattern.Pattern
+        appendSticky := specifyFlags && Type(flags) == "String" && !pattern.Sticky && flags == pattern.Flags . "y"
+        if !specifyFlags || appendSticky || Type(flags) == "String" && flags == pattern.Flags {
+            copy := ts_runtime_RegExp(pattern.Source, appendSticky ? flags : pattern.Flags, [], pattern.Surrogate)
+            copy.Pattern := appendSticky ? "A" . pattern.Pattern : pattern.Pattern
             return copy
         }
         source := pattern.Source

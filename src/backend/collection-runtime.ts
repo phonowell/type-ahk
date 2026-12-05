@@ -257,8 +257,8 @@ export const arraySliceRuntime = `ts_runtime_arraySlice(items, start := unset, f
     ts_runtime_setArrayLength(result, Float(Max(0, last - first)))
     Loop result.Length {
         index := Integer(first) + A_Index - 1
-        if ts_runtime_arrayLikeHas(items, index)
-            result[A_Index] := ts_runtime_arrayLikeGet(items, index)
+        if ts_runtime_arrayLikeReadPresent(items, index, &value)
+            result[A_Index] := value
     }
     return result
 }`

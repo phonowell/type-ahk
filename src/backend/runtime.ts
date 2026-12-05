@@ -283,6 +283,10 @@ ts_runtime_runContinuation(result) {
   typedArrayIndex: typedArrayIndexRuntime,
   arrayCallbacks: arrayCallbackRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
+    if Type(items) == "Array" && Type(index) == "Float" && index >= 0 && index < 4294967295
+        && (position := Integer(index)) == index && items.Has(position + 1)
+        && !ObjHasOwnProp(items, "ts_runtime_arrayPropertyState")
+        return items[position + 1]
     return ts_runtime_dynamicRead(items, ts_runtime_propertyKey(index))
 }`,
   arraySet: `ts_runtime_arraySet(items, index, value) {
@@ -478,9 +482,9 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   json: ['recordKeys', 'stringOperations', 'typeOf', 'arrayAt', 'errors', 'dynamicDispatch', 'recordSpreadInto'],
   jsonIntrinsic: ['json', 'intrinsicFunction', 'wellKnownSymbol'],
   stringUnicode: ['stringOperations'],
-  stringSplit: ['stringOperations', 'regexp', 'bitwise', 'advanceStringIndex'],
-  stringReplace: ['stringOperations', 'regexp', 'callWithReceiver', 'typeOf', 'advanceStringIndex'],
-  stringSearch: ['stringOperations', 'regexp'],
+  stringSplit: ['stringOperations', 'regexpPrototype', 'bitwise', 'advanceStringIndex', 'construct', 'arrayLike'],
+  stringReplace: ['stringOperations', 'regexpPrototype', 'callWithReceiver', 'typeOf', 'advanceStringIndex', 'arrayLike'],
+  stringSearch: ['stringOperations', 'regexpPrototype', 'sameValue'],
   arrayMutation: ['arrayLike', 'dynamicDelete', 'errors'],
   arraySort: ['arrayLike', 'dynamicDelete', 'errors', 'undefined', 'typeOf', 'callWithReceiver', 'stringCoerce', 'utf16Order'],
   javascriptBridge: ['javascriptValue', 'byteArray'],
@@ -598,7 +602,8 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   asyncDispose: ['dispose', 'async'],
   regexp: ['null', 'undefined', 'objectPrototype', 'looseEqual', 'regexpIntrinsic'],
   regexpIntrinsic: ['regexp', 'intrinsicFunction', 'errors', 'stringCoerce', 'dynamicDispatch', 'wellKnownSymbol'],
-  regexpPrototype: ['regexp', 'intrinsicFunction', 'stringCoerce', 'dynamicDispatch', 'typeOf', 'regexpMatch', 'regexpMatchAll'],
+  regexpPrototype: ['regexp', 'intrinsicFunction', 'stringCoerce', 'dynamicDispatch', 'typeOf', 'regexpMatch', 'regexpMatchAll',
+    'stringSplit', 'stringReplace', 'stringSearch'],
   regexpMatch: ['regexp', 'stringOperations', 'advanceStringIndex'],
   regexpMatchAll: ['regexp', 'stringOperations', 'advanceStringIndex'],
   stringIterator: ['iterator', 'stringOperations'],
