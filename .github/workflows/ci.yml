@@ -226,7 +226,7 @@ jobs:
         run: |
           $env:TYPE_AHK_JS_DLL = (Resolve-Path "$env:RUNNER_TEMP/type-ahk-js/Release/type-ahk-js.dll").Path
           $baseline = Join-Path $env:RUNNER_TEMP 'type-ahk-baseline'
-          git fetch --depth 1 origin 571cecb85349c4285790a949793165355f6f5391
+          git fetch --depth 1 origin 5c8e6c19bab8813e0cb078264bf7f6ebbd173888
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           git worktree add --detach $baseline FETCH_HEAD
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
