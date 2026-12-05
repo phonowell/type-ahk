@@ -38,7 +38,7 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
     if native.HasOwnProp("Value")
         return ts_runtime_dataDescriptor(native.Value)
     if native.HasOwnProp("Call")
-        return ts_runtime_dataDescriptor(ts_runtime_classMethodValue(receiver, native), true, false)
+        return ts_runtime_dataDescriptor(ts_runtime_classMethodValue(receiver, member, native), true, false)
     return Map("get", native.HasOwnProp("Get") ? ts_runtime_receiverFunction(native.Get) : ts_runtime_undefined(),
         "set", native.HasOwnProp("Set") ? ts_runtime_receiverFunction(native.Set) : ts_runtime_undefined(),
         "enumerable", false, "configurable", true)

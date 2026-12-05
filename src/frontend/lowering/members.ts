@@ -1,6 +1,6 @@
 import ts from 'typescript'
 import { call, member, name } from '../../ahk.js'
-import type { Expression, IndexedValue } from '../../ahk.js'
+import type { Expression, IndexedValue, MemberValue } from '../../ahk.js'
 import { unsupported } from '../diagnostic.js'
 import type { Scope, LoweringContext } from './context.js'
 import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
@@ -94,7 +94,10 @@ export class MemberLowering {
   readMember(
     node: ts.PropertyAccessExpression | ts.ElementAccessExpression, scope: Scope, receiver: Expression,
   ): Expression {
-    if (ts.isPropertyAccessExpression(node) && ts.isPrivateIdentifier(node.name)) return this.context.classes.classAccess(node, receiver)
+    if (ts.isPropertyAccessExpression(node) && ts.isPrivateIdentifier(node.name)) {
+      const target = this.context.classes.classAccess(node, receiver)
+      return this.context.bindings.isMethod(node.name) ? this.readClassMethod(target) : target
+    }
     const native = ts.isPropertyAccessExpression(node) ? this.context.bindings.nativeMember(node) : undefined
     if (native?.kind === 'value') {
       const value = member(receiver, native.name)
@@ -196,7 +199,9 @@ export class MemberLowering {
         return member(receiver, 'Prototype')
       }
       const key = this.context.classes.classBracketKey(node, scope)
-      return key ? call(name('ts_runtime_classRead'), [receiver, key]) : this.context.classes.classAccess(node, receiver)
+      if (key) return call(name('ts_runtime_classRead'), [receiver, key])
+      const target = this.context.classes.classAccess(node, receiver)
+      return this.context.bindings.isMethod(property) ? this.readClassMethod(target) : target
     }
     if (kind === 'record') {
       if (this.context.values.builtInPrototype(node.expression) ||
@@ -245,6 +250,11 @@ export class MemberLowering {
       }
     }
     return unsupported(node)
+  }
+
+  private readClassMethod(target: MemberValue): Expression {
+    this.context.runtime.add('runtimeClass')
+    return call(name('ts_runtime_classRead'), [target.object, { kind: 'string', value: target.property }])
   }
 
   isRegExpLastIndex(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): boolean {
