@@ -1,16 +1,22 @@
 import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { record, run } from './report.js'
 import { measuredSeeds, scenarioInput, scenarios, validationSeed } from './scenario-inputs.js'
 
 const errorOutput = '/ErrorStdOut=UTF-8'
 
-function prepare(directory, data) {
+function prepare(directory, data, endpoint) {
   const sample = join(directory, 'sample')
   rmSync(sample, { recursive: true, force: true })
   mkdirSync(sample)
   writeFileSync(join(sample, 'input.txt'), data.input)
+  if (endpoint) writeFileSync(join(sample, 'endpoint.txt'), endpoint)
+  for (const { name, bytes } of data.extraFiles ?? []) {
+    const target = join(sample, name)
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, bytes)
+  }
   if (data.files) {
     const inbox = join(sample, 'inbox')
     mkdirSync(inbox)
@@ -34,13 +40,29 @@ function verify(sample, data) {
 }
 
 export async function benchmarkScenarios({ report, cliBuild, ahk, native, fixtures, start, readResources, packager }) {
+  const support = join(fixtures, 'scenarios')
+  const endpointFile = join(support, 'endpoint.txt')
+  const server = start(process.execPath, [join(support, 'http-host.mjs'), endpointFile])
+  try {
+    await server.ready()
+    const endpoint = readFileSync(endpointFile, 'utf8')
+    assert.match(endpoint, /^http:\/\/127\.0\.0\.1:\d+$/)
+    await measureScenarios({ report, cliBuild, ahk, native, fixtures, start, readResources, packager, support, endpoint })
+  } finally {
+    await server.stop()
+  }
+}
+
+async function measureScenarios({ report, cliBuild, ahk, native, fixtures, start, readResources, packager, support, endpoint }) {
   const { samples, warmups, idleSeconds } = report.options
   const baseline = process.env.TYPE_AHK_BASELINE_CLI
-  const support = join(fixtures, 'scenarios')
-  report.scenarios = { measuredSeeds, validationSeed, workloads: scenarios.map(({ name, sizes }) => ({ name, sizes })) }
+  report.scenarios = {
+    measuredSeeds, validationSeed,
+    workloads: scenarios.map(({ name, sizes, upstream }) => ({ name, sizes, ...(upstream && { upstream }) })),
+  }
 
   for (const scenario of scenarios) {
-    const { name, sizes, clipboard, timer } = scenario
+    const { name, sizes, clipboard, timer, desktop, http, upstream } = scenario
     console.log('Compare scenario ' + name)
     const variants = []
 
@@ -55,20 +77,23 @@ export async function benchmarkScenarios({ report, cliBuild, ahk, native, fixtur
 
     const interpreterBytes = statSync(ahk).size
     const handwritten = join(support, name + '.ahk')
-    const helpers = [join(support, 'host.ahk'), ...(timer ? [join(fixtures, 'clock.ahk')] : [])]
+    const localHelpers = ['host.ahk', ...(scenario.native ? ['native.ahk'] : [])]
+    const helpers = [...localHelpers.map((file) => join(support, file)), ...(timer ? [join(fixtures, 'clock.ahk')] : [])]
     const scriptBytes = statSync(handwritten).size + helpers.reduce((sum, path) => sum + statSync(path).size, 0)
     const manualDir = join(support, name + '-ahk')
     const manual = join(manualDir, name + '.ahk')
     add('ahk', ahk, [errorOutput, manual], scriptBytes, scriptBytes + interpreterBytes)
     copyFileSync(handwritten, manual)
-    copyFileSync(helpers[0], join(manualDir, 'host.ahk'))
-    if (timer) copyFileSync(helpers[1], join(support, 'clock.ahk'))
+    for (const file of localHelpers) copyFileSync(join(support, file), join(manualDir, file))
+    if (timer) copyFileSync(join(fixtures, 'clock.ahk'), join(support, 'clock.ahk'))
 
-    if (clipboard) {
-      report.skipped.push({ workload: name + '-node', reason: 'Node.js has no built-in Windows clipboard API' })
+    if (clipboard || desktop) {
+      const operation = clipboard ? 'clipboard' : 'desktop window and control'
+      report.skipped.push({ workload: name + '-node', reason: 'Node.js has no built-in Windows ' + operation + ' API' })
     } else {
-      const node = join(support, 'node.mjs')
-      const target = join(support, name + '-node', 'node.mjs')
+      const file = upstream ? 'node-extended.mjs' : 'node.mjs'
+      const node = join(support, file)
+      const target = join(support, name + '-node', file)
       const bytes = statSync(node).size
       add('node', process.execPath, [target, name], bytes, bytes + statSync(process.execPath).size)
       copyFileSync(node, target)
@@ -80,7 +105,7 @@ export async function benchmarkScenarios({ report, cliBuild, ahk, native, fixtur
       const directory = join(support, name + '-' + variant)
       mkdirSync(directory)
       // Keep the emitted local includes next to the script for interpreter execution.
-      copyFileSync(helpers[0], join(directory, 'host.ahk'))
+      for (const file of localHelpers) copyFileSync(join(support, file), join(directory, file))
       const script = join(directory, name + '.ahk')
       const built = cliBuild(entry, script, [], compiler)
       const scriptSize = built.bytes + helpers.reduce((sum, path) => sum + statSync(path).size, 0)
@@ -111,7 +136,7 @@ export async function benchmarkScenarios({ report, cliBuild, ahk, native, fixtur
         for (let offset = 0; offset < variants.length; offset++) {
           const index = (round + offset) % variants.length
           const variant = variants[index]
-          const sample = prepare(variant.directory, data)
+          const sample = prepare(variant.directory, data, http ? endpoint : undefined)
           const started = performance.now()
           const stdout = run(variant.command, [...variant.args, String(size)])
           const elapsed = performance.now() - started
@@ -133,7 +158,7 @@ export async function benchmarkScenarios({ report, cliBuild, ahk, native, fixtur
     const size = sizes.at(-1)
     const data = scenarioInput(name, size, validationSeed)
     for (const { workload, directory, command, args } of variants) {
-      const sample = prepare(directory, data)
+      const sample = prepare(directory, data, http ? endpoint : undefined)
       const resident = start(command, [...args, String(size), 'hold'])
       try {
         const started = await resident.ready()

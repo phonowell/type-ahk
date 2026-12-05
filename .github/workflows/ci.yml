@@ -19,7 +19,7 @@ on:
         type: number
         default: 20
       benchmark_scenarios:
-        description: Compare Windows file, log, clipboard and timer workloads
+        description: Compare Windows automation and application workloads
         type: boolean
         default: false
       benchmark_idle_seconds:
@@ -181,7 +181,7 @@ jobs:
         run: |
           if ($env:BENCHMARK_SCENARIOS -eq 'true' -or $env:BENCHMARK_COMPARE -eq 'true') {
             $source = Join-Path $env:RUNNER_TEMP 'type-ahk-numeric-baseline'
-            git fetch --depth 1 origin 0e8d03cc8b1366aedb9016d0fb339c43e2365774
+            git fetch --depth 1 origin abb57814f460cbe154b851d8125e86b0a1c5c243
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             git worktree add --detach $source FETCH_HEAD
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
