@@ -100,11 +100,8 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
             if descriptor && descriptor.Has("get")
                 return ts_runtime_arrayReadOwn(target, key, 0, second)
         }
-        if hasSecond && target is ts_runtime_RegExp && key != "lastIndex" {
-            state := target.OwnProperties()
-            owner := state && state.HasOwnKey(key) ? state : target.ts_runtime_intrinsicPrototype().FindOwner(key)
-            return owner ? owner.ReadOwn(key, second) : ts_runtime_undefined()
-        }
+        if hasSecond && target is ts_runtime_RegExp
+            return target.ReadProperty(key, second)
         return ts_runtime_dynamicRead(target, key)
     case "set":
         if target is ts_runtime_RecordMap

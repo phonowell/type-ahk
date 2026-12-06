@@ -14,13 +14,8 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         if member == "" || !HasProp(receiver, member)
             return receiver.ts_runtime_intrinsicPrototype().ReadProperty(key, receiver)
     }
-    if receiver is ts_runtime_RegExp {
-        if key == "lastIndex"
-            return receiver.LastIndex
-        state := receiver.OwnProperties()
-        if state && state.HasOwnKey(key)
-            return state.ReadOwn(key, receiver)
-    }
+    if receiver is ts_runtime_RegExp
+        return receiver.ReadProperty(key, receiver)
     if receiver is Array {
         if Type(key) == "String" && key == "length"
             return Float(receiver.Length)

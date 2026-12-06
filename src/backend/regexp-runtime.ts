@@ -39,6 +39,25 @@ export const regexpRuntime = `class ts_runtime_RegExp {
         return create ? (this.PropertyState := ts_runtime_RecordMap()) : false
     }
 
+    ReadProperty(key, receiver) {
+        if key == "lastIndex"
+            return this.LastIndex
+        state := this.OwnProperties()
+        if state && state.HasOwnKey(key)
+            return state.ReadOwn(key, receiver)
+        member := ts_runtime_classKey(key)
+        descriptor := ts_runtime_classDescriptor(this, member)
+        if !descriptor
+            return this.ts_runtime_intrinsicPrototype().ReadProperty(key, receiver)
+        if descriptor.HasOwnProp("Call")
+            return ts_runtime_classMethodValue(descriptor.Owner, member, descriptor)
+        if descriptor.HasOwnProp("Get")
+            return descriptor.Get.Call(receiver)
+        if descriptor.HasOwnProp("Value")
+            return descriptor.Value
+        return ts_runtime_undefined()
+    }
+
     OwnDescriptor(key) {
         if key == "lastIndex"
             return ts_runtime_dataDescriptor(this.LastIndex, !this.HasOwnProp("IndexLocked"), false, false)

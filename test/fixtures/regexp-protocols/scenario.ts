@@ -43,7 +43,7 @@ export function regexpProtocols(): string {
   }
   const split = RegExp.prototype[Symbol.split].call(splitter as any, 'a,b,c', 2)
   return [...custom, ...status, replaced, captured, searchIndex, startAt, matches,
-    flagsSeen, split.join('/'), regexpProperties()].join('|')
+    flagsSeen, split.join('/'), regexpProperties(), subclassReads()].join('|')
 }
 
 function regexpProperties(): string {
@@ -73,4 +73,24 @@ function regexpProperties(): string {
   Object.freeze(pattern)
   return [property, borrowed, observed, present, keys, deleted, locked, write, removeIndex,
     failed, pattern.lastIndex, Object.isFrozen(pattern)].join(',')
+}
+
+function subclassReads(): string {
+  class Pattern extends RegExp {
+    marker = 17
+    get label(): number { return this.marker }
+    describe(): number { return this.marker }
+  }
+
+  const pattern = new Pattern(/x/)
+  const receiver = new Pattern(/y/)
+  receiver.marker = 23
+  const method = Reflect.get(pattern, 'describe')
+  const before = [
+    Reflect.get(pattern, 'marker'), Reflect.get(pattern, 'marker', pattern), Reflect.get(pattern, 'marker', receiver),
+    Reflect.get(pattern, 'label'), Reflect.get(pattern, 'label', receiver), Reflect.get(pattern, 'source', receiver),
+    typeof method, method === Reflect.get(pattern, 'describe', receiver),
+  ]
+  Object.defineProperty(pattern, 'label', { get() { return this === receiver ? 'own' : 'target' } })
+  return [...before, Reflect.get(pattern, 'label'), Reflect.get(pattern, 'label', receiver)].join(',')
 }
