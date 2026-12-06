@@ -4,7 +4,7 @@ export const regexpRuntime = `class ts_runtime_RegExp {
     __New(source, flags, chunks := unset, surrogate := 0) {
         this.Source := source
         this.Flags := flags
-        this.LastIndex := Float(0)
+        this.IndexValue := 0.0
         this.Global := InStr(flags, "g") > 0
         this.IgnoreCase := InStr(flags, "i") > 0
         this.Multiline := InStr(flags, "m") > 0
@@ -24,9 +24,88 @@ export const regexpRuntime = `class ts_runtime_RegExp {
             this.Pattern .= source
     }
 
+    LastIndex {
+        get => this.IndexValue
+        set {
+            if this.HasOwnProp("IndexLocked")
+                throw TypeError("Cannot assign to a read-only RegExp lastIndex")
+            return this.IndexValue := value
+        }
+    }
+
+    OwnProperties(create := false) {
+        if this.HasOwnProp("PropertyState")
+            return this.PropertyState
+        return create ? (this.PropertyState := ts_runtime_RecordMap()) : false
+    }
+
+    OwnDescriptor(key) {
+        if key == "lastIndex"
+            return ts_runtime_dataDescriptor(this.LastIndex, !this.HasOwnProp("IndexLocked"), false, false)
+        state := this.OwnProperties()
+        return state ? state.OwnDescriptor(key) : false
+    }
+
+    DefineProperty(key, changes) {
+        state := this.OwnProperties()
+        descriptor := ts_runtime_mergeDescriptor(this.OwnDescriptor(key), changes, !state || state.Extensible)
+        if !descriptor
+            return false
+        if key == "lastIndex" {
+            this.IndexValue := descriptor["value"]
+            if !descriptor["writable"]
+                this.IndexLocked := true
+        } else
+            this.OwnProperties(true).StoreDescriptor(key, descriptor)
+        return true
+    }
+
+    TrySet(key, value, receiver) {
+        if key == "lastIndex" {
+            if this.HasOwnProp("IndexLocked")
+                return false
+            if receiver != this
+                return ts_runtime_reflectSetOther(receiver, key, value)
+            this.LastIndex := value
+            return true
+        }
+        state := this.OwnProperties()
+        owner := state && state.HasOwnKey(key) ? state : this.ts_runtime_intrinsicPrototype().FindOwner(key)
+        if owner {
+            if owner.Accessors.Has(key) {
+                setter := owner.Accessors[key].Set
+                if setter == ts_runtime_undefined()
+                    return false
+                ts_runtime_callWithReceiver(setter, receiver, value)
+                return true
+            }
+            if owner.Attributes.Has(key) && !owner.Attributes[key].Writable
+                return false
+        }
+        if receiver != this
+            return ts_runtime_reflectSetOther(receiver, key, value)
+        if state && !state.Extensible && !state.HasOwnKey(key)
+            return false
+        this.OwnProperties(true).SetData(key, value)
+        return true
+    }
+
+    DeleteProperty(key) {
+        if key == "lastIndex"
+            return false
+        state := this.OwnProperties()
+        if state && state.HasOwnKey(key) {
+            if state.Attributes.Has(key) && !state.Attributes[key].Configurable
+                return false
+            state.Delete(key)
+        }
+        return true
+    }
+
     Exec(input) {
         stateful := this.Global || this.Sticky
-        start := stateful ? Max(0, Min(9007199254740991, ts_runtime_toInteger(this.LastIndex))) + 1 : 1
+        index := ts_runtime_toInteger(this.LastIndex)
+        start := stateful ? Max(0, Min(9007199254740991, index)) + 1 : 1
         length := StrLen(input)
         if (this.Unicode || this.UnicodeSets) && start > 1 && start <= length {
             low := NumGet(StrPtr(input), (start - 1) * 2, "UShort")
@@ -126,7 +205,7 @@ export const regexpMatchRuntime = `ts_runtime_regexpMatch(pattern, value := unse
         matched := ts_runtime_stringCoerce(ts_runtime_dynamicRead(result, "0"))
         matches.Push(matched)
         if !StrLen(matched) {
-            index := Max(0, Min(9007199254740991, ts_runtime_toInteger(ts_runtime_dynamicRead(pattern, "lastIndex"))))
+            index := ts_runtime_regexpLastIndex(pattern)
             ts_runtime_dynamicWrite(pattern, "lastIndex", Float(ts_runtime_advanceStringIndex(input, index, unicode)))
         }
     }
@@ -141,32 +220,37 @@ export const regexpMatchRuntime = `ts_runtime_regexpMatch(pattern, value := unse
 }`
 
 export const regexpMatchAllRuntime = `ts_runtime_regexpMatchAll(pattern, value := unset, *) {
-    if !(pattern is ts_runtime_RegExp)
-        throw TypeError("RegExp matching requires a regular expression")
+    if !ts_runtime_isObjectValue(pattern)
+        throw TypeError("RegExp matching requires an object receiver")
     text := ts_runtime_stringCoerce(value ?? ts_runtime_undefined())
-    matcher := ts_runtime_RegExp(pattern.Source, pattern.Flags, [], pattern.Surrogate)
-    matcher.Pattern := pattern.Pattern
-    matcher.LastIndex := Max(0, Min(9007199254740991, ts_runtime_toInteger(pattern.LastIndex)))
-    return ts_runtime_RegExpStringIterator(matcher, text)
+    constructor := ts_runtime_regexpSpeciesConstructor(pattern)
+    flags := ts_runtime_stringCoerce(ts_runtime_dynamicRead(pattern, "flags"))
+    matcher := ts_runtime_construct(constructor, pattern, flags)
+    ts_runtime_dynamicWrite(matcher, "lastIndex", Float(ts_runtime_regexpLastIndex(pattern)))
+    unicode := InStr(flags, "u", true) || InStr(flags, "v", true)
+    return ts_runtime_RegExpStringIterator(matcher, text, InStr(flags, "g", true) != 0, unicode)
 }
 
 class ts_runtime_RegExpStringIterator {
-    __New(matcher, text) {
+    __New(matcher, text, globalMatch, unicode) {
         this.Matcher := matcher
         this.Text := text
+        this.GlobalMatch := globalMatch
+        this.Unicode := unicode
         this.Complete := false
     }
 
     Next(*) {
         if !this.Complete {
             matcher := this.Matcher
-            result := matcher.Exec(this.Text)
+            result := ts_runtime_regexpExecResult(matcher, this.Text)
             if result != ts_runtime_null() {
-                if !matcher.Global
+                if !this.GlobalMatch
                     this.Complete := true
-                else if !StrLen(result[1])
-                    matcher.LastIndex := Float(ts_runtime_advanceStringIndex(this.Text, Integer(matcher.LastIndex),
-                        matcher.Unicode || matcher.UnicodeSets))
+                else if !StrLen(ts_runtime_stringCoerce(ts_runtime_dynamicRead(result, "0"))) {
+                    next := ts_runtime_advanceStringIndex(this.Text, ts_runtime_regexpLastIndex(matcher), this.Unicode)
+                    ts_runtime_dynamicWrite(matcher, "lastIndex", Float(next))
+                }
                 return Map("done", false, "value", result)
             }
         }

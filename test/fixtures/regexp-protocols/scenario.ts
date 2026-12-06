@@ -1,0 +1,76 @@
+export function regexpProtocols(): string {
+  const receiver = { toString() { return 'converted' } }
+  const searcher = {
+    [Symbol.search](input: unknown) { return input === receiver ? 42 : -1 },
+  }
+  const separator = {
+    [Symbol.split](input: unknown, limit: number) { return [input === receiver, limit] },
+  }
+  const replacer = {
+    [Symbol.replace](input: unknown, replacement: unknown) { return [input === receiver, replacement].join('/') },
+  }
+  const custom = [
+    String.prototype.search.call(receiver as any, searcher),
+    String.prototype.split.call(receiver as any, separator as any, 2).join('/'),
+    String.prototype.replace.call(receiver as any, replacer as any, 'new' as any),
+    String.prototype.replaceAll.call(receiver as any, replacer as any, 'all' as any),
+  ]
+
+  const search = RegExp.prototype[Symbol.search]
+  const pattern = { lastIndex: -0, exec(input: string) { this.lastIndex = 9; return { index: input.length } } }
+  const status = [search.call(pattern as any, 'abc'), Object.is(pattern.lastIndex, -0)]
+  const replacement = RegExp.prototype[Symbol.replace]
+  const synthetic = {
+    flags: '',
+    exec() { return { 0: 'b', 1: 'capture', index: 1, length: 2, groups: { chosen: 'named' } } },
+  }
+  const replaced = replacement.call(synthetic as any, 'abc', '[$&:$1:$<chosen>]' as any)
+  const captured = 'x12y'.split(/(\d+)/).join('/')
+  const positioned = /b/g
+  positioned.lastIndex = 2
+  const searchIndex = 'abab'.search(positioned)
+  const startAt = positioned.lastIndex
+  const matches = [...'abab'.matchAll(positioned)].map(match => match.index).join('/')
+
+  let flagsSeen = ''
+  function Species(_pattern: unknown, flags: string): RegExp {
+    flagsSeen = flags
+    return /,/y
+  }
+  const splitter = {
+    constructor: { [Symbol.species]: Species },
+    flags: 'u',
+  }
+  const split = RegExp.prototype[Symbol.split].call(splitter as any, 'a,b,c', 2)
+  return [...custom, ...status, replaced, captured, searchIndex, startAt, matches,
+    flagsSeen, split.join('/'), regexpProperties()].join('|')
+}
+
+function regexpProperties(): string {
+  const pattern = /a/g
+  const token = Symbol()
+  let observed = ''
+  Object.defineProperty(pattern, 'label', {
+    get() { return this === pattern ? 'own' : 'other' },
+    set(value: string) { observed = (this === pattern ? 'own-' : 'other-') + value },
+    configurable: true,
+  })
+  const property = Reflect.get(pattern, 'label')
+  const borrowed = Reflect.get(pattern, 'label', {})
+  Reflect.set(pattern, 'label', 'text', {})
+  Object.defineProperty(pattern, token, { value: 9, enumerable: true })
+  const present = Reflect.has(pattern, token)
+  const keys = Reflect.ownKeys(pattern).map(key => key === token ? 'symbol' : String(key)).join('/')
+  const deleted = Reflect.deleteProperty(pattern, 'label')
+  const locked = Reflect.defineProperty(pattern, 'lastIndex', { writable: false, value: 0 })
+  const write = Reflect.set(pattern, 'lastIndex', 1)
+  const removeIndex = Reflect.deleteProperty(pattern, 'lastIndex')
+  let failed = false
+  try { pattern.exec('a') } catch (error) { failed = error instanceof TypeError }
+  const clone = /b/
+  Object.defineProperty(clone, 'lastIndex', { value: { valueOf() { observed += '/index'; return 1 } } })
+  clone.test('b')
+  Object.freeze(pattern)
+  return [property, borrowed, observed, present, keys, deleted, locked, write, removeIndex,
+    failed, pattern.lastIndex, Object.isFrozen(pattern)].join(',')
+}

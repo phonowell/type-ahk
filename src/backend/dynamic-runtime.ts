@@ -14,8 +14,13 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         if member == "" || !HasProp(receiver, member)
             return receiver.ts_runtime_intrinsicPrototype().ReadProperty(key, receiver)
     }
-    if Type(key) == "String" && key == "lastIndex" && receiver is ts_runtime_RegExp
-        return receiver.LastIndex
+    if receiver is ts_runtime_RegExp {
+        if key == "lastIndex"
+            return receiver.LastIndex
+        state := receiver.OwnProperties()
+        if state && state.HasOwnKey(key)
+            return state.ReadOwn(key, receiver)
+    }
     if receiver is Array {
         if Type(key) == "String" && key == "length"
             return Float(receiver.Length)
@@ -25,6 +30,22 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         state := ts_runtime_arrayProperties(receiver)
         if state && state.Descriptors.HasOwnKey(key)
             return ts_runtime_arrayReadOwn(receiver, key, index, receiver)
+        if Type(key) == "String" {
+            switch key {
+            case "index":
+                if ObjHasOwnProp(receiver, "MatchIndex")
+                    return receiver.MatchIndex
+            case "input":
+                if ObjHasOwnProp(receiver, "Input")
+                    return receiver.Input
+            case "groups":
+                if ObjHasOwnProp(receiver, "Groups")
+                    return receiver.Groups
+            case "indices":
+                if ObjHasOwnProp(receiver, "Indices")
+                    return receiver.Indices
+            }
+        }
     }
     if IsObject(receiver) && HasProp(receiver, "ts_runtime_jsTypedArrayName") &&
         ts_runtime_canonicalTypedIndex(key, &index)
@@ -87,8 +108,16 @@ ts_runtime_readPrototype(prototype, key, receiver) {
 }
 
 ts_runtime_dynamicWrite(receiver, key, value) {
-    if Type(key) == "String" && key == "lastIndex" && receiver is ts_runtime_RegExp
-        return receiver.LastIndex := value
+    if receiver is ts_runtime_RegExp {
+        if key == "lastIndex"
+            return receiver.LastIndex := value
+        state := receiver.OwnProperties()
+        if (state && state.HasOwnKey(key)) || !HasProp(receiver, ts_runtime_classKey(key)) {
+            if !receiver.TrySet(key, value, receiver)
+                throw TypeError("Cannot assign to RegExp property")
+            return value
+        }
+    }
     if !ts_runtime_isObjectValue(receiver) || receiver is ts_runtime_BoxedString
         throw TypeError("Cannot assign to a property of this value")
     if receiver is ts_runtime_RecordMap {
@@ -119,6 +148,11 @@ ts_runtime_dynamicHas(key, receiver) {
     key := ts_runtime_propertyKey(key)
     if receiver is ts_runtime_RecordMap
         return receiver.Has(key)
+    if receiver is ts_runtime_RegExp {
+        state := receiver.OwnProperties()
+        if key == "lastIndex" || (state && state.HasOwnKey(key))
+            return true
+    }
     if !(ts_runtime_sourceFunctionProperty(receiver, key) is Integer)
         return true
     if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
@@ -194,6 +228,8 @@ export const dynamicDeleteRuntime = `ts_runtime_dynamicDelete(receiver, key) {
         return ts_runtime_recordDelete(receiver, key)
     if receiver is Array
         return ts_runtime_arrayDelete(receiver, key)
+    if receiver is ts_runtime_RegExp && !receiver.DeleteProperty(key)
+        throw TypeError("Cannot delete a nonconfigurable RegExp property")
     if Type(receiver) == "String" || Type(receiver) == "ts_runtime_BoxedString" {
         index := ts_runtime_arrayKey(key)
         if key == "length" || index && index <= StrLen(ts_runtime_stringSource(receiver))

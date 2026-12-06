@@ -107,7 +107,7 @@ export const builtinRegExpClassRuntime = String.raw`ts_runtime_superRegExp(recei
     for member in ["Source", "Flags", "Global", "IgnoreCase", "Multiline", "DotAll", "Sticky",
         "Unicode", "UnicodeSets", "HasIndices", "Surrogate", "Pattern"]
         receiver.%member% := pattern.%member%
-    receiver.LastIndex := Float(0)
+    receiver.IndexValue := 0.0
 }
 
 ts_runtime_builtinRegExpString(receiver, *) {

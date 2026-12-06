@@ -24,8 +24,16 @@ export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols :=
     } else if IsObject(source) && HasProp(source, "ts_runtime_jsTypedArrayName") {
         Loop source.Count
             keys.Push(String(A_Index - 1))
-    } else if Type(source) == "ts_runtime_RegExp" {
-        keys.Push("lastIndex")
+    } else if source is ts_runtime_RegExp {
+        own := ts_runtime_RecordMap("lastIndex", 0)
+        state := source.OwnProperties()
+        if state {
+            for key in state.Order
+                own.SetData(key, 0)
+        }
+        for key in ts_runtime_classOwnKeys(source).Order
+            own.SetData(key, 0)
+        return ts_runtime_ownRecordKeys(own, symbols)
     } else if Type(source) == "String" || source is ts_runtime_BoxedString {
         text := ts_runtime_stringSource(source)
         Loop StrLen(text)
