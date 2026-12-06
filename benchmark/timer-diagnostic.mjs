@@ -28,6 +28,8 @@ try {
     mkdirSync(join(dir, 'program', 'sample'), { recursive: true })
     copyFileSync('benchmark/fixtures/clock.ahk', join(dir, 'clock.ahk'))
     copyFileSync('benchmark/fixtures/scenarios/host.ahk', join(dir, 'program', 'host.ahk'))
+    copyFileSync('benchmark/fixtures/clock.d.ahk.ts', join(dir, 'clock.d.ahk.ts'))
+    copyFileSync('benchmark/fixtures/scenarios/host.d.ahk.ts', join(dir, 'program', 'host.d.ahk.ts'))
     writeFileSync(file, phased)
     run(process.execPath, [cli, file, '-o', join(dir, 'program', 'timer-burst.ahk')], { timeout: 60_000 })
   }
