@@ -47,8 +47,8 @@ export const primitiveRuntime = {
     }
 }`,
   propertyKey: `ts_runtime_propertyKey(value) {
-    type := Type(value)
-    if type == "String" || type == "ts_runtime_SymbolValue"
+    category := Type(value)
+    if category == "String" || category == "ts_runtime_SymbolValue"
         return value
     value := ts_runtime_toPrimitive(value, "string")
     return Type(value) == "ts_runtime_SymbolValue" ? value : ts_runtime_toString(value)
