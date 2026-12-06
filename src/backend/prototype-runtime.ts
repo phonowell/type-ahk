@@ -49,7 +49,7 @@ ts_runtime_objectGetPrototype(value) {
     case "Float": return ts_runtime_scalarIntrinsic("Number")["prototype"]
     case "Integer": return ts_runtime_scalarIntrinsic("Boolean")["prototype"]
     case "String": return ts_runtime_stringIntrinsic()["prototype"]
-    case "ts_runtime_BigInt": return ts_runtime_builtInPrototype("BigInt")
+    case "ts_runtime_BigInt": return ts_runtime_bigintIntrinsic()["prototype"]
     case "ts_runtime_SymbolValue": return ts_runtime_builtInPrototype("Symbol")
     case "Array": return ts_runtime_builtInPrototype("Array")
     case "Func", "Closure", "BoundFunc", "ts_runtime_ReceiverCallable", "ts_runtime_RecordMethod":
