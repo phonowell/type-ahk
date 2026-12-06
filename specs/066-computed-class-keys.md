@@ -12,3 +12,4 @@ See [067 Suspension during class definition](067-suspended-class-definitions.md)
 | CK2 | The fixture compares computed accessor pairing, static and instance bracket access, and a computed `super` update with a single key evaluation. |
 
 [ECMAScript class definition evaluation](https://tc39.es/ecma262/multipage/ecmascript-language-functions-and-classes.html#sec-runtime-semantics-classdefinitionevaluation)
+Computed method and accessor names preserve their source spelling when the same key is used in a statically named member elsewhere. For example, a getter with a computed key `read` has the function name `get read`.

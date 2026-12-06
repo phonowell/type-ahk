@@ -274,7 +274,7 @@ ts_runtime_initializeFunctionBase(callback, receiver, args*) {
 }`
 
 export const classKeyRuntime = `ts_runtime_classNameTable() {
-    static names := Map()
+    static names := ts_runtime_classStaticNames()
     return names
 }
 

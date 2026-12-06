@@ -21,6 +21,7 @@ import { computedImport } from './fixtures/computed-import/scenario.ts'
 import { runtimeClasses } from './fixtures/runtime-classes/scenario.ts'
 import { privateMembers } from './fixtures/private-members/scenario.ts'
 import { superWrites } from './fixtures/super-writes/scenario.ts'
+import { lexicalSuper } from './fixtures/lexical-super/scenario.ts'
 import { computedClassKeys } from './fixtures/computed-class-keys/scenario.ts'
 import { suspendedClasses } from './fixtures/suspended-classes/scenario.ts'
 import { dateOperations, sourceTextOperations, stringOperations, unicodeCaseOperations, valueOperators } from './fixtures/value-operators/scenario.ts'
@@ -167,6 +168,7 @@ const cases = [
   ['runtime-classes/main', runtimeClasses()],
   ['private-members/main', privateMembers()],
   ['super-writes/main', superWrites()],
+  ['lexical-super/main', await lexicalSuper()],
   ['computed-class-keys/main', computedClassKeys()],
   ['suspended-classes/main', await suspendedClasses()],
   ['classes/main', classes()],
