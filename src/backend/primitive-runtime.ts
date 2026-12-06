@@ -57,8 +57,8 @@ export const primitiveRuntime = {
     if value == 0
         return "0"
     if value >= -9007199254740991 && value <= 9007199254740991
-        && (integer := Integer(value)) == value
-        return String(integer)
+        && (whole := Integer(value)) == value
+        return String(whole)
     if ts_runtime_numberIsNaN(value)
         return "NaN"
     if !ts_runtime_numberIsFinite(value)
