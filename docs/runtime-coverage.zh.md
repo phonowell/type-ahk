@@ -8,13 +8,13 @@
 | --- | --- | --- |
 | Array | 稀疏索引读写、从原型读取空槽、类数组对象的回调与迭代方法，以及搜索、切片、稳定排序、索引和名称属性描述符、长度锁定、完整性操作及构造器与方法身份 | 种属分配及其余内置行为 |
 | Map 和 Set | 查找、修改、SameValueZero 键比较、迭代、`forEach`、可作为函数值调用的 `Map.groupBy`、构造器与方法身份及原型反射 | 迭代器原型反射和子类构造 |
-| String 和 RegExp | UTF-16 索引和切片、字符串构造、搜索、首尾空白处理、大小写转换、分隔、替换、Unicode 规范化、字符串迭代、正则构造与反射，以及 `Symbol.match` 和 `Symbol.matchAll` 分派 | 自定义分隔和替换协议、动态模式的完整 ECMAScript 语法、正则种属与其余反射行为 |
-| 二进制数据 | 缓冲区的扩缩容、转移和分离，11 种 ES2024 类型化数组的构造、索引、视图、迭代、构造器身份、共享原型的方法和访问器及规范数字索引描述符，`ArrayBuffer`、`SharedArrayBuffer` 和 `DataView` 的构造器、访问器与方法反射，单进程内的原子操作 | 跨 agent 的共享内存、无锁查询、二进制存储的种属覆盖及类型化数组原型的其余反射行为 |
+| String 和 RegExp | UTF-16 索引和切片、字符串构造、搜索、首尾空白处理、大小写转换、分隔、替换、Unicode 规范化、字符串迭代、正则构造与反射、五种正则符号方法的自定义分派和 `exec`、分割和匹配迭代的种属构造，以及正则实例的属性描述符 | 动态模式的完整 ECMAScript 语法和正则子类的边界情况 |
+| 二进制数据 | 缓冲区的扩缩容、转移和分离，11 种 ES2024 类型化数组的构造、索引、视图、迭代、构造器身份、共享原型的方法和访问器及规范数字索引描述符，`ArrayBuffer`、`SharedArrayBuffer` 和 `DataView` 的构造器、访问器与方法反射，单进程内的原子操作、共享的 `Atomics` 对象和 `isLockFree` 查询 | 跨 agent 的共享内存、二进制存储的种属覆盖及类型化数组原型的其余反射行为 |
 | Object、Reflect 和 JSON | `Object` 构造器、静态方法和原型方法的身份，普通对象和支持索引的内置对象的描述符查询，原型、普通对象完整性和带接收者的反射读写、自有属性枚举和分组、对象解构和剩余属性、共享 JSON 对象和独立调用解析与序列化方法 | 其余特异对象的描述符修改、Proxy 和运行时创建的 NUL 属性键 |
 | WeakMap 和 WeakSet | 构造器身份、对象和未注册符号键、接收者类型校验，以及插入失败时关闭输入迭代器 | Ephemeron 垃圾回收和子类构造 |
 | Function | `Function.prototype` 上的 `call`、`apply`、`bind` 和 `toString` 可作为函数值使用，支持函数与类的名称推断、`name` 和 `length` 反射、普通函数构造、`Reflect.construct`、`new.target`、严格模式的 `arguments` 对象和提取类方法后调用 | 运行时编译函数源码、跨对象表示的构造分配、重新定义源码函数属性描述符 |
 | 原始值构造器 | `Number` 和 `Boolean` 转换与装箱，`Number` 的常量和判断方法，数值 `toLocaleString` 的反射，以及 `Symbol` 函数身份、注册表和原型属性 | 数值格式化的其余进制和原型反射 |
-| 数值、日期和 Intl | 数值格式化、ES2024 Math 函数、BigInt 构造和位宽转换、Date 本地和 UTC 字段及修改、Date 构造器和方法反射、部分 Intl API | 完整的历史时区与夏令时边界、Intl API 和内置函数的反射行为 |
+| 数值、日期和 Intl | 数值格式化、ES2024 Math 函数、可直接调用的 BigInt 内置函数、位宽转换、支持 2 到 36 进制的原型方法、Date 本地和 UTC 字段及修改、Date 构造器和方法反射、部分 Intl API | 完整的历史时区与夏令时边界、Intl API 和内置函数的反射行为 |
 | Promise | 解析、拒绝、组合、`withResolvers` 及构造器、静态方法和原型反射 | 种属分配、跨构造器操作和完整任务时序 |
 | 生成器 | 同步和异步生成器请求、借用生成器请求方法、委托给动态类型的迭代对象，以及 `for await` | 每个生成器函数的独立原型身份和迭代协议的其余边界 |
 
@@ -41,10 +41,14 @@
 
 Test262 固定到 `44cb9212bee64bec2775f53af2c988662818eb66`。候选用例来自 `test/built-ins`、`test/intl402`、`test/language` 和 `test/annexB`，按对应标准条款和用例元数据确定适用性，再运行基线。普通脚本执行严格版本，模块用例按模块语义执行。每个候选用例保留原始路径，记录适用条款、运行结果及适用性依据。当前编译器缺功能、测试适配失败或 Windows 行为不符的适用用例均计入分母。按上游断言验证返回值、异常、顺序和副作用，并保留已有 Windows 回归。 [固定 Test262 语料](https://github.com/tc39/test262/tree/44cb9212bee64bec2775f53af2c988662818eb66/test) · [Test262 运行规则](https://github.com/tc39/test262/blob/main/INTERPRETING.md) · [Windows 差分套件](../test/windows.js)
 
-用 `pnpm run build` 构建编译器后，运行 `node test/runtime-api-probe.js` 可以复跑 678 个公开 API 编译探针。基线通过 307 个（45.3%），修订 `80cf3ae` 通过 580 个（85.5%）。编译探针只记录 API 调用或属性读取是否生成 AHK。
+用 `pnpm run build` 构建编译器后，运行 `node test/runtime-api-probe.js` 可以复跑 678 个公开 API 编译探针。基线通过 307 个（45.3%），修订 `729046f` 通过 585 个（86.3%）。编译探针只记录 API 调用或属性读取是否生成 AHK。
 
 运行 `node test/test262.js <固定版本的 Test262 检出目录> --inventory` 可导出候选用例及其适用性。当前清单有 52,507 个文件，纳入 39,977 个用例，另外记录 286 个夹具。GitHub Actions 的 CI 工作流选择 `test262=full` 可在 Windows 分片运行并生成汇总。每个分片默认同时运行最多两个用例，保留逐条进度记录。本地使用 `--parse-only` 可在没有 AutoHotkey 的环境中验证语法负例。报告保留编译器匹配的语法诊断及其原始源码位置。执行器暂无法验证的宿主接口、语法和模块解析用例仍计入分母。 [执行器](../test/test262.js) · [早期错误验证](../specs/125-test262-early-errors.md) · [CI](../.github/workflows/ci.yml)
 
-Windows 基线 `27da388` 在 39,977 条适用用例中通过 3,995 条（10.0%）。`80cf3ae` 全量通过 28,199 条（70.54%），较 `d58b463` 的 27,628 条（69.11%）增加 571 条。该轮有 3,733 个编译器拒绝、634 个辅助代码编译失败、6,358 个实际结果不符、613 个适配失败和 440 个执行失败。单条五秒的执行限制仍影响 Unicode 正则用例。同一修订通过 Windows 验收。 [首次全量](https://github.com/phonowell/type-ahk/actions/runs/47311374826) · [上次全量](https://github.com/phonowell/type-ahk/actions/runs/47533385039) · [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/47540654428)
+Windows 基线 `27da388` 在 39,977 条适用用例中通过 3,995 条（10.0%）。`5eadf2a` 全量通过 28,532 条（71.37%），较 `729046f` 的 28,474 条（71.23%）增加 58 条。该轮有 3,602 个编译器拒绝、579 个辅助代码编译失败、6,207 个实际结果不符、613 个适配失败和 444 个执行失败。单条五秒的执行限制仍影响 Unicode 正则用例。部分 Promise 竞速和 await 用例在已测修订之间也出现了通过与失败交替。`5eadf2a` 已通过 Windows 验收。 [首次全量](https://github.com/phonowell/type-ahk/actions/runs/47311374826) · [上次全量](https://github.com/phonowell/type-ahk/actions/runs/47548570267) · [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/47608072227)
+
+固定语料有 16 条用例要求字符串的 `search`、`replace`、`replaceAll` 和 `split` 跳过原始值的符号方法查找。运行时遵循 ES2024，对除 `null` 和 `undefined` 之外的输入执行查找。这 16 条照常计入失败。 [ES2024 字符串方法](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-string.prototype.replace) · [当前字符串方法](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype.replace)
+
+后续修订 `5a57b61` 修正了 `BigInt.prototype.toString.length` 的描述符，并通过 Windows 差分用例验证了描述符的四个字段。 [修复后的 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/47546481791)
 
 项目运行时还包括 Windows 与 AHK 互操作、WebView2、TypeScript 源码包与 QuickJS 桥接。接口以项目规范和真实 Windows 用例验收。Web 平台编码 API 以 WHATWG Encoding 和 WPT 为依据。 [原生互操作](../specs/014-native-automation-api.md) · [WebView2](../specs/095-webview.md) · [源码包](../specs/090-source-packages.md) · [QuickJS](../specs/093-embedded-javascript-packages.md) · [WPT 编码测试](https://wpt.live/encoding/)

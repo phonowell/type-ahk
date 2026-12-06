@@ -2,6 +2,26 @@
 
 [中文](benchmarks.zh.md)
 
+## Intrinsic calls and primitive conversions
+
+Resolved intrinsics call their implementations directly. Safe integers use exact decimal conversion, and writes can update existing numeric slots on plain arrays. On Windows Server 2022, dense and mixed Map medians fell 12.9% and the dense array median fell 4.9%. The mixed array p95 rose 4.36 ms. Compute deployment grew by 522–800 B. [Full results](benchmarks.zh.md#内建函数调用与原始值转换) · [Samples](benchmark-data/windows-intrinsic-and-primitive-compare.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47608364945)
+
+Ten executable scenarios ran at three input sizes. The 12,000-line Unicode log median fell from 366.62 to 342.72 ms and each EXE grew by 512 B. For 128 timer callbacks, the instrumented AHK script completed in 16.76 ms at p50, down from 18.77 ms. The corresponding uninstrumented EXE ended in 63.76 ms at p50, up from 62.42 ms. [Scenario samples](benchmark-data/windows-intrinsic-and-primitive-scenarios.json) · [Timer phase samples](benchmark-data/windows-intrinsic-and-primitive-timer.json) · [Scenario CI](https://github.com/phonowell/type-ahk/actions/runs/47608368472) · [Diagnostics CI](https://github.com/phonowell/type-ahk/actions/runs/47609014753)
+
+## Numeric indices and collection intrinsics
+
+Present numeric indices on ordinary arrays bypass property string conversion. Slice combines presence checks and reads, and collection intrinsics call their native methods with fixed arguments. On Windows Server 2022, median latency fell 26.1% for dense Map reads and writes, 61.5% for mixed keys, and 9.3% for the mixed array workload. Compute deployment increased by 1,978–2,247 B. The resident fixture recorded 0 ms of CPU time over each 3-second idle window. [Full results](benchmarks.zh.md#数字下标与集合内建方法) · [Samples](benchmark-data/windows-dispatch-and-index-compare.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47548098392)
+
+Ten scenarios ran at three input sizes each. At the largest sizes, Unicode log p50 fell from 534.66 to 347.30 ms and clipboard p50 fell from 75.61 to 67.76 ms. EXE sizes increased by 1.5–2 KiB. [Scenario samples](benchmark-data/windows-dispatch-and-index-scenarios.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47548101762)
+
+In a 28-sample rerun, large archive p50 increased 0.38 ms and p95 fell 56.75 ms. For the 128-callback timer scenario, end-to-end p50 and p95 rose 0.68 ms and 3.35 ms. Median dispatch time rose from 10.15 to 11.90 ms. [Rerun samples](benchmark-data/windows-dispatch-and-index-recheck.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47549559328)
+
+## Array reads and collection method dispatch
+
+The runtime combines presence checks and element reads in array callbacks and reductions. It reads collection methods through their live prototype and invokes receiver-aware functions without creating a temporary bound function. On a Windows 10 x64 system with AutoHotkey 2.0.33 and Node.js 26.7.0, the median fell 21.4% for dense arrays and 12.0% for mixed arrays. Map medians fell 43.1% and 26.1%. Each compute fixture added 1,348 deployment bytes. The dense array and Map medians remained 109.21 ms and 385.14 ms, compared with 5.03 ms and 8.82 ms for tuned handwritten AHK and 0.58 ms and 2.28 ms for Node.js. [Full results](benchmarks.zh.md#数组读取与集合方法分派) · [Windows samples](benchmark-data/windows-profiled-runtime-local.json)
+
+Windows Server 2022 reproduced the gains with Node.js 22.23.5 as a comparison. The 12,000-line Unicode log scenario improved from 613.26 ms to 476.15 ms at p50. Across ten scenarios, executable size increased by 1–1.5 KiB. At the largest sizes, timer p50 rose 1.56 ms and directory scan p95 rose 6.31 ms. [Compute samples](benchmark-data/windows-profiled-runtime-compare.json) · [Scenario samples](benchmark-data/windows-profiled-runtime-scenarios.json) · [Windows acceptance](https://github.com/phonowell/type-ahk/actions/runs/47545655526)
+
 ## Native remainder and division sign
 
 On Windows x64 the runtime uses native floating-point remainder when the divisor is nonzero. Division by zero reads a nonzero dividend’s sign with a floating-point comparison. The numeric benchmark changed generated script size by +163 B. The Unicode log executable changed by +512 B. [Full results](benchmarks.zh.md#原生数值取余与除法符号) · [Scenario samples](benchmark-data/windows-native-remainder-scenarios.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47541556399) · [Compute samples](benchmark-data/windows-native-remainder-compare.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47541556343) · [Numeric samples](benchmark-data/windows-native-remainder-values.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47541556060)
@@ -134,6 +154,17 @@ The suite covers ten scenarios at three sizes each. Six additions exercise recur
 ### First Windows scenario measurements
 
 At the largest tested inputs, the default type-ahk EXE processed 384 files in 305.60 ms, aggregated 12,000 Unicode log lines in 2,657.58 ms, formatted 512 clipboard rows in 54.18 ms, and completed 128 timer callbacks in 44.34 ms at p50 from process launch to exit. Handwritten AHK took 277.20, 64.10, 30.96, and 44.09 ms. Node.js took 327.06, 78.53, and 79.47 ms for the three workloads with Node.js implementations. The log workload took 41.5× the handwritten AHK time. The data includes file sizes, working set, idle private memory, idle CPU, and an earlier type-ahk baseline. [Full tables](benchmarks.zh.md#四类真实场景的-windows-基线) · [Raw samples](benchmark-data/windows-real-scenarios.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47316083939)
+
+## Optimization techniques from other runtimes
+
+- **V8 arrays.** V8 selects an access path based on element representation. Its fast `reduce` loop rechecks the array after callbacks and resumes the generic loop from the current index and accumulator when needed. For type-ahk, this points to cheaper indexed reads that preserve holes, explicit `undefined`, callback order, and changes made through aliases. [Element representations](https://v8.dev/blog/elements-kinds) · [V8 reduce implementation](https://github.com/v8/v8/blob/main/src/builtins/array-reduce.tq)
+- **CPython and Luau.** CPython specializes frequently executed operations with inline caches and falls back on mismatches. Luau skips parts of the generic call path for recognized builtins and supported argument types. Type-ahk can use data-flow proofs or inexpensive runtime checks to remove repeated lookups, conversions, and calls. [PEP 659](https://peps.python.org/pep-0659/) · [Luau fastcall](https://luau.org/performance/#specialized-builtin-function-calls)
+- **Ordered hash tables in V8.** V8 uses hash buckets for lookup and stores entries in insertion order, preserving active iterators across rehashing. For type-ahk, measure key normalization, lookup, and entry allocation individually before changing the layout. Keep `SameValueZero`, insertion order, and mutation during iteration covered. [V8 ordered hash table layout](https://chromium.googlesource.com/v8/v8/+/refs/heads/main/src/objects/ordered-hash-table.h)
+- **LLVM loop optimization.** LLVM can check for buffer overlap once at loop entry and select a scalar fallback when necessary. Floating-point reductions also have to account for operation order. For the existing Windows x64 backend, measure whole functions or loops with setup, argument conversion, and any copying included. [LLVM loop vectorization](https://llvm.org/docs/Vectorizers.html#runtime-checks-of-pointers)
+
+In the Windows default-build comparison, the array pipeline and Map workload took 15.0× and 11.2× the tuned handwritten AHK medians. In a separate profile, supported steady-state native functions ran 389–637× faster than the AHK fallback in the same generated script. Those ratios apply to the measured numeric functions. A region accelerated by 500× would have to account for about 99.2% of the original latency to yield a 100× end-to-end speedup. [Default-build samples](benchmark-data/windows-native-remainder-compare.json) · [Native numeric samples](benchmark-data/windows-native-numbers.json)
+
+Start by sampling CPU stacks and waits on Windows for arrays, Map, and a representative compute-heavy application. If interpreter frames obscure script helpers, use a separate diagnostic build to time each stage and measure how often specialized paths run. Use the existing Windows comparison and scenario suites across small, mixed, and large inputs. Include p50, p95, cold start, deployment size, and process resources in the report. [WPR and WPA analysis](https://learn.microsoft.com/en-us/troubleshoot/windows-server/support-tools/support-tools-xperf-wpa-wpr)
 
 ## Reproduce
 
