@@ -137,6 +137,11 @@ ts_runtime_dynamicHas(key, receiver) {
 }
 
 ts_runtime_dynamicInvoke(callback, receiver, args*) {
+    if Type(callback) == "ts_runtime_IntrinsicFunction" {
+        if ObjHasOwnProp(callback, "ts_runtime_receiverBody")
+            return callback.Implementation.Call(receiver, args*)
+        return callback.Implementation.Call(args*)
+    }
     if !IsObject(callback) || !HasMethod(callback, "Call") || HasProp(callback, "Prototype")
         throw TypeError("Value is not callable")
     return ts_runtime_callWithReceiver(callback, receiver, args*)

@@ -57,15 +57,25 @@ export function arrayPropertyMethods(): string {
   liveSlice[2] = undefined
   const copied = liveSlice.slice()
   const ordinary = [10, , 30]
+  ordinary[-0] = 11
   ordinary[-1] = 40
   ordinary[0.5] = 50
   const indexed = [ordinary[-0], ordinary[1], ordinary[-1], ordinary[0.5], ordinary[4294967295]]
+  const hole = new Array<number>(1)
+  let inheritedWrite = 0
+  Object.defineProperty(Array.prototype, '0', { configurable: true,
+    set(value: number) { inheritedWrite = value } })
+  try {
+    hole[0] = 90
+  } finally {
+    delete (Array.prototype as any)[0]
+  }
   return [
     mapped.join(','), visited.join(','), found, visitedSearch.join(','), sliced.join(','), 0 in sliced,
     filtered.join(','), folded, first, second, done, stillDone, inherited.join(','),
     Array.prototype.values === Array.prototype[Symbol.iterator], Array.prototype.map.length,
     values.reduceRight((left, right) => left! - right!, 10),
     visits.join(','), 1 in result, 3 in result, fold,
-    reads, copied[0], 1 in copied, 2 in copied, indexed.join(','),
+    reads, copied[0], 1 in copied, 2 in copied, indexed.join(','), inheritedWrite, 0 in hole,
   ].join('|')
 }
