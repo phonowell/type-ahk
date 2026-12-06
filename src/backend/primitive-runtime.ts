@@ -1,12 +1,12 @@
 export const primitiveRuntime = {
   truthy: `ts_runtime_truthy(value) {
-    if Type(value) == "ts_runtime_BigInt"
-        return value.Digits != "0"
-    if IsObject(value)
-        return !ts_runtime_isNullish(value)
-    if Type(value) == "String"
-        return StrLen(value) != 0
-    return value != 0 && value == value
+    switch Type(value) {
+    case "Integer": return value != 0
+    case "Float": return value != 0 && value == value
+    case "String": return StrLen(value) != 0
+    case "ts_runtime_BigInt": return value.Digits != "0"
+    default: return !ts_runtime_isNullish(value)
+    }
 }`,
   typeOf: `ts_runtime_typeOf(value) {
     switch Type(value) {
@@ -47,12 +47,18 @@ export const primitiveRuntime = {
     }
 }`,
   propertyKey: `ts_runtime_propertyKey(value) {
+    type := Type(value)
+    if type == "String" || type == "ts_runtime_SymbolValue"
+        return value
     value := ts_runtime_toPrimitive(value, "string")
     return Type(value) == "ts_runtime_SymbolValue" ? value : ts_runtime_toString(value)
 }`,
   numberString: `ts_runtime_numberString(value) {
     if value == 0
         return "0"
+    if value >= -9007199254740991 && value <= 9007199254740991
+        && (integer := Integer(value)) == value
+        return String(integer)
     if ts_runtime_numberIsNaN(value)
         return "NaN"
     if !ts_runtime_numberIsFinite(value)

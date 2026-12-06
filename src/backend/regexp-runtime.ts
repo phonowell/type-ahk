@@ -4,7 +4,7 @@ export const regexpRuntime = `class ts_runtime_RegExp {
     __New(source, flags, chunks := unset, surrogate := 0) {
         this.Source := source
         this.Flags := flags
-        this.LastIndex := Float(0)
+        this.IndexValue := 0.0
         this.Global := InStr(flags, "g") > 0
         this.IgnoreCase := InStr(flags, "i") > 0
         this.Multiline := InStr(flags, "m") > 0
@@ -24,9 +24,88 @@ export const regexpRuntime = `class ts_runtime_RegExp {
             this.Pattern .= source
     }
 
+    LastIndex {
+        get => this.IndexValue
+        set {
+            if this.HasOwnProp("IndexLocked")
+                throw TypeError("Cannot assign to a read-only RegExp lastIndex")
+            return this.IndexValue := value
+        }
+    }
+
+    OwnProperties(create := false) {
+        if this.HasOwnProp("PropertyState")
+            return this.PropertyState
+        return create ? (this.PropertyState := ts_runtime_RecordMap()) : false
+    }
+
+    OwnDescriptor(key) {
+        if key == "lastIndex"
+            return ts_runtime_dataDescriptor(this.LastIndex, !this.HasOwnProp("IndexLocked"), false, false)
+        state := this.OwnProperties()
+        return state ? state.OwnDescriptor(key) : false
+    }
+
+    DefineProperty(key, changes) {
+        state := this.OwnProperties()
+        descriptor := ts_runtime_mergeDescriptor(this.OwnDescriptor(key), changes, !state || state.Extensible)
+        if !descriptor
+            return false
+        if key == "lastIndex" {
+            this.IndexValue := descriptor["value"]
+            if !descriptor["writable"]
+                this.IndexLocked := true
+        } else
+            this.OwnProperties(true).StoreDescriptor(key, descriptor)
+        return true
+    }
+
+    TrySet(key, value, receiver) {
+        if key == "lastIndex" {
+            if this.HasOwnProp("IndexLocked")
+                return false
+            if receiver != this
+                return ts_runtime_reflectSetOther(receiver, key, value)
+            this.LastIndex := value
+            return true
+        }
+        state := this.OwnProperties()
+        owner := state && state.HasOwnKey(key) ? state : this.ts_runtime_intrinsicPrototype().FindOwner(key)
+        if owner {
+            if owner.Accessors.Has(key) {
+                setter := owner.Accessors[key].Set
+                if setter == ts_runtime_undefined()
+                    return false
+                ts_runtime_callWithReceiver(setter, receiver, value)
+                return true
+            }
+            if owner.Attributes.Has(key) && !owner.Attributes[key].Writable
+                return false
+        }
+        if receiver != this
+            return ts_runtime_reflectSetOther(receiver, key, value)
+        if state && !state.Extensible && !state.HasOwnKey(key)
+            return false
+        this.OwnProperties(true).SetData(key, value)
+        return true
+    }
+
+    DeleteProperty(key) {
+        if key == "lastIndex"
+            return false
+        state := this.OwnProperties()
+        if state && state.HasOwnKey(key) {
+            if state.Attributes.Has(key) && !state.Attributes[key].Configurable
+                return false
+            state.Delete(key)
+        }
+        return true
+    }
+
     Exec(input) {
         stateful := this.Global || this.Sticky
-        start := stateful ? Max(0, Min(9007199254740991, ts_runtime_toInteger(this.LastIndex))) + 1 : 1
+        index := ts_runtime_toInteger(this.LastIndex)
+        start := stateful ? Max(0, Min(9007199254740991, index)) + 1 : 1
         length := StrLen(input)
         if (this.Unicode || this.UnicodeSets) && start > 1 && start <= length {
             low := NumGet(StrPtr(input), (start - 1) * 2, "UShort")

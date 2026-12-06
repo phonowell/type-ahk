@@ -49,6 +49,15 @@ export function computedClassKeys(): string {
   log(second.title)
   log(Class[number]())
   log('updated-' + first.update() + ':' + first[key(alias)])
+  const known = 'read'
+  interface Computed { read: number }
+  class Computed {
+    get [key(known)](): number { return 1 }
+    set [key(known)](value: number) { log('accessor-' + value) }
+  }
+  const computed = new Computed()
+  computed[known] = 3
+  log(Object.getOwnPropertyDescriptor(Computed.prototype, known)!.get!.name)
 
   const Name = 'Name'
   const name = 'name'

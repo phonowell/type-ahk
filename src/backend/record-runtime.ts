@@ -261,8 +261,7 @@ ts_runtime_copyClassFields(target, source) {
 }
 
 ts_runtime_classOwnKeys(source) {
-    static names := ts_runtime_classStaticNames()
-    dynamic := ts_runtime_classNameTable()
+    names := ts_runtime_classNameTable()
     order := []
     tracked := Map()
     if ObjHasOwnProp(source, "ts_runtime_fieldOrder") {
@@ -282,8 +281,6 @@ ts_runtime_classOwnKeys(source) {
             continue
         if names.Has(member)
             keys.SetData(names[member], member)
-        else if dynamic.Has(member)
-            keys.SetData(dynamic[member], member)
         else if SubStr(member, 1, 18) == "ts_runtime_symbol_"
             keys.SetData(ts_runtime_wellKnownSymbol(SubStr(member, 19)), member)
         else if member == "ts_dispose" || member == "ts_async_dispose"

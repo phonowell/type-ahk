@@ -10,6 +10,11 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
         if descriptor
             return descriptor
     }
+    if receiver is ts_runtime_RegExp {
+        descriptor := receiver.OwnDescriptor(key)
+        if descriptor
+            return descriptor
+    }
     if IsObject(receiver) && HasProp(receiver, "ts_runtime_jsTypedArrayName") &&
         ts_runtime_canonicalTypedIndex(key, &position)
         return ts_runtime_validTypedIndex(receiver, position) ? ts_runtime_dataDescriptor(receiver.Read(position)) : false
@@ -27,8 +32,6 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
             if index && index <= StrLen(text)
                 return ts_runtime_dataDescriptor(SubStr(text, index, 1), false, true, false)
         }
-        if Type(receiver) == "ts_runtime_RegExp" && key == "lastIndex"
-            return ts_runtime_dataDescriptor(receiver.LastIndex, true, false, false)
     }
     if !ts_runtime_isObjectValue(receiver)
         return false

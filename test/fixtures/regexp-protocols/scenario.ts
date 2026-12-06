@@ -43,5 +43,34 @@ export function regexpProtocols(): string {
   }
   const split = RegExp.prototype[Symbol.split].call(splitter as any, 'a,b,c', 2)
   return [...custom, ...status, replaced, captured, searchIndex, startAt, matches,
-    flagsSeen, split.join('/')].join('|')
+    flagsSeen, split.join('/'), regexpProperties()].join('|')
+}
+
+function regexpProperties(): string {
+  const pattern = /a/g
+  const token = Symbol()
+  let observed = ''
+  Object.defineProperty(pattern, 'label', {
+    get() { return this === pattern ? 'own' : 'other' },
+    set(value: string) { observed = (this === pattern ? 'own-' : 'other-') + value },
+    configurable: true,
+  })
+  const property = Reflect.get(pattern, 'label')
+  const borrowed = Reflect.get(pattern, 'label', {})
+  Reflect.set(pattern, 'label', 'text', {})
+  Object.defineProperty(pattern, token, { value: 9, enumerable: true })
+  const present = Reflect.has(pattern, token)
+  const keys = Reflect.ownKeys(pattern).map(key => key === token ? 'symbol' : String(key)).join('/')
+  const deleted = Reflect.deleteProperty(pattern, 'label')
+  const locked = Reflect.defineProperty(pattern, 'lastIndex', { writable: false, value: 0 })
+  const write = Reflect.set(pattern, 'lastIndex', 1)
+  const removeIndex = Reflect.deleteProperty(pattern, 'lastIndex')
+  let failed = false
+  try { pattern.exec('a') } catch (error) { failed = error instanceof TypeError }
+  const clone = /b/
+  Object.defineProperty(clone, 'lastIndex', { value: { valueOf() { observed += '/index'; return 1 } } })
+  clone.test('b')
+  Object.freeze(pattern)
+  return [property, borrowed, observed, present, keys, deleted, locked, write, removeIndex,
+    failed, pattern.lastIndex, Object.isFrozen(pattern)].join(',')
 }

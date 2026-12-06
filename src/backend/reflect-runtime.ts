@@ -6,6 +6,9 @@ export const recordIntegrityRuntime = `ts_runtime_recordIntegrity(method, value 
     if value is Array {
         state := ts_runtime_arrayProperties(value, !query)
         extensible := !state || state.Extensible
+    } else if value is ts_runtime_RegExp {
+        state := value.OwnProperties(!query)
+        extensible := !state || state.Extensible
     } else {
         ts_runtime_requireDescriptorRecord(value)
         state := value
@@ -97,12 +100,19 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
             if descriptor && descriptor.Has("get")
                 return ts_runtime_arrayReadOwn(target, key, 0, second)
         }
+        if hasSecond && target is ts_runtime_RegExp && key != "lastIndex" {
+            state := target.OwnProperties()
+            owner := state && state.HasOwnKey(key) ? state : target.ts_runtime_intrinsicPrototype().FindOwner(key)
+            return owner ? owner.ReadOwn(key, second) : ts_runtime_undefined()
+        }
         return ts_runtime_dynamicRead(target, key)
     case "set":
         if target is ts_runtime_RecordMap
             return target.TrySet(key, second, receiver ?? target)
         if target is Array
             return ts_runtime_arraySetProperty(target, key, second, receiver?)
+        if target is ts_runtime_RegExp
+            return target.TrySet(key, second, receiver ?? target)
         if HasProp(target, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index) {
             if !IsSet(receiver) || receiver == target {
                 target.Write(index, second)
@@ -115,6 +125,8 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
     case "deleteProperty":
         if target is Array
             return ts_runtime_arrayDeleteProperty(target, key)
+        if target is ts_runtime_RegExp
+            return target.DeleteProperty(key)
         if target is ts_runtime_RecordMap && target.Attributes.Has(key) && !target.Attributes[key].Configurable
             return false
         if HasProp(target, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
