@@ -235,8 +235,17 @@ jobs:
           pnpm --dir $baseline build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:TYPE_AHK_BASELINE_CLI = Join-Path $baseline 'dist/cli.js'
-          $mode = if ($env:BENCHMARK_SCENARIOS -eq 'true') { '--scenarios' } elseif ($env:BENCHMARK_COMPARE -eq 'true') { '--compare' } else { '--windows' }
-          pnpm benchmark $mode --samples $env:BENCHMARK_SAMPLES --idle-seconds $env:BENCHMARK_IDLE_SECONDS
+          $preIndex = Join-Path $env:RUNNER_TEMP 'type-ahk-pre-index'
+          git fetch --depth 1 origin 571cecb85349c4285790a949793165355f6f5391
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git worktree add --detach $preIndex FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm --dir $preIndex install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm --dir $preIndex build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:TYPE_AHK_PRE_INDEX_CLI = Join-Path $preIndex 'dist/cli.js'
+          node benchmark/timer-diagnostic.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         if: inputs.benchmark || inputs.benchmark_compare || inputs.benchmark_scenarios
