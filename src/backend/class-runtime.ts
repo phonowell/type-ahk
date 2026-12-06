@@ -278,19 +278,26 @@ export const classKeyRuntime = `ts_runtime_classNameTable() {
     return names
 }
 
-ts_runtime_classKey(value) {
+ts_runtime_classStringKeys() {
     static keys := ts_runtime_classKeys()
+    return keys
+}
+
+ts_runtime_classKey(value) {
+    static keys := ts_runtime_classStringKeys()
     static nextKey := 0
     key := ts_runtime_propertyKey(value)
     if Type(key) == "ts_runtime_SymbolValue" {
         ts_runtime_classNameTable()[key.Member] := key
         return key.Member
     }
-    if !keys.Has(key) {
-        keys[key] := "ts_computed_" . ++nextKey
-    }
-    ts_runtime_classNameTable()[keys[key]] := key
-    return keys[key]
+    member := keys.Get(key, "")
+    if member != ""
+        return member
+    member := "ts_computed_" . ++nextKey
+    keys[key] := member
+    ts_runtime_classNameTable()[member] := key
+    return member
 }
 
 ts_runtime_classWrite(receiver, key, value) {

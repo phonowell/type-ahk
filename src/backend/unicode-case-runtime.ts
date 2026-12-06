@@ -42,8 +42,10 @@ ts_runtime_unicodeCase(value, uppercase, extra*) {
         if !uppercase && point == 0x03A3 && precedingCased
             && !ts_runtime_caseFollows(source, index, units, cased, ignorable)
             output .= Chr(0x03C2)
-        else
-            output .= mapping.Has(point) ? mapping[point] : SubStr(source, start, index - start)
+        else {
+            mapped := mapping.Get(point, "")
+            output .= mapped == "" ? SubStr(source, start, index - start) : mapped
+        }
         if !uppercase && !ts_runtime_caseContains(ignorable, point)
             precedingCased := ts_runtime_caseContains(cased, point)
     }

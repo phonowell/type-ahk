@@ -227,16 +227,15 @@ ts_runtime_arrayFold(items, callback, reverse, initial*) {
     if initial.Length
         accumulated := initial[1]
     else {
-        while index != end && !ts_runtime_arrayLikeHas(items, index)
+        while index != end && !ts_runtime_arrayLikeReadPresent(items, index, &accumulated)
             index += step
         if index == end
             throw TypeError("Reduce of empty array with no initial value")
-        accumulated := ts_runtime_arrayLikeGet(items, index)
         index += step
     }
     while index != end {
-        if ts_runtime_arrayLikeHas(items, index)
-            accumulated := callback.Call(accumulated, ts_runtime_arrayLikeGet(items, index), Float(index), items)
+        if ts_runtime_arrayLikeReadPresent(items, index, &value)
+            accumulated := callback.Call(accumulated, value, Float(index), items)
         index += step
     }
     return accumulated
@@ -258,8 +257,8 @@ export const arraySliceRuntime = `ts_runtime_arraySlice(items, start := unset, f
     ts_runtime_setArrayLength(result, Float(Max(0, last - first)))
     Loop result.Length {
         index := Integer(first) + A_Index - 1
-        if ts_runtime_arrayLikeHas(items, index)
-            result[A_Index] := ts_runtime_arrayLikeGet(items, index)
+        if ts_runtime_arrayLikeReadPresent(items, index, &value)
+            result[A_Index] := value
     }
     return result
 }`

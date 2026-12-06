@@ -1,4 +1,5 @@
 export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
+    static classKeys := ts_runtime_classStringKeys()
     if ts_runtime_isNullish(receiver)
         throw TypeError("Cannot read a property of null or undefined")
     if receiver is ts_runtime_RecordMap
@@ -8,6 +9,11 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return ts_runtime_errorInstanceProperty(receiver, key)
     if receiver is Map
         return receiver.Get(key, ts_runtime_undefined())
+    if receiver is ts_runtime_KeyedCollection && Type(key) == "String" && key != "length" && key != "name" {
+        member := classKeys.Get(key, "")
+        if member == "" || !HasProp(receiver, member)
+            return receiver.ts_runtime_intrinsicPrototype().ReadProperty(key, receiver)
+    }
     if Type(key) == "String" && key == "lastIndex" && receiver is ts_runtime_RegExp
         return receiver.LastIndex
     if receiver is Array {
@@ -77,8 +83,7 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
 }
 
 ts_runtime_readPrototype(prototype, key, receiver) {
-    owner := prototype.FindOwner(key)
-    return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
+    return prototype.ReadProperty(key, receiver)
 }
 
 ts_runtime_dynamicWrite(receiver, key, value) {
@@ -132,6 +137,11 @@ ts_runtime_dynamicHas(key, receiver) {
 }
 
 ts_runtime_dynamicInvoke(callback, receiver, args*) {
+    if Type(callback) == "ts_runtime_IntrinsicFunction" {
+        if ObjHasOwnProp(callback, "ts_runtime_receiverBody")
+            return callback.Implementation.Call(receiver, args*)
+        return callback.Implementation.Call(args*)
+    }
     if !IsObject(callback) || !HasMethod(callback, "Call") || HasProp(callback, "Prototype")
         throw TypeError("Value is not callable")
     return ts_runtime_callWithReceiver(callback, receiver, args*)

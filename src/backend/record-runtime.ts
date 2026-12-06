@@ -14,12 +14,7 @@ export const recordRuntime = {
 
     __Item[key] {
         get {
-            static missing := {}
-            value := super.Get(key, missing)
-            if value != missing
-                return value
-            owner := this.FindOwner(key)
-            return owner ? owner.ReadOwn(key, this) : ts_runtime_undefined()
+            return this.ReadProperty(key, this)
         }
         set {
             if !this.TrySet(key, value, this)
@@ -28,6 +23,15 @@ export const recordRuntime = {
     }
 
     GetPrototype() => this.PrototypeLink == 0 ? ts_runtime_objectPrototype() : this.PrototypeLink
+
+    ReadProperty(key, receiver) {
+        static missing := {}
+        value := super.Get(key, missing)
+        if value != missing
+            return value
+        owner := this.FindOwner(key)
+        return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
+    }
 
     FindOwner(key) {
         owner := this

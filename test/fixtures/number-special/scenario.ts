@@ -22,7 +22,13 @@ export function numberSpecial(): string {
     equal(positive, '+Infinity') && equal(negative, '-Infinity') && equal(positive, '1e500') &&
     !equal(nan, 'NaN') && !equal(positive, 99n)
   const huge = 1e308 * 1e308
-  return `${positive}/${negative}/${nan}/${negativeZero}/${huge}/${zeros}/${invalid}/${power}/${facts}/${conversions}/${numberMethods()}/${numericUpdates()}/${orderedNumberAccumulation()}`
+  return `${positive}/${negative}/${nan}/${negativeZero}/${huge}/${zeros}/${invalid}/${power}/${facts}/${conversions}/${numberMethods()}/${numericUpdates()}/${orderedNumberAccumulation()}/${decimalStrings()}`
+}
+
+function decimalStrings(): string {
+  const safe = Number.MAX_SAFE_INTEGER
+  return [-0, -safe, -1, 1200, safe, safe + 1, 1e20, 1e21, 0.25, NaN, Infinity]
+    .map(value => String(value)).join(',')
 }
 
 function numberMethods(): string {
