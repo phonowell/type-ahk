@@ -111,7 +111,7 @@ test('IR1, IR2 compile class iterator results and accessors', () => {
 test('TH1–TH3 compile record and class thenable resolution', () => {
   const code = assertCode(join(fixtures, 'thenables/main.ts'))
   assert.match(code, /ts_runtime_promiseThenMember/)
-  assert.match(code, /ts_runtime_getThen\(/)
+  assert.match(code, /callback := ts_runtime_dynamicRead\(value, "then"\)/)
 })
 
 test('S1, S2 compile classes, fields, accessors and base calls', () => {
