@@ -45,11 +45,7 @@ ts_runtime_regexpCompile(receiver, pattern := unset, flags := unset, *) {
     pattern := pattern ?? ts_runtime_undefined()
     if pattern is ts_runtime_RegExp && IsSet(flags) && flags != ts_runtime_undefined()
         throw TypeError("Flags cannot be supplied with a regular expression pattern")
-    compiled := ts_runtime_regexpCreate(pattern, flags?)
-    for key, value in compiled.OwnProps() {
-        if key != "IndexValue"
-            receiver.%key% := value
-    }
+    receiver.CopyPattern(ts_runtime_regexpCreate(pattern, flags?))
     receiver.LastIndex := 0.0
     return receiver
 }

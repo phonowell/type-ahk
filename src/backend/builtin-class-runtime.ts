@@ -93,20 +93,7 @@ ts_runtime_builtinArrayPop(receiver, *) {
 }`
 
 export const builtinRegExpClassRuntime = String.raw`ts_runtime_superRegExp(receiver, pattern := unset, flags := unset, extra*) {
-    if !IsSet(pattern) || pattern == ts_runtime_undefined() || Type(pattern) == "String" && pattern == "" {
-        if IsSet(flags) && flags != ts_runtime_undefined() && flags != ""
-            throw TypeError("Use a compiled RegExp literal to specify flags")
-        init := ts_runtime_RegExp.Prototype.GetOwnPropDesc("__New").Call
-        init.Call(receiver, "(?:)", "")
-        return
-    }
-    if !(pattern is ts_runtime_RegExp)
-        throw TypeError("Use a compiled RegExp literal as the pattern")
-    if IsSet(flags) && flags != ts_runtime_undefined() && flags != pattern.Flags
-        throw TypeError("Use a compiled RegExp literal with the requested flags")
-    for member in ["Source", "Flags", "Global", "IgnoreCase", "Multiline", "DotAll", "Sticky",
-        "Unicode", "UnicodeSets", "HasIndices", "Surrogate", "Pattern", "CharacterSet", "CharacterTable"]
-        receiver.%member% := pattern.%member%
+    receiver.CopyPattern(ts_runtime_regexpConstruct(pattern?, flags?))
     receiver.IndexValue := 0.0
 }
 

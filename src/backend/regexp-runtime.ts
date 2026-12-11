@@ -35,6 +35,12 @@ export const regexpRuntime = `class ts_runtime_RegExp {
         }
     }
 
+    CopyPattern(pattern) {
+        for member in ["Source", "Flags", "Global", "IgnoreCase", "Multiline", "DotAll", "Sticky",
+            "Unicode", "UnicodeSets", "HasIndices", "Surrogate", "Pattern", "CharacterSet", "CharacterTable"]
+            this.%member% := pattern.%member%
+    }
+
     OwnProperties(create := false) {
         if this.HasOwnProp("PropertyState")
             return this.PropertyState
