@@ -127,5 +127,20 @@ export function classPrototypes(): string {
   try { new FrozenDuringInitialization() } catch (error) { fieldDenied = error instanceof TypeError }
   return [identities, ownership, constructors, reflection, value.constructor === NativeBase,
     Derived.prototype.constructor === Derived, computed.value.call(new ComputedConstructor()), computed.enumerable, methodIdentity,
-    value[marker](), localValue[marker](), value.identify(), new NumericMethodDerived().read(), fieldDenied, classDescriptors()].join('/')
+    value[marker](), localValue[marker](), value.identify(), new NumericMethodDerived().read(), fieldDenied, classDescriptors(), computedKeys()].join('/')
+}
+
+function computedKeys(): string {
+  const events: string[] = []
+  const symbol = Symbol('class key')
+  const key = { [Symbol.toPrimitive](hint: string) { events.push(hint); return symbol } }
+  class Computed {
+    // @ts-expect-error JavaScript accepts an object as a computed class key.
+    get [key]() { return 3 }
+    // @ts-expect-error JavaScript converts null to a key.
+    static [null]() { return 4 }
+  }
+  // @ts-expect-error JavaScript coerces a computed class access.
+  const value = new Computed()[key]
+  return [value, (Computed as any).null(), Object.hasOwn(Computed.prototype, symbol), events.join(',')].join(':')
 }

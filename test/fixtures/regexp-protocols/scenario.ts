@@ -59,11 +59,12 @@ function recompile(): string {
   try { regex.compile(replacement, '') } catch (error) { if (error instanceof TypeError) rejected++ }
   try { regex.compile('[') } catch (error) { if (error instanceof SyntaxError) rejected++ }
   class Derived extends RegExp {}
-  try { regex.compile.call(new Derived('x')) } catch (error) { if (error instanceof TypeError) rejected++ }
+  const subclass = new Derived('x')
+  const subclassUpdated = regex.compile.call(subclass, 'after') === subclass && subclass.test('after')
   Object.defineProperty(regex, 'lastIndex', { writable: false })
   try { regex.compile('changed', 'i') } catch (error) { if (error instanceof TypeError) rejected++ }
   return [returned === alias, reset, matched[0], matched.indices[0].join(','), regex.source, regex.flags,
-    regex.lastIndex, regex.compile.length, rejected].join(':')
+    regex.lastIndex, regex.compile.length, rejected, subclassUpdated].join(':')
 }
 
 function regexpProperties(): string {

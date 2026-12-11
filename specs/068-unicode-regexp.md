@@ -17,4 +17,6 @@ Character sets without a Unicode flag consume individual UTF-16 code units, incl
 | UR3 | The bundled offline worker and CLI emit identical code for Unicode properties and set operators. |
 | UR4 | The Windows fixture compares lone high and low surrogate matches, UTF-16 indices, and global and sticky state. |
 | UR5 | The Windows fixture builds a large UTF-16 subject through indexed array writes and `String.fromCodePoint.apply`, then matches a Unicode property complement. It also checks bounded and lazy quantifiers, anchor selection, and match indices across supplementary code points. |
-| UR6 | Annex B `RegExp.prototype.compile` updates the receiver in place, copies regular expression patterns from internal state, and resets `lastIndex`. When `lastIndex` is non-writable it throws after updating the pattern. Subclass receivers are rejected. |
+| UR6 | Annex B `RegExp.prototype.compile` updates any receiver with regular expression internal slots, copies patterns from internal state, and resets `lastIndex`. When `lastIndex` is non-writable it throws after updating the pattern. |
+
+[ECMAScript 2024 RegExp.prototype.compile](https://tc39.es/ecma262/2024/multipage/additional-ecmascript-features-for-web-browsers.html#sec-regexp.prototype.compile)

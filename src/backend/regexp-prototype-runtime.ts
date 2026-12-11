@@ -40,8 +40,8 @@ ts_runtime_regexpBuiltinExec() {
 }
 
 ts_runtime_regexpCompile(receiver, pattern := unset, flags := unset, *) {
-    if !(receiver is ts_runtime_RegExp) || ObjGetBase(receiver) != ts_runtime_RegExp.Prototype
-        throw TypeError("RegExp.compile requires a directly constructed regular expression")
+    if !(receiver is ts_runtime_RegExp)
+        throw TypeError("RegExp.compile requires a regular expression")
     pattern := pattern ?? ts_runtime_undefined()
     if pattern is ts_runtime_RegExp && IsSet(flags) && flags != ts_runtime_undefined()
         throw TypeError("Flags cannot be supplied with a regular expression pattern")
