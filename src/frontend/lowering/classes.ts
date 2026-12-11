@@ -529,9 +529,10 @@ export class ClassLowering {
       ts.isComputedPropertyName(node.name) ? this.displayName(node.name, key) : undefined) : this.context.runtimeCall('undefined', [])
     const value = decoration?.initializers
       ? call(name('ts_runtime_runDecorators'), [receiver, decoration.initializers, initial]) : initial
+    this.context.runtime.add('classKey')
     const define = backing ? this.context.runtimeCall('defineField', [receiver, backing, value]) : ts.isPrivateIdentifier(node.name)
       ? this.privateOperation('Field', node.name, receiver, [value])
-      : this.context.runtimeCall('defineField', [receiver, key ?? { kind: 'string', value: this.classMemberName(node.name) }, value])
+      : call(name('ts_runtime_classDefineField'), [receiver, key ?? { kind: 'string', value: this.classMemberName(node.name) }, value])
     return [{
       kind: 'expression', expression: define,
       source: sourcePosition(node),

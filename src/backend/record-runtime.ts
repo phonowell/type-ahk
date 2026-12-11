@@ -36,6 +36,8 @@ export const recordRuntime = {
     FindOwner(key) {
         owner := this
         while owner is ts_runtime_RecordMap {
+            if Type(owner) == "ts_runtime_Proxy"
+                return owner
             if owner.HasOwnKey(key)
                 return owner
             owner := owner.GetPrototype()
@@ -54,6 +56,8 @@ export const recordRuntime = {
     TrySet(key, value, receiver) {
         owner := this.FindOwner(key)
         if owner {
+            if Type(owner) == "ts_runtime_Proxy"
+                return owner.TrySet(key, value, receiver)
             if owner.Accessors.Has(key) {
                 setter := owner.Accessors[key].Set
                 if setter == ts_runtime_undefined()
@@ -66,6 +70,8 @@ export const recordRuntime = {
         }
         if !(receiver is ts_runtime_RecordMap)
             return false
+        if Type(receiver) == "ts_runtime_Proxy"
+            return ts_runtime_reflectSetOther(receiver, key, value)
         if receiver.HasOwnKey(key) {
             if receiver.Accessors.Has(key) || receiver.Attributes.Has(key) && !receiver.Attributes[key].Writable
                 return false
@@ -76,7 +82,10 @@ export const recordRuntime = {
         return true
     }
 
-    Has(key) => !!this.FindOwner(key)
+    Has(key) {
+        owner := this.FindOwner(key)
+        return Type(owner) == "ts_runtime_Proxy" ? owner.Has(key) : !!owner
+    }
 
     HasOwnKey(key) {
         return this.Accessors.Has(key) || super.Has(key)
@@ -179,6 +188,17 @@ ts_runtime_recordHasOwnProperty(receiver, key := unset, extra*) {
 }
 
 ts_runtime_ownRecordKeys(record, symbols := false) {
+    if Type(record) == "ts_runtime_Proxy" {
+        keys := record.Operation("ownKeys")
+        if symbols
+            return keys
+        strings := []
+        for key in keys {
+            if Type(key) == "String"
+                strings.Push(key)
+        }
+        return strings
+    }
     if HasProp(record, "LexicalKeys")
         return record.Order.Clone()
     indices := ""
@@ -224,6 +244,11 @@ ts_runtime_recordSnapshot(value) {
     return ts_runtime_recordSpreadInto(ts_runtime_RecordMap(), value)
 }`,
   recordDelete: `ts_runtime_recordDelete(record, key) {
+    if Type(record) == "ts_runtime_Proxy" {
+        if !record.Operation("deleteProperty", key)
+            throw TypeError("Cannot delete a proxy property")
+        return true
+    }
     if HasMethod(record, "HasOwnKey") ? record.HasOwnKey(key) : record.Has(key)
         record.Delete(key)
     return true
@@ -234,7 +259,7 @@ ts_runtime_recordSnapshot(value) {
   recordSpreadInto: `ts_runtime_recordSpreadInto(target, source) {
     if source is ts_runtime_RecordMap {
         for key in ts_runtime_ownRecordKeys(source, true) {
-            if source.HasOwnKey(key) && source.IsEnumerable(key)
+            if ts_runtime_ownEnumerable(source, key)
                 target.SetData(key, source.ReadOwn(key, source))
         }
     } else if source is Array {
@@ -309,7 +334,7 @@ ts_runtime_classStaticNames() {
 }
 
 ts_runtime_bindRecordCall(receiver, key, optional := false) {
-    if optional && !receiver.Has(key)
+    if optional && Type(receiver) != "ts_runtime_Proxy" && !receiver.Has(key)
         return ts_runtime_undefined()
     return ts_runtime_bindReceiver(receiver[key], receiver)
 }

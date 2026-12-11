@@ -80,7 +80,7 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
     }
     if descriptor && descriptor.HasOwnProp("Call")
-        return ts_runtime_methodFunction(descriptor.Call)
+        return ts_runtime_methodFunction(descriptor.Owner, descriptor.Call)
     if !descriptor && receiver is Array {
         owner := ts_runtime_builtInPrototype("Array").FindOwner(key)
         return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
@@ -166,6 +166,8 @@ ts_runtime_dynamicHas(key, receiver) {
 }
 
 ts_runtime_dynamicInvoke(callback, receiver, args*) {
+    if Type(callback) == "ts_runtime_Proxy"
+        return callback.Invoke(receiver, args*)
     if Type(callback) == "ts_runtime_IntrinsicFunction" {
         if ObjHasOwnProp(callback, "ts_runtime_receiverBody")
             return callback.Implementation.Call(receiver, args*)

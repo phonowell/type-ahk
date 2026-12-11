@@ -10,6 +10,8 @@ ts_runtime_construct(constructor, args*) {
 ts_runtime_isConstructor(value) {
     if !IsObject(value)
         return false
+    if Type(value) == "ts_runtime_Proxy"
+        return value.Constructible
     if Type(value) == "ts_runtime_IntrinsicFunction"
         return !!value.ConstructorBody
     return value is Class || ObjHasOwnProp(value, "ts_runtime_sourceConstructor") ||
@@ -17,7 +19,7 @@ ts_runtime_isConstructor(value) {
 }
 
 ts_runtime_constructorPrototype(constructor) {
-    if Type(constructor) == "ts_runtime_IntrinsicFunction"
+    if Type(constructor) == "ts_runtime_IntrinsicFunction" || Type(constructor) == "ts_runtime_Proxy"
         return constructor["prototype"]
     if ObjHasOwnProp(constructor, "ts_runtime_sourceConstructor")
         return ts_runtime_sourcePrototype(constructor)
@@ -36,6 +38,8 @@ ts_runtime_sourcePrototype(constructor) {
 ts_runtime_constructWithTarget(constructor, newTarget, args*) {
     if !ts_runtime_isConstructor(constructor) || !ts_runtime_isConstructor(newTarget)
         throw TypeError("Expected a constructor")
+    if Type(constructor) == "ts_runtime_Proxy"
+        return constructor.ConstructWithTarget(newTarget, args*)
     if ObjHasOwnProp(constructor, "ts_runtime_boundConstructor") {
         target := constructor.ts_runtime_boundConstructor
         values := constructor.ts_runtime_boundArguments.Clone()
@@ -109,7 +113,8 @@ ts_runtime_className(value, *) => value
 ts_runtime_registerClassPrototype(classValue) {
     prototype := classValue.Prototype
     prototype.DefineProp("ts_runtime_classPrototype", {Value: true})
-    prototype.DefineProp("ts_runtime_constructorMember", {Value: classValue})
+    if !ObjHasOwnProp(prototype, "ts_runtime_constructorMember")
+        prototype.DefineProp("ts_runtime_constructorMember", {Value: classValue})
     ts_runtime_trackClassField(prototype, "ts_runtime_constructorMember")
     return classValue
 }
@@ -250,7 +255,7 @@ ts_runtime_classRead(receiver, key) {
     if !descriptor
         return ts_runtime_undefined()
     if descriptor.HasOwnProp("Call")
-        return ts_runtime_methodFunction(descriptor.Call)
+        return ts_runtime_methodFunction(descriptor.Owner, descriptor.Call)
     if descriptor.HasOwnProp("Get")
         return descriptor.Get.Call(receiver)
     return descriptor.HasOwnProp("Value") ? descriptor.Value : ts_runtime_undefined()
@@ -310,6 +315,21 @@ ts_runtime_classWrite(receiver, key, value) {
     if !ts_runtime_classTrySet(receiver, key, value, receiver)
         throw TypeError("Cannot assign to a class property")
     return value
+}
+
+ts_runtime_classDefineField(receiver, member, value) {
+    state := ts_runtime_classPropertyState(receiver)
+    if state {
+        if !ObjHasOwnProp(receiver, member) && !state.Extensible
+            throw TypeError("Cannot initialize a field on a nonextensible object")
+        if state.Descriptors.Has(member) {
+            if !state.Descriptors[member]["configurable"]
+                throw TypeError("Cannot redefine a nonconfigurable field")
+            state.Descriptors.Delete(member)
+            receiver.DeleteProp(member)
+        }
+    }
+    ts_runtime_defineField(receiver, member, value)
 }
 
 ts_runtime_classPropertyTarget(value) {

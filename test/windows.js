@@ -98,6 +98,7 @@ import { regexpProtocols } from './fixtures/regexp-protocols/scenario.ts'
 import { bigIntegers } from './fixtures/bigint/scenario.ts'
 import { iteration } from './fixtures/iteration/scenario.ts'
 import { internationalization } from './fixtures/intl/scenario.ts'
+import { proxyOperations } from './fixtures/proxy/scenario.ts'
 import { arraySearch } from './fixtures/array-search/scenario.ts'
 import { byteArrays } from './fixtures/byte-arrays/scenario.ts'
 
@@ -256,6 +257,7 @@ const cases = [
   ['bigint/main', bigIntegers()],
   ['iteration/main', iteration()],
   ['intl/main', internationalization()],
+  ['proxy/main', proxyOperations()],
   ['array-search/main', arraySearch()],
   ['byte-arrays/main', byteArrays()],
 ]

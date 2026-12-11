@@ -22,6 +22,8 @@ export const primitiveRuntime = {
         return "symbol"
     case "Func", "Closure", "BoundFunc", "Class", "ts_runtime_RecordMethod", "ts_runtime_ReceiverCallable":
         return "function"
+    case "ts_runtime_Proxy":
+        return value.Callable ? "function" : "object"
     default:
         if IsObject(value) && HasMethod(value, "Call")
             return "function"

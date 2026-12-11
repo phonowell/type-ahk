@@ -3,7 +3,10 @@ export const recordIntegrityRuntime = `ts_runtime_recordIntegrity(method, value 
     query := SubStr(method, 1, 2) == "is"
     if !ts_runtime_isObjectValue(value)
         return query ? method != "isExtensible" : value
-    if value is Array {
+    proxy := Type(value) == "ts_runtime_Proxy"
+    if proxy {
+        extensible := query && value.Operation("isExtensible")
+    } else if value is Array {
         state := ts_runtime_arrayProperties(value, !query)
         extensible := !state || state.Extensible
     } else if value is ts_runtime_RegExp {
@@ -29,7 +32,11 @@ export const recordIntegrityRuntime = `ts_runtime_recordIntegrity(method, value 
         }
         return true
     }
-    state.Extensible := false
+    if proxy {
+        if !value.Operation("preventExtensions")
+            throw TypeError("Cannot prevent extensions on the proxy")
+    } else
+        state.Extensible := false
     if method != "preventExtensions" {
         for key in ts_runtime_objectOwnKeys(value, true) {
             descriptor := ts_runtime_ownPropertyDescriptor(value, key)
@@ -87,6 +94,8 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
     case "setPrototypeOf": return ts_runtime_trySetPrototype(target, first)
     case "isExtensible": return ts_runtime_recordIntegrity("isExtensible", target)
     case "preventExtensions":
+        if Type(target) == "ts_runtime_Proxy"
+            return target.Operation("preventExtensions")
         ts_runtime_recordIntegrity("preventExtensions", target)
         return true
     case "ownKeys": return ts_runtime_objectOwnKeys(target, true)
@@ -94,10 +103,8 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
     key := ts_runtime_propertyKey(first)
     switch method {
     case "get":
-        if target is ts_runtime_RecordMap {
-            owner := target.FindOwner(key)
-            return owner ? owner.ReadOwn(key, hasSecond ? second : target) : ts_runtime_undefined()
-        }
+        if target is ts_runtime_RecordMap
+            return target.ReadProperty(key, hasSecond ? second : target)
         if hasSecond && target is Array {
             descriptor := ts_runtime_ownPropertyDescriptor(target, key)
             if descriptor && descriptor.Has("get")
@@ -130,6 +137,8 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
         return ts_runtime_reflectSetOther(receiver ?? target, key, second)
     case "has": return ts_runtime_dynamicHas(key, target)
     case "deleteProperty":
+        if Type(target) == "ts_runtime_Proxy"
+            return target.Operation("deleteProperty", key)
         if target is Array
             return ts_runtime_arrayDeleteProperty(target, key)
         if target is ts_runtime_RegExp

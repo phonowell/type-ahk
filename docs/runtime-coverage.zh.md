@@ -47,6 +47,8 @@ Test262 固定到 `44cb9212bee64bec2775f53af2c988662818eb66`。候选用例来�
 
 Windows 基线 `27da388` 在 39,977 条适用用例中通过 3,995 条（10.0%）。`5eadf2a` 全量通过 28,532 条（71.37%），较 `729046f` 的 28,474 条（71.23%）增加 58 条。该轮有 3,602 个编译器拒绝、579 个辅助代码编译失败、6,207 个实际结果不符、613 个适配失败和 444 个执行失败。单条五秒的执行限制仍影响 Unicode 正则用例。部分 Promise 竞速和 await 用例在已测修订之间也出现了通过与失败交替。`5eadf2a` 已通过 Windows 验收。 [首次全量](https://github.com/phonowell/type-ahk/actions/runs/47311374826) · [上次全量](https://github.com/phonowell/type-ahk/actions/runs/47548570267) · [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/47608072227)
 
+Windows 修订 `57c041e` 通过 31,194／39,977 条（78.03%），比 `5eadf2a`（71.37%）净增 2,662 条。2,675 条新通过用例中，有 1,522 条来自类表达式和类语句。该修订已通过 Windows 验收。 [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/48728806175)
+
 固定语料有 16 条用例要求字符串的 `search`、`replace`、`replaceAll` 和 `split` 跳过原始值的符号方法查找。运行时遵循 ES2024，对除 `null` 和 `undefined` 之外的输入执行查找。这 16 条照常计入失败。 [ES2024 字符串方法](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-string.prototype.replace) · [当前字符串方法](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype.replace)
 
 后续修订 `5a57b61` 修正了 `BigInt.prototype.toString.length` 的描述符，并通过 Windows 差分用例验证了描述符的四个字段。 [修复后的 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/47546481791)

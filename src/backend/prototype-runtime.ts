@@ -100,6 +100,8 @@ ts_runtime_trySetPrototype(value, prototype) {
         throw TypeError("Expected an object receiver")
     if !IsObject(prototype) || ts_runtime_isNullish(prototype) && prototype != ts_runtime_null()
         throw TypeError("Expected an object or null prototype")
+    if Type(value) == "ts_runtime_Proxy"
+        return value.Operation("setPrototypeOf", prototype)
     if prototype == ts_runtime_objectGetPrototype(value)
         return true
     isRecord := value is ts_runtime_RecordMap

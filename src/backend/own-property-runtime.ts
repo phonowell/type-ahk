@@ -55,9 +55,9 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
     if native.HasOwnProp("Value")
         return ts_runtime_dataDescriptor(native.Value)
     if native.HasOwnProp("Call")
-        return ts_runtime_dataDescriptor(ts_runtime_methodFunction(native.Call), true, false)
-    return Map("get", native.HasOwnProp("Get") ? ts_runtime_methodFunction(native.Get) : ts_runtime_undefined(),
-        "set", native.HasOwnProp("Set") ? ts_runtime_methodFunction(native.Set) : ts_runtime_undefined(),
+        return ts_runtime_dataDescriptor(ts_runtime_methodFunction(receiver, native.Call), true, false)
+    return Map("get", native.HasOwnProp("Get") ? ts_runtime_methodFunction(receiver, native.Get) : ts_runtime_undefined(),
+        "set", native.HasOwnProp("Set") ? ts_runtime_methodFunction(receiver, native.Set) : ts_runtime_undefined(),
         "enumerable", false, "configurable", true)
 }
 
@@ -70,7 +70,7 @@ ts_runtime_propertyIsEnumerable(receiver, key := unset, extra*) {
 }
 
 ts_runtime_ownEnumerable(receiver, key) {
-    if receiver is ts_runtime_RecordMap
+    if receiver is ts_runtime_RecordMap && Type(receiver) != "ts_runtime_Proxy"
         return receiver.HasOwnKey(key) && receiver.IsEnumerable(key)
     descriptor := ts_runtime_ownPropertyDescriptor(receiver, key)
     return descriptor ? descriptor["enumerable"] : false

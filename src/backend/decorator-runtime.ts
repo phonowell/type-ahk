@@ -10,10 +10,13 @@ export const receiverFunctionRuntime = `class ts_runtime_ReceiverCallable {
 
 ts_runtime_receiverFunction(callback) => ts_runtime_ReceiverCallable(callback)
 
-ts_runtime_methodFunction(callback) {
-    if !ObjHasOwnProp(callback, "ts_runtime_methodFunction")
-        callback.DefineProp("ts_runtime_methodFunction", {Value: ts_runtime_receiverFunction(callback)})
-    return callback.ts_runtime_methodFunction
+ts_runtime_methodFunction(owner, callback) {
+    if !ObjHasOwnProp(owner, "ts_runtime_methodFunctions")
+        owner.DefineProp("ts_runtime_methodFunctions", {Value: Map()})
+    methods := owner.ts_runtime_methodFunctions
+    if !methods.Has(callback)
+        methods[callback] := ts_runtime_receiverFunction(callback)
+    return methods[callback]
 }
 
 ts_runtime_registerReceiver(callback, implementation) {
@@ -23,6 +26,8 @@ ts_runtime_registerReceiver(callback, implementation) {
 }
 
 ts_runtime_bindReceiver(callback, receiver) {
+    if Type(callback) == "ts_runtime_Proxy"
+        return ObjBindMethod(callback, "Invoke", receiver)
     if callback is ts_runtime_ReceiverCallable
         return ObjBindMethod(callback, "Invoke", receiver)
     if Type(callback) == "ts_runtime_RecordMethod"
@@ -33,6 +38,8 @@ ts_runtime_bindReceiver(callback, receiver) {
 }
 
 ts_runtime_callWithReceiver(callback, receiver, args*) {
+    if Type(callback) == "ts_runtime_Proxy"
+        return callback.Invoke(receiver, args*)
     if callback is ts_runtime_ReceiverCallable
         return callback.Invoke(receiver, args*)
     if Type(callback) == "ts_runtime_RecordMethod"
@@ -160,7 +167,7 @@ ts_runtime_decoratorAccess(key, kind, owner) {
             ts_runtime_privateReceiver(receiver, owner, key)
         descriptor := ts_runtime_classDescriptor(receiver, key)
         if descriptor && descriptor.HasOwnProp("Call")
-            return ts_runtime_methodFunction(descriptor.Call)
+            return ts_runtime_methodFunction(descriptor.Owner, descriptor.Call)
         return ts_runtime_classRead(receiver, key)
     }
 
