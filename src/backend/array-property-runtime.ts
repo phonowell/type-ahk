@@ -50,6 +50,8 @@ ts_runtime_arrayReadOwn(items, key, index, receiver) {
 
 ts_runtime_arraySetProperty(items, key, value, receiver := unset) {
     receiver := receiver ?? items
+    if ObjHasOwnProp(items, "ts_runtime_prototypeOverride")
+        return ts_runtime_setOverriddenProperty(items, key, value, receiver)
     state := ts_runtime_arrayProperties(items)
     if Type(key) == "String" && key == "length" && receiver == items
         return ts_runtime_arrayResize(items, value, true)
@@ -69,15 +71,17 @@ ts_runtime_arraySetProperty(items, key, value, receiver := unset) {
     if !own && !HasProp(items, member) {
         prototype := ts_runtime_builtInPrototype("Array")
         inherited := prototype.FindOwner(key)
-        if inherited && inherited.Accessors.Has(key) {
-            setter := inherited.Accessors[key].Set
-            if setter == ts_runtime_undefined()
+        if inherited {
+            if Type(inherited) == "ts_runtime_Proxy"
+                return inherited.TrySet(key, value, receiver)
+            setter := ts_runtime_inheritedSetter(inherited, key)
+            if IsObject(setter) {
+                ts_runtime_dynamicInvoke(setter, receiver, value)
+                return true
+            }
+            if !setter
                 return false
-            ts_runtime_callWithReceiver(setter, receiver, value)
-            return true
         }
-        if inherited && inherited.Attributes.Has(key) && !inherited.Attributes[key].Writable
-            return false
     }
     if receiver != items
         return ts_runtime_reflectSetOther(receiver, key, value)

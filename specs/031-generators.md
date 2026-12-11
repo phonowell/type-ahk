@@ -13,3 +13,4 @@
 | Z1 | A Node and Windows fixture compares deferred execution, independent instances, sent values and results after completion. |
 | Z2 | The same fixture compares delegated yields and closing a generator when a loop breaks. |
 | Z11 | The same fixture supplies keys to an object method and getter across consecutive yields. |
+| Z12 | Reassigning a named generator expression's self-binding in strict code evaluates the right-hand side and then throws TypeError. |

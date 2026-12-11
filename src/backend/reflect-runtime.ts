@@ -105,6 +105,8 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
     case "get":
         if target is ts_runtime_RecordMap
             return target.ReadProperty(key, hasSecond ? second : target)
+        if ObjHasOwnProp(target, "ts_runtime_prototypeOverride")
+            return ts_runtime_overriddenProperty(target, key, hasSecond ? second : target)
         if hasSecond && target is Array {
             descriptor := ts_runtime_ownPropertyDescriptor(target, key)
             if descriptor && descriptor.Has("get")
@@ -132,6 +134,8 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
             }
             return ts_runtime_validTypedIndex(target, index) ? ts_runtime_reflectSetOther(receiver, key, second) : true
         }
+        if ObjHasOwnProp(target, "ts_runtime_prototypeOverride")
+            return ts_runtime_setOverriddenProperty(target, key, second, receiver ?? target)
         if ts_runtime_classPropertyTarget(target)
             return ts_runtime_classTrySet(target, ts_runtime_classKey(key), second, receiver ?? target)
         return ts_runtime_reflectSetOther(receiver ?? target, key, second)

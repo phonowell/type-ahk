@@ -21,6 +21,10 @@ export class AssignmentLowering {
     return target
   }
 
+  private immutableWrite(node: ts.Identifier, value: Expression): Expression {
+    return this.context.runtimeCall('immutableBinding', [{ kind: 'string', value: node.text }, value])
+  }
+
   unwrapAssignmentTarget(node: ts.Expression): ts.Expression {
     while (ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node) ||
         ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isSatisfiesExpression(node)) {
@@ -47,7 +51,8 @@ export class AssignmentLowering {
       }
     }
     this.context.runtime.add('numericUpdate')
-    if (ts.isIdentifier(target) && !this.context.bindings.isRuntimeUnbound(target)) {
+    if (ts.isIdentifier(target) && !this.context.bindings.isRuntimeUnbound(target) &&
+        !this.context.bindings.isImmutableExpressionName(target)) {
       const binding = this.assignmentTarget(target, scope)
       const value = name(binding)
       const operator = increment ? '+' : '-'
@@ -107,6 +112,7 @@ export class AssignmentLowering {
     }
     if ((operation === '+' || operation === '-' || operation === '*') &&
         ts.isIdentifier(left) && !this.context.bindings.isRuntimeUnbound(left) &&
+        !this.context.bindings.isImmutableExpressionName(left) &&
         this.context.values.kind(node.left) === 'number' && this.context.values.kind(right) === 'number' &&
         (value.kind === 'number' || value.kind === 'name')) {
       const binding = this.assignmentTarget(left, scope)
@@ -162,7 +168,8 @@ export class AssignmentLowering {
       } else {
         const id = this.assignmentTarget(identifier, scope)
         target = name(id)
-        update = (value) => ({ kind: 'assign-value', name: id, value })
+        update = (value) => this.context.bindings.isImmutableExpressionName(identifier)
+          ? this.immutableWrite(identifier, value) : { kind: 'assign-value', name: id, value }
       }
     } else if (ts.isPropertyAccessExpression(left) || ts.isElementAccessExpression(left)) {
       const kind = ts.isPropertyAccessExpression(left) && ts.isPrivateIdentifier(left.name)
@@ -260,6 +267,7 @@ export class AssignmentLowering {
     }
     if (ts.isIdentifier(node)) {
       if (this.context.bindings.isRuntimeUnbound(node)) return this.context.expressions.unboundName(node, [value])
+      if (this.context.bindings.isImmutableExpressionName(node)) return this.immutableWrite(node, value)
       return { kind: 'assign-value', name: this.assignmentTarget(node, scope), value }
     }
     if (ts.isElementAccessExpression(node) &&

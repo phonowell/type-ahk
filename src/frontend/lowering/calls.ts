@@ -461,6 +461,9 @@ export class CallLowering {
   }
 
   byteArrayCall(node: ts.CallExpression, method: string, receiver: Expression, scope: Scope): Expression {
+    if (method === 'toString' && (ts.isPropertyAccessExpression(node.expression) || ts.isElementAccessExpression(node.expression))) {
+      return this.context.members.callDynamicMember(node.expression, this.arguments(node, scope), receiver, scope)
+    }
     if (typedArrayOperations.has(method)) {
       return this.context.runtimeCall('typedArrayOperation', [
         { kind: 'string', value: method }, receiver, ...this.arguments(node, scope),

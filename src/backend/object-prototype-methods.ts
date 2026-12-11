@@ -13,9 +13,38 @@ const definitions = methods.map(([key, length, implementation]) =>
 
 export const objectPrototypeMethodsRuntime = `ts_runtime_installObjectPrototype(root) {
 ${definitions}
+    for suffix, field in Map("Getter__", "get", "Setter__", "set") {
+        name := "__define" . suffix
+        method := ts_runtime_IntrinsicFunction(name, 2.0, ts_runtime_defineLegacyAccessor.Bind(field), false, true)
+        ts_runtime_intrinsicProperty(root, name, method, true, true)
+        name := "__lookup" . suffix
+        method := ts_runtime_IntrinsicFunction(name, 1.0, ts_runtime_lookupLegacyAccessor.Bind(field), false, true)
+        ts_runtime_intrinsicProperty(root, name, method, true, true)
+    }
     getter := ts_runtime_IntrinsicFunction("get __proto__", 0.0, ts_runtime_objectLegacyGetPrototype, false, true)
     setter := ts_runtime_IntrinsicFunction("set __proto__", 1.0, ts_runtime_objectLegacySetPrototype, false, true)
     root.StoreDescriptor("__proto__", Map("get", getter, "set", setter, "enumerable", false, "configurable", true))
+}
+
+ts_runtime_defineLegacyAccessor(field, receiver, key := unset, callback := unset, *) {
+    object := ts_runtime_objectPrototypeValue(receiver)
+    if !IsSet(callback) || ts_runtime_typeOf(callback) != "function"
+        throw TypeError("Expected a callable accessor")
+    ts_runtime_defineOwnDescriptor(object, ts_runtime_propertyKey(key ?? ts_runtime_undefined()),
+        Map(field, callback, "enumerable", true, "configurable", true))
+    return ts_runtime_undefined()
+}
+
+ts_runtime_lookupLegacyAccessor(field, receiver, key := unset, *) {
+    object := ts_runtime_objectPrototypeValue(receiver)
+    property := ts_runtime_propertyKey(key ?? ts_runtime_undefined())
+    while object != ts_runtime_null() {
+        descriptor := ts_runtime_ownPropertyDescriptor(object, property)
+        if descriptor
+            return descriptor.Get(field, ts_runtime_undefined())
+        object := ts_runtime_objectGetPrototype(object)
+    }
+    return ts_runtime_undefined()
 }
 
 ts_runtime_objectPrototypeValue(receiver, *) {

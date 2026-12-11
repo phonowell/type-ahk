@@ -43,7 +43,44 @@ export function objectPrototypes(): string {
   Object.defineProperty(shadow, 'label', { value: undefined, configurable: true })
   const shadowsWithUndefined = shadow.label === undefined
   delete shadow.label
-  return `${before}/${own}/${keys}${clone.label}/${clone.fallback}/${inherited}/${identity}/${after}/${cycle}/${bareWorks}/${literals}/${shadowsWithUndefined}/${shadow.label}/${globalObject()}`
+  return `${before}/${own}/${keys}${clone.label}/${clone.fallback}/${inherited}/${identity}/${after}/${cycle}/${bareWorks}/${literals}/${shadowsWithUndefined}/${shadow.label}/${globalObject()}/${legacyAccessors()}/${mixedPrototypes()}`
+}
+
+function legacyAccessors(): string {
+  const prototype: any = {}
+  const key = Symbol('accessor')
+  function get(this: any) { return this.saved }
+  function set(this: any, value: number) { this.saved = value * 2 }
+  prototype.__defineGetter__(key, get)
+  prototype.__defineSetter__(key, set)
+  const child = Object.create(prototype) as any
+  child[key] = 9
+  const descriptor = Object.getOwnPropertyDescriptor(prototype, key)!
+  const values = [child[key], child.__lookupGetter__(key) === get, child.__lookupSetter__(key) === set,
+    descriptor.enumerable, descriptor.configurable]
+  Object.defineProperty(child, key, { value: 3 })
+  let rejected = false
+  try { prototype.__defineGetter__(key, null) } catch (error) { rejected = error instanceof TypeError }
+  return values.concat(child.__lookupGetter__(key) === undefined, child.__lookupSetter__(key) === undefined, rejected).join(':')
+}
+
+function mixedPrototypes(): string {
+  const items = [1, 2] as any
+  const parent = {
+    get total() { return (this as any)[0] + (this as any).length },
+    set total(value: number) { (this as any)[0] = value },
+  }
+  Object.setPrototypeOf(items, parent)
+  items.total = 5
+  items[2] = 8
+  const child = Object.create(items) as any
+  const literal = { __proto__: items } as any
+  const actual = Reflect.get(items, 'total', { 0: 9, length: 1 })
+  const accepted = Reflect.set(items, 'extra', 7)
+  Object.preventExtensions(items)
+  const refused = Reflect.setPrototypeOf(items, null)
+  return [items.total, actual, accepted, items.extra, child[2], 2 in child, literal[0], Array.isArray(items),
+    items instanceof Array, Object.getPrototypeOf(items) === parent, refused].join(':')
 }
 
 function globalObject(): string {

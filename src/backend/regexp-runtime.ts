@@ -42,6 +42,8 @@ export const regexpRuntime = `class ts_runtime_RegExp {
     }
 
     ReadProperty(key, receiver) {
+        if ObjHasOwnProp(this, "ts_runtime_prototypeOverride")
+            return ts_runtime_overriddenProperty(this, key, receiver)
         if key == "lastIndex"
             return this.LastIndex
         state := this.OwnProperties()
@@ -82,6 +84,8 @@ export const regexpRuntime = `class ts_runtime_RegExp {
     }
 
     TrySet(key, value, receiver) {
+        if ObjHasOwnProp(this, "ts_runtime_prototypeOverride")
+            return ts_runtime_setOverriddenProperty(this, key, value, receiver)
         if key == "lastIndex" {
             if this.HasOwnProp("IndexLocked")
                 return false
@@ -93,14 +97,15 @@ export const regexpRuntime = `class ts_runtime_RegExp {
         state := this.OwnProperties()
         owner := state && state.HasOwnKey(key) ? state : this.ts_runtime_intrinsicPrototype().FindOwner(key)
         if owner {
-            if owner.Accessors.Has(key) {
-                setter := owner.Accessors[key].Set
+            descriptor := ts_runtime_ownPropertyDescriptor(owner, key)
+            if descriptor && descriptor.Has("set") {
+                setter := descriptor["set"]
                 if setter == ts_runtime_undefined()
                     return false
                 ts_runtime_callWithReceiver(setter, receiver, value)
                 return true
             }
-            if owner.Attributes.Has(key) && !owner.Attributes[key].Writable
+            if descriptor && !descriptor["writable"]
                 return false
         }
         if receiver != this

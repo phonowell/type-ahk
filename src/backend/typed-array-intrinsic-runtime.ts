@@ -4,7 +4,7 @@ const nativeClasses = Object.keys(typedArrays).map(label => `"${label}", ts_runt
 
 const arities: Readonly<Record<string, number>> = {
   at: 1, copyWithin: 2, entries: 0, keys: 0, reverse: 0, slice: 2,
-  subarray: 2, toLocaleString: 0, toReversed: 0, toString: 0, values: 0, with: 2,
+  subarray: 2, toLocaleString: 0, toReversed: 0, values: 0, with: 2,
 }
 const directOperations = ['at', 'entries', 'keys', 'set', 'slice', 'subarray', 'values']
 const methods = [...typedArrayOperations, ...directOperations].map(key => {
@@ -57,6 +57,7 @@ ts_runtime_newTypedArrayBase() {
     constructor.StoreDescriptor(ts_runtime_wellKnownSymbol("species"),
         Map("get", species, "set", ts_runtime_undefined(), "configurable", true, "enumerable", false))
 ${methods}
+    ts_runtime_intrinsicProperty(prototype, "toString", ts_runtime_arrayToStringIntrinsic(), true, true)
     ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("iterator"), prototype["values"], true, true)
     return constructor
 }

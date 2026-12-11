@@ -45,6 +45,8 @@ Test262 固定到 `44cb9212bee64bec2775f53af2c988662818eb66`。候选用例来�
 
 运行 `node test/test262.js <固定版本的 Test262 检出目录> --inventory` 可导出候选用例及其适用性。当前清单有 52,507 个文件，纳入 39,977 个用例，另外记录 286 个夹具。GitHub Actions 的 CI 工作流选择 `test262=full` 可在 Windows 分片运行并生成汇总。每个分片默认同时运行最多两个用例，保留逐条进度记录。本地使用 `--parse-only` 可在没有 AutoHotkey 的环境中验证语法负例。报告保留编译器匹配的语法诊断及其原始源码位置。执行器暂无法验证的宿主接口、语法和模块解析用例仍计入分母。 [执行器](../test/test262.js) · [早期错误验证](../specs/125-test262-early-errors.md) · [CI](../.github/workflows/ci.yml)
 
+执行器记录每条用例的 AutoHotkey 耗时。为构造完整 Unicode 输入的生成用例提供 20 秒预算，其他运行时用例为 5 秒。
+
 Windows 基线 `27da388` 在 39,977 条适用用例中通过 3,995 条（10.0%）。`5eadf2a` 全量通过 28,532 条（71.37%），较 `729046f` 的 28,474 条（71.23%）增加 58 条。该轮有 3,602 个编译器拒绝、579 个辅助代码编译失败、6,207 个实际结果不符、613 个适配失败和 444 个执行失败。单条五秒的执行限制仍影响 Unicode 正则用例。部分 Promise 竞速和 await 用例在已测修订之间也出现了通过与失败交替。`5eadf2a` 已通过 Windows 验收。 [首次全量](https://github.com/phonowell/type-ahk/actions/runs/47311374826) · [上次全量](https://github.com/phonowell/type-ahk/actions/runs/47548570267) · [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/47608072227)
 
 Windows 修订 `57c041e` 通过 31,194／39,977 条（78.03%），比 `5eadf2a`（71.37%）净增 2,662 条。2,675 条新通过用例中，有 1,522 条来自类表达式和类语句。该修订已通过 Windows 验收。 [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/48728806175)
@@ -60,6 +62,8 @@ Windows 修订 `3e0f4d5` 通过 32,643／39,977 条（81.65%），比 `ddf06c6` 
 Windows 修订 `42ce3ca` 通过 34,918／39,977 条（87.35%），比 `3e0f4d5` 净增 2,275 条。这批扩展了 Unicode 匹配、运行时反射和语法检查，加入 `globalThis`、字面量 `Function` 构造和直接字面量 `eval`。Windows 验收通过。 [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/48747804722)
 
 Windows 修订 `7b9983b` 通过 35,315／39,977 条（88.34%），比 `3e0f4d5` 净增 2,672 条。与 `42ce3ca` 相比，406 条转为通过，9 条失去通过状态。该修订扩展了字面量 `eval` 完成值、可观察的迭代器属性读取、Unicode 匹配及异步和生成器函数构造器的身份。Windows 验收通过，Test262 全量门槛还差 4,662 条。 [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/48750732884)
+
+Windows 修订 `9106d697b` 通过 36,706／39,977 条（91.82%）。与 `7b9983b` 相比，1,396 条转为通过，5 条失去通过状态。放宽执行时间后，448 条生成的 Unicode 属性用例中有 353 条通过、20 条超时、75 条结果不符。Windows 差分验收发现模块错误诊断回归。修订 `475137869` 修复了诊断，同时补齐 TypedArray 在参数转换中遇到缓冲区缩容的行为，并通过 Windows 验收。全量 Test262 数字对应 `9106d697b`。 [全量结果](https://github.com/phonowell/type-ahk/actions/runs/48762138663) · [Windows 复验](https://github.com/phonowell/type-ahk/actions/runs/48763667939)
 
 固定语料有 16 条用例要求字符串的 `search`、`replace`、`replaceAll` 和 `split` 跳过原始值的符号方法查找。运行时遵循 ES2024，对除 `null` 和 `undefined` 之外的输入执行查找。这 16 条照常计入失败。 [ES2024 字符串方法](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-string.prototype.replace) · [当前字符串方法](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype.replace)
 

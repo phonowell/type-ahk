@@ -25,6 +25,8 @@ ts_runtime_objectGetPrototype(value) {
         throw TypeError("Cannot get the prototype of null or undefined")
     if value is ts_runtime_RecordMap
         return value.GetPrototype()
+    if IsObject(value) && ObjHasOwnProp(value, "ts_runtime_prototypeOverride")
+        return value.ts_runtime_prototypeOverride
     if IsObject(value) && ObjHasOwnProp(value, "ts_runtime_callablePrototype")
         return value.ts_runtime_callablePrototype
     if IsObject(value) {
@@ -120,13 +122,11 @@ ts_runtime_trySetPrototype(value, prototype) {
     if prototype == ts_runtime_objectGetPrototype(value)
         return true
     isRecord := value is ts_runtime_RecordMap
-    isRecordPrototype := prototype is ts_runtime_RecordMap || prototype == ts_runtime_null()
-    if isRecord != isRecordPrototype
-        throw TypeError("The receiver and prototype have incompatible representations")
     if value == ts_runtime_objectPrototype() || HasProp(value, "LexicalKeys") || isRecord && !value.Extensible
         return false
     if !isRecord {
-        state := ts_runtime_classPropertyState(value)
+        state := value is Array ? ts_runtime_arrayProperties(value)
+            : value is ts_runtime_RegExp ? value.OwnProperties() : ts_runtime_classPropertyState(value)
         if state && !state.Extensible
             return false
     }
@@ -136,11 +136,89 @@ ts_runtime_trySetPrototype(value, prototype) {
             return false
         cursor := ts_runtime_objectGetPrototype(cursor)
     }
-    if isRecord
-        value.PrototypeLink := prototype
-    else
-        ObjSetBase(value, prototype)
+    ts_runtime_installPrototype(value, prototype)
     return true
+}
+
+ts_runtime_installPrototype(value, prototype) {
+    if value is ts_runtime_RecordMap
+        value.PrototypeLink := prototype
+    else {
+        base := ObjGetBase(value)
+        if !ObjHasOwnProp(value, "ts_runtime_prototypeOverride") &&
+            (ObjHasOwnProp(base, "ts_runtime_classPrototype") || ObjHasOwnProp(base, "ts_runtime_generatedClass")) &&
+            (ObjHasOwnProp(prototype, "ts_runtime_classPrototype") || ObjHasOwnProp(prototype, "ts_runtime_generatedClass")) {
+            try {
+                ObjSetBase(value, prototype)
+                return
+            }
+        }
+        value.DefineProp("ts_runtime_prototypeOverride", {Value: prototype})
+    }
+}
+
+ts_runtime_prototypeProperty(prototype, key, receiver) {
+    while ts_runtime_isObjectValue(prototype) {
+        if prototype is ts_runtime_RecordMap
+            return prototype.ReadProperty(key, receiver)
+        descriptor := ts_runtime_ownPropertyDescriptor(prototype, key)
+        if descriptor
+            return ts_runtime_readDescriptor(descriptor, receiver)
+        prototype := ts_runtime_objectGetPrototype(prototype)
+    }
+    return ts_runtime_undefined()
+}
+
+ts_runtime_readDescriptor(descriptor, receiver) {
+    if descriptor.Has("value")
+        return descriptor["value"]
+    getter := descriptor["get"]
+    return getter == ts_runtime_undefined() ? getter : ts_runtime_dynamicInvoke(getter, receiver)
+}
+
+ts_runtime_readPropertyFrom(owner, key, receiver) {
+    if owner is ts_runtime_RecordMap
+        return owner.ReadOwn(key, receiver)
+    return ts_runtime_readDescriptor(ts_runtime_ownPropertyDescriptor(owner, key), receiver)
+}
+
+ts_runtime_inheritedSetter(owner, key) {
+    if owner is ts_runtime_RecordMap {
+        if owner.Accessors.Has(key) {
+            setter := owner.Accessors[key].Set
+            return setter != ts_runtime_undefined() ? setter : false
+        }
+        return !owner.Attributes.Has(key) || owner.Attributes[key].Writable
+    }
+    descriptor := ts_runtime_ownPropertyDescriptor(owner, key)
+    if descriptor.Has("set") {
+        setter := descriptor["set"]
+        return setter != ts_runtime_undefined() ? setter : false
+    }
+    return descriptor["writable"]
+}
+
+ts_runtime_setOverriddenProperty(object, key, value, receiver) {
+    cursor := object
+    while ts_runtime_isObjectValue(cursor) {
+        if Type(cursor) == "ts_runtime_Proxy"
+            return cursor.TrySet(key, value, receiver)
+        descriptor := ts_runtime_ownPropertyDescriptor(cursor, key)
+        if descriptor {
+            if descriptor.Has("set") {
+                setter := descriptor["set"]
+                if setter == ts_runtime_undefined()
+                    return false
+                ts_runtime_dynamicInvoke(setter, receiver, value)
+                return true
+            }
+            if !descriptor["writable"]
+                return false
+            break
+        }
+        cursor := ts_runtime_objectGetPrototype(cursor)
+    }
+    return ts_runtime_reflectSetOther(receiver, key, value)
 }
 
 ts_runtime_objectHasOwn(value, key) {
@@ -150,7 +228,7 @@ ts_runtime_objectHasOwn(value, key) {
 }
 
 ts_runtime_literalPrototype(record, prototype) {
-    if prototype is ts_runtime_RecordMap || prototype == ts_runtime_null()
+    if ts_runtime_isObjectValue(prototype) || prototype == ts_runtime_null()
         ts_runtime_objectSetPrototype(record, prototype)
     return record
 }`

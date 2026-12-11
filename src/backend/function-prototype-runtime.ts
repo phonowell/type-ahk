@@ -13,6 +13,8 @@ ts_runtime_installFunctionPrototype(prototype) {
         ts_runtime_IntrinsicFunction("bind", 1.0, ts_runtime_functionBind, false, true), true, true)
     ts_runtime_intrinsicProperty(prototype, "toString",
         ts_runtime_IntrinsicFunction("toString", 0.0, ts_runtime_functionToString, false, true), true, true)
+    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("hasInstance"),
+        ts_runtime_IntrinsicFunction("[Symbol.hasInstance]", 1.0, ts_runtime_ordinaryHasInstance, false, true), false, false)
     constructor := ts_runtime_IntrinsicFunction("Function", 1.0, ts_runtime_emptyFunctionConstructor, ts_runtime_emptyFunctionConstructor)
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
     ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
@@ -118,6 +120,7 @@ ts_runtime_functionBind(target, receiver := unset, bound*) {
     constructible := ts_runtime_isConstructor(target)
     construct := constructible ? ts_runtime_constructBoundFunction.Bind(target, bound) : false
     callback := ts_runtime_IntrinsicFunction("bound " . label, length, implementation, construct)
+    callback.DefineProp("ts_runtime_boundTarget", {Value: target})
     if constructible {
         callback.DefineProp("ts_runtime_boundConstructor", {Value: target})
         callback.DefineProp("ts_runtime_boundArguments", {Value: bound})

@@ -292,30 +292,6 @@ export class ExpressionLowering {
         return this.logical(node, scope, token === ts.SyntaxKind.AmpersandAmpersandToken)
       }
       if (token === ts.SyntaxKind.InstanceOfKeyword) {
-        const errorClass = this.context.calls.errorClass(node.right)
-        if (errorClass) return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), errorClass])
-        if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, node.right.text)) {
-          const builtin = node.right.text
-          if (builtin === 'Object') {
-            return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), name(builtin)])
-          }
-          if (builtin === 'Function') {
-            this.context.runtime.add('builtinClass')
-            this.context.runtime.add('classKey')
-            return call(name('ts_runtime_builtinFunctionInstance'), [this.lower(node.left, scope)])
-          }
-        }
-        if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, 'SharedArrayBuffer')) {
-          return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), this.context.calls.sharedBufferClass()])
-        }
-        if (ts.isIdentifier(node.right) && (['ArrayBuffer', 'DataView'].includes(node.right.text) || Object.hasOwn(typedArrays, node.right.text)) &&
-            this.context.bindings.isStandard(node.right, node.right.text)) {
-          return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), this.context.calls.byteStorageClass(node.right.text)])
-        }
-        if (ts.isIdentifier(node.right) && this.context.bindings.isStandard(node.right, 'String')) {
-          this.context.runtime.add('stringOperations')
-          return this.context.runtimeCall('instanceOf', [this.lower(node.left, scope), name('ts_runtime_BoxedString')])
-        }
         return this.orderedOperands(node, scope, (left, right) => this.context.runtimeCall('instanceOf', [left, right]))
       }
       if (token === ts.SyntaxKind.InKeyword) {

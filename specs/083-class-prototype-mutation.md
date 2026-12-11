@@ -2,7 +2,7 @@
 
 `Object.setPrototypeOf` updates prototype links between compiled class instances, their prototype objects and constructors. Subsequent reads, calls, `instanceof` checks and reflection use the updated link. Own data and private membership stay with the receiver. Existing aliases observe the change and a rejected cycle leaves the previous link intact.
 
-Setting an object's prototype to its current value returns the receiver. Prototype changes require chains compatible with the AutoHotkey object type. Replacing a class object's prototype with a record or null raises a runtime error.
+Setting an object's prototype to its current value returns the receiver. A class instance can use a record or null as its prototype. Its own data and private membership stay with the receiver.
 
 | ID | Expected behavior |
 | --- | --- |

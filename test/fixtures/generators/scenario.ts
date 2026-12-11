@@ -34,7 +34,13 @@ export function generators(): string {
     if (item === '2') break
   }
   const keys = computed()
+  let immutable = false
+  const named = function* self() {
+    // @ts-expect-error Exercise the runtime assignment to the function's own name.
+    self = 1
+  }
+  try { named().next() } catch (error) { immutable = error instanceof TypeError }
   return initial + '/' + trace + '/' + first.value + second.value + middle.value + '/' +
     last.value + '/' + (completed.done && delegated.next().done ? 'done' : 'wrong') + '/' + iterated +
-    '/' + keys.next('unused').value + '/' + keys.next('run').value + '/' + keys.next('value').value
+    '/' + keys.next('unused').value + '/' + keys.next('run').value + '/' + keys.next('value').value + '/' + String(immutable)
 }

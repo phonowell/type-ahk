@@ -6,8 +6,8 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
     first := args.Length ? args[1] : ts_runtime_undefined()
     second := args.Length > 1 ? args[2] : ts_runtime_undefined()
     switch method {
-    case "join", "toString":
-        separator := method == "toString" || first == ts_runtime_undefined() ? "," : ts_runtime_stringCoerce(first)
+    case "join":
+        separator := first == ts_runtime_undefined() ? "," : ts_runtime_stringCoerce(first)
         text := ""
         Loop length {
             value := view.Read(A_Index - 1)

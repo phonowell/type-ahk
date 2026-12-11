@@ -13,6 +13,7 @@ const installMethods = Object.entries(methods).map(([key, target]) =>
 export const arrayPrototypeRuntime = `ts_runtime_installArrayPrototype(prototype) {
     ts_runtime_installArrayConstructor(prototype)
 ${installMethods}
+    ts_runtime_intrinsicProperty(prototype, "toString", ts_runtime_arrayToStringIntrinsic(), true, true)
     for mode in ["entries", "keys", "values"] {
         method := ts_runtime_IntrinsicFunction(mode, 0.0, ts_runtime_arrayIteratorMethod.Bind(mode), false, true)
         ts_runtime_intrinsicProperty(prototype, mode, method, true, true)
@@ -24,4 +25,16 @@ ${installMethods}
         "flat", "flatMap", "includes", "keys", "toReversed", "toSorted", "toSpliced", "values"]
         names.SetData(key, true)
     ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("unscopables"), names, false, true)
+}
+
+ts_runtime_arrayToStringIntrinsic() {
+    static method := ts_runtime_IntrinsicFunction("toString", 0.0, ts_runtime_arrayToString, false, true)
+    return method
+}
+
+ts_runtime_arrayToString(receiver, *) {
+    object := ts_runtime_arrayLike(receiver)
+    join := ts_runtime_dynamicRead(object, "join")
+    return ts_runtime_typeOf(join) == "function" ? ts_runtime_dynamicInvoke(join, object)
+        : ts_runtime_objectPrototypeString(object)
 }`

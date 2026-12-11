@@ -9,3 +9,4 @@
 | AI5 | `concat`, `filter`, `flat`, `flatMap`, `map`, `slice` and `splice` select the result constructor through `Symbol.species` on array receivers. Each operation defines own data elements and preserves its specified treatment of absent indices. |
 | AI6 | `concat` uses `Symbol.isConcatSpreadable` and preserves absent indices in spreadable values. `flat` and `flatMap` use the array brand to decide whether to flatten an element. |
 | AI7 | `Array.from` and `Array.of` construct through a constructible receiver, define own data elements and set the final length. Iterable `Array.from` invokes the iterator after allocating the result and closes it if mapping or defining an element fails. |
+| AI8 | Arrays and typed arrays share the same initial prototype `toString` method. It looks up `join` on the receiver and falls back to the object tag when `join` is noncallable. |
