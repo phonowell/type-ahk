@@ -43,7 +43,25 @@ export function objectPrototypes(): string {
   Object.defineProperty(shadow, 'label', { value: undefined, configurable: true })
   const shadowsWithUndefined = shadow.label === undefined
   delete shadow.label
-  return `${before}/${own}/${keys}${clone.label}/${clone.fallback}/${inherited}/${identity}/${after}/${cycle}/${bareWorks}/${literals}/${shadowsWithUndefined}/${shadow.label}/${globalObject()}/${legacyAccessors()}/${mixedPrototypes()}`
+  return `${before}/${own}/${keys}${clone.label}/${clone.fallback}/${inherited}/${identity}/${after}/${cycle}/${bareWorks}/${literals}/${shadowsWithUndefined}/${shadow.label}/${globalObject()}/${legacyAccessors()}/${mixedPrototypes()}/${computedKeys()}`
+}
+
+function computedKeys(): string {
+  const events: string[] = []
+  const property = Symbol('property')
+  const key = {
+    [Symbol.toPrimitive](hint: string) { events.push(hint); return property },
+  }
+  const fallback = { toString: null, valueOf() { events.push('valueOf'); return 4 } }
+  const record = {
+    // @ts-expect-error JavaScript accepts an object as a computed key.
+    [key]: events.push('value'),
+    // @ts-expect-error JavaScript converts the result of valueOf to a key.
+    [fallback]() { return 6 },
+    // @ts-expect-error JavaScript converts null to a key.
+    [null]: 9,
+  } as any
+  return [record[property], record[4](), record.null, Object.keys(record).join(','), events.join(',')].join(':')
 }
 
 function legacyAccessors(): string {

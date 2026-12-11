@@ -128,10 +128,7 @@ export class RecordLowering {
 
   dataKey(node: ts.Expression, scope: Scope): Expression {
     const kind = this.context.values.kind(node)
-    if (kind === 'symbol' || kind === 'union' || kind === 'opaque') {
-      return this.context.runtimeCall('propertyKey', [this.context.expressions.lower(node, scope)])
-    }
-    if (kind !== 'number' && kind !== 'string') return unsupported(node)
-    return this.context.expressions.toString(node, scope)
+    if (kind === 'number' || kind === 'string') return this.context.expressions.toString(node, scope)
+    return this.context.runtimeCall('propertyKey', [this.context.expressions.lower(node, scope)])
   }
 }

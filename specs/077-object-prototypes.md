@@ -14,5 +14,6 @@ Own-property checks, spread and rest use own properties. `for…in` includes enu
 | OP2 | The fixture checks that getters, setters and inherited methods receive the original receiver. |
 | OP3 | The fixture compares own properties, spread and inherited enumeration. CLI and offline preview emit the same AHK. |
 | OP4 | The fixture follows mixed prototype chains through records and arrays. Array elements and length survive replacing the prototype. Reflect passes the receiver to inherited accessors and rejects changes to a non-extensible object's prototype. |
+| OP5 | Computed record keys run the property-key conversion before evaluating the corresponding value. Conversion honors `Symbol.toPrimitive`, preserves symbols and accepts any primitive that can be converted to a string. |
 
 [ECMAScript fundamental objects](https://tc39.es/ecma262/multipage/fundamental-objects.html#sec-object.setprototypeof)

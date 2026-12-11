@@ -43,7 +43,27 @@ export function regexpProtocols(): string {
   }
   const split = RegExp.prototype[Symbol.split].call(splitter as any, 'a,b,c', 2)
   return [...custom, ...status, replaced, captured, searchIndex, startAt, matches,
-    flagsSeen, split.join('/'), regexpProperties(), subclassReads()].join('|')
+    flagsSeen, split.join('/'), regexpProperties(), subclassReads(), recompile()].join('|')
+}
+
+function recompile(): string {
+  const regex = /before/g as any
+  const alias = regex
+  const replacement = /[a-z]+/dgiu
+  Object.defineProperty(replacement, 'source', { get() { throw new Error('source') } })
+  regex.lastIndex = 12
+  const returned = regex.compile(replacement)
+  const reset = regex.lastIndex === 0
+  const matched = alias.exec('ABC')
+  let rejected = 0
+  try { regex.compile(replacement, '') } catch (error) { if (error instanceof TypeError) rejected++ }
+  try { regex.compile('[') } catch (error) { if (error instanceof SyntaxError) rejected++ }
+  class Derived extends RegExp {}
+  try { regex.compile.call(new Derived('x')) } catch (error) { if (error instanceof TypeError) rejected++ }
+  Object.defineProperty(regex, 'lastIndex', { writable: false })
+  try { regex.compile('changed', 'i') } catch (error) { if (error instanceof TypeError) rejected++ }
+  return [returned === alias, reset, matched[0], matched.indices[0].join(','), regex.source, regex.flags,
+    regex.lastIndex, regex.compile.length, rejected].join(':')
 }
 
 function regexpProperties(): string {

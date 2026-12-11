@@ -355,7 +355,7 @@ ts_runtime_classRead(receiver, key) {
     if !descriptor {
         if receiver is ts_runtime_RecordMap || HasProp(receiver, "ts_runtime_staticArrayConstructor") || HasProp(receiver, "ts_runtime_builtinConstructor") ||
             HasProp(receiver, "ts_runtime_nativePrototype") || HasProp(receiver, "ts_runtime_sourceBase") ||
-            HasMethod(receiver, "ts_runtime_intrinsicPrototype") {
+            HasMethod(receiver, "ts_runtime_intrinsicPrototype") || ts_runtime_canStringifyFunction(receiver) {
             keys := ts_runtime_classNameTable()
             if keys.Has(key)
                 return ts_runtime_dynamicRead(receiver, keys[key])
