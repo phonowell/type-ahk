@@ -251,14 +251,16 @@ ts_runtime_classRead(receiver, key) {
         return ts_runtime_undefined()
     if descriptor.HasOwnProp("Call")
         return ts_runtime_methodFunction(descriptor.Call)
-    return receiver.%key%
+    if descriptor.HasOwnProp("Get")
+        return descriptor.Get.Call(receiver)
+    return descriptor.HasOwnProp("Value") ? descriptor.Value : ts_runtime_undefined()
 }
 
 ts_runtime_classCallTarget(receiver, key) {
     descriptor := ts_runtime_classDescriptor(receiver, key)
     if descriptor && descriptor.HasOwnProp("Call")
         return descriptor.Call.Bind(receiver)
-    return ts_runtime_classRead(receiver, key)
+    return ts_runtime_bindReceiver(ts_runtime_classRead(receiver, key), receiver)
 }`
 
 export const functionClassBaseRuntime = `ts_runtime_functionClassBase(callback, nameKey, functionName) {
@@ -299,10 +301,136 @@ ts_runtime_classKey(value) {
 }
 
 ts_runtime_classWrite(receiver, key, value) {
-    receiver.%key% := value
-    if ObjHasOwnProp(receiver, key)
-        ts_runtime_trackClassField(receiver, key)
+    if !ts_runtime_classPropertyTarget(receiver) {
+        receiver.%key% := value
+        if ObjHasOwnProp(receiver, key)
+            ts_runtime_trackClassField(receiver, key)
+        return value
+    }
+    if !ts_runtime_classTrySet(receiver, key, value, receiver)
+        throw TypeError("Cannot assign to a class property")
     return value
+}
+
+ts_runtime_classPropertyTarget(value) {
+    return IsObject(value) && (HasProp(value, "ts_runtime_classPrototype") ||
+        ObjHasOwnProp(value, "Prototype") && IsObject(value.Prototype) &&
+        ObjHasOwnProp(value.Prototype, "ts_runtime_classPrototype"))
+}
+
+ts_runtime_classPropertyState(value, create := false) {
+    if !ObjHasOwnProp(value, "ts_runtime_classProperties") {
+        if !create
+            return false
+        value.DefineProp("ts_runtime_classProperties", {Value: {Extensible: true, Descriptors: Map()}})
+    }
+    return value.ts_runtime_classProperties
+}
+
+ts_runtime_classStoredDescriptor(value, member) {
+    state := ts_runtime_classPropertyState(value)
+    return state ? state.Descriptors.Get(member, false) : false
+}
+
+ts_runtime_classTrySet(target, member, value, receiver) {
+    key := ts_runtime_classNameTable().Get(member, "")
+    if key == "prototype" && ObjHasOwnProp(target, "Prototype")
+        return false
+    inherited := ts_runtime_classDescriptor(target, member)
+    if inherited {
+        stored := ts_runtime_classStoredDescriptor(inherited.Owner, member)
+        if stored {
+            if stored.Has("set") {
+                setter := stored["set"]
+                if setter == ts_runtime_undefined()
+                    return false
+                ts_runtime_callWithReceiver(setter, receiver, value)
+                return true
+            }
+            if !stored["writable"]
+                return false
+        } else if inherited.HasOwnProp("Set") {
+            inherited.Set.Call(receiver, value)
+            return true
+        } else if inherited.HasOwnProp("Get")
+            return false
+    } else if !(ts_runtime_sourceFunctionProperty(target, key) is Integer)
+        return false
+    if !ts_runtime_isObjectValue(receiver)
+        return false
+    if receiver != target && (receiver is Map || receiver is Array || receiver is ts_runtime_RegExp ||
+        HasProp(receiver, "ts_runtime_jsTypedArrayName"))
+        return ts_runtime_reflectSetOther(receiver, key, value)
+    state := ts_runtime_classPropertyState(receiver)
+    own := ObjHasOwnProp(receiver, member) ? receiver.GetOwnPropDesc(member) : false
+    if !own && state && !state.Extensible
+        return false
+    if own {
+        stored := state ? state.Descriptors.Get(member, false) : false
+        if stored && (!stored.Has("writable") || !stored["writable"]) ||
+            !stored && (own.HasOwnProp("Get") || own.HasOwnProp("Set"))
+            return false
+        if own.HasOwnProp("Call") {
+            descriptor := Map("value", value, "writable", true, "enumerable", false, "configurable", true)
+            ts_runtime_classStoreDescriptor(receiver, member, descriptor)
+            return true
+        }
+    }
+    receiver.DefineProp(member, {Value: value})
+    ts_runtime_trackClassField(receiver, member)
+    return true
+}
+
+ts_runtime_classStoreDescriptor(receiver, member, descriptor) {
+    if descriptor.Has("value") && descriptor["writable"]
+        native := {Value: descriptor["value"]}
+    else if descriptor.Has("value")
+        native := {Get: ts_runtime_classDataValue.Bind(descriptor["value"]), Set: ts_runtime_classRejectWrite}
+    else
+        native := {Get: ts_runtime_classGetter.Bind(descriptor["get"]), Set: ts_runtime_classSetter.Bind(descriptor["set"])}
+    if ObjHasOwnProp(receiver, member)
+        receiver.DeleteProp(member)
+    receiver.DefineProp(member, native)
+    ts_runtime_classPropertyState(receiver, true).Descriptors[member] := descriptor
+    ts_runtime_trackClassField(receiver, member)
+}
+
+ts_runtime_classDataValue(value, receiver) => value
+ts_runtime_classGetter(getter, receiver) {
+    return getter == ts_runtime_undefined() ? ts_runtime_undefined() : ts_runtime_callWithReceiver(getter, receiver)
+}
+ts_runtime_classSetter(setter, receiver, value) {
+    if setter == ts_runtime_undefined()
+        return ts_runtime_classRejectWrite()
+    ts_runtime_callWithReceiver(setter, receiver, value)
+}
+ts_runtime_classRejectWrite(*) {
+    throw TypeError("Cannot assign to a read-only class property")
+}
+
+ts_runtime_classDelete(receiver, member) {
+    state := ts_runtime_classPropertyState(receiver)
+    if state && state.Descriptors.Has(member) {
+        if !state.Descriptors[member]["configurable"]
+            return false
+        state.Descriptors.Delete(member)
+    }
+    if ObjHasOwnProp(receiver, member) {
+        receiver.DeleteProp(member)
+        if ObjHasOwnProp(receiver, "ts_runtime_fieldOrder") {
+            ordered := receiver.ts_runtime_fieldOrder
+            if ordered.Keys.Has(member) {
+                ordered.Keys.Delete(member)
+                for position, tracked in ordered.Order {
+                    if tracked == member {
+                        ordered.Order.RemoveAt(position)
+                        break
+                    }
+                }
+            }
+        }
+    }
+    return true
 }`
 
 export const privateMemberRuntime = `ts_runtime_privateInstall(receiver, owner, key) {

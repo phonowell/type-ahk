@@ -9,6 +9,9 @@ export const recordIntegrityRuntime = `ts_runtime_recordIntegrity(method, value 
     } else if value is ts_runtime_RegExp {
         state := value.OwnProperties(!query)
         extensible := !state || state.Extensible
+    } else if ts_runtime_classPropertyTarget(value) {
+        state := ts_runtime_classPropertyState(value, !query)
+        extensible := !state || state.Extensible
     } else {
         ts_runtime_requireDescriptorRecord(value)
         state := value
@@ -122,6 +125,8 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
             }
             return ts_runtime_validTypedIndex(target, index) ? ts_runtime_reflectSetOther(receiver, key, second) : true
         }
+        if ts_runtime_classPropertyTarget(target)
+            return ts_runtime_classTrySet(target, ts_runtime_classKey(key), second, receiver ?? target)
         return ts_runtime_reflectSetOther(receiver ?? target, key, second)
     case "has": return ts_runtime_dynamicHas(key, target)
     case "deleteProperty":
@@ -133,6 +138,11 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
             return false
         if HasProp(target, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
             return !ts_runtime_validTypedIndex(target, index)
+        if ts_runtime_classPropertyTarget(target) {
+            own := ts_runtime_ownPropertyDescriptor(target, key)
+            if own && !own["configurable"]
+                return false
+        }
         return ts_runtime_dynamicDelete(target, key)
     case "defineProperty":
         ts_runtime_requireDescriptorTarget(target)

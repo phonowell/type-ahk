@@ -21,6 +21,56 @@ function local(): typeof Base {
   }
 }
 
+class Mutable {
+  field = 1
+  #counter = 0
+  static label = 'mutable'
+  get doubled(): number { return this.field * 2 }
+  set doubled(value: number) { this.field = value / 2 }
+  method(): number { return this.field }
+  increment(): number { return ++this.#counter }
+}
+
+function classDescriptors(): string {
+  const value = new Mutable()
+  const second = new Mutable()
+  const key = Symbol('descriptor')
+  const accessor = Object.getOwnPropertyDescriptor(Mutable.prototype, 'doubled')!
+  Object.defineProperties(value, {
+    [key]: { value: 18, enumerable: true, configurable: true },
+    added: { get: accessor.get, set: accessor.set, enumerable: true, configurable: true },
+  })
+  const inheritedSet = Reflect.set(Mutable.prototype, 'doubled', 12, value)
+  const explicitGetter = Reflect.get(value, 'added', second)
+  Reflect.set(value, 'added', 16)
+  const setters = inheritedSet && explicitGetter === 2 && value.field === 8 && second.field === 1
+  const method = Object.getOwnPropertyDescriptor(Mutable.prototype, 'method')!
+  Object.defineProperty(Mutable.prototype, 'method', { writable: false })
+  const methodLocked = !Reflect.set(Mutable.prototype, 'method', method.value, second) &&
+    method.value === value.method && value.method() === 8
+  Object.defineProperty(Mutable.prototype, 'method', { writable: true })
+  Mutable.prototype.method = accessor.get!
+  const replaced = value.method() === 16 && !Object.getOwnPropertyDescriptor(Mutable.prototype, 'method')!.enumerable
+  const copied: any = { ...value }
+  const enumeration = copied[key] === 18 && copied.added === 16 &&
+    Reflect.deleteProperty(value, 'added') && !Object.hasOwn(value, 'added') &&
+    Reflect.defineProperty(value, 'added', { value: 4, enumerable: true, configurable: true }) &&
+    Object.keys(value).join(',') === 'field,added'
+  Object.seal(value)
+  value.field += 1
+  const sealed = Object.isSealed(value) && !Object.isFrozen(value) && value.field === 9 &&
+    !Reflect.deleteProperty(value, 'field') && !Reflect.defineProperty(value, 'newProperty', { value: true })
+  Object.freeze(value)
+  let denied = false
+  try { value.field = 100 } catch (failure) { denied = failure instanceof TypeError }
+  const frozen = Object.isFrozen(value) && denied && value.field === 9 &&
+    value.increment() === 1 && !Reflect.setPrototypeOf(value, Base.prototype)
+  Object.freeze(Mutable)
+  const frozenStatic = Object.isFrozen(Mutable) && !Reflect.set(Mutable, 'label', 'new') &&
+    !Reflect.deleteProperty(Mutable, 'prototype') && Mutable.label === 'mutable'
+  return [setters, methodLocked, replaced, enumeration, sealed, frozen, frozenStatic].join('/')
+}
+
 export function classPrototypes(): string {
   const value = new Derived()
   const localClass = local()
@@ -53,5 +103,5 @@ export function classPrototypes(): string {
     Object.keys(Base.prototype).length === 0 && Object.keys({ ...Base.prototype }).length === 0
   ;(value as any).constructor = NativeBase
   return [identities, ownership, constructors, reflection, value.constructor === NativeBase,
-    Derived.prototype.constructor === Derived, value[marker](), localValue[marker](), value.identify()].join('/')
+    Derived.prototype.constructor === Derived, value[marker](), localValue[marker](), value.identify(), classDescriptors()].join('/')
 }

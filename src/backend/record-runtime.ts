@@ -277,7 +277,8 @@ ts_runtime_classOwnKeys(source, includeNonEnumerable := false) {
         if !ObjHasOwnProp(source, member)
             continue
         descriptor := source.GetOwnPropDesc(member)
-        enumerable := descriptor.HasOwnProp("Value") &&
+        stored := ts_runtime_classStoredDescriptor(source, member)
+        enumerable := stored ? stored["enumerable"] : descriptor.HasOwnProp("Value") &&
             !(member == "ts_runtime_constructorMember" && ObjHasOwnProp(source, "ts_runtime_classPrototype"))
         if !enumerable && !includeNonEnumerable
             continue

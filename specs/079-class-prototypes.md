@@ -11,5 +11,7 @@ Compiled classes expose their instance prototype through `Class.prototype`. Each
 | CP3 | CLI and offline preview emit equivalent AHK for class prototype operations. |
 | CP4 | A compiled class prototype has an own writable, nonenumerable and configurable `constructor` data property. Instances inherit that value, including when read through a dynamically typed receiver. An instance may shadow the property without changing its prototype. |
 | CP5 | Own-key reflection includes class methods and accessors. Reading a method preserves its callable identity and data descriptor. Repeated accessor descriptor queries preserve function identity, and `Reflect.get` invokes an inherited getter with the supplied receiver. |
+| CP6 | Compiled classes, their prototypes and their ordinary instances support own property definition and deletion. Descriptor changes apply to typed accesses, computed accesses and reflection. A setter sees the actual receiver, and an inherited nonwritable property prevents shadowing by assignment. |
+| CP7 | Preventing extensions, sealing and freezing a compiled class or ordinary instance preserve the descriptor rules for its public properties. Private fields remain writable. |
 
 [ECMAScript prototype and own-property queries](https://tc39.es/ecma262/multipage/fundamental-objects.html#sec-object.getprototypeof)

@@ -108,6 +108,11 @@ ts_runtime_trySetPrototype(value, prototype) {
         throw TypeError("The receiver and prototype have incompatible representations")
     if value == ts_runtime_objectPrototype() || HasProp(value, "LexicalKeys") || isRecord && !value.Extensible
         return false
+    if !isRecord {
+        state := ts_runtime_classPropertyState(value)
+        if state && !state.Extensible
+            return false
+    }
     cursor := prototype
     while IsObject(cursor) && cursor != ts_runtime_null() {
         if cursor == value

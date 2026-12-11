@@ -46,6 +46,8 @@ export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols :=
             if !(ts_runtime_sourceFunctionProperty(source, key) is Integer) && !own.HasOwnKey(key)
                 keys.Push(key)
         }
+        if ts_runtime_classPropertyTarget(source) && ObjHasOwnProp(source, "Prototype")
+            keys.Push("prototype")
         keys.Push(ts_runtime_ownRecordKeys(own, symbols)*)
     }
     return keys
