@@ -107,7 +107,8 @@ ts_runtime_tryDefineDescriptor(record, key, changes) {
 }
 
 ts_runtime_binaryPropertyTarget(value) {
-    return value is ts_runtime_ByteBuffer || value is ts_runtime_DataView ||
+    kind := Type(value)
+    return kind == "ts_runtime_ArrayBuffer" || kind == "ts_runtime_SharedArrayBuffer" || kind == "ts_runtime_DataView" ||
         IsObject(value) && HasProp(value, "ts_runtime_jsTypedArrayName")
 }
 
