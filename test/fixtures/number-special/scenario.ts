@@ -22,7 +22,39 @@ export function numberSpecial(): string {
     equal(positive, '+Infinity') && equal(negative, '-Infinity') && equal(positive, '1e500') &&
     !equal(nan, 'NaN') && !equal(positive, 99n)
   const huge = 1e308 * 1e308
-  return `${positive}/${negative}/${nan}/${negativeZero}/${huge}/${zeros}/${invalid}/${power}/${facts}/${conversions}/${numberMethods()}/${numericUpdates()}/${orderedNumberAccumulation()}/${decimalStrings()}`
+  return `${positive}/${negative}/${nan}/${negativeZero}/${huge}/${zeros}/${invalid}/${power}/${facts}/${conversions}/${numberMethods()}/${numericUpdates()}/${orderedNumberAccumulation()}/${decimalStrings()}/${reflectedFormats()}`
+}
+
+function reflectedFormats(): string {
+  const value = 12.5
+  const boxed = new Number(-12.5)
+  class Quantity extends Number {}
+  const quantity = new Quantity(31.5)
+  const precision = value.toPrecision
+  const radix = Number.prototype.toString
+  const fixed = Object.getOwnPropertyDescriptor(Number.prototype, 'toFixed')!
+  const exponential = Number.prototype.toExponential
+  const calls: string[] = []
+  const width = { valueOf() { calls.push('width'); return 2 } } as unknown as number
+  let receiverRejected = false
+  let radixRejected = false
+  let fixedRejected = false
+  try { precision.call(false, width) } catch (error) { receiverRejected = error instanceof TypeError }
+  try { radix.call(NaN, Infinity) } catch (error) { radixRejected = error instanceof RangeError }
+  try { fixed.value.call(Infinity, 101) } catch (error) { fixedRejected = error instanceof RangeError }
+  const rounded = precision.call(boxed, width)
+  return [
+    precision === Number.prototype.toPrecision, value.toString === radix, fixed.value === value.toFixed,
+    fixed.writable, fixed.configurable, fixed.enumerable, precision.name, precision.length,
+    receiverRejected, radixRejected, fixedRejected, rounded, calls.join(','),
+    value.toPrecision(undefined), (0).toPrecision(3), (-0).toPrecision(3), (123).toPrecision(2),
+    (9.99).toPrecision(2), (0.000000999).toPrecision(1), (0.00000009).toPrecision(1),
+    Infinity.toPrecision(width), exponential.call(boxed, 2), fixed.value.call(boxed, 2),
+    quantity.toPrecision(3), radix.call(quantity, 16), Number.prototype.toPrecision(4),
+    value.toString(2), boxed.toString(16), (255).toString(16.9), (35).toString(36),
+    (0.1).toString(16), (0.5).toString(3), Number.MAX_VALUE.toString(16).slice(0, 20),
+    Number.MIN_VALUE.toString(2).length,
+  ].join(':')
 }
 
 function decimalStrings(): string {

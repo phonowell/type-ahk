@@ -77,7 +77,7 @@ import { unicodeCaseRuntime } from './unicode-case-runtime.js'
 import { functionArityRuntime, functionSourceRuntime, functionToStringRuntime } from './function-source-runtime.js'
 import { stringCoercionRuntime, stringOperationsRuntime } from './string-runtime.js'
 import { dynamicDeleteRuntime, dynamicEnumerationRuntime, dynamicRuntime, instanceofRuntime } from './dynamic-runtime.js'
-import { numberFormatRuntime, numberToStringMethodRuntime } from './number-format-runtime.js'
+import { numberFormatRuntime } from './number-format-runtime.js'
 import { globalNumberRuntime } from './global-number-runtime.js'
 import { uriRuntime } from './uri-runtime.js'
 import { stringConstructionRuntime } from './string-construction-runtime.js'
@@ -95,7 +95,6 @@ const definitions: Record<RuntimeFunction, string> = {
   utf16Order: utf16OrderRuntime,
   numberSpecial: numberRuntime,
   numberFormat: numberFormatRuntime,
-  numberToStringMethod: numberToStringMethodRuntime,
   math: mathRuntime,
   globalNumber: globalNumberRuntime,
   uri: uriRuntime,
@@ -527,7 +526,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   isNullish: ['null', 'undefined'],
   runtimeClass: ['undefined', 'null', 'receiverFunction', 'functionArity', 'classKey'],
   functionClassBase: ['runtimeClass', 'receiverFunction'],
-  builtinClass: ['classKey', 'numberToStringMethod', 'stringCoerce', 'arithmetic'],
+  builtinClass: ['classKey', 'numberFormat', 'stringCoerce', 'arithmetic'],
   builtinArrayClass: ['builtinClass', 'arrayFactory', 'arrayAt'],
   builtinRegExpClass: ['builtinClass', 'regexp'],
   builtinErrorClass: ['builtinClass'],
@@ -545,8 +544,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   relational: ['looseEqual', 'utf16Order'],
   sameValue: ['strictEqual', 'numberSpecial'],
   numberString: ['numberSpecial'],
-  numberFormat: ['errors', 'looseEqual'],
-  numberToStringMethod: ['numberString', 'receiverFunction', 'errors', 'looseEqual'],
+  numberFormat: ['numberString', 'errors', 'looseEqual', 'scalarIntrinsic'],
   globalNumber: ['stringCoerce', 'bitwise'],
   bigintConversion: ['errors'],
   atomicWait: ['byteArray', 'async', 'bitwise', 'recordMap'],
@@ -558,7 +556,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   stringIntrinsic: ['intrinsicFunction', 'stringConstruct', 'stringPrototype'],
   arrayIntrinsic: ['intrinsicFunction', 'arrayFactory', 'arrayFrom', 'wellKnownSymbol', 'construct', 'arrayPrototype'],
   arrayPrototype: ['arrayCallbacks', 'arrayLike', 'arrayIntrinsic', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'arrayPush'],
-  scalarIntrinsic: ['intrinsicFunction', 'objectConvert', 'arithmetic', 'globalNumber', 'numberToStringMethod', 'truthy', 'intlNumberFormat'],
+  scalarIntrinsic: ['intrinsicFunction', 'objectConvert', 'arithmetic', 'globalNumber', 'numberFormat', 'truthy', 'intlNumberFormat'],
   errorIntrinsic: ['intrinsicFunction', 'errors'],
   objectIntrinsic: ['intrinsicFunction', 'objectConvert', 'objectEntries', 'objectEnumerable', 'recordIntegrity', 'sameValue'],
   typedArrayIntrinsic: ['intrinsicFunction', 'typedArrayOperation', 'wellKnownSymbol'],

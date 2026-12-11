@@ -275,26 +275,17 @@ export class CallLowering {
     const key = ts.isPropertyAccessExpression(member) ? member.name.text
       : ts.isStringLiteralLike(member.argumentExpression) ? member.argumentExpression.text : undefined
     const receiver = this.context.expressions.lower(member.expression, scope)
+    if (kind === 'number') {
+      return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
+    }
     if (!node.arguments.length && key === 'toString') return this.context.runtimeCall('toString', [receiver])
     if (!node.arguments.length && key === 'valueOf') return receiver
     if (kind === 'bigint' && key === 'toString') return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
-    if (kind !== 'boolean' && key === 'toLocaleString') {
+    if (kind === 'bigint' && key === 'toLocaleString') {
       return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
     }
     if (key === 'hasOwnProperty') {
       return this.context.runtimeCall('primitiveOwn', [receiver, ...this.arguments(node, scope)])
-    }
-    if (kind === 'number' && (key === 'toExponential' || key === 'toFixed')) {
-      const args = this.arguments(node, scope)
-      const method = { kind: 'string', value: key } as const
-      if (receiver.kind === 'name' && args.length) {
-        const saved = this.context.bindings.allocate('number_receiver')
-        return {
-          kind: 'sequence', first: { kind: 'assign-value', name: saved, value: receiver },
-          last: this.context.runtimeCall('numberFormat', [method, name(saved), ...args]),
-        }
-      }
-      return this.context.runtimeCall('numberFormat', [method, receiver, ...args])
     }
     return unsupported(member)
   }

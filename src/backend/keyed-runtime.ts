@@ -167,6 +167,9 @@ class ts_runtime_KeyedIterator {
         return this.Close()
     }
 
+    ts_runtime_iteratorNext(*) => this.Next()
+    ts_runtime_symbol_iterator(*) => this
+
     Close(value := unset) => Map("done", true, "value", IsSet(value) ? value : ts_runtime_undefined())
 
     Raise(*) {

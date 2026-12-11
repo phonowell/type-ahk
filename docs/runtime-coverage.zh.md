@@ -51,6 +51,8 @@ Windows 修订 `57c041e` 通过 31,194／39,977 条（78.03%），比 `5eadf2a`�
 
 Windows 修订 `d288076` 通过 31,809／39,977 条（79.57%），比 `57c041e` 净增 615 条。620 条新通过用例中有 200 条来自 Proxy。后续修订 `f13902c` 修正了 `Proxy.revocable` 的静态调用并通过 Windows 验收。 [全量结果](https://github.com/phonowell/type-ahk/actions/runs/48732034173) · [修复后的 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/48732849988)
 
+Windows 修订 `0cac2da` 通过 32,290／39,977 条（80.77%），比 `d288076` 净增 481 条。这批覆盖数组、类型化数组及缓冲区切片的结果构造和种属选择，同时通过了 Windows 验收。 [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/48736279464)
+
 固定语料有 16 条用例要求字符串的 `search`、`replace`、`replaceAll` 和 `split` 跳过原始值的符号方法查找。运行时遵循 ES2024，对除 `null` 和 `undefined` 之外的输入执行查找。这 16 条照常计入失败。 [ES2024 字符串方法](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-string.prototype.replace) · [当前字符串方法](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype.replace)
 
 后续修订 `5a57b61` 修正了 `BigInt.prototype.toString.length` 的描述符，并通过 Windows 差分用例验证了描述符的四个字段。 [修复后的 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/47546481791)

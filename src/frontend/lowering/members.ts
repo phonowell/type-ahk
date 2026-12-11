@@ -104,11 +104,7 @@ export class MemberLowering {
     }
     if (native?.kind === 'function') return call(name('ObjBindMethod'), [receiver, { kind: 'string', value: native.name }])
     const kind = this.context.values.kind(node.expression, ts.isOptionalChain(node))
-    if (kind === 'number') {
-      const key = ts.isPropertyAccessExpression(node) ? node.name.text
-        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
-      if (key === 'toString') return this.context.runtimeCall('numberToStringMethod', [receiver])
-    }
+    if (kind === 'number') return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     if (kind === 'symbol') {
       const key = ts.isPropertyAccessExpression(node) ? node.name.text
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined

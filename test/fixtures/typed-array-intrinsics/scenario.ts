@@ -79,9 +79,13 @@ function customAllocation(): string {
   function WrongKind(length: number) { return new BigInt64Array(length) }
   Object.defineProperty(source, 'constructor', { value: { [Symbol.species]: WrongKind } })
   try { source.slice() } catch (error) { rejected = error instanceof TypeError }
+  const Abstract = Object.getPrototypeOf(Uint8Array)
+  let abstractRejected = false
+  const iterable = { get [Symbol.iterator]() { trace.push('get iterator'); return [1][Symbol.iterator] } }
+  try { Abstract.from(iterable) } catch (error) { abstractRejected = error instanceof TypeError }
   return [mapped instanceof Float64Array, mapped.length, mapped[0], filtered.length, filtered[1], sliced[0],
     reversed instanceof Uint8Array, reversed.length, made.length, made[1], from[0], source[1], rejected,
-    trace.join(',')].join(':')
+    abstractRejected, trace.join(',')].join(':')
 }
 
 function localizedElements(localeString: (...args: any[]) => string): string {

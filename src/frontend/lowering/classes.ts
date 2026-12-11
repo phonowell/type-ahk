@@ -402,11 +402,22 @@ export class ClassLowering {
     switch (kind) {
       case 'Object': return name('Object')
       case 'Function': return adapt('Object', 'ts_runtime_superFunction', {})
-      case 'Boolean': case 'Number':
-        return adapt('Object', 'ts_runtime_super' + kind, {
+      case 'Boolean':
+        return adapt('Object', 'ts_runtime_superBoolean', {
           valueOf: name('ts_runtime_boxValue'),
-          toString: name(kind === 'Number' ? 'ts_runtime_boxNumberString' : 'ts_runtime_boxString'),
+          toString: name('ts_runtime_boxString'),
         })
+      case 'Number': {
+        const bind = (helper: string, argument: string) => call(member(name(helper), 'Bind'), [literal(argument)])
+        return adapt('Object', 'ts_runtime_superNumber', {
+          valueOf: bind('ts_runtime_scalarValueOf', 'Number'),
+          toString: bind('ts_runtime_numberFormat', 'toString'),
+          toFixed: bind('ts_runtime_numberFormat', 'toFixed'),
+          toExponential: bind('ts_runtime_numberFormat', 'toExponential'),
+          toPrecision: bind('ts_runtime_numberFormat', 'toPrecision'),
+          toLocaleString: bind('ts_runtime_numericLocaleString', 'Number'),
+        })
+      }
       case 'String':
         this.context.runtime.add('stringOperations')
         return adapt('ts_runtime_BoxedString', undefined, {}, { length: 'StringLength' })

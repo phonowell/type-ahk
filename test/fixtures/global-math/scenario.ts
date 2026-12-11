@@ -7,6 +7,8 @@ function compareNumerically(left: unknown, right: unknown): boolean {
 }
 
 export function globalMath(): string {
+  const finite = isFinite
+  const notANumber = isNaN
   const approximate = [Math.acos(0.4), Math.acosh(1.5), Math.asin(0.5), Math.asinh(31), Math.atan(3), Math.atanh(0.25),
     Math.atan2(1, -1), Math.cbrt(-50), Math.cosh(0.4), Math.exp(1.8), Math.expm1(1e-7), Math.log(23), Math.log10(23),
     Math.log1p(1e-7), Math.log2(23), Math.sinh(-0.4), Math.tanh(-0.4)]
@@ -22,5 +24,6 @@ export function globalMath(): string {
     Math.PI > 3 && Math.PI < Math.SQRT2 * Math.E,
     compareNumerically(Math.abs(NaN), NaN), compareNumerically(Math.abs(-0), 0),
     compareNumerically(Math.abs(-Infinity), Infinity), compareNumerically(-0, 0),
+    finite === isFinite, finite.name, notANumber.length, finite('8' as never), notANumber('bad' as never),
     ...approximate.map(x => x.toFixed(8))].join('/')
 }
