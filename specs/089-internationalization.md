@@ -20,3 +20,7 @@
 | IL7 | The same fixture checks localized Date output, Turkish casing, collation, plural selection and relative time. |
 | IL8 | The eight implemented Intl constructors and the namespace have stable identities and standard property descriptors. Aliases, bracket reads, prototype method extraction, receiver checks and bound format accessors work through the ordinary object and function operations. |
 | IL9 | `Intl.getCanonicalLocales` canonicalizes tags, deduplicates them in input order, reads array-like inputs in index order and reports invalid tags. |
+| IL10 | `Intl.NumberFormat.prototype.formatToParts` reports the ICU fields of the formatted value in UTF-16 order, including grouped digits, exponents, sign, non-finite values and literal text. Decimal strings and BigInts keep their precision before rounding in `format` and `formatToParts`. |
+| IL11 | `Intl.NumberFormat` reads options once in specification order through ordinary property access. It validates currency and unit options before reading digit options. The formatter supports rounding modes, fraction-digit rounding increments, and `trailingZeroDisplay`. |
+
+Explicit combined rounding priorities `morePrecision` and `lessPrecision` still use automatic precision. [ECMA-402 NumberFormat initialization](https://402.ecma-international.org/11.0/index.html#sec-initializenumberformat)
