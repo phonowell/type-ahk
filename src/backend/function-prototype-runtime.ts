@@ -22,10 +22,27 @@ ts_runtime_installFunctionPrototype(prototype) {
 ts_runtime_functionIntrinsic() => ts_runtime_builtInPrototype("Function").ts_runtime_functionConstructor
 
 ts_runtime_emptyFunctionConstructor(args*) {
+    return ts_runtime_emptyFunctionFromStrings(ts_runtime_functionArgumentStrings(args*))
+}
+
+ts_runtime_functionArgumentStrings(args*) {
     strings := []
-    for argument in args {
+    for argument in args
         strings.Push(ts_runtime_stringCoerce(argument))
+    return strings
+}
+
+ts_runtime_matchFunctionArguments(actual, expected) {
+    if actual.Length != expected.Length
+        return false
+    for index, value in expected {
+        if !ts_runtime_strictEqual(actual[index], value)
+            return false
     }
+    return true
+}
+
+ts_runtime_emptyFunctionFromStrings(strings) {
     parameters := strings.Length > 1 ? strings[1] : ""
     body := strings.Length ? strings[-1] : ""
     if strings.Length > 2 || Trim(parameters) != "" || Trim(body) != ""
@@ -143,8 +160,27 @@ ts_runtime_specialFunction(callback, kind) {
     if !ObjHasOwnProp(callback, "ts_runtime_callablePrototype") {
         prototype := ts_runtime_specialFunctionPrototype(kind)
         callback.DefineProp("ts_runtime_callablePrototype", {Value: prototype})
+        if kind != "Async" && Type(callback) != "ts_runtime_RecordMethod"
+            ts_runtime_initializeGeneratorPrototype(callback, kind)
     }
     return callback
+}
+
+ts_runtime_initializeGeneratorPrototype(callback, kind) {
+    if !ObjHasOwnProp(callback, "ts_runtime_generatorFunction") {
+        callback.DefineProp("ts_runtime_generatorFunction", {Value: true})
+        prototype := ts_runtime_RecordMap()
+        prototype.PrototypeLink := ts_runtime_generatorPrototype(kind)
+        ts_runtime_classStoreDescriptor(callback, ts_runtime_classKey("prototype"),
+            Map("value", prototype, "writable", true, "enumerable", false, "configurable", false))
+    }
+}
+
+ts_runtime_generatorInstancePrototype(callback, kind) {
+    if Type(callback) != "ts_runtime_IntrinsicFunction"
+        ts_runtime_initializeGeneratorPrototype(callback, kind)
+    value := ts_runtime_dynamicRead(callback, "prototype")
+    return ts_runtime_isObjectValue(value) ? value : ts_runtime_generatorPrototype(kind)
 }
 
 ts_runtime_emptySpecialFunction(kind, args*) {
@@ -152,7 +188,8 @@ ts_runtime_emptySpecialFunction(kind, args*) {
         if Trim(ts_runtime_stringCoerce(argument)) != ""
             throw TypeError("Function source must be supplied as string literals")
     }
-    callback := ts_runtime_IntrinsicFunction("anonymous", 0.0, ts_runtime_emptySpecialResult.Bind(kind))
+    callback := ts_runtime_IntrinsicFunction("anonymous", 0.0, false)
+    callback.Implementation := ts_runtime_emptySpecialResult.Bind(kind, callback)
     callback.PrototypeLink := ts_runtime_specialFunctionPrototype(kind)
     if kind != "Async" {
         prototype := ts_runtime_RecordMap()
@@ -162,11 +199,11 @@ ts_runtime_emptySpecialFunction(kind, args*) {
     return callback
 }
 
-ts_runtime_emptySpecialResult(kind, *) {
+ts_runtime_emptySpecialResult(kind, callback, *) {
     switch kind {
     case "Async": return ts_runtime_promiseResolve(ts_runtime_undefined())
-    case "Generator": return ts_runtime_Generator(0)
-    case "AsyncGenerator": return ts_runtime_AsyncGenerator(0)
+    case "Generator": return ts_runtime_Generator(0, ts_runtime_generatorInstancePrototype(callback, kind))
+    case "AsyncGenerator": return ts_runtime_AsyncGenerator(0, ts_runtime_generatorInstancePrototype(callback, kind))
     }
 }`
 

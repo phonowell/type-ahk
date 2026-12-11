@@ -27,5 +27,13 @@ try {
 } catch {
   keys += 'read-only/'
 }
+const exportDescriptor = Object.getOwnPropertyDescriptor(first, 'alpha')!
+const tagDescriptor = Object.getOwnPropertyDescriptor(first, Symbol.toStringTag)!
+const reflection = [Object.getPrototypeOf(first) === null, Object.isExtensible(first), Object.isSealed(first),
+  exportDescriptor.value === after, exportDescriptor.writable, exportDescriptor.enumerable, exportDescriptor.configurable,
+  tagDescriptor.value, tagDescriptor.enumerable, Object.getOwnPropertySymbols(first)[0] === Symbol.toStringTag,
+  Reflect.set(first, 'alpha', after), Reflect.deleteProperty(first, 'alpha'),
+  Reflect.defineProperty(first, 'alpha', { value: after }), Reflect.defineProperty(first, 'alpha', { writable: false }),
+  Reflect.defineProperty(first, Symbol.toStringTag, { value: 'Module' })].join(':')
 export const result = before + '/' + after + '/' + snapshot.alpha + '/' + keys + first.default + '/' +
-  (first === second && first === live ? 'same' : 'different') + '/' + (rejected ? 'protected' : 'writable')
+  (first === second && first === live ? 'same' : 'different') + '/' + (rejected ? 'protected' : 'writable') + '/' + reflection

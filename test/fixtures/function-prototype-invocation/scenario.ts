@@ -23,8 +23,19 @@ export function functionPrototypeInvocation(): string {
     combine.call(receiver, 3, 4), combine.apply(receiver, [, 6]), combine.apply(receiver, null as any),
     uncurried(receiver, 3, 8), bound(5), boundMath(3), boundMath.name, boundMath.length,
     Object.getPrototypeOf(boundMath) === Function.prototype, new boundArray().length, rejects, functionLengths(), functionNames(),
-    constructedFunctions(), specializedFunctions(), evaluatedSource(),
+    constructedFunctions(), specializedFunctions(), evaluatedSource(), generatorFunctionPrototypes(), computedFunctionSources(),
   ].join('/')
+}
+
+function computedFunctionSources(): string {
+  function make(name: string) {
+    return new Function(`return class Custom${name} extends ${name} {}`)()
+  }
+  const Bytes = make('Uint8Array')
+  const Doubles = make('Float64Array')
+  const selected = [true, false].map(flag => Function('value', flag ? 'return value + 1' : 'return value * 2')(4))
+  return [new Bytes([3])[0], Bytes.BYTES_PER_ELEMENT, new Doubles([1.5])[0], Doubles.BYTES_PER_ELEMENT,
+    Object.getPrototypeOf(Bytes) === Uint8Array, selected.join(',')].join(':')
 }
 
 function specializedFunctions(): string {
@@ -133,4 +144,25 @@ function functionLengths(): string {
     Object.getOwnPropertyDescriptor(Native.prototype, 'value')!.get!.length,
     Inline.length, method.length, Inline.prototype[Key].length, descriptor.value, descriptor.enumerable,
     descriptor.writable, descriptor.configurable, Object.getOwnPropertyNames(method).includes('length'), removed].join(',')
+}
+function generatorFunctionPrototypes(): string {
+  function* ordinary() { yield 1 }
+  async function* asynchronous(value = ((asynchronous as any).prototype = null)) { yield value }
+  const make = () => function* () { yield 2 }
+  const first = make()
+  const second = make()
+  const old = (asynchronous as any).prototype
+  const descriptor = Object.getOwnPropertyDescriptor(ordinary, 'prototype')!
+  const ordinaryInstance = ordinary()
+  const asyncInstance = asynchronous()
+  const replacement = { value: 3 }
+  ;(ordinary as any).prototype = replacement
+  const empty = (ordinary as any).constructor('')
+  return [descriptor.writable, descriptor.enumerable, descriptor.configurable,
+    Object.getPrototypeOf(ordinaryInstance) === descriptor.value,
+    Object.getPrototypeOf(ordinary()) === replacement,
+    Object.getPrototypeOf(asyncInstance) === Object.getPrototypeOf(old),
+    (first as any).prototype !== (second as any).prototype,
+    Object.getPrototypeOf(first()) === (first as any).prototype,
+    Object.getPrototypeOf(empty()) === empty.prototype].join('/')
 }

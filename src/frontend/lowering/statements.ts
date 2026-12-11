@@ -477,13 +477,14 @@ export class StatementLowering {
     if (node.awaitModifier) return unsupported(node.awaitModifier)
     const iterator = this.context.bindings.allocate('iterator')
     const result = this.context.bindings.allocate('iteration')
+    const value = this.context.bindings.allocate('iteration_value')
     const next = name(result)
     const current = name(iterator)
     const active = this.context.bindings.allocate('iterator_active')
     const error = this.context.bindings.allocate('exception')
     const close: Statement = { kind: 'expression', expression: call(member(current, 'Close'), []) }
     const mark = (value: boolean): Statement => ({ kind: 'assignment', name: active, value: { kind: 'boolean', value } })
-    const bindings = this.iterationBinding(node.initializer, call(name('ts_runtime_iteratorValue'), [next]), scope)
+    const bindings = this.iterationBinding(node.initializer, name(value), scope)
     return [
       { kind: 'declaration', scope: scope.kind, name: iterator, value: this.iterationSource(this.context.expressions.lower(node.expression, scope), false) },
       { kind: 'declaration', scope: scope.kind, name: active, value: { kind: 'boolean', value: false } },
@@ -493,6 +494,7 @@ export class StatementLowering {
           mark(false),
           { kind: 'declaration', scope: scope.kind, name: result, value: call(member(current, 'Next'), []) },
           { kind: 'if', test: call(name('ts_runtime_iteratorDone'), [next]), then: [{ kind: 'break' }] },
+          { kind: 'declaration', scope: scope.kind, name: value, value: call(name('ts_runtime_iteratorValue'), [next]) },
           mark(true),
           ...bindings, ...this.branch(node.statement, scope),
         ] }],

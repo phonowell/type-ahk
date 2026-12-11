@@ -33,7 +33,7 @@ export class FunctionLowering {
     const args = this.context.bindings.allocate('args')
     return [
       this.lower(implementation, node, body, {
-        receiver: name(receiver), receiverParameter: receiver, ...(anchor && { anchor }),
+        receiver: name(receiver), receiverParameter: receiver, generatorOwner: label, ...(anchor && { anchor }),
       }),
       {
         kind: 'function', name: label, parameters: [], rest: args, globals: [],
@@ -115,11 +115,18 @@ export class FunctionLowering {
       const step = this.context.suspension.generatorStart(scope, body.statements, isAsync)
       if (isAsync) this.context.runtime.add('iterator')
       this.context.runtime.add(isAsync ? 'asyncGenerator' : 'generator')
+      const arguments_: Expression[] = [name(step.name)]
+      if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node)) {
+        this.context.runtime.add('specialFunction')
+        arguments_.push(call(name('ts_runtime_generatorInstancePrototype'), [name(options.generatorOwner ?? functionName), {
+          kind: 'string', value: isAsync ? 'AsyncGenerator' : 'Generator',
+        }]))
+      }
       if (options.anchor) defaults.unshift({ kind: 'assignment', name: options.anchor, value: name(options.anchor) })
       return {
         kind: 'function', name: functionName, parameters, ...(rest && { rest }), globals: [...scope.globals],
         body: [...scope.callbacks, ...capture, ...defaults, ...hoisted, step, {
-          kind: 'return', value: call(name(isAsync ? 'ts_runtime_AsyncGenerator' : 'ts_runtime_Generator'), [name(step.name)]),
+          kind: 'return', value: call(name(isAsync ? 'ts_runtime_AsyncGenerator' : 'ts_runtime_Generator'), arguments_),
         }], source: sourcePosition(node),
       }
     }
@@ -252,6 +259,24 @@ export class FunctionLowering {
     if (node.modifiers?.some((modifier) => modifier.kind !== ts.SyntaxKind.AsyncKeyword)) return unsupported(node)
     const callback = ts.isFunctionExpression(node) && node.name
       ? this.context.bindings.identifier(node.name) : this.context.bindings.allocate('callback')
+    if (ts.isFunctionExpression(node) && node.asteriskToken) {
+      const factory = this.context.bindings.allocate('generator_factory')
+      const anchor = this.context.bindings.allocate('generator_closure')
+      const receivesThis = needsReceiver(node)
+      const declarations = receivesThis ? this.receiverDeclarations(callback, node, node.body, anchor)
+        : [this.lower(callback, node, node.body, { anchor })]
+      if (receivesThis) this.context.runtime.add('receiverFunction')
+      const value = receivesThis
+        ? call(name('ts_runtime_registerReceiver'), [name(callback), name(this.receiverBody(node))]) : name(callback)
+      scope.callbacks.push({
+        kind: 'function', name: factory, parameters: [], globals: [], body: [
+          { kind: 'declaration', scope: 'local', name: anchor, value: { kind: 'boolean', value: false } },
+          ...declarations,
+          { kind: 'return', value: value },
+        ],
+      })
+      return this.withFunctionSource(call(name(factory), []), node, node.name ? undefined : bindingName)
+    }
     if (ts.isFunctionExpression(node) && needsReceiver(node)) {
       if (node.name) {
         scope.callbacks.push(...this.receiverDeclarations(callback, node, node.body))

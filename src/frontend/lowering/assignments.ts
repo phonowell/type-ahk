@@ -204,17 +204,17 @@ export class AssignmentLowering {
         const index = cache(this.context.expressions.lower(left.argumentExpression, scope))
         target = this.context.runtimeCall('arrayGet', [receiver, index])
         update = (value) => this.context.runtimeCall('arraySet', [receiver, index, value])
-      } else if (kind === 'array') {
-        const key = cache(this.context.members.dynamicKey(left, scope))
-        target = this.context.members.dynamicOperation('Read', [receiver, key])
-        update = (value) => this.context.members.dynamicOperation('Write', [receiver, key, value])
-      } else if (kind === 'byte-array' && ts.isElementAccessExpression(left)) {
-        this.context.values.require(left.argumentExpression, 'number')
+      } else if (kind === 'byte-array' && ts.isElementAccessExpression(left) &&
+          this.context.values.kind(left.argumentExpression) === 'number') {
         this.context.runtime.add('byteArray')
         const index = cache(this.context.expressions.lower(left.argumentExpression, scope))
         target = call(memberExpression(receiver, 'Read'), [index])
         update = (value) => call(memberExpression(receiver, 'Write'), [index, value])
-      } else return unsupported(left)
+      } else {
+        const key = cache(this.context.members.dynamicKey(left, scope))
+        target = this.context.members.dynamicOperation('Read', [receiver, key])
+        update = (value) => this.context.members.dynamicOperation('Write', [receiver, key, value])
+      }
     } else return unsupported(left)
     const old = this.context.bindings.allocate('previous')
     const result: Expression = {
@@ -269,8 +269,8 @@ export class AssignmentLowering {
       }
       const errorKey = kind === 'error' && this.context.calls.errorMember(node)
       if (errorKey) return this.context.calls.errorOperation('errorSet', [receiver, errorKey, value])
-      if (usesDynamicProperties(kind) || kind === 'byte-array' ||
-          kind === 'array' && !this.context.members.isArrayLength(node)) {
+      if (kind !== 'record' && kind !== 'instance' && kind !== 'constructor' &&
+          !(kind === 'array' && this.context.members.isArrayLength(node))) {
         const key = prepare(this.context.members.dynamicKey(node, scope))
         if (receiver.kind !== 'name') return this.context.members.dynamicOperation('Write', [receiver, key, value])
         const saved = this.context.bindings.allocate('member_receiver')

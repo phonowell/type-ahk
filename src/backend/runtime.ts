@@ -384,14 +384,6 @@ ts_runtime_arrayCanCreateIndex(position) {
     }
     return result
 }`,
-  arraySnapshot: `ts_runtime_arraySnapshot(items) {
-    copy := items.Clone()
-    Loop copy.Length {
-        if !copy.Has(A_Index)
-            copy[A_Index] := ts_runtime_undefined()
-    }
-    return copy
-}`,
   arrayWithHoles: `ts_runtime_arrayWithHoles(items, indices*) {
     for index in indices
         items.Delete(Integer(index) + 1)
@@ -545,7 +537,6 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   dynamicDelete: ['dynamicDispatch', 'recordDelete', 'arrayDelete'],
   instanceOf: ['looseEqual', 'objectPrototype', 'recordCall', 'truthy', 'construct'],
   arrayWithHoles: ['arrayAt'],
-  arraySnapshot: ['undefined'],
   arrayHas: ['arrayProperties', 'arrayKey', 'classKey', 'objectPrototype'],
   arrayDelete: ['arrayProperties'],
   arrayAt: ['undefined'],
@@ -588,11 +579,11 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   objectIntrinsic: ['intrinsicFunction', 'objectConvert', 'objectEntries', 'objectEnumerable', 'recordIntegrity', 'sameValue'],
   typedArrayIntrinsic: ['intrinsicFunction', 'typedArrayOperation', 'wellKnownSymbol'],
   binaryIntrinsic: ['intrinsicFunction', 'dataView', 'wellKnownSymbol'],
-  functionPrototype: ['intrinsicFunction', 'dynamicDispatch', 'typeOf', 'functionToString', 'construct', 'stringCoerce', 'errors'],
+  functionPrototype: ['intrinsicFunction', 'dynamicDispatch', 'typeOf', 'functionToString', 'construct', 'stringCoerce', 'strictEqual', 'errors'],
   literalFunction: ['functionPrototype', 'globalObject', 'objectConvert'],
   specialFunction: ['functionPrototype', 'generatorPrototype', 'async', 'wellKnownSymbol'],
   argumentsObject: ['intrinsicFunction', 'dynamicDispatch', 'iterator'],
-  uri: ['stringCoerce', 'errors'],
+  uri: ['stringCoerce', 'errors', 'intrinsicFunction'],
   stringConstruct: ['dynamicDispatch', 'errors'],
   recordIntegrity: ['propertyDescriptors'],
   reflect: ['recordIntegrity', 'propertyDescriptors', 'dynamicDelete', 'recordDelete', 'dynamicDispatch', 'typeOf', 'construct', 'intrinsicFunction'],
@@ -629,7 +620,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   importAttributes: ['moduleEvaluation', 'dynamicDispatch', 'ownProperty', 'objectEntries'],
   importProject: ['importAttributes'],
   importMeta: ['recordMap', 'null'],
-  moduleNamespace: ['recordMap'],
+  moduleNamespace: ['recordMap', 'sameValue', 'wellKnownSymbol'],
   generator: ['undefined', 'continuation', 'generatorPrototype'],
   asyncGenerator: ['async', 'iterator', 'generatorPrototype'],
   generatorPrototype: ['generator', 'asyncGenerator', 'intrinsicFunction', 'wellKnownSymbol'],

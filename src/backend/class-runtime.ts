@@ -106,8 +106,7 @@ export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false
         base := Object
         nullPrototype := true
     }
-    if IsObject(base) && ObjHasOwnProp(base, "ts_runtime_classBaseFactory")
-        base := base.ts_runtime_classBaseFactory.Call()
+    base := ts_runtime_classBase(base)
     if !IsObject(base) || !HasMethod(base, "Call") || !HasProp(base, "Prototype") || !IsObject(base.Prototype)
         throw TypeError("The superclass is not a constructor")
     classValue := Object()
@@ -126,6 +125,22 @@ export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false
 
 ts_runtime_className(value, *) => value
 
+ts_runtime_classBase(constructor) {
+    if Type(constructor) != "ts_runtime_IntrinsicFunction"
+        return constructor
+    if ObjHasOwnProp(constructor, "ts_runtime_classBaseFactory")
+        return constructor.ts_runtime_classBaseFactory.Call()
+    if !ObjHasOwnProp(constructor, "NativeClass") || constructor.ConstructorBody != constructor.NativeClass
+        return constructor
+    if !ObjHasOwnProp(constructor, "ts_runtime_nativeClassBase") {
+        adapter := ts_runtime_createClass(constructor.NativeClass)
+        adapter.DefineProp("ts_runtime_builtinConstructor", {Value: constructor})
+        adapter.Prototype.DefineProp("ts_runtime_nativePrototype", {Value: constructor["prototype"]})
+        constructor.DefineProp("ts_runtime_nativeClassBase", {Value: adapter})
+    }
+    return constructor.ts_runtime_nativeClassBase
+}
+
 ts_runtime_registerClassPrototype(classValue) {
     prototype := classValue.Prototype
     prototype.DefineProp("ts_runtime_classPrototype", {Value: true})
@@ -143,12 +158,14 @@ ts_runtime_constructClass(classValue, args*) {
 }
 
 ts_runtime_constructClassWithTarget(constructor, newTarget, args*) {
-    if ObjHasOwnProp(constructor, "ts_runtime_classBaseFactory")
-        constructor := constructor.ts_runtime_classBaseFactory.Call()
-    if ObjHasOwnProp(newTarget, "ts_runtime_classBaseFactory")
-        newTarget := newTarget.ts_runtime_classBaseFactory.Call()
+    intrinsic := Type(constructor) == "ts_runtime_IntrinsicFunction" ? constructor : false
+    constructor := ts_runtime_classBase(constructor)
+    newTarget := ts_runtime_classBase(newTarget)
     if !HasProp(constructor, "Prototype") || !HasProp(newTarget, "Prototype")
         throw TypeError("Incompatible constructor allocation")
+    if intrinsic && ObjHasOwnProp(intrinsic, "ts_runtime_nativeClassBase") &&
+        !(newTarget.Prototype is intrinsic.NativeClass)
+        throw TypeError("Incompatible native constructor allocation")
     initializer := ts_runtime_classDescriptor(constructor.Prototype, "__New")
     if !initializer || !initializer.HasOwnProp("Call")
         throw TypeError("Incompatible constructor implementation")
@@ -218,6 +235,13 @@ ts_runtime_superMethod(home, receiver, key) {
             return descriptor.Get.Call(receiver)
         if descriptor.HasOwnProp("Value")
             return descriptor.Value
+    }
+    keys := ts_runtime_classNameTable()
+    if keys.Has(key) {
+        if HasProp(base, "ts_runtime_nativePrototype")
+            return ts_runtime_bindReceiver(base.ts_runtime_nativePrototype.ReadProperty(keys[key], receiver), receiver)
+        if HasProp(base, "ts_runtime_builtinConstructor")
+            return ts_runtime_bindReceiver(base.ts_runtime_builtinConstructor.ReadProperty(keys[key], receiver), receiver)
     }
     return ts_runtime_undefined()
 }

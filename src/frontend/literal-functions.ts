@@ -2,11 +2,15 @@ import ts from 'typescript'
 import { parse } from 'acorn'
 import { setGeneratedOrigin } from './diagnostic.js'
 import { evalCompletion } from './eval-completion.js'
+import { sourceAlternatives } from './source-alternatives.js'
 
-export type LiteralFunction =
+export type FunctionSource =
   | { readonly syntaxError: string; readonly indirect?: true }
   | { readonly expression: ts.FunctionExpression; readonly source: string; readonly strict: boolean }
+
+export type LiteralFunction = FunctionSource
   | { readonly evaluation: ts.ArrowFunction; readonly direct: boolean }
+  | { readonly alternatives: readonly { readonly arguments: readonly string[]; readonly function: FunctionSource }[] }
 
 export function literalFunctions(
   program: ts.Program, host: ts.CompilerHost | undefined, files: readonly ts.SourceFile[],
@@ -15,6 +19,7 @@ export function literalFunctions(
   const bindings = new Map<ts.Symbol, ts.Symbol>()
   if (!host) return { program, sites, bindings }
   const checker = program.getTypeChecker()
+  const alternatives = sourceAlternatives(checker, files)
   const sources = new Map<string, ts.SourceFile>()
   const lexicalSources = new Map<ts.SourceFile, ReadonlyMap<string, ts.Symbol>>()
   for (const file of files) ts.forEachChild(file, visit)
@@ -52,39 +57,49 @@ export function literalFunctions(
     }
     if ((ts.isCallExpression(node) || ts.isNewExpression(node)) && ts.isIdentifier(node.expression) &&
         node.expression.text === 'Function' && !(ts.isCallExpression(node) && node.questionDotToken) &&
-        (!node.arguments || node.arguments.every(ts.isStringLiteralLike)) &&
         checker.getSymbolAtLocation(node.expression)?.declarations?.some(declaration =>
           program.isSourceFileDefaultLibrary(declaration.getSourceFile()))) {
-      const strings = (node.arguments ?? []).map(argument => (argument as ts.StringLiteralLike).text)
-      const parameters = strings.slice(0, -1).join(',')
-      const body = strings.at(-1) ?? ''
-      const head = `function anonymous(${parameters}\n) {`
-      const source = `${head}\n${body}\n}`
-      try {
-        const parsed = parse(source, { ecmaVersion: 'latest' })
-        const functionNode = parsed.body[0]
-        if (parsed.body.length !== 1 || functionNode?.type !== 'FunctionDeclaration' ||
-            functionNode.body.start !== head.length - 1 || functionNode.end !== source.length) {
-          throw new SyntaxError('Invalid Function parameter list or body')
-        }
-        const strict = hasUseStrict(functionNode.body.body)
-        const text = `// @ts-nocheck\nexport default (function (${parameters}\n) {\n${body}\n})\n`
-        const path = `${node.getSourceFile().fileName}.__function_${node.getStart()}.ts`
-        const generated = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
-        setGeneratedOrigin(generated, node)
-        const statement = generated.statements[0]
-        if (!statement || !ts.isExportAssignment(statement) || !ts.isParenthesizedExpression(statement.expression) ||
-            !ts.isFunctionExpression(statement.expression.expression)) {
-          throw new SyntaxError('The Function body could not be parsed')
-        }
-        sites.set(node, { expression: statement.expression.expression, source, strict })
-        sources.set(path, generated)
-      } catch (error) {
-        if (!(error instanceof SyntaxError)) throw error
-        sites.set(node, { syntaxError: error.message })
+      const args = node.arguments ?? []
+      if (args.every(ts.isStringLiteralLike)) {
+        sites.set(node, prepareFunction(node, args.map(argument => (argument as ts.StringLiteralLike).text), 0))
+      } else {
+        const variants = alternatives(args)
+        if (variants.length) sites.set(node, { alternatives: variants.map((strings, index) => ({
+          arguments: strings, function: prepareFunction(node, strings, index),
+        })) })
       }
     }
     ts.forEachChild(node, visit)
+  }
+
+  function prepareFunction(node: ts.Node, strings: readonly string[], index: number): FunctionSource {
+    const parameters = strings.slice(0, -1).join(',')
+    const body = strings.at(-1) ?? ''
+    const head = `function anonymous(${parameters}\n) {`
+    const source = `${head}\n${body}\n}`
+    try {
+      const parsed = parse(source, { ecmaVersion: 'latest' })
+      const functionNode = parsed.body[0]
+      if (parsed.body.length !== 1 || functionNode?.type !== 'FunctionDeclaration' ||
+          functionNode.body.start !== head.length - 1 || functionNode.end !== source.length) {
+        throw new SyntaxError('Invalid Function parameter list or body')
+      }
+      const strict = hasUseStrict(functionNode.body.body)
+      const text = `// @ts-nocheck\nexport default (function (${parameters}\n) {\n${body}\n})\n`
+      const path = `${node.getSourceFile().fileName}.__function_${node.getStart()}_${index}.ts`
+      const generated = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
+      setGeneratedOrigin(generated, node)
+      const statement = generated.statements[0]
+      if (!statement || !ts.isExportAssignment(statement) || !ts.isParenthesizedExpression(statement.expression) ||
+          !ts.isFunctionExpression(statement.expression.expression)) {
+        throw new SyntaxError('The Function body could not be parsed')
+      }
+      sources.set(path, generated)
+      return { expression: statement.expression.expression, source, strict }
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error
+      return { syntaxError: error.message }
+    }
   }
 
   function evalKind(callee: ts.Expression, aliases = true): 'direct' | 'indirect' | undefined {

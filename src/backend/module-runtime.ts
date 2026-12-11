@@ -313,13 +313,19 @@ export const moduleNamespaceRuntime = `class ts_runtime_ModuleNamespace extends 
         super.__New()
         this.PrototypeLink := ts_runtime_null()
         this.LexicalKeys := true
+        this.Extensible := false
         this.Getters := Map()
         Loop pairs.Length // 2 {
             index := A_Index * 2 - 1
             key := pairs[index]
             this.Order.Push(key)
             this.Getters[key] := pairs[index + 1]
+            this.Attributes[key] := {Configurable: false, Enumerable: true, Writable: true}
         }
+        tag := ts_runtime_wellKnownSymbol("toStringTag")
+        this.Order.Push(tag)
+        this.Getters[tag] := (*) => "Module"
+        this.Attributes[tag] := {Configurable: false, Enumerable: false, Writable: false}
     }
 
     __Item[key] {
@@ -330,6 +336,19 @@ export const moduleNamespaceRuntime = `class ts_runtime_ModuleNamespace extends 
     HasOwnKey(key) => this.Getters.Has(key)
 
     ReadOwn(key, receiver) => this[key]
+
+    TrySet(key, value, receiver) => false
+
+    DefineProperty(key, changes) {
+        if !this.HasOwnKey(key)
+            return false
+        flags := this.Attributes[key]
+        if changes.Get("configurable", false) || changes.Has("get") || changes.Has("set") ||
+            changes.Get("enumerable", flags.Enumerable) != flags.Enumerable ||
+            changes.Get("writable", flags.Writable) != flags.Writable
+            return false
+        return !changes.Has("value") || ts_runtime_sameValue(changes["value"], this[key])
+    }
 
     SetData(key, value) {
         throw TypeError("A module namespace cannot be assigned")

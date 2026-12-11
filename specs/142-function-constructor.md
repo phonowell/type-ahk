@@ -6,5 +6,7 @@
 | FC2 | Calls and construction with literal source strings compile the parameter list and body in the global environment. The new function has its own identity, source text, arity and prototype. |
 | FC3 | Invalid literal source throws SyntaxError at the constructor call. Sloppy generated functions use the global object when called without a receiver. Strict generated functions preserve their receiver. |
 | FC4 | Async, generator and async generator functions expose their corresponding function prototypes and constructors. Empty construction through those intrinsics produces a callable of the corresponding kind and rejects construction of that callable. |
+| FC5 | Generator declarations and expressions, async generator declarations and expressions, and empty dynamic generators have a distinct writable, nonenumerable, nonconfigurable `prototype` property. A generator call reads the current property after parameter initialization. A primitive property value selects the shared generator prototype. |
+| FC6 | The compiler can prepare multiple function bodies when it discovers possible source strings in conditional branches, string concatenations, template expressions or arguments passed to a source function. Runtime evaluation and coercion of constructor arguments happen once, and the actual strings select the compiled body. |
 
-The compiler accepts function source supplied as string literals. The runtime accepts an empty body through an indirect call and reports a TypeError for nonempty source supplied at runtime.
+The compiler accepts literal source and source alternatives it can discover while compiling. The runtime accepts an empty body through an indirect call and reports a TypeError for nonempty source without a compiled body.

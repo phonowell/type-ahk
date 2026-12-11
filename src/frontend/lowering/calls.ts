@@ -116,7 +116,9 @@ export class CallLowering {
       if (!identifier) {
         const member = calleeNode
         const receiver = ts.isPrivateIdentifier(member.name) ? 'instance' : this.context.values.kind(member.expression)
-        if (receiver === 'data-view') return this.dataViewCall(node, member.name.text, member.expression, scope)
+        if (receiver === 'data-view' && dataViewTypes.has(member.name.text.slice(3))) {
+          return this.dataViewCall(node, member.name.text, member.expression, scope)
+        }
         if (receiver === 'byte-array') {
           return this.byteArrayCall(node, member.name.text, this.context.expressions.lower(member.expression, scope), scope)
         }
@@ -157,14 +159,17 @@ export class CallLowering {
         if (receiver === 'number' || receiver === 'boolean' || receiver === 'bigint') {
           return this.primitiveCall(node, member, scope, receiver)
         }
-        return this.arrayCall(node, member, scope)
+        if (receiver === 'array') return this.arrayCall(node, member, scope)
+        return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
       }
       if (calleeNode.questionDotToken) return unsupported(calleeNode)
     } else if (ts.isElementAccessExpression(calleeNode)) {
       const member = calleeNode
       const kind = this.context.values.kind(member.expression)
       if (ts.isStringLiteralLike(member.argumentExpression)) {
-        if (kind === 'data-view') return this.dataViewCall(node, member.argumentExpression.text, member.expression, scope)
+        if (kind === 'data-view' && dataViewTypes.has(member.argumentExpression.text.slice(3))) {
+          return this.dataViewCall(node, member.argumentExpression.text, member.expression, scope)
+        }
         if (kind === 'shared-buffer' && ['slice', 'resize', 'grow', 'transfer', 'transferToFixedLength'].includes(member.argumentExpression.text)) {
           return call(memberExpression(this.context.expressions.lower(member.expression, scope), member.argumentExpression.text), this.arguments(node, scope))
         }
@@ -203,16 +208,13 @@ export class CallLowering {
         const callee = call(name('ts_runtime_classCallTarget'), [receiver, key])
         return call({ kind: 'group', value: callee }, this.arguments(node, scope))
       }
+      return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
     } else if (ts.isIdentifier(calleeNode)) {
       identifier = calleeNode
     }
     if (identifier && ['parseInt', 'parseFloat', 'isNaN', 'isFinite'].includes(identifier.text) &&
         this.context.bindings.isStandard(identifier, identifier.text)) {
       return this.context.runtimeCall('globalNumber', [{ kind: 'string', value: identifier.text }, ...this.arguments(node, scope)])
-    }
-    if (identifier && ['encodeURI', 'encodeURIComponent', 'decodeURI', 'decodeURIComponent'].includes(identifier.text) &&
-        this.context.bindings.isStandard(identifier, identifier.text)) {
-      return this.context.runtimeCall('uri', [{ kind: 'string', value: identifier.text }, ...this.arguments(node, scope)])
     }
     if (identifier && this.context.bindings.isStandard(identifier, 'Number')) {
       this.context.runtime.add('arithmetic')
@@ -244,14 +246,13 @@ export class CallLowering {
     const native = builtin?.kind === 'function' ? builtin : undefined
     const target = native?.name ?? (identifier && this.context.bindings.libraryFunction(identifier))
     const callee = target ? name(target) : identifier ? this.context.expressions.reference(identifier, false) : this.context.expressions.lower(calleeNode, scope)
-    if (!native && usesDynamicDispatch(this.context.values.kind(calleeNode))) {
+    if (!native && this.context.values.kind(calleeNode) !== 'callable') {
       const callback = this.context.bindings.allocate('callback')
       return {
         kind: 'sequence', first: { kind: 'assign-value', name: callback, value: callee },
         last: this.context.members.dynamicOperation('Invoke', [name(callback), this.context.runtimeCall('undefined', []), ...this.arguments(node, scope)]),
       }
     }
-    if (!native) this.context.values.require(calleeNode, 'callable')
     if (native?.runtime) this.context.runtime.add(native.runtime)
     const args = this.arguments(node, scope, native)
     if (native?.runtime === 'webView') args[0] = this.context.webViewPage(node)
@@ -278,7 +279,7 @@ export class CallLowering {
     if (key === 'hasOwnProperty') {
       return this.context.runtimeCall('primitiveOwn', [receiver, ...this.arguments(node, scope)])
     }
-    return unsupported(member)
+    return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
   }
 
   private importWithOptions(
@@ -396,13 +397,8 @@ export class CallLowering {
         return value
       }
       if (ts.isSpreadElement(element)) {
-        const kind = this.context.values.kind(element.expression)
-        if (kind === 'array') return this.context.runtimeCall('arraySnapshot', [this.context.expressions.lower(element.expression, scope)])
-        if (usesDynamicDispatch(kind) || kind === 'string' || kind === 'iterator' || this.context.values.isIterable(element.expression)) {
-          this.context.runtime.add('iterator')
-          return call(name('ts_runtime_iterableToArray'), [this.context.expressions.lower(element.expression, scope)])
-        }
-        return unsupported(element.expression)
+        this.context.runtime.add('iterator')
+        return call(name('ts_runtime_iterableToArray'), [this.context.expressions.lower(element.expression, scope)])
       }
       const value = this.context.expressions.lower(element, scope)
       return hasSpread ? { kind: 'array', elements: [value] } : value

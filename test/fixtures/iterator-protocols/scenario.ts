@@ -142,5 +142,16 @@ function builtInFactories(): string {
   const [] = empty
   let failed = false
   try { const [value] = empty; void value } catch (error) { failed = error instanceof TypeError }
-  return [head, delegate().next().value, letter, closed, failed].join(',')
+  const badValue = {
+    [Symbol.iterator]() {
+      return {
+        next() { return { done: false, get value(): number { throw 'value' } } },
+        return() { closed += 10; return {} },
+      }
+    },
+  } as Iterable<number>
+  let valueError = ''
+  try { for (const value of badValue) void value } catch (error) { valueError = String(error) }
+  function read(first: number, ...rest: number[]) { return [first, rest.length].join(':') }
+  return [head, delegate().next().value, letter, closed, failed, [...array].join(':'), read(...[0, ...array]), valueError].join(',')
 }

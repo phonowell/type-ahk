@@ -287,11 +287,12 @@ test('TLA1, TLA2 compile a single initializer per module with tracked dependenci
   assert.match(assertCode(join(fixtures, 'top-level-await/failure.ts')), /"reject\.ts"/)
 })
 
-test('NS1, NS2 compile read-only namespace views over live bindings', () => {
+test('NS1–NS3 compile namespace reflection over live bindings', () => {
   const code = assertCode(join(fixtures, 'module-namespace/main.ts'))
   assert.match(code, /class ts_runtime_ModuleNamespace extends ts_runtime_RecordMap/)
   assert.equal(code.match(/"alpha", ts_module_export/g)?.length, 1)
   assert.doesNotMatch(code, /"Invisible", ts_module_export/)
+  assert.match(code, /this\.Extensible := false\s+this\.Getters := Map\(\)/)
 })
 
 test('DI1, DI2 bundle literal dynamic modules once', (t) => {

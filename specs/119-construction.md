@@ -6,6 +6,8 @@
 | CT2 | `Reflect.construct` checks both constructors before reading the array-like argument list. It uses the supplied constructor as `new.target` and selects the prototype from that constructor. An explicit `undefined` third argument is rejected. |
 | CT3 | `new.target` is visible to parameter defaults, the constructor body and nested arrows. A subsequent ordinary function call has its own `new.target` binding. |
 | CT4 | Construction through a bound constructor prepends bound arguments, follows the bound target's prototype and preserves a distinct explicit `newTarget`. |
+| CT5 | Subclasses of concrete typed arrays, binary storage, and keyed collections retain the intrinsic's internal storage. Their constructor and instance prototype chains reach the original intrinsic objects, including when the superclass is reached through a variable. |
+| CT6 | `Reflect.construct` with one of these intrinsics and a compatible subclass uses the subclass prototype and the selected intrinsic's initializer. |
 
 An explicit `newTarget` is supported for ordinary source functions and compatible generated classes. Native-built-in allocation, custom subclass allocation across different representations, and dynamic function compilation remain tracked in the runtime coverage inventory.
 

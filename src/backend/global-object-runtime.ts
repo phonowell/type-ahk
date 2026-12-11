@@ -3,6 +3,7 @@ import { binaryStorageConstructors } from '../binary-storage.js'
 import { errorConstructors } from '../error-intrinsics.js'
 import { keyedConstructors } from '../keyed-collections.js'
 import { typedArrays } from '../typed-arrays.js'
+import { uriGlobals } from '../uri.js'
 
 const singletons = {
   Array: 'arrayIntrinsic', Atomics: 'atomicsIntrinsic', BigInt: 'bigintIntrinsic', Date: 'dateIntrinsic',
@@ -18,6 +19,7 @@ const families = [
   [keyedConstructors, 'keyedIntrinsic', 'keyedIntrinsic'],
   [Object.keys(typedArrays), 'typedArrayIntrinsic', 'typedArrayIntrinsic'],
   [['isFinite', 'isNaN', 'parseFloat', 'parseInt'], 'scalarIntrinsic', 'globalNumberIntrinsic'],
+  [uriGlobals, 'uri', 'uriIntrinsic'],
 ] as const
 
 const globals = [

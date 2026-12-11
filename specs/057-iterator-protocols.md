@@ -12,5 +12,6 @@
 | IP1 | A Windows fixture compares synchronous iteration, record and class receivers, cached next methods, and early closure with Node.js. |
 | IP2 | The same fixture compares asynchronous iteration, synchronous fallback and delegation. |
 | IP3 | Destructuring and generator delegation observe overridden built-in iterator factories. An empty pattern can close an iterator whose `next` is non-callable. |
+| IP4 | Array literals and argument lists with spread observe the current iterator even when the spread operand has an array type. A throwing `value` getter ends a synchronous for-of without invoking the iterator's `return` method. |
 
 [ECMAScript iteration operations](https://tc39.es/ecma262/2026/multipage/abstract-operations.html#sec-operations-on-iterator-objects)

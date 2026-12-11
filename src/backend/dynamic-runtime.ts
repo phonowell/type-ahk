@@ -70,8 +70,7 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
     if !ObjHasOwnProp(receiver, member) && HasMethod(receiver, "ts_runtime_intrinsicPrototype") &&
         (!descriptor || !HasProp(receiver, "ts_runtime_classPrototype")) {
         prototype := receiver.ts_runtime_intrinsicPrototype()
-        owner := prototype.FindOwner(key)
-        return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
+        return prototype is ts_runtime_RecordMap ? prototype.ReadProperty(key, receiver) : ts_runtime_dynamicRead(prototype, key)
     }
     if descriptor && descriptor.HasOwnProp("Call")
         return ts_runtime_methodFunction(descriptor.Owner, descriptor.Call)
@@ -160,8 +159,10 @@ ts_runtime_dynamicHas(key, receiver) {
         return ts_runtime_stringGet(receiver, key) != ts_runtime_undefined()
     if HasProp(receiver, ts_runtime_classKey(key))
         return true
+    if HasProp(receiver, "ts_runtime_builtinConstructor")
+        return receiver.ts_runtime_builtinConstructor.Has(key)
     if HasMethod(receiver, "ts_runtime_intrinsicPrototype")
-        return !!receiver.ts_runtime_intrinsicPrototype().FindOwner(key)
+        return ts_runtime_dynamicHas(key, receiver.ts_runtime_intrinsicPrototype())
     return false
 }
 

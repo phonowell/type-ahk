@@ -1,7 +1,8 @@
 export const asyncGeneratorRuntime = `class ts_runtime_AsyncGenerator {
-    ts_runtime_intrinsicPrototype() => ts_runtime_generatorPrototype("AsyncGenerator")
+    ts_runtime_intrinsicPrototype() => this.InstancePrototype
 
-    __New(start) {
+    __New(start, prototype := unset) {
+        this.InstancePrototype := prototype ?? ts_runtime_generatorPrototype("AsyncGenerator")
         this.Step := start
         this.Started := false
         this.Busy := false

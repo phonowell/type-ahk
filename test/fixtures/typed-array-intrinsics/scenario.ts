@@ -45,8 +45,31 @@ export function typedArrayIntrinsics(): string {
     rejectsCall, rejectsReceiver, map === shared.map, map === receiver.map,
     mapped[0], tag.call(bytes), tag.call({}) === undefined,
     shared.values === shared[Symbol.iterator], receiver[Symbol.toStringTag],
-    sizeBefore, sizeAfter, rejectsMethod, localizedElements(shared.toLocaleString), customAllocation(),
+    sizeBefore, sizeAfter, rejectsMethod, localizedElements(shared.toLocaleString), customAllocation(), nativeInheritance(),
   ].join('/')
+}
+
+function nativeInheritance(): string {
+  const Parent = Uint8Array
+  class Bytes extends Parent {}
+  class NestedBytes extends Bytes {}
+  const bytes = NestedBytes.of(4, 5)
+  const mapped = bytes.map(value => value * 2)
+  const reflected = Reflect.construct(Parent, [[2, 3]], NestedBytes) as Uint8Array
+  class Storage extends ArrayBuffer {}
+  class View extends DataView<ArrayBuffer> {}
+  const store = new Storage(8)
+  const view = new View(store, 2)
+  view.setUint8(0, 12)
+  class Dictionary extends Map<string, number> {}
+  const dictionary = new Dictionary([['amount', 7]])
+  class Membership extends Set<number> {}
+  const membership = new Membership([3, 4])
+  return [Object.getPrototypeOf(Bytes) === Parent, Object.getPrototypeOf(Bytes.prototype) === Parent.prototype,
+    Object.getPrototypeOf(bytes) === NestedBytes.prototype, bytes.constructor === NestedBytes,
+    mapped instanceof NestedBytes, mapped[1], reflected instanceof NestedBytes, reflected[0],
+    Object.getPrototypeOf(Storage.prototype) === ArrayBuffer.prototype, view.buffer === store, view.getUint8(0),
+    Object.getPrototypeOf(Dictionary) === Map, dictionary.get('amount'), membership.has(4)].join(':')
 }
 
 function customAllocation(): string {

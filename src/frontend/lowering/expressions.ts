@@ -12,6 +12,8 @@ import type { Scope, LoweringContext } from './context.js'
 import { numberConstants } from './builtins.js'
 import { mathConstants } from '../../math-intrinsics.js'
 import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
+import { uriGlobals } from '../../uri.js'
+import type { FunctionSource } from '../literal-functions.js'
 
 function isSimpleOperand(value: Expression): boolean {
   return value.kind === 'name' || value.kind === 'number' || value.kind === 'boolean' || value.kind === 'string'
@@ -321,10 +323,9 @@ export class ExpressionLowering {
           return this.context.classes.privateOperation('Has', node.left, this.lower(node.right, scope))
         }
         const container = this.context.values.kind(node.right)
-        if (usesDynamicProperties(container) || container === 'byte-array' || container === 'instance' || container === 'constructor' || container === 'callable') {
+        if (container !== 'array' && container !== 'record') {
           return this.orderedOperands(node, scope, (left, right) => this.context.members.dynamicOperation('Has', [left, right]))
         }
-        if (container !== 'array' && container !== 'record') return unsupported(node.right)
         return this.context.runtimeCall(container === 'array' ? 'arrayHas' : 'recordHas', [
           this.context.records.dataKey(node.left, scope), this.lower(node.right, scope),
         ])
@@ -516,15 +517,31 @@ export class ExpressionLowering {
     const site = this.context.literalFunctions.get(node)
     if (!site) return
     this.context.runtime.add('functionPrototype')
-    if ('syntaxError' in site) {
-      const error = call(name('ts_runtime_functionSyntax'), [{ kind: 'string', value: site.syntaxError }])
-      return site.indirect ? { kind: 'sequence', first: this.lower(node.expression, scope), last: error } : error
+    if ('alternatives' in site) {
+      const argumentBinding = this.context.bindings.allocate('function_source_arguments')
+      const args = name(argumentBinding)
+      const last = site.alternatives.reduceRight<Expression>((fallback, candidate) => ({
+        kind: 'conditional', test: call(name('ts_runtime_matchFunctionArguments'), [args, {
+          kind: 'array', elements: candidate.arguments.map(value => ({ kind: 'string', value })),
+        }]),
+        yes: this.lowerFunctionSource(candidate.function, scope), no: fallback,
+      }), call(name('ts_runtime_emptyFunctionFromStrings'), [args]))
+      return {
+        kind: 'sequence', first: { kind: 'assign-value', name: argumentBinding,
+          value: call(name('ts_runtime_functionArgumentStrings'), this.context.calls.arguments(node, scope)) }, last,
+      }
     }
     if ('evaluation' in site) {
       const environment = site.direct ? scope : { ...scope, receiver: this.context.runtimeCall('globalObject', []) }
       const evaluation = call({ kind: 'group', value: this.context.functions.callback(site.evaluation, environment) }, [])
       return site.direct ? evaluation : { kind: 'sequence', first: this.lower(node.expression, scope), last: evaluation }
     }
+    const value = this.lowerFunctionSource(site, scope)
+    return 'syntaxError' in site && site.indirect ? { kind: 'sequence', first: this.lower(node.expression, scope), last: value } : value
+  }
+
+  private lowerFunctionSource(site: FunctionSource, scope: Scope): Expression {
+    if ('syntaxError' in site) return call(name('ts_runtime_functionSyntax'), [{ kind: 'string', value: site.syntaxError }])
     const receiver = this.context.functions.callback(site.expression, scope)
     const source: Expression = {
       kind: 'array', elements: (site.source.match(/[\s\S]{1,2048}/gu) ?? []).map(value => ({ kind: 'string', value })),
@@ -577,6 +594,10 @@ export class ExpressionLowering {
     if (this.context.bindings.isStandard(node, 'RegExp')) return this.context.runtimeCall('regexpIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Promise')) return this.context.runtimeCall('promiseIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Symbol')) return this.context.runtimeCall('symbolIntrinsic', [])
+    if (uriGlobals.has(node.text) && this.context.bindings.isStandard(node, node.text)) {
+      this.context.runtime.add('uri')
+      return call(name('ts_runtime_uriIntrinsic'), [{ kind: 'string', value: node.text }])
+    }
     if (['Number', 'Boolean', 'parseInt', 'parseFloat', 'isNaN', 'isFinite'].includes(node.text) &&
         this.context.bindings.isStandard(node, node.text)) {
       this.context.runtime.add('scalarIntrinsic')
