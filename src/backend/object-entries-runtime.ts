@@ -31,7 +31,7 @@ export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols :=
             for key in state.Order
                 own.SetData(key, 0)
         }
-        for key in ts_runtime_classOwnKeys(source).Order
+        for key in ts_runtime_classOwnKeys(source, true).Order
             own.SetData(key, 0)
         return ts_runtime_ownRecordKeys(own, symbols)
     } else if Type(source) == "String" || source is ts_runtime_BoxedString {
@@ -41,7 +41,7 @@ export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols :=
         keys.Push("length")
     }
     if ts_runtime_isObjectValue(source) {
-        own := ts_runtime_classOwnKeys(source)
+        own := ts_runtime_classOwnKeys(source, true)
         for key in ["length", "name"] {
             if !(ts_runtime_sourceFunctionProperty(source, key) is Integer) && !own.HasOwnKey(key)
                 keys.Push(key)

@@ -102,6 +102,11 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
         }
         if hasSecond && target is ts_runtime_RegExp
             return target.ReadProperty(key, second)
+        if hasSecond {
+            descriptor := ts_runtime_classDescriptor(target, ts_runtime_classKey(key))
+            if descriptor && descriptor.HasOwnProp("Get")
+                return descriptor.Get.Call(second)
+        }
         return ts_runtime_dynamicRead(target, key)
     case "set":
         if target is ts_runtime_RecordMap

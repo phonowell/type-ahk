@@ -106,6 +106,14 @@ export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false
 
 ts_runtime_className(value, *) => value
 
+ts_runtime_registerClassPrototype(classValue) {
+    prototype := classValue.Prototype
+    prototype.DefineProp("ts_runtime_classPrototype", {Value: true})
+    prototype.DefineProp("ts_runtime_constructorMember", {Value: classValue})
+    ts_runtime_trackClassField(prototype, "ts_runtime_constructorMember")
+    return classValue
+}
+
 ts_runtime_constructClass(classValue, args*) {
     instance := ts_runtime_allocateClassObject(classValue.Prototype)
     ObjSetBase(instance, classValue.Prototype)
@@ -135,16 +143,6 @@ ts_runtime_defineClassMethod(target, key, callback) {
     if target.HasOwnProp(key)
         target.DeleteProp(key)
     target.DefineProp(key, {Call: callback})
-}
-
-ts_runtime_getClassMethod(method, receiver) => method
-
-ts_runtime_classMethodValue(owner, key, descriptor) {
-    if descriptor.HasOwnProp("Get")
-        return descriptor.Get.Call(owner)
-    method := ts_runtime_receiverFunction(descriptor.Call)
-    owner.DefineProp(key, {Get: ts_runtime_getClassMethod.Bind(method)})
-    return method
 }
 
 ts_runtime_defineClassAccessor(target, key, accessor, callback) {
@@ -252,7 +250,7 @@ ts_runtime_classRead(receiver, key) {
     if !descriptor
         return ts_runtime_undefined()
     if descriptor.HasOwnProp("Call")
-        return ts_runtime_classMethodValue(descriptor.Owner, key, descriptor)
+        return ts_runtime_methodFunction(descriptor.Call)
     return receiver.%key%
 }
 

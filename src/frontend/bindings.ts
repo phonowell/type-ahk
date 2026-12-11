@@ -12,6 +12,7 @@ const protocolMembers = new Map([
   ['then', 'ts_runtime_promiseThenMember'],
   ['valueOf', 'ts_runtime_valueOfMember'],
   ['toString', 'ts_runtime_toStringMember'],
+  ['constructor', 'ts_runtime_constructorMember'],
 ])
 
 export interface NativeCall {

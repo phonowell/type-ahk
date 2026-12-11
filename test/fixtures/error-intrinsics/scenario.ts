@@ -1,4 +1,6 @@
-export function errorIntrinsics(): string {
+class FixtureError extends Error {}
+
+export async function errorIntrinsics(): Promise<string> {
   const ErrorAlias = Error
   const TypeErrorAlias = TypeError
   const RangeErrorAlias = RangeError
@@ -19,6 +21,14 @@ export function errorIntrinsics(): string {
     Object.getPrototypeOf(null as any)
   } catch (failure: any) {
     values.push(failure.constructor === TypeErrorAlias, failure instanceof ErrorAlias, failure.name)
+  }
+  const subclass = new FixtureError('subclass message')
+  try {
+    await Promise.resolve().then(() => { throw subclass })
+  } catch (failure: any) {
+    values.push(failure === subclass, failure.constructor === FixtureError, failure instanceof ErrorAlias,
+      Object.getPrototypeOf(failure) === FixtureError.prototype,
+      Object.getPrototypeOf(FixtureError.prototype) === ErrorAlias.prototype, failure.message)
   }
   return values.join('/')
 }

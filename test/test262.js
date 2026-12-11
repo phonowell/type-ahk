@@ -44,7 +44,11 @@ type_ahk_test262_error(error, *) {
     }
     detail := ""
     try {
-        if HasProp(error, "Message")
+        if HasProp(error, "ts_runtime_errorFields") {
+            messageMember := error.ts_runtime_errorFields.Get("message", "")
+            if messageMember != "" && HasProp(error, messageMember)
+                detail := error.%messageMember%
+        } else if HasProp(error, "Message")
             detail := error.Message
         if HasProp(error, "Line")
             detail .= " at AHK line " . error.Line

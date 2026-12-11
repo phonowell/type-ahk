@@ -41,8 +41,8 @@ ts_runtime_errorProperty(error, key) {
     if error is Map
         return ts_runtime_optionalField(error, key)
     if HasProp(error, "ts_runtime_errorFields") {
-        member := error.ts_runtime_errorFields[key]
-        return HasProp(error, member) ? error.%member% : ts_runtime_undefined()
+        member := error.ts_runtime_errorFields.Get(key, "")
+        return member != "" && HasProp(error, member) ? error.%member% : ts_runtime_undefined()
     }
     if key == "name" {
         if ObjHasOwnProp(error, "JsName")

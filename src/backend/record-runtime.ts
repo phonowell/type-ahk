@@ -260,7 +260,7 @@ ts_runtime_copyClassFields(target, source) {
     }
 }
 
-ts_runtime_classOwnKeys(source) {
+ts_runtime_classOwnKeys(source, includeNonEnumerable := false) {
     names := ts_runtime_classNameTable()
     order := []
     tracked := Map()
@@ -277,7 +277,9 @@ ts_runtime_classOwnKeys(source) {
         if !ObjHasOwnProp(source, member)
             continue
         descriptor := source.GetOwnPropDesc(member)
-        if !descriptor.HasOwnProp("Value")
+        enumerable := descriptor.HasOwnProp("Value") &&
+            !(member == "ts_runtime_constructorMember" && ObjHasOwnProp(source, "ts_runtime_classPrototype"))
+        if !enumerable && !includeNonEnumerable
             continue
         if names.Has(member)
             keys.SetData(names[member], member)

@@ -28,6 +28,11 @@ ts_runtime_objectGetPrototype(value) {
     if IsObject(value) && HasMethod(value, "ts_runtime_intrinsicPrototype")
         return value.ts_runtime_intrinsicPrototype()
     if value is Error {
+        base := ObjGetBase(value)
+        if ObjHasOwnProp(base, "ts_runtime_classPrototype")
+            return base
+        if ObjHasOwnProp(base, "ts_runtime_builtinPrototype")
+            return ts_runtime_errorIntrinsic(base.ts_runtime_builtinPrototype)["prototype"]
         label := ts_runtime_errorIntrinsicLabel(value)
         if label != ""
             return ts_runtime_errorIntrinsic(label)["prototype"]

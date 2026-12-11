@@ -10,6 +10,12 @@ export const receiverFunctionRuntime = `class ts_runtime_ReceiverCallable {
 
 ts_runtime_receiverFunction(callback) => ts_runtime_ReceiverCallable(callback)
 
+ts_runtime_methodFunction(callback) {
+    if !ObjHasOwnProp(callback, "ts_runtime_methodFunction")
+        callback.DefineProp("ts_runtime_methodFunction", {Value: ts_runtime_receiverFunction(callback)})
+    return callback.ts_runtime_methodFunction
+}
+
 ts_runtime_registerReceiver(callback, implementation) {
     if !ObjHasOwnProp(callback, "ts_runtime_receiverBody")
         callback.DefineProp("ts_runtime_receiverBody", {Value: implementation})
@@ -154,7 +160,7 @@ ts_runtime_decoratorAccess(key, kind, owner) {
             ts_runtime_privateReceiver(receiver, owner, key)
         descriptor := ts_runtime_classDescriptor(receiver, key)
         if descriptor && descriptor.HasOwnProp("Call")
-            return ts_runtime_classMethodValue(descriptor.Owner, key, descriptor)
+            return ts_runtime_methodFunction(descriptor.Call)
         return ts_runtime_classRead(receiver, key)
     }
 

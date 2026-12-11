@@ -100,11 +100,15 @@ export class ClassLowering {
     }
     const members: ClassDeclaration['members'][number][] = [constructorMember]
     const staticReceiver = name(className)
+    this.context.runtime.add('runtimeClass')
     const staticScope: Scope = { ...scope, receiver: staticReceiver }
     const staticBody = this.installPrivateMethods(node, staticReceiver, true)
-    const reflection: Statement[] = [{ kind: 'expression', expression: this.context.runtimeCall('functionArity', [
-      staticReceiver, { kind: 'number', value: classLength(node) }, { kind: 'string', value: node.name?.text ?? 'default' },
-    ]) }]
+    const reflection: Statement[] = [
+      { kind: 'expression', expression: call(name('ts_runtime_registerClassPrototype'), [staticReceiver]) },
+      { kind: 'expression', expression: this.context.runtimeCall('functionArity', [
+        staticReceiver, { kind: 'number', value: classLength(node) }, { kind: 'string', value: node.name?.text ?? 'default' },
+      ]) },
+    ]
     const markArity = (method: ts.MethodDeclaration | ts.AccessorDeclaration, isStatic: boolean, slot: string) => {
       reflection.push({ kind: 'expression', expression: call(name('ts_runtime_nativeMethodArity'), [
         isStatic ? staticReceiver : member(staticReceiver, 'Prototype'),
@@ -183,9 +187,11 @@ export class ClassLowering {
     const evaluationOwner = hasSuspendedElements ? this.context.bindings.allocate('class_before_elements') : original
     this.privateOwners.set(node, evaluationOwner)
     parameters.push({ name: original })
-    const createClass = this.context.runtimeCall('functionArity', [call(name('ts_runtime_createClass'), [
-      base,
-      { kind: 'boolean', value: nullPrototype },
+    const createClass = this.context.runtimeCall('functionArity', [call(name('ts_runtime_registerClassPrototype'), [
+      call(name('ts_runtime_createClass'), [
+        base,
+        { kind: 'boolean', value: nullPrototype },
+      ]),
     ]), { kind: 'number', value: classLength(node) },
     node.name ? { kind: 'string', value: node.name.text } : bindingName ?? {
       kind: 'string', value: ts.isClassDeclaration(node) ? 'default' : inferredFunctionName(node),

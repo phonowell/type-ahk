@@ -5,5 +5,6 @@
 | EI1 | The eight standard error constructors are stable callable and constructible values. Their names and lengths are available as own nonenumerable, nonwritable and configurable properties. Capturing or passing a constructor preserves its identity. |
 | EI2 | Calling or constructing through an alias preserves error type, message and cause. An error matches `instanceof` through aliases of its constructor and the supported error superclasses. |
 | EI3 | A standard error instance and its prototype expose the same constructor. For each standard error subtype, the constructor and prototype inherit from `Error` and `Error.prototype`, respectively. |
+| EI4 | Catching an instance of a compiled subclass of `Error` preserves its immediate prototype, constructor, and message, including when the exception crosses a Promise reaction. |
 
-The scope covers builtin errors and the corresponding native AutoHotkey failures. Further work on built-in error reflection is tracked in the runtime coverage inventory.
+The scope covers builtin errors, the corresponding native AutoHotkey failures, and the subclass behavior in EI4. Further work on built-in error reflection is tracked in the runtime coverage inventory.
