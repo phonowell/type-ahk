@@ -116,13 +116,29 @@ async function dynamicDelegation(): Promise<string> {
   try { await broken.next() } catch (error) { original = error === failure }
   let badSource = false
   try { await withAsyncValue({}).next() } catch (error) { badSource = error instanceof TypeError }
+  let fallbackRead = false
+  const noncallable = {
+    [Symbol.asyncIterator]: false,
+    get [Symbol.iterator]() { fallbackRead = true; return undefined },
+  }
+  let hookType = false
+  try { await withAsyncValue(noncallable).next() } catch (error) { hookType = (error as any).constructor === TypeError }
+  async function* recover(source: any) {
+    try { yield* source } catch (error) { yield error === failure }
+  }
+  const propertyFailure = {
+    [Symbol.asyncIterator]() {
+      return { next() { return { done: false, get value() { throw failure } } } }
+    },
+  }
+  const recovered = (await recover(propertyFailure).next()).value
   const sync: any = withValue([35])
   const asynchronous: any = withAsyncValue(['visible'])
   const next = asynchronous.next
   let brand = false
   try { await next.call(sync) } catch (error) { brand = error instanceof TypeError }
   return [withValue([1]).next().value, (await withAsyncValue(['ok']).next()).value,
-    original, (await broken.next()).done, badSource, 'next' in asynchronous,
+    original, (await broken.next()).done, badSource, hookType, fallbackRead, recovered, 'next' in asynchronous,
     sync[Symbol.iterator]() === sync, asynchronous[Symbol.asyncIterator]() === asynchronous,
     sync.next().value, (await next.call(asynchronous)).value, (await asynchronous.return('done')).value,
     next.name, next.length, brand, Object.prototype.toString.call(asynchronous)].join(',')

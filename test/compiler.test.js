@@ -328,7 +328,7 @@ test('CI1–CI3 bundle finite computed imports and check all resolved targets', 
 
 test('PI1 and PI3 bundle imports from a project or the entry directory', (t) => {
   const project = assertCode(join(fixtures, 'project-dynamic-imports/main.ts'))
-  assert.match(project, /ts_runtime_importProject\(ts_runtime_normalizeImportSpecifier\(/)
+  assert.match(project, /specifier := ts_runtime_normalizeImportSpecifier\(ts_runtime_stringCoerce\(specifier\)\)/)
   assert.match(project, /"@modules\/beta\.js"/)
   assert.doesNotMatch(project, /excluded\.ts/)
   const root = workspace(t)
@@ -389,10 +389,11 @@ test('RE1, RE2 compile regular expression literals, captures and state', () => {
   assert.match(code, /\.LastIndex :=/)
 })
 
-test('UR1–UR3 compile Unicode patterns and capture indices', () => {
+test('UR1–UR5 compile Unicode patterns, character sets and capture indices', () => {
   const code = assertCode(join(fixtures, 'unicode-regex/main.ts'))
   assert.match(code, /ts_runtime_RegExp\(/)
-  assert.match(code, /\.Indices/)
+  assert.match(code, /properties\.StoreDescriptor\("indices"/)
+  assert.match(code, /this\.FindCharacterSet\(/)
   assert.match(code, /\\x\{1F600\}/)
 })
 

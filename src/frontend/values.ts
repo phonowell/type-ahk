@@ -204,10 +204,6 @@ export class Values {
     return this.isStandardType(node, 'RegExpExecArray') || this.isStandardType(node, 'RegExpMatchArray')
   }
 
-  isRegExpIndices(node: ts.Node): boolean {
-    return this.isStandardType(node, 'RegExpIndicesArray')
-  }
-
   private isStandardType(node: ts.Node, name: string): boolean {
     const symbol = this.checker.getNonNullableType(this.checker.getTypeAtLocation(node)).getSymbol()
     return symbol?.name === name && (symbol.declarations?.some((declaration) =>

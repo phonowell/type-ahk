@@ -6,7 +6,7 @@ import { binaryStorageConstructors } from '../../binary-storage.js'
 import { keyedConstructors } from '../../keyed-collections.js'
 import { fail, unsupported } from '../diagnostic.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
-import { prepareRegExp, prepareRegExpPattern } from '../regexp.js'
+import { prepareRegExp, prepareRegExpPattern, type UnicodeSetPattern } from '../regexp.js'
 import type { Scope, LoweringContext } from './context.js'
 import { numberConstants } from './builtins.js'
 import { mathConstants } from '../../math-intrinsics.js'
@@ -509,15 +509,24 @@ export class ExpressionLowering {
     }
   }
 
-  private regexpLiteral({ source, flags, chunks, surrogate }: {
-    source: string; flags: string; chunks?: readonly string[] | null | undefined; surrogate?: number
+  private regexpLiteral({ source, flags, chunks, surrogate, set }: {
+    source: string; flags: string; chunks?: readonly string[] | null | undefined; surrogate?: number; set?: UnicodeSetPattern
   }): Expression {
     this.context.runtime.add('regexp')
     const args: Expression[] = [{ kind: 'string', value: source }, { kind: 'string', value: flags }]
-    if (chunks || surrogate !== undefined) {
+    if (chunks || surrogate !== undefined || set) {
       args.push({ kind: 'array', elements: (chunks ?? []).map((value) => ({ kind: 'string', value })) })
     }
-    if (surrogate !== undefined) args.push({ kind: 'number', value: surrogate })
+    if (surrogate !== undefined || set) args.push({ kind: 'number', value: surrogate ?? 0 })
+    if (set) {
+      args.push({
+        kind: 'array', elements: [
+          { kind: 'array', elements: set.ranges.map(value => ({ kind: 'string', value })) },
+          { kind: 'number', value: set.minimum }, { kind: 'number', value: set.maximum },
+          { kind: 'boolean', value: set.greedy }, { kind: 'boolean', value: set.start }, { kind: 'boolean', value: set.end },
+        ],
+      })
+    }
     return call(name('ts_runtime_RegExp'), args)
   }
 

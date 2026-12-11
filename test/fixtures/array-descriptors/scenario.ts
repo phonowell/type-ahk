@@ -50,8 +50,27 @@ export function arrayDescriptors(): string {
     before, mapped, borrowed, seen, named.value, named.writable, truncated, values.length, length.writable,
     blocked, keys, Reflect.has(values, '3'), Object.isFrozen(frozen), readonly, frozen[0], includes,
     value, flags, signedZero, deletion, descriptor.value, descriptor.configurable, strict, generic[0],
-    iterateDescriptors(),
+    iterateDescriptors(), nativeDescriptors(),
   ].join('|')
+}
+
+function nativeDescriptors(): string {
+  const now = new Date(0)
+  const boxed = Object(true)
+  const word = Object('abc')
+  const callback = (value: number) => value
+  const key = Symbol('field')
+  for (const target of [now, boxed, word, callback]) {
+    Object.defineProperty(target, key, { value: 3, writable: true, enumerable: true, configurable: true })
+    Reflect.set(target, key, 4)
+    Object.freeze(target)
+  }
+  return [
+    ...[now, boxed, word, callback].map(target =>
+      [Reflect.get(target, key), Reflect.set(target, key, 5), Object.isFrozen(target)].join(',')),
+    Reflect.defineProperty(word, '0', { value: 'a' }), Reflect.defineProperty(word, '0', { value: 'b' }),
+    Reflect.get(word, '0'), Reflect.get(word, 'length'), callback(7), now.getTime(),
+  ].join('/')
 }
 
 function iterateDescriptors(): string {

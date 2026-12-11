@@ -183,15 +183,21 @@ ts_runtime_asyncYieldFrom(frame, source, resume) {
     return step(frame, 0, ts_runtime_undefined())
 
     step(frame, operation, value) {
-        result := ts_runtime_iteratorRequest(iterator, operation, value)
+        try result := ts_runtime_iteratorRequest(iterator, operation, value)
+        catch Any as error
+            return resume.Call(frame, 2, error)
         return ts_runtime_awaitValue(result, frame, deliver)
 
         deliver(state, result) {
             if state == 2
                 return resume.Call(frame, 2, result)
-            if ts_runtime_iteratorDone(result)
-                return resume.Call(frame, operation == 1 ? 1 : 0, ts_runtime_iteratorValue(result))
-            return frame.Publish(step, ts_runtime_iteratorValue(result))
+            try {
+                done := ts_runtime_iteratorDone(result)
+                item := ts_runtime_iteratorValue(result)
+            } catch Any as error {
+                return resume.Call(frame, 2, error)
+            }
+            return done ? resume.Call(frame, operation == 1 ? 1 : 0, item) : frame.Publish(step, item)
         }
     }
 }`

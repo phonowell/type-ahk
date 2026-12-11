@@ -174,11 +174,16 @@ class ts_runtime_ModuleGraph {
 }
 
 ts_runtime_importSpecifier(specifier, targets*) {
-    for target in targets {
-        if specifier == target[1]
-            return ts_runtime_importModule(target[2], target[3])
+    try {
+        specifier := ts_runtime_stringCoerce(specifier)
+        for target in targets {
+            if specifier == target[1]
+                return ts_runtime_importModule(target[2], target[3])
+        }
+        throw TypeError("No bundled module for " . specifier)
+    } catch Any as error {
+        return ts_runtime_promiseReject(error)
     }
-    return ts_runtime_promiseReject(TypeError("No bundled module for " . specifier))
 }
 
 ts_runtime_moduleSystem(graph := unset) {
@@ -214,6 +219,7 @@ ts_runtime_importModule(index, getNamespace) => ts_runtime_moduleSystem().Import
 
 export const importAttributesRuntime = `ts_runtime_importAttributes(specifier, options, targets*) {
     try {
+        specifier := ts_runtime_stringCoerce(specifier)
         attributes := ts_runtime_readImportAttributes(options)
         for target in targets {
             if specifier != target[1]
@@ -236,25 +242,28 @@ ts_runtime_readImportAttributes(options) {
     undefined := ts_runtime_undefined()
     if options == undefined
         return false
-    if !IsObject(options) || options == ts_runtime_null()
+    if !ts_runtime_isObjectValue(options)
         throw TypeError("Import options must be an object")
-    attributes := options is Map ? ts_runtime_optionalField(options, "with") : undefined
+    attributes := ts_runtime_dynamicRead(options, "with")
     if attributes == undefined
         return false
-    if !(attributes is Map)
-        throw TypeError("Import attributes must be a record")
-    json := false
-    for key in ts_runtime_recordKeys(attributes) {
-        value := attributes[key]
-        if key != "type" || Type(value) != "String" || value != "json"
-            throw TypeError("Unsupported import attribute " . key)
-        json := true
+    if !ts_runtime_isObjectValue(attributes)
+        throw TypeError("Import attributes must be an object")
+    entries := []
+    for key in ts_runtime_objectOwnKeys(attributes) {
+        if ts_runtime_ownEnumerable(attributes, key)
+            entries.Push([key, ts_runtime_dynamicRead(attributes, key)])
     }
-    return json
+    for entry in entries {
+        if entry[1] != "type" || Type(entry[2]) != "String" || entry[2] != "json"
+            throw TypeError("Unsupported import attribute " . entry[1])
+    }
+    return entries.Length > 0
 }`
 
 export const importProjectRuntime = `ts_runtime_importProject(specifier, options, lookup) {
     try {
+        specifier := ts_runtime_normalizeImportSpecifier(ts_runtime_stringCoerce(specifier))
         attributes := ts_runtime_readImportAttributes(options)
         targets := lookup.Call()
         target := targets.Has(specifier) ? targets[specifier] : ts_runtime_matchImportAlias(specifier, targets.AliasPatterns)

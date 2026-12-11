@@ -4,6 +4,15 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         throw TypeError("Cannot read a property of null or undefined")
     if receiver is ts_runtime_RecordMap
         return receiver[key]
+    if receiver is ts_runtime_PrimitiveBox || receiver is ts_runtime_BoxedString {
+        member := ts_runtime_classKey(key)
+        if ObjHasOwnProp(receiver, member)
+            return ts_runtime_classRead(receiver, member)
+    } else if receiver is Error && ObjHasOwnProp(receiver, "ts_runtime_classProperties") {
+        member := ts_runtime_classKey(key)
+        if ts_runtime_classStoredDescriptor(receiver, member)
+            return ts_runtime_classRead(receiver, member)
+    }
     if receiver is Error && Type(key) == "String" &&
         (key == "constructor" || key == "name" || key == "message" || key == "cause" || key == "stack" || key == "errors")
         return ts_runtime_errorInstanceProperty(receiver, key)
@@ -25,22 +34,6 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         state := ts_runtime_arrayProperties(receiver)
         if state && state.Descriptors.HasOwnKey(key)
             return ts_runtime_arrayReadOwn(receiver, key, index, receiver)
-        if Type(key) == "String" {
-            switch key {
-            case "index":
-                if ObjHasOwnProp(receiver, "MatchIndex")
-                    return receiver.MatchIndex
-            case "input":
-                if ObjHasOwnProp(receiver, "Input")
-                    return receiver.Input
-            case "groups":
-                if ObjHasOwnProp(receiver, "Groups")
-                    return receiver.Groups
-            case "indices":
-                if ObjHasOwnProp(receiver, "Indices")
-                    return receiver.Indices
-            }
-        }
     }
     if IsObject(receiver) && HasProp(receiver, "ts_runtime_jsTypedArrayName") &&
         ts_runtime_canonicalTypedIndex(key, &index)
@@ -118,7 +111,8 @@ ts_runtime_dynamicWrite(receiver, key, value) {
             return value
         }
     }
-    if !ts_runtime_isObjectValue(receiver) || receiver is ts_runtime_BoxedString
+    if !ts_runtime_isObjectValue(receiver) ||
+        (receiver is ts_runtime_BoxedString && ts_runtime_stringGet(receiver, key) != ts_runtime_undefined())
         throw TypeError("Cannot assign to a property of this value")
     if receiver is ts_runtime_RecordMap {
         receiver[key] := value

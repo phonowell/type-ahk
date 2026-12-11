@@ -105,7 +105,7 @@ export const builtinRegExpClassRuntime = String.raw`ts_runtime_superRegExp(recei
     if IsSet(flags) && flags != ts_runtime_undefined() && flags != pattern.Flags
         throw TypeError("Use a compiled RegExp literal with the requested flags")
     for member in ["Source", "Flags", "Global", "IgnoreCase", "Multiline", "DotAll", "Sticky",
-        "Unicode", "UnicodeSets", "HasIndices", "Surrogate", "Pattern"]
+        "Unicode", "UnicodeSets", "HasIndices", "Surrogate", "Pattern", "CharacterSet", "CharacterTable"]
         receiver.%member% := pattern.%member%
     receiver.IndexValue := 0.0
 }

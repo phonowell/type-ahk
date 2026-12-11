@@ -61,6 +61,11 @@ export function arrayPropertyMethods(): string {
   ordinary[-1] = 40
   ordinary[0.5] = 50
   const indexed = [ordinary[-0], ordinary[1], ordinary[-1], ordinary[0.5], ordinary[4294967295]]
+  const labeled: number[] & { label?: number; read?: () => number } = [2]
+  labeled.label = 3
+  labeled.label += 1
+  labeled.read = function (this: typeof labeled) { return this.label! + this[0]! }
+  const label = labeled.read()
   const hole = new Array<number>(1)
   let inheritedWrite = 0
   Object.defineProperty(Array.prototype, '0', { configurable: true,
@@ -76,6 +81,6 @@ export function arrayPropertyMethods(): string {
     Array.prototype.values === Array.prototype[Symbol.iterator], Array.prototype.map.length,
     values.reduceRight((left, right) => left! - right!, 10),
     visits.join(','), 1 in result, 3 in result, fold,
-    reads, copied[0], 1 in copied, 2 in copied, indexed.join(','), inheritedWrite, 0 in hole,
+    reads, copied[0], 1 in copied, 2 in copied, indexed.join(','), inheritedWrite, 0 in hole, label,
   ].join('|')
 }

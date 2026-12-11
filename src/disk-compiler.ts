@@ -6,6 +6,7 @@ import type { CompileResult } from './compiler.js'
 import { projectPaths } from './frontend/config.js'
 import { fromTypeScript } from './frontend/diagnostic.js'
 import type { SourceFiles } from './frontend/files.js'
+import { javaScriptGrammar, type JavaScriptSourceType } from './frontend/javascript-grammar.js'
 import type { BundleJavaScript } from './frontend/javascript-imports.js'
 import { withJsonModules } from './frontend/json-modules.js'
 import { compilerOptions } from './frontend/program.js'
@@ -19,24 +20,33 @@ export interface CompileOptions {
   sourceMap?: boolean
   nativeNumbers?: boolean
   project?: string
+  javaScriptSourceType?: JavaScriptSourceType
 }
 
 export function compileFromFiles(
-  { entry, output, sourceMap = false, nativeNumbers = false, project }: CompileOptions, files: SourceFiles, bundleJavaScript?: BundleJavaScript,
+  { entry, output, sourceMap = false, nativeNumbers = false, project, javaScriptSourceType }: CompileOptions,
+  files: SourceFiles, bundleJavaScript?: BundleJavaScript,
 ): CompileResult {
   const path = resolve(entry)
-  if (!path.endsWith('.ts') || path.endsWith('.d.ts')) {
+  if (javaScriptSourceType && /\.[cm]?js$/.test(path)) {
+    const text = files.readFile(path)
+    if (text !== undefined) {
+      const grammar = javaScriptGrammar(path, text, javaScriptSourceType)
+      if (grammar) return { ok: false, diagnostics: [grammar] }
+    }
+  } else if (!path.endsWith('.ts') || path.endsWith('.d.ts')) {
     return { ok: false, diagnostics: [{ code: 'AHK1004', file: path, message: 'Expected a .ts source file.' }] }
   }
   const config = projectPaths(path, files, project)
   if (config.errors.length) return { ok: false, diagnostics: config.errors.map(fromTypeScript) }
   const options = compilerOptions(nativeDeclarations, config.paths)
+  if (javaScriptSourceType === 'script') options.moduleDetection = ts.ModuleDetectionKind.Legacy
   const diskHost = ts.createCompilerHost(options, true)
   const { useCaseSensitiveFileNames, ...io } = files
   Object.assign(diskHost, io, { useCaseSensitiveFileNames: () => useCaseSensitiveFileNames })
   const host = withJsonModules(diskHost)
   const program = ts.createProgram([path], options, host)
-  const outputPath = output === undefined ? path.replace(/\.ts$/, '.ahk') : resolve(output)
+  const outputPath = output === undefined ? path.replace(/\.(?:ts|[cm]?js)$/, '.ahk') : resolve(output)
   return compileProgram(path, outputPath, {
     program, host, files, nativeDeclarations, nativeNumbers, moduleFiles: config.moduleFiles,
     ...(bundleJavaScript && { bundleJavaScript, bundleWebView }),
