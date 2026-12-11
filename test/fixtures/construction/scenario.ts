@@ -80,7 +80,7 @@ function derivedConstruction(): string {
   let primitive = false
   try { new MissingSuper() } catch (error) { missing = error instanceof ReferenceError }
   try { new ReturnsPrimitive() } catch (error) { primitive = error instanceof TypeError }
-  return [initialized.inherited, initialized.field, initialized instanceof Base, replaced.value, replaced.field,
+  return [initialized.inherited, initialized.field, initialized instanceof Base, replaced.value, replaced.field, Object.hasOwn(replaced, 'field'),
     replaced instanceof Derived, Object.getPrototypeOf(Derived) === Base, Object.getPrototypeOf(Derived.prototype) === Base.prototype,
     Object.hasOwn(new ReturnsObject(), 'explicit'), new FinallyBinds() instanceof Parent, missing, primitive, events.join(',')].join(':')
 }

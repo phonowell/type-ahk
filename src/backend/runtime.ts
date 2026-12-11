@@ -552,7 +552,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   wellKnownSymbol: ['toString'],
   symbol: ['wellKnownSymbol'],
   propertyKey: ['looseEqual'],
-  classKey: ['runtimeClass', 'propertyKey', 'defineField'],
+  classKey: ['runtimeClass', 'propertyKey', 'defineField', 'propertyDescriptors'],
   looseEqual: ['arrayLike', 'strictEqual', 'isNullish', 'iterator', 'runtimeClass', 'toString', 'bigint', 'numberSpecial', 'functionToString'],
   arithmetic: ['looseEqual', 'bitwise'],
   numericUpdate: ['looseEqual'],

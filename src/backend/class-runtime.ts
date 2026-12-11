@@ -342,7 +342,7 @@ ts_runtime_readClassPrototype(prototype, key, receiver) {
 ts_runtime_classRead(receiver, key) {
     descriptor := ts_runtime_classDescriptor(receiver, key)
     if !descriptor {
-        if HasProp(receiver, "ts_runtime_staticArrayConstructor") || HasProp(receiver, "ts_runtime_builtinConstructor") ||
+        if receiver is ts_runtime_RecordMap || HasProp(receiver, "ts_runtime_staticArrayConstructor") || HasProp(receiver, "ts_runtime_builtinConstructor") ||
             HasProp(receiver, "ts_runtime_nativePrototype") || HasProp(receiver, "ts_runtime_sourceBase") ||
             HasMethod(receiver, "ts_runtime_intrinsicPrototype") {
             keys := ts_runtime_classNameTable()
@@ -393,6 +393,8 @@ ts_runtime_classKey(value) {
 }
 
 ts_runtime_classWrite(receiver, key, value) {
+    if receiver is ts_runtime_RecordMap && ts_runtime_classNameTable().Has(key)
+        return ts_runtime_dynamicWrite(receiver, ts_runtime_classNameTable()[key], value)
     if !ts_runtime_classPropertyTarget(receiver) {
         receiver.%key% := value
         if ObjHasOwnProp(receiver, key)
@@ -405,6 +407,10 @@ ts_runtime_classWrite(receiver, key, value) {
 }
 
 ts_runtime_classDefineField(receiver, member, value) {
+    if receiver is ts_runtime_RecordMap && ts_runtime_classNameTable().Has(member) {
+        ts_runtime_defineOwnDescriptor(receiver, ts_runtime_classNameTable()[member], ts_runtime_dataDescriptor(value))
+        return
+    }
     state := ts_runtime_classPropertyState(receiver)
     if state {
         if !ObjHasOwnProp(receiver, member) && !state.Extensible

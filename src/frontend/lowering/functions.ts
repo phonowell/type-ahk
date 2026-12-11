@@ -176,11 +176,12 @@ export class FunctionLowering {
     if (derived) {
       const execute = this.context.bindings.allocate('derived_body')
       const result = this.context.bindings.allocate('derived_result')
+      if (statements.at(-1)?.kind !== 'return' && statements.at(-1)?.kind !== 'throw') {
+        statements.push({ kind: 'return', value: this.context.runtimeCall('undefined', []) })
+      }
       scope.callbacks.push({
         kind: 'function', name: execute, parameters: [], globals: [...bodyScope.globals],
-        body: [...bodyScope.callbacks, ...statements, {
-          kind: 'return', value: this.context.runtimeCall('undefined', []),
-        }],
+        body: [...bodyScope.callbacks, ...statements],
       })
       statements.splice(0, statements.length, {
         kind: 'declaration', scope: 'local', name: result, value: call(name(execute), []),

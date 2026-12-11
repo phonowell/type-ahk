@@ -452,7 +452,7 @@ export class ClassLowering {
         ...this.installPrivateMethods(node, options.receiver, false),
         ...(extras ? [this.decoratorInitializers(options.receiver, extras)] : []),
         ...parameterFields.map(({ parameter, key }): Statement => ({
-          kind: 'expression', expression: this.context.runtimeCall('defineField', [
+          kind: 'expression', expression: call(name('ts_runtime_classDefineField'), [
             options.receiver, { kind: 'string', value: key }, this.context.runtimeCall('undefined', []),
           ]), source: sourcePosition(parameter),
         })),
@@ -461,9 +461,9 @@ export class ClassLowering {
       ]
       for (const { parameter, key, value } of parameterFields) {
         body.push({
-          kind: 'expression', source: sourcePosition(parameter), expression: {
-            kind: 'member-write', target: member(options.receiver, key), value: name(value),
-          },
+          kind: 'expression', source: sourcePosition(parameter), expression: call(name('ts_runtime_classWrite'), [
+            options.receiver, { kind: 'string', value: key }, name(value),
+          ]),
         })
       }
       return body
