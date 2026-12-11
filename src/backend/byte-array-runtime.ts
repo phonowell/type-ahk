@@ -135,8 +135,11 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
 
     At(index := unset, extra*) {
         this.RequireValid()
+        length := this.Count
         position := ts_runtime_toInteger(index ?? ts_runtime_undefined())
-        return this.Read(position < 0 ? position + this.Count : position)
+        if position < 0
+            position += length
+        return position < length ? this.Read(position) : ts_runtime_undefined()
     }
 
     Subarray(start := unset, finish := unset, extra*) {
@@ -161,7 +164,7 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
         if count {
             this.RequireValid()
             count := Max(0, Min(count, this.Count - first))
-            if Type(result) == Type(this) {
+            if result.ts_runtime_jsTypedArrayName == this.ts_runtime_jsTypedArrayName {
                 DllCall("ntdll\\RtlMoveMemory", "Ptr", result.Buffer.Storage.Ptr + result.Offset,
                     "Ptr", this.Buffer.Storage.Ptr + this.Offset + Integer(first) * this.Width,
                     "UPtr", Integer(count) * this.Width)
@@ -173,24 +176,26 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
         return result
     }
 
-    Set(source, start := unset, extra*) {
+    Set(source := unset, start := unset, extra*) {
+        source := source ?? ts_runtime_undefined()
         offset := ts_runtime_toInteger(start ?? ts_runtime_undefined())
-        if offset < 0 || offset > this.Count
+        if offset < 0
             throw ts_runtime_RangeError("Invalid typed array set bounds")
         typed := source is ts_runtime_TypedArray
         this.RequireValid()
-        if typed
+        capacity := this.Count
+        if typed {
             source.RequireValid()
+            length := source.Count
+        } else {
+            source := ts_runtime_arrayLike(source)
+            length := ts_runtime_arrayLikeLength(source)
+        }
+        if offset > capacity || length > capacity - offset
+            throw ts_runtime_RangeError("Invalid typed array set bounds")
         if typed && this.IsBigInteger() != source.IsBigInteger()
             throw TypeError("Cannot mix Number and BigInt typed arrays")
-        if ts_runtime_isNullish(source)
-            throw TypeError("Expected a typed array or an array-like value")
-        length := typed ? source.Count : source is Array ? source.Length : Type(source) == "String" ? StrLen(source)
-            : source is Map ? ts_runtime_toInteger(ts_runtime_optionalField(source, "length")) : 0
-        length := Max(0, length)
-        if length > this.Count - offset
-            throw ts_runtime_RangeError("Invalid typed array set bounds")
-        if typed && Type(source) == Type(this) {
+        if typed && source.ts_runtime_jsTypedArrayName == this.ts_runtime_jsTypedArrayName {
             if length
                 DllCall("ntdll\\RtlMoveMemory", "Ptr", this.Buffer.Storage.Ptr + this.Offset + Integer(offset) * this.Width,
                     "Ptr", source.Buffer.Storage.Ptr + source.Offset, "UPtr", Integer(length) * this.Width)
@@ -199,14 +204,7 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
                 source := source.Create(source)
             Loop length {
                 index := A_Index - 1
-                if typed
-                    value := source.Read(index)
-                else if source is Array
-                    value := ts_runtime_arrayAt(source, index)
-                else if Type(source) == "String"
-                    value := SubStr(source, A_Index, 1)
-                else
-                    value := ts_runtime_optionalField(source, String(index))
+                value := typed ? source.Read(index) : ts_runtime_arrayLikeGet(source, index)
                 this.Write(offset + index, value)
             }
         }

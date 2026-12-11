@@ -9,15 +9,21 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
     case "join", "toString":
         separator := method == "toString" || first == ts_runtime_undefined() ? "," : ts_runtime_stringCoerce(first)
         text := ""
-        Loop length
-            text .= (A_Index == 1 ? "" : separator) . ts_runtime_stringCoerce(view.Read(A_Index - 1))
+        Loop length {
+            value := view.Read(A_Index - 1)
+            text .= (A_Index == 1 ? "" : separator) . (ts_runtime_isNullish(value) ? "" : ts_runtime_stringCoerce(value))
+        }
         return text
     case "toLocaleString":
         text := ""
         Loop length {
             value := view.Read(A_Index - 1)
+            if A_Index > 1
+                text .= ","
+            if ts_runtime_isNullish(value)
+                continue
             methodValue := ts_runtime_dynamicRead(value, "toLocaleString")
-            text .= (A_Index == 1 ? "" : ",") . ts_runtime_stringCoerce(ts_runtime_dynamicInvoke(methodValue, value, first, second))
+            text .= ts_runtime_stringCoerce(ts_runtime_dynamicInvoke(methodValue, value, first, second))
         }
         return text
     case "includes", "indexOf", "lastIndexOf":
@@ -27,6 +33,7 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
         start := ts_runtime_relativeIndex(ts_runtime_toInteger(second), length)
         finish := args.Length > 2 && args[3] != ts_runtime_undefined()
             ? ts_runtime_relativeIndex(ts_runtime_toInteger(args[3]), length) : length
+        view.RequireValid()
         Loop Max(0, Min(finish, view.Count) - start)
             view.Store(start + A_Index - 1, converted)
         return view
@@ -36,6 +43,9 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
         finish := args.Length > 2 && args[3] != ts_runtime_undefined()
             ? ts_runtime_relativeIndex(ts_runtime_toInteger(args[3]), length) : length
         count := Max(0, Min(length - target, finish - start))
+        if !count
+            return view
+        view.RequireValid()
         limit := view.Count
         count := Min(count, limit - target, limit - start)
         if count > 0
@@ -46,7 +56,7 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
         if index < 0
             index += length
         replacement := view.Convert(second)
-        if index < 0 || index >= length
+        if index < 0 || index >= view.Count
             throw ts_runtime_RangeError("Typed array index is outside the array")
         output := view.Create(Float(length))
         Loop length {
@@ -81,6 +91,12 @@ ts_runtime_typedArraySearch(view, method, needle, hasStart, start) {
         index := length + index
     index := backwards ? Min(length - 1, index) : Max(0, index)
     while index >= 0 && index < length {
+        if method != "includes" && index >= view.Count {
+            if !backwards
+                break
+            index := view.Count - 1
+            continue
+        }
         candidate := view.Read(index)
         if ts_runtime_strictEqual(candidate, needle) ||
             (method == "includes" && ts_runtime_numberIsNaN(candidate) && ts_runtime_numberIsNaN(needle))

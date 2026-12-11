@@ -34,5 +34,36 @@ export function resizableBuffers(): string {
   try { shared.grow(2) } catch (error) { rejectedShrink = error instanceof RangeError }
   return [before, shrunk, grown, detached, copied.resizable, new Uint8Array(copied).join(','),
     transferred.detached, fixedCopy.resizable, fixedCopy.maxByteLength, new Uint8Array(fixedCopy).join(','), rejected,
-    shared.growable, shared.maxByteLength, sharedBytes.join(','), rejectedShrink].join('|')
+    shared.growable, shared.maxByteLength, sharedBytes.join(','), rejectedShrink, resizedDuringOperation()].join('|')
+}
+
+function resizedDuringOperation(): string {
+  const buffer = new ArrayBuffer(4, { maxByteLength: 8 })
+  const bytes = new Uint8Array(buffer)
+  bytes.set([1, 2, 3, 4])
+  const index = { valueOf() { buffer.resize(2); return -1 } } as unknown as number
+  const missing = bytes.at(index)
+  buffer.resize(4)
+  const from = { valueOf() { buffer.resize(1); return 0 } } as unknown as number
+  const absent = undefined as unknown as number
+  const found = bytes.indexOf(absent, from)
+  buffer.resize(4)
+  const included = bytes.includes(absent, from)
+  buffer.resize(4)
+  const fixed = new Uint8Array(buffer, 0, 4)
+  const shrink = { valueOf() { buffer.resize(1); return 0 } } as unknown as number
+  let copy = ''
+  try { fixed.copyWithin(shrink, 1) } catch (error) { copy = (error as Error).name }
+  buffer.resize(4)
+  const empty = fixed.copyWithin(shrink, 1, 1) === fixed
+  buffer.resize(4)
+  let fill = ''
+  try { fixed.fill(9, shrink, 0) } catch (error) { fill = (error as Error).name }
+  buffer.resize(4)
+  const trace: string[] = []
+  const source = new Proxy({ 0: 7, 1: 8, length: 2 }, {
+    get(target, key, receiver) { trace.push(String(key)); return Reflect.get(target, key, receiver) },
+  })
+  bytes.set(source, 1)
+  return [missing === undefined, found, included, copy, empty, fill, bytes.join(','), trace.join(',')].join(':')
 }

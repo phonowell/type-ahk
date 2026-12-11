@@ -614,7 +614,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   async: ['undefined', 'isNullish', 'continuation', 'recordCall', 'promiseIntrinsic'],
   promiseCombinators: ['async', 'iterator', 'recordMap', 'errors'],
   promiseMethods: ['async', 'iterator', 'recordMap'],
-  moduleEvaluation: ['async', 'toString', 'stringCoerce'],
+  moduleEvaluation: ['async', 'errors', 'stringCoerce'],
   importAttributes: ['moduleEvaluation', 'dynamicDispatch', 'ownProperty', 'objectEntries'],
   importProject: ['importAttributes'],
   importMeta: ['recordMap', 'null'],
