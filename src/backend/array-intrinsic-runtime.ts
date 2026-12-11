@@ -63,6 +63,8 @@ ts_runtime_arrayOf(receiver, values*) {
 }
 
 ts_runtime_arrayAllocate(receiver, length := unset) {
-    return ts_runtime_isConstructor(receiver) ? ts_runtime_construct(receiver, length?)
-        : ts_runtime_arrayCreate(length?)
+    if !IsSet(length)
+        return ts_runtime_isConstructor(receiver) ? ts_runtime_construct(receiver) : []
+    return ts_runtime_isConstructor(receiver) ? ts_runtime_construct(receiver, length)
+        : ts_runtime_arrayCreate(length)
 }`

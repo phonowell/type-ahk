@@ -49,6 +49,8 @@ The Windows baseline passed 3,995 of 39,977 applicable cases (10.0%) at `27da388
 
 Windows revision `57c041e` passed 31,194 of 39,977 applicable cases (78.03%), up 2,662 from `5eadf2a` (71.37%). Of the 2,675 newly passing cases, 1,522 are in the class expression and statement suites. Windows acceptance passed. [Full result and Windows acceptance](https://github.com/phonowell/type-ahk/actions/runs/48728806175)
 
+Windows revision `d288076` passed 31,809 of 39,977 applicable cases (79.57%), a net gain of 615 from `57c041e`. Of the 620 newly passing cases, 200 exercise Proxy. The follow-up `f13902c` corrected the static call to `Proxy.revocable` and passed Windows acceptance. [Full result](https://github.com/phonowell/type-ahk/actions/runs/48732034173) · [Follow-up Windows acceptance](https://github.com/phonowell/type-ahk/actions/runs/48732849988)
+
 The pinned corpus includes 16 cases that expect String `search`, `replace`, `replaceAll`, and `split` to skip symbol lookup on primitive inputs. The runtime follows ES2024, which performs lookup on all non-nullish inputs. Those 16 cases count as failures in the published total. [ES2024 String methods](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-string.prototype.replace) · [Current String methods](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype.replace)
 
 The follow-up revision `5a57b61` corrected the `BigInt.prototype.toString.length` descriptor and passed Windows acceptance with a differential test for all four descriptor fields. [Follow-up Windows acceptance](https://github.com/phonowell/type-ahk/actions/runs/47546481791)
