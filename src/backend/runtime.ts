@@ -69,6 +69,7 @@ import {
 } from './intl-runtime.js'
 import { intlNumberFormatRuntime } from './intl-number-runtime.js'
 import { intlDateFormatRuntime } from './intl-date-runtime.js'
+import { intlDisplayNamesRuntime } from './intl-display-names-runtime.js'
 import { intlObjectRuntime } from './intl-object-runtime.js'
 import { intlConstructors } from '../intl-intrinsics.js'
 import { intlSupportedValuesRuntime, intlUnitsRuntime } from './intl-values-runtime.js'
@@ -194,6 +195,7 @@ ts_runtime_nativeOutputRef(slot) {
   intlListFormat: intlListFormatRuntime,
   intlNumberFormat: intlNumberFormatRuntime,
   intlDateFormat: intlDateFormatRuntime,
+  intlDisplayNames: intlDisplayNamesRuntime,
   intlObject: intlObjectRuntime,
   intlSupportedValues: intlSupportedValuesRuntime,
   intlUnits: intlUnitsRuntime,
@@ -529,6 +531,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   intlListFormat: ['intlLocales', 'recordMap', 'iterator'],
   intlNumberFormat: ['intlLocales', 'intlUnits', 'recordMap', 'stringOperations'],
   intlDateFormat: ['intlLocales', 'recordMap', 'date'],
+  intlDisplayNames: ['intlLocales', 'recordMap'],
   intlObject: ['intrinsicFunction', 'wellKnownSymbol', 'intlSupportedValues', ...Object.values(intlConstructors)],
   intlSupportedValues: ['intlLocales', 'intlUnits'],
   intlCase: ['intlLocales'],

@@ -18,9 +18,10 @@
 | IL5 | The same fixture checks date range parts, range text and resolved time-zone names. |
 | IL6 | The same fixture checks sorting and representative values in the six Intl enumerations. |
 | IL7 | The same fixture checks localized Date output, Turkish casing, collation, plural selection and relative time. |
-| IL8 | The eight implemented Intl constructors and the namespace have stable identities and standard property descriptors. Aliases, bracket reads, prototype method extraction, receiver checks and bound format accessors work through the ordinary object and function operations. |
+| IL8 | The implemented Intl constructors and the namespace have stable identities and standard property descriptors. Aliases, bracket reads, prototype method extraction, receiver checks and bound format accessors work through the ordinary object and function operations. |
 | IL9 | `Intl.getCanonicalLocales` canonicalizes tags, deduplicates them in input order, reads array-like inputs in index order and reports invalid tags. |
 | IL10 | `Intl.NumberFormat.prototype.formatToParts` reports the ICU fields of the formatted value in UTF-16 order, including grouped digits, exponents, sign, non-finite values and literal text. Decimal strings and BigInts keep their precision before rounding in `format` and `formatToParts`. |
 | IL11 | `Intl.NumberFormat` reads options once in specification order through ordinary property access. It validates currency and unit options before reading digit options. The formatter supports rounding modes, fraction-digit rounding increments, and `trailingZeroDisplay`. |
+| IL12 | `Intl.DisplayNames` resolves names for languages, regions, scripts, calendars, currencies and date-time fields using ICU. The formatter validates codes by category, applies the selected fallback and exposes its resolved options. |
 
 Explicit combined rounding priorities `morePrecision` and `lessPrecision` still use automatic precision. [ECMA-402 NumberFormat initialization](https://402.ecma-international.org/11.0/index.html#sec-initializenumberformat)

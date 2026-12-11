@@ -6,6 +6,7 @@ const members = {
   ListFormat: ['"format", ["Format", 1], "formatToParts", ["FormatToParts", 1], "resolvedOptions", ["ResolvedOptions", 0]'],
   NumberFormat: ['"formatToParts", ["FormatToParts", 1], "resolvedOptions", ["ResolvedOptions", 0]', '', '"format", ["Format", 1]'],
   DateTimeFormat: ['"formatToParts", ["FormatToParts", 1], "formatRange", ["FormatRange", 2], "formatRangeToParts", ["FormatRangeToParts", 2], "resolvedOptions", ["ResolvedOptions", 0]', '', '"format", ["Format", 1]'],
+  DisplayNames: ['"of", ["Of", 1], "resolvedOptions", ["ResolvedOptions", 0]'],
   Collator: ['"resolvedOptions", ["ResolvedOptions", 0]', '', '"compare", ["Compare", 2]'],
   PluralRules: ['"select", ["Select", 1]'],
   RelativeTimeFormat: ['"format", ["Format", 2]'],

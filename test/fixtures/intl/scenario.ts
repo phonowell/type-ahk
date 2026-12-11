@@ -16,7 +16,24 @@ export function internationalization(): string {
   const accepted = Intl.ListFormat.supportedLocalesOf([english, 'xx-YY', 'ja-JP'])
   return `${new Intl.Locale(locale).toString()}|${locale.language}|${locale.script}|${locale.region}|${locale.baseName}|${supported}|${invalid}|` +
     `${options.granularity}|${parts}|${segments.containing(4)?.segment}|${cluster.containing(1)?.segment}|${cluster.containing(4)}|` +
-    `${list.format(['A', 'B', 'C'])}|${listParts[1].type}|${listParts[1].value}|${list.format([])}|${list.resolvedOptions().type}|${accepted}|${numbers(english)}|${dates(english)}|${intlValues()}|${localeMethods(english)}|${intlReflection()}|${numberParts()}|${numberOptions()}`
+    `${list.format(['A', 'B', 'C'])}|${listParts[1].type}|${listParts[1].value}|${list.format([])}|${list.resolvedOptions().type}|${accepted}|${numbers(english)}|${dates(english)}|${intlValues()}|${localeMethods(english)}|${intlReflection()}|${numberParts()}|${numberOptions()}|${displayNames()}`
+}
+
+function displayNames(): string {
+  const locale = 'en-US'
+  const language = new Intl.DisplayNames(locale, { type: 'language' })
+  const region = new Intl.DisplayNames(locale, { type: 'region', fallback: 'none' })
+  const script = new Intl.DisplayNames(locale, { type: 'script' })
+  const calendar = new Intl.DisplayNames(locale, { type: 'calendar' })
+  const currency = new Intl.DisplayNames(locale, { type: 'currency' })
+  const fields = new Intl.DisplayNames(locale, { type: 'dateTimeField' })
+  const method = Intl.DisplayNames.prototype.of
+  let failures = 0
+  try { region.of('USA') } catch (error) { if (error instanceof RangeError) failures++ }
+  try { method.call({}, 'US') } catch (error) { if (error instanceof TypeError) failures++ }
+  return [language.of('fr'), region.of('US'), region.of('XX') === undefined, script.of('Latn'), calendar.of('gregory'),
+    currency.of('usd'), fields.of('year'), language.resolvedOptions().languageDisplay,
+    Intl.DisplayNames.supportedLocalesOf([locale, 'xx-YY']).join(','), method.length, failures].join('/')
 }
 
 function numberParts(): string {
