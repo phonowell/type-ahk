@@ -265,6 +265,10 @@ ts_runtime_classCallTarget(receiver, key) {
     descriptor := ts_runtime_classDescriptor(receiver, key)
     if descriptor && descriptor.HasOwnProp("Call")
         return descriptor.Call.Bind(receiver)
+    if !descriptor && HasProp(receiver, "ts_runtime_staticArrayConstructor") {
+        property := ts_runtime_classNameTable().Get(key, "")
+        return ts_runtime_bindReceiver(ts_runtime_arrayIntrinsic().ReadProperty(property, receiver), receiver)
+    }
     return ts_runtime_bindReceiver(ts_runtime_classRead(receiver, key), receiver)
 }`
 

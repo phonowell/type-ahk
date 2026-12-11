@@ -26,13 +26,13 @@ ts_runtime_arraySplice(items, arguments*) {
     start := arguments.Length ? ts_runtime_relativeIndex(ts_runtime_toInteger(arguments[1]), length) : 0
     count := ts_runtime_spliceCount(arguments, length - start)
     values := ts_runtime_spliceValues(arguments)
-    removed := []
-    ts_runtime_setArrayLength(removed, Float(count))
+    removed := ts_runtime_arraySpeciesCreate(items, count)
     Loop count {
         index := Integer(start + A_Index - 1)
         if ts_runtime_arrayLikeHas(items, index)
-            removed[A_Index] := ts_runtime_arrayLikeGet(items, index)
+            ts_runtime_arrayDefineElement(removed, A_Index - 1, ts_runtime_arrayLikeGet(items, index))
     }
+    ts_runtime_dynamicWrite(removed, "length", Float(count))
     delta := values.Length - count
     ts_runtime_arrayShiftTail(items, start + count, length, delta)
     for index, value in values

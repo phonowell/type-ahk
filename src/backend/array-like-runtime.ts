@@ -80,18 +80,19 @@ ts_runtime_arrayVisit(mode, items, callback := unset, target := unset) {
     callback := ts_runtime_bindReceiver(callback, target ?? ts_runtime_undefined())
     mapping := mode == "map"
     filtering := mode == "filter"
-    result := []
-    if mapping
-        ts_runtime_setArrayLength(result, Float(length))
+    result := mapping || filtering ? ts_runtime_arraySpeciesCreate(items, mapping ? length : 0) : ts_runtime_undefined()
+    next := 0
     Loop length {
         index := A_Index - 1
         if !ts_runtime_arrayLikeReadPresent(items, index, &value)
             continue
         mapped := callback.Call(value, Float(index), items)
         if mapping
-            result[A_Index] := mapped
-        else if filtering && ts_runtime_truthy(mapped)
-            result.Push(value)
+            ts_runtime_arrayDefineElement(result, index, mapped)
+        else if filtering && ts_runtime_truthy(mapped) {
+            ts_runtime_arrayDefineElement(result, next, value)
+            next += 1
+        }
     }
     return mode == "each" ? ts_runtime_undefined() : result
 }`
