@@ -45,8 +45,43 @@ export function typedArrayIntrinsics(): string {
     rejectsCall, rejectsReceiver, map === shared.map, map === receiver.map,
     mapped[0], tag.call(bytes), tag.call({}) === undefined,
     shared.values === shared[Symbol.iterator], receiver[Symbol.toStringTag],
-    sizeBefore, sizeAfter, rejectsMethod, localizedElements(shared.toLocaleString),
+    sizeBefore, sizeAfter, rejectsMethod, localizedElements(shared.toLocaleString), customAllocation(),
   ].join('/')
+}
+
+function customAllocation(): string {
+  function Wider(length: number) { return new Float64Array(length + 1) }
+  const source = new Uint8Array([2, 4, 6])
+  Object.defineProperty(source, 'constructor', { value: { [Symbol.species]: Wider }, configurable: true })
+  const mapped = source.map(value => value + 0.5)
+  const filtered = source.filter(value => value > 2)
+  const sliced = source.slice(1)
+  const reversed = source.toReversed()
+  const made: any = (Uint8Array.of as any).call(Wider, 1.5, 2.5)
+  const trace: string[] = []
+  function WithTrace(length: number) {
+    trace.push('construct')
+    return new Uint8Array(length)
+  }
+  const arrayLike = { length: 1, get 0() { trace.push('read'); return 11 } }
+  const from: any = (Uint8Array.from as any).call(WithTrace, arrayLike, (value: number) => {
+    trace.push('map')
+    return value + 1
+  })
+  function View(buffer: ArrayBuffer, offset: number, count: number) {
+    trace.push(String(offset), String(count))
+    return new Uint8Array(buffer, offset, count)
+  }
+  Object.defineProperty(source, 'constructor', { value: { [Symbol.species]: View } })
+  const subarray = source.subarray(1)
+  subarray[0] = 9
+  let rejected = false
+  function WrongKind(length: number) { return new BigInt64Array(length) }
+  Object.defineProperty(source, 'constructor', { value: { [Symbol.species]: WrongKind } })
+  try { source.slice() } catch (error) { rejected = error instanceof TypeError }
+  return [mapped instanceof Float64Array, mapped.length, mapped[0], filtered.length, filtered[1], sliced[0],
+    reversed instanceof Uint8Array, reversed.length, made.length, made[1], from[0], source[1], rejected,
+    trace.join(',')].join(':')
 }
 
 function localizedElements(localeString: (...args: any[]) => string): string {

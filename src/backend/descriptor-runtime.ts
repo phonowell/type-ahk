@@ -48,7 +48,7 @@ ts_runtime_requireDescriptorRecord(value) {
 
 ts_runtime_requireDescriptorTarget(value) {
     if value is Array || value is ts_runtime_RegExp || ts_runtime_classPropertyTarget(value) ||
-        IsObject(value) && HasProp(value, "ts_runtime_jsTypedArrayName")
+        ts_runtime_binaryPropertyTarget(value)
         return
     ts_runtime_requireDescriptorRecord(value)
 }
@@ -87,9 +87,9 @@ ts_runtime_tryDefineDescriptor(record, key, changes) {
         return ts_runtime_arrayDefineProperty(record, key, changes)
     if record is ts_runtime_RegExp
         return record.DefineProperty(key, changes)
-    if IsObject(record) && HasProp(record, "ts_runtime_jsTypedArrayName")
+    if IsObject(record) && HasProp(record, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
         return ts_runtime_defineTypedArrayIndex(record, key, changes)
-    if ts_runtime_classPropertyTarget(record) {
+    if ts_runtime_classPropertyTarget(record) || ts_runtime_binaryPropertyTarget(record) {
         state := ts_runtime_classPropertyState(record)
         descriptor := ts_runtime_mergeDescriptor(ts_runtime_ownPropertyDescriptor(record, key), changes, !state || state.Extensible)
         if !descriptor
@@ -104,6 +104,11 @@ ts_runtime_tryDefineDescriptor(record, key, changes) {
         return false
     record.StoreDescriptor(key, descriptor)
     return true
+}
+
+ts_runtime_binaryPropertyTarget(value) {
+    return value is ts_runtime_ByteBuffer || value is ts_runtime_DataView ||
+        IsObject(value) && HasProp(value, "ts_runtime_jsTypedArrayName")
 }
 
 ts_runtime_mergeDescriptor(current, changes, extensible) {
@@ -139,8 +144,7 @@ ts_runtime_reflectSetOther(receiver, key, value) {
     if own && (!own.Has("value") || !own["writable"])
         return false
     if receiver is ts_runtime_RecordMap || receiver is Array || receiver is ts_runtime_RegExp ||
-        ts_runtime_classPropertyTarget(receiver) ||
-        HasProp(receiver, "ts_runtime_jsTypedArrayName")
+        ts_runtime_classPropertyTarget(receiver) || ts_runtime_binaryPropertyTarget(receiver)
         return ts_runtime_tryDefineDescriptor(receiver, key,
             own ? Map("value", value) : ts_runtime_dataDescriptor(value))
     return false

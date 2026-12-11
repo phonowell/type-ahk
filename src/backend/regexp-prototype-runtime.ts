@@ -59,17 +59,7 @@ ts_runtime_regexpLastIndex(pattern) {
 }
 
 ts_runtime_regexpSpeciesConstructor(pattern) {
-    constructor := ts_runtime_dynamicRead(pattern, "constructor")
-    if constructor == ts_runtime_undefined()
-        return ts_runtime_regexpIntrinsic()
-    if !ts_runtime_isObjectValue(constructor)
-        throw TypeError("RegExp constructor property must be an object")
-    species := ts_runtime_dynamicRead(constructor, ts_runtime_wellKnownSymbol("species"))
-    if ts_runtime_isNullish(species)
-        return ts_runtime_regexpIntrinsic()
-    if !ts_runtime_isConstructor(species)
-        throw TypeError("RegExp species must be a constructor")
-    return species
+    return ts_runtime_speciesConstructor(pattern, ts_runtime_regexpIntrinsic())
 }
 
 ts_runtime_regexpString(receiver, *) {

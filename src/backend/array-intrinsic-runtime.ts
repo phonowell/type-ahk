@@ -30,16 +30,8 @@ ts_runtime_arrayIsArray(value := unset, extra*) {
 ts_runtime_arraySpecies(receiver, *) => receiver
 
 ts_runtime_arraySpeciesCreate(source, length) {
-    if ts_runtime_arrayIsArray(source) {
-        constructor := ts_runtime_dynamicRead(source, "constructor")
-        if ts_runtime_isObjectValue(constructor) {
-            constructor := ts_runtime_dynamicRead(constructor, ts_runtime_wellKnownSymbol("species"))
-            if constructor == ts_runtime_null()
-                constructor := ts_runtime_undefined()
-        }
-        if constructor != ts_runtime_undefined()
-            return ts_runtime_construct(constructor, Float(length))
-    }
+    if ts_runtime_arrayIsArray(source)
+        return ts_runtime_construct(ts_runtime_speciesConstructor(source, ts_runtime_arrayIntrinsic()), Float(length))
     return ts_runtime_arrayCreate(Float(length))
 }
 
