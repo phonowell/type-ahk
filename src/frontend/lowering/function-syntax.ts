@@ -1,5 +1,6 @@
 import ts from 'typescript'
 import { classHeritage, decoratorsOf } from '../classes.js'
+import { literalEvalUses } from '../literal-functions.js'
 
 export function functionLength(node: ts.FunctionLikeDeclaration): number {
   let length = 0
@@ -56,6 +57,7 @@ export function needsReceiver(node: ts.FunctionDeclaration | ts.FunctionExpressi
   if (first && ts.isIdentifier(first) && first.text === 'this') return true
   const visitsThis = (child: ts.Node): true | undefined => {
     if (child.kind === ts.SyntaxKind.ThisKeyword) return true
+    if (literalEvalUses(child, visitsThis)) return true
     if (ts.isClassLike(child)) {
       const parent = classHeritage(child)
       return decoratorsOf(child).some(visitsThis) || (parent && visitsThis(parent)) ||
@@ -77,6 +79,7 @@ export function usesFunctionNewTarget(node: ts.FunctionLikeDeclaration): boolean
   if (!isOrdinaryFunction(node)) return false
   const visit = (child: ts.Node): true | undefined => {
     if (ts.isMetaProperty(child) && child.keywordToken === ts.SyntaxKind.NewKeyword) return true
+    if (literalEvalUses(child, visit)) return true
     if (ts.isTypeNode(child) || ts.isClassLike(child) || ts.isFunctionLike(child) && !ts.isArrowFunction(child)) return
     return ts.forEachChild(child, visit)
   }

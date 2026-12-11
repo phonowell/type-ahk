@@ -7,6 +7,7 @@ import { sourcePosition, unsupported } from '../diagnostic.js'
 import type { Scope, FunctionOptions, LoweringContext } from './context.js'
 import { functionLength, inferredFunctionName, isOrdinaryFunction, needsReceiver, usesFunctionNewTarget } from './function-syntax.js'
 import { lowerNativeNumbers } from './native-numbers.js'
+import { literalEvalUses } from '../literal-functions.js'
 
 export class FunctionLowering {
   constructor(private readonly context: Pick<LoweringContext,
@@ -177,6 +178,7 @@ export class FunctionLowering {
     }
     const usesArguments = (child: ts.Node): true | undefined => {
       if (ts.isIdentifier(child) && this.context.bindings.isImplicitArguments(child)) return true
+      if (literalEvalUses(child, usesArguments)) return true
       if (ts.isTypeNode(child) || ts.isFunctionLike(child) && !ts.isArrowFunction(child)) return
       return ts.forEachChild(child, usesArguments)
     }

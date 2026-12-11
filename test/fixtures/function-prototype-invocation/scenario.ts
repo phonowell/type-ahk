@@ -23,8 +23,21 @@ export function functionPrototypeInvocation(): string {
     combine.call(receiver, 3, 4), combine.apply(receiver, [, 6]), combine.apply(receiver, null as any),
     uncurried(receiver, 3, 8), bound(5), boundMath(3), boundMath.name, boundMath.length,
     Object.getPrototypeOf(boundMath) === Function.prototype, new boundArray().length, rejects, functionLengths(), functionNames(),
-    constructedFunctions(), specializedFunctions(), evaluatedSource(), generatorFunctionPrototypes(), computedFunctionSources(),
+    constructedFunctions(), specializedFunctions(), evaluatedSource(), generatorFunctionPrototypes(), computedFunctionSources(), evalEnvironment(),
   ].join('/')
+}
+
+function evalEnvironment(): string {
+  function actualThis() { return eval('this') }
+  function actualArguments(first: number) { return (() => eval('arguments[0]'))() }
+  function ActualTarget() { return eval('new.target') }
+  class Parent { method() { return 'parent' } }
+  class Child extends Parent { method() { return eval('super.method()') } }
+  let caught = false
+  try { actualArguments.call(null, eval('return new.target')) } catch (error) { caught = error instanceof SyntaxError }
+  const receiver = {}
+  return [actualThis.call(receiver) === receiver, actualArguments(7), ActualTarget() === undefined,
+    Reflect.construct(ActualTarget, []) === ActualTarget, new Child().method(), caught].join(':')
 }
 
 function computedFunctionSources(): string {
@@ -147,13 +160,14 @@ function functionLengths(): string {
 }
 function generatorFunctionPrototypes(): string {
   function* ordinary() { yield 1 }
-  async function* asynchronous(value = ((asynchronous as any).prototype = null)) { yield value }
+  async function* asynchronous() { yield 1 }
   const make = () => function* () { yield 2 }
   const first = make()
   const second = make()
   const old = (asynchronous as any).prototype
   const descriptor = Object.getOwnPropertyDescriptor(ordinary, 'prototype')!
   const ordinaryInstance = ordinary()
+  ;(asynchronous as any).prototype = null
   const asyncInstance = asynchronous()
   const replacement = { value: 3 }
   ;(ordinary as any).prototype = replacement

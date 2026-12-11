@@ -12,6 +12,18 @@ export type LiteralFunction = FunctionSource
   | { readonly evaluation: ts.ArrowFunction; readonly direct: boolean }
   | { readonly alternatives: readonly { readonly arguments: readonly string[]; readonly function: FunctionSource }[] }
 
+const evalBodies = new WeakMap<ts.Node, ts.ConciseBody>()
+const directEvalSources = new WeakSet<ts.SourceFile>()
+
+export function literalEvalUses(node: ts.Node, visitor: (candidate: ts.Node) => true | undefined): true | undefined {
+  const body = evalBodies.get(node)
+  return body && visitor(body)
+}
+
+export function isDirectEvalSource(file: ts.SourceFile): boolean {
+  return directEvalSources.has(file)
+}
+
 export function literalFunctions(
   program: ts.Program, host: ts.CompilerHost | undefined, files: readonly ts.SourceFile[],
 ): { program: ts.Program; sites: ReadonlyMap<ts.Node, LiteralFunction>; bindings: ReadonlyMap<ts.Symbol, ts.Symbol> } {
@@ -117,23 +129,36 @@ export function literalFunctions(
   }
 
   function prepareEval(node: ts.CallExpression, source: string, direct: boolean): void {
-    // The enclosing method owns these evaluation environments.
-    if (direct && /\bsuper\b|\bnew\s*\.\s*target\b|\barguments\b/.test(source)) return
     if (direct && /#[\p{ID_Start}$_]/u.test(source)) {
       for (let owner = node.parent; owner; owner = owner.parent) {
         if (ts.isClassLike(owner)) return
       }
     }
-    const prefix = direct ? '"use strict";\n' : ''
-    let programNode: ReturnType<typeof parse>
+    const method = direct ? enclosingEvalContext(node) : undefined
+    // A class constructor needs a separate binding for calls to super().
+    if (method && ts.isConstructorDeclaration(method) && /\bsuper\s*\(/.test(source)) return
+    const canUseSuper = !!method && (ts.isConstructorDeclaration(method) ||
+      (ts.isMethodDeclaration(method) || ts.isAccessor(method)) && ts.isClassLike(method.parent))
+    const directive = direct ? '"use strict";\n' : ''
+    let prefix = directive
+    let statements: ReturnType<typeof parse>['body']
     try {
-      programNode = parse(prefix + source, { ecmaVersion: 'latest' })
+      const options = { ecmaVersion: 'latest' as const, allowSuperOutsideMethod: canUseSuper }
+      if (method && /\bnew\b/.test(source)) {
+        prefix = 'function __typeAhkEvalContext() {\n' + directive
+        const parsed = parse(prefix + source + '\n}', options).body[0]
+        if (parsed?.type !== 'FunctionDeclaration' || parsed.body.end !== prefix.length + source.length + 2) {
+          throw new SyntaxError('Invalid eval source')
+        }
+        statements = parsed.body.body.slice(1)
+      } else {
+        statements = parse(prefix + source, options).body.slice(direct ? 1 : 0)
+      }
     } catch (error) {
       if (!(error instanceof SyntaxError)) throw error
       sites.set(node, direct ? { syntaxError: error.message } : { syntaxError: error.message, indirect: true })
       return
     }
-    const statements = direct ? programNode.body.slice(1) : programNode.body
     // Sloppy indirect declarations require a shared global variable environment.
     if (!direct && !hasUseStrict(statements) && /\b(?:var|function|with)\b/.test(source)) return
     const names = new Map<string, ts.Symbol>()
@@ -145,7 +170,14 @@ export function literalFunctions(
     }
     let completion = '__typeAhkEvalCompletion'
     while (source.includes(completion) || names.has(completion)) completion += '_'
-    const evaluated = evalCompletion(prefix + source, statements, completion)
+    let evaluated: string | undefined
+    try {
+      evaluated = evalCompletion(prefix + source, statements, completion)
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error
+      sites.set(node, { syntaxError: error.message })
+      return
+    }
     if (evaluated === undefined) return
     const declarations = [...names.keys()].map(name => `declare let ${name}: any;\n`).join('')
     const body = `// @ts-nocheck\n${declarations}export default (() => {\nlet ${completion}: any;\n${evaluated.slice(prefix.length)}\nreturn ${completion};\n})`
@@ -158,6 +190,19 @@ export function literalFunctions(
     sources.set(path, generated)
     lexicalSources.set(generated, names)
     sites.set(node, { evaluation: statement.expression.expression, direct })
+    if (direct) {
+      evalBodies.set(node, statement.expression.expression.body)
+      directEvalSources.add(generated)
+    }
+  }
+}
+
+function enclosingEvalContext(node: ts.Node): ts.FunctionLikeDeclaration | undefined {
+  for (let child = node; child.parent; child = child.parent) {
+    const owner = child.parent
+    if (ts.isClassStaticBlockDeclaration(owner) || ts.isPropertyDeclaration(owner) && owner.initializer === child) return
+    if (ts.isFunctionLike(owner) && !ts.isArrowFunction(owner) && 'body' in owner &&
+        (!owner.name || owner.name !== child || !ts.isComputedPropertyName(child))) return owner
   }
 }
 

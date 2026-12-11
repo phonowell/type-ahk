@@ -2,6 +2,7 @@ import ts from 'typescript'
 import type { RuntimeFunction } from '../ahk.js'
 import { fail } from './diagnostic.js'
 import { canonicalPath } from './files.js'
+import { isDirectEvalSource } from './literal-functions.js'
 
 const protocolMembers = new Map([
   ['next', 'ts_runtime_iteratorNext'],
@@ -194,7 +195,8 @@ export class Bindings {
   isImplicitArguments(node: ts.Identifier): boolean {
     if (node.text !== 'arguments') return false
     const symbol = this.checker.getSymbolAtLocation(node)
-    return !!symbol && !symbol.declarations?.length && !!(symbol.flags & ts.SymbolFlags.Transient)
+    if (!symbol) return isDirectEvalSource(node.getSourceFile())
+    return !symbol.declarations?.length && !!(symbol.flags & ts.SymbolFlags.Transient)
   }
 
   isParameter(node: ts.Identifier): boolean {

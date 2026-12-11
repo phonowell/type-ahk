@@ -72,6 +72,8 @@ export function evalCompletion(source: string, statements: readonly EvalStatemen
       case 'ContinueStatement':
       case 'ThrowStatement':
         return labels + source.slice(start, end)
+      case 'ReturnStatement':
+        throw new SyntaxError('Illegal return statement in eval source')
     }
   }
 
