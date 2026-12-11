@@ -397,6 +397,13 @@ test('UR1–UR5 compile Unicode patterns, character sets and capture indices', (
   assert.match(code, /\\x\{1F600\}/)
 })
 
+test('FC1–FC3 and LE1–LE3 compile literal Function construction and direct eval', () => {
+  const code = assertCode(join(fixtures, 'function-prototype-invocation/main.ts'))
+  assert.match(code, /ts_runtime_literalFunction\(ts_runtime_functionSource/)
+  assert.match(code, /ts_runtime_functionSyntax\("Unexpected token/)
+  assert.match(code, /ts_runtime_arithmetic\("\+", ts_\w+, ts_step\)/)
+})
+
 test('EQ1, EQ2 compile abstract equality and primitive conversion', () => {
   const code = assertCode(join(fixtures, 'abstract-equality/main.ts'))
   assert.match(code, /ts_runtime_looseEqual\(/)

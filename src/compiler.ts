@@ -11,6 +11,7 @@ import type { BundleJavaScript } from './frontend/javascript-imports.js'
 import { readJsonModule } from './frontend/json-modules.js'
 import { Lowering } from './frontend/lower.js'
 import { loadModules } from './frontend/modules.js'
+import { literalFunctions } from './frontend/literal-functions.js'
 
 export type CompileResult =
   | { ok: true; code: string; sourceMap?: readonly SourceMapping[]; javaScriptPackages?: true }
@@ -58,9 +59,11 @@ export function compileProgram(
       })
     }
     const { graph, includes, libraryFunctions, javaScript } = loaded
+    const functions = literalFunctions(program, session.host, graph.modules)
+    program = functions.program
     const lowering = new Lowering(
       program.getTypeChecker(), libraryFunctions, nativeDeclarations, files.useCaseSensitiveFileNames,
-      (file) => program.isSourceFileDefaultLibrary(file), session.nativeNumbers ?? false,
+      (file) => program.isSourceFileDefaultLibrary(file), session.nativeNumbers ?? false, functions.sites, functions.bindings,
     )
     const root = files.realpath?.(dirname(path)) ?? dirname(path)
     const statements = lowering.modules(graph, (file) =>

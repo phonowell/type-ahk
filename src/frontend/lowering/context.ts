@@ -4,6 +4,7 @@ import type { SuspensionSite } from '../suspended-expression.js'
 import type { Bindings } from '../bindings.js'
 import type { IndexedModuleTarget, ModuleNamespaces } from '../module-namespaces.js'
 import type { ModuleGraph } from '../modules.js'
+import type { LiteralFunction } from '../literal-functions.js'
 import type { Values } from '../values.js'
 import type { NumericUpdates } from '../numeric-updates.js'
 import type { StatementLowering } from './statements.js'
@@ -76,6 +77,7 @@ export interface LoweringProject {
 }
 
 export interface LoweringContext {
+  readonly literalFunctions: ReadonlyMap<ts.Node, LiteralFunction>
   readonly runtime: Set<RuntimeFunction>
   readonly bindings: Bindings
   readonly values: Values

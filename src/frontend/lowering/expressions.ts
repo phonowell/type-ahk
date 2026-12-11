@@ -5,6 +5,7 @@ import { typedArrays } from '../../typed-arrays.js'
 import { binaryStorageConstructors } from '../../binary-storage.js'
 import { keyedConstructors } from '../../keyed-collections.js'
 import { fail, unsupported } from '../diagnostic.js'
+import { functionLength } from './function-syntax.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
 import { prepareRegExp, prepareRegExpPattern, type UnicodeSetPattern } from '../regexp.js'
 import type { Scope, LoweringContext } from './context.js'
@@ -26,7 +27,7 @@ function isPlainArithmetic(value: Expression): boolean {
 export class ExpressionLowering {
   constructor(private readonly context: Pick<LoweringContext,
     'assignments' | 'bindings' | 'calls' | 'classes' | 'functions' | 'members' | 'namespaces' | 'records' | 'project' |
-    'runtime' | 'runtimeCall' | 'values' | 'numericUpdates'
+    'runtime' | 'runtimeCall' | 'values' | 'numericUpdates' | 'literalFunctions'
   >) {}
 
   literalValue(value: string | number | undefined, node: ts.Node): Expression {
@@ -168,6 +169,8 @@ export class ExpressionLowering {
     if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return this.context.functions.callback(node, scope, bindingName)
     if (ts.isCallExpression(node)) return this.context.calls.lower(node, scope)
     if (ts.isNewExpression(node)) {
+      const generated = this.staticFunction(node, scope)
+      if (generated) return generated
       const regexp = this.staticRegExp(node, node.expression)
       if (regexp) return regexp
       const constructorName = ts.isIdentifier(node.expression) ? node.expression
@@ -509,6 +512,24 @@ export class ExpressionLowering {
     }
   }
 
+  staticFunction(node: ts.CallExpression | ts.NewExpression, scope: Scope): Expression | undefined {
+    const site = this.context.literalFunctions.get(node)
+    if (!site) return
+    this.context.runtime.add('functionPrototype')
+    if ('syntaxError' in site) return call(name('ts_runtime_functionSyntax'), [{ kind: 'string', value: site.syntaxError }])
+    if ('evaluation' in site) {
+      return call({ kind: 'group', value: this.context.functions.callback(site.evaluation, scope) }, [])
+    }
+    const receiver = this.context.functions.callback(site.expression, scope)
+    const source: Expression = {
+      kind: 'array', elements: (site.source.match(/[\s\S]{1,2048}/gu) ?? []).map(value => ({ kind: 'string', value })),
+    }
+    return this.context.runtimeCall('literalFunction', [
+      receiver, { kind: 'number', value: functionLength(site.expression) },
+      source, { kind: 'boolean', value: site.strict },
+    ])
+  }
+
   private regexpLiteral({ source, flags, chunks, surrogate, set }: {
     source: string; flags: string; chunks?: readonly string[] | null | undefined; surrogate?: number; set?: UnicodeSetPattern
   }): Expression {
@@ -531,6 +552,15 @@ export class ExpressionLowering {
   }
 
   reference(node: ts.Identifier, preserveSource = true): Expression {
+    if (this.context.bindings.isGlobalThis(node)) return this.context.runtimeCall('globalObject', [])
+    if (this.context.bindings.isStandard(node, 'Function')) {
+      this.context.runtime.add('functionPrototype')
+      return call(name('ts_runtime_functionIntrinsic'), [])
+    }
+    if (this.context.bindings.isStandard(node, 'eval')) {
+      this.context.runtime.add('functionPrototype')
+      return call(name('ts_runtime_evalIntrinsic'), [])
+    }
     if (this.context.bindings.isRuntimeUnbound(node)) return this.unboundName(node)
     if (binaryStorageConstructors.has(node.text) && this.context.bindings.isStandard(node, node.text)) {
       return this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: node.text }])

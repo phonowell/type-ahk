@@ -36,7 +36,7 @@ import { errorIntrinsicRuntime } from './error-intrinsic-runtime.js'
 import { objectIntrinsicRuntime } from './object-intrinsic-runtime.js'
 import { typedArrayIntrinsicRuntime } from './typed-array-intrinsic-runtime.js'
 import { binaryIntrinsicRuntime } from './binary-intrinsic-runtime.js'
-import { functionPrototypeRuntime } from './function-prototype-runtime.js'
+import { functionPrototypeRuntime, literalFunctionRuntime } from './function-prototype-runtime.js'
 import { argumentsRuntime } from './arguments-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
 import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime, utf16OrderRuntime } from './coercion-runtime.js'
@@ -79,6 +79,7 @@ import { stringCoercionRuntime, stringOperationsRuntime } from './string-runtime
 import { dynamicDeleteRuntime, dynamicEnumerationRuntime, dynamicRuntime, instanceofRuntime } from './dynamic-runtime.js'
 import { numberFormatRuntime } from './number-format-runtime.js'
 import { globalNumberRuntime } from './global-number-runtime.js'
+import { globalObjectDependencies, globalObjectRuntime } from './global-object-runtime.js'
 import { uriRuntime } from './uri-runtime.js'
 import { stringConstructionRuntime } from './string-construction-runtime.js'
 import { recordIntegrityRuntime, reflectRuntime } from './reflect-runtime.js'
@@ -97,6 +98,7 @@ const definitions: Record<RuntimeFunction, string> = {
   numberFormat: numberFormatRuntime,
   math: mathRuntime,
   globalNumber: globalNumberRuntime,
+  globalObject: globalObjectRuntime,
   uri: uriRuntime,
   stringConstruct: stringConstructionRuntime,
   recordIntegrity: recordIntegrityRuntime,
@@ -281,6 +283,7 @@ ts_runtime_runContinuation(result) {
   typedArrayIntrinsic: typedArrayIntrinsicRuntime,
   binaryIntrinsic: binaryIntrinsicRuntime,
   functionPrototype: functionPrototypeRuntime,
+  literalFunction: literalFunctionRuntime,
   argumentsObject: argumentsRuntime,
   arrayLike: arrayLikeRuntime,
   arrayProperties: arrayPropertyRuntime,
@@ -568,6 +571,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   numberString: ['numberSpecial'],
   numberFormat: ['numberString', 'errors', 'looseEqual', 'scalarIntrinsic'],
   globalNumber: ['stringCoerce', 'bitwise'],
+  globalObject: globalObjectDependencies,
   bigintConversion: ['errors'],
   atomicWait: ['byteArray', 'async', 'bitwise', 'recordMap'],
   atomicInteger: ['byteArray'],
@@ -583,7 +587,8 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   objectIntrinsic: ['intrinsicFunction', 'objectConvert', 'objectEntries', 'objectEnumerable', 'recordIntegrity', 'sameValue'],
   typedArrayIntrinsic: ['intrinsicFunction', 'typedArrayOperation', 'wellKnownSymbol'],
   binaryIntrinsic: ['intrinsicFunction', 'dataView', 'wellKnownSymbol'],
-  functionPrototype: ['intrinsicFunction', 'dynamicDispatch', 'typeOf', 'functionToString', 'construct'],
+  functionPrototype: ['intrinsicFunction', 'dynamicDispatch', 'typeOf', 'functionToString', 'construct', 'stringCoerce', 'errors'],
+  literalFunction: ['functionPrototype', 'globalObject', 'objectConvert'],
   argumentsObject: ['intrinsicFunction', 'dynamicDispatch', 'iterator'],
   uri: ['stringCoerce', 'errors'],
   stringConstruct: ['dynamicDispatch', 'errors'],

@@ -23,7 +23,38 @@ export function functionPrototypeInvocation(): string {
     combine.call(receiver, 3, 4), combine.apply(receiver, [, 6]), combine.apply(receiver, null as any),
     uncurried(receiver, 3, 8), bound(5), boundMath(3), boundMath.name, boundMath.length,
     Object.getPrototypeOf(boundMath) === Function.prototype, new boundArray().length, rejects, functionLengths(), functionNames(),
+    constructedFunctions(), evaluatedSource(),
   ].join('/')
+}
+
+function evaluatedSource(): string {
+  let count = 3
+  const result = eval('let step = 2; count += step; { count * 4; }')
+  const declaration = eval('let count = 10; count')
+  const empty = eval('const unused = 8')
+  const indirect = globalThis.eval
+  let rejected = false
+  try { eval('const = 1') } catch (error) { rejected = error instanceof SyntaxError }
+  return [result, count, declaration, empty === undefined, indirect(17 as never), indirect('') === undefined, rejected].join(',')
+}
+
+function constructedFunctions(): string {
+  const offset = 40
+  const add = Function('left', 'right = 2', 'return left + right')
+  const implicit = new Function('return this')
+  const strict = Function('"use strict"; return this')
+  const initialize = Function('value', 'this.value = value')
+  const instance = Reflect.construct(initialize, [9])
+  const Alias = Function
+  let rejected = false
+  try { Function('x x', 'return x') } catch (error) { rejected = error instanceof SyntaxError }
+  return [
+    Function.prototype.constructor === Function, globalThis.Function === Function,
+    Function.name, Function.length, Object.getPrototypeOf(add) === Function.prototype, add.prototype.constructor === add,
+    add.length, add.name, add(6), add(6, 3), implicit() === globalThis, strict() === undefined,
+    Function('return typeof offset')(), initialize.prototype === Object.getPrototypeOf(instance), instance.value,
+    Alias()() === undefined, rejected, Function('a', 'return a').toString().replaceAll('\n', '|'), offset,
+  ].join(':')
 }
 
 function functionNames(): string {

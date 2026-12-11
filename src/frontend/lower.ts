@@ -9,6 +9,7 @@ import { bindingIdentifiers, varDeclarations } from './hoist.js'
 import { originalJsonFile, type JsonValue } from './json-modules.js'
 import { ModuleNamespaces } from './module-namespaces.js'
 import type { ModuleGraph } from './modules.js'
+import type { LiteralFunction } from './literal-functions.js'
 import { Values } from './values.js'
 import { NumericUpdates } from './numeric-updates.js'
 import type { LoweringContext, LoweringProject, Scope } from './lowering/context.js'
@@ -49,8 +50,10 @@ export class Lowering implements LoweringContext {
     checker: ts.TypeChecker, libraryFunctions: ReadonlyMap<ts.Symbol, string>,
     nativeDeclarations: string, caseSensitive: boolean, isStandardFile: (file: ts.SourceFile) => boolean,
     nativeNumbers = false,
+    readonly literalFunctions: ReadonlyMap<ts.Node, LiteralFunction> = new Map(),
+    lexicalBindings: ReadonlyMap<ts.Symbol, ts.Symbol> = new Map(),
   ) {
-    this.bindings = new Bindings(checker, libraryFunctions, nativeDeclarations, caseSensitive, isStandardFile)
+    this.bindings = new Bindings(checker, libraryFunctions, nativeDeclarations, caseSensitive, isStandardFile, lexicalBindings)
     this.values = new Values(checker, isStandardFile)
     this.numericUpdates = new NumericUpdates(checker, this.bindings)
     this.statements = new StatementLowering(this)

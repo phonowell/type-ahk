@@ -13,6 +13,56 @@ ts_runtime_installFunctionPrototype(prototype) {
         ts_runtime_IntrinsicFunction("bind", 1.0, ts_runtime_functionBind, false, true), true, true)
     ts_runtime_intrinsicProperty(prototype, "toString",
         ts_runtime_IntrinsicFunction("toString", 0.0, ts_runtime_functionToString, false, true), true, true)
+    constructor := ts_runtime_IntrinsicFunction("Function", 1.0, ts_runtime_emptyFunctionConstructor, ts_runtime_emptyFunctionConstructor)
+    ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
+    ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
+    prototype.ts_runtime_functionConstructor := constructor
+}
+
+ts_runtime_functionIntrinsic() => ts_runtime_builtInPrototype("Function").ts_runtime_functionConstructor
+
+ts_runtime_emptyFunctionConstructor(args*) {
+    strings := []
+    for argument in args {
+        strings.Push(ts_runtime_stringCoerce(argument))
+    }
+    parameters := strings.Length > 1 ? strings[1] : ""
+    body := strings.Length ? strings[-1] : ""
+    if strings.Length > 2 || Trim(parameters) != "" || Trim(body) != ""
+        throw TypeError("Function source must be supplied as string literals")
+    source := "function anonymous(" . parameters . Chr(10) . ") {" . Chr(10) . body . Chr(10) . "}"
+    return ts_runtime_createFunctionObject(ts_runtime_emptyFunctionResult, 0.0, source)
+}
+
+ts_runtime_emptyFunctionResult(*) => ts_runtime_undefined()
+
+ts_runtime_createFunctionObject(implementation, arity, source) {
+    functionObject := ts_runtime_IntrinsicFunction("anonymous", arity, implementation, true, true)
+    functionObject.DefineProp("ts_runtime_sourceConstructor", {Value: 2})
+    functionObject.DefineProp("ts_runtime_sourceText", {Value: source})
+    prototype := ts_runtime_RecordMap()
+    ts_runtime_intrinsicProperty(prototype, "constructor", functionObject, true, true)
+    ts_runtime_intrinsicProperty(functionObject, "prototype", prototype, true, false)
+    return functionObject
+}
+
+ts_runtime_functionSyntax(message) {
+    throw ts_runtime_SyntaxError(message)
+}
+
+ts_runtime_evalIntrinsic() {
+    static method := ts_runtime_IntrinsicFunction("eval", 1.0, ts_runtime_evalValue)
+    return method
+}
+
+ts_runtime_evalValue(value := unset, *) {
+    if !IsSet(value)
+        return ts_runtime_undefined()
+    if Type(value) != "String"
+        return value
+    if value == ""
+        return ts_runtime_undefined()
+    throw TypeError("This eval source cannot be evaluated by the compiled runtime")
 }
 
 ts_runtime_functionCall(target, receiver := unset, args*) {
@@ -69,4 +119,17 @@ ts_runtime_constructBoundFunction(target, bound, args*) {
     arguments := bound.Clone()
     arguments.Push(args*)
     return ts_runtime_construct(target, arguments*)
+}`
+
+export const literalFunctionRuntime = `ts_runtime_literalFunction(callback, arity, fragments, strict) {
+    source := ""
+    for fragment in fragments
+        source .= fragment
+    return ts_runtime_createFunctionObject(ts_runtime_invokeLiteralFunction.Bind(callback, strict), arity, source)
+}
+
+ts_runtime_invokeLiteralFunction(callback, strict, receiver, args*) {
+    if !strict
+        receiver := ts_runtime_isNullish(receiver) ? ts_runtime_globalObject() : ts_runtime_objectConvert(receiver)
+    return ts_runtime_dynamicInvoke(callback, receiver, args*)
 }`

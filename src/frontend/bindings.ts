@@ -69,10 +69,12 @@ export class Bindings {
     private readonly nativeDeclarations: string,
     private readonly caseSensitive: boolean,
     private readonly isStandardFile: (file: ts.SourceFile) => boolean,
+    private readonly lexicalBindings: ReadonlyMap<ts.Symbol, ts.Symbol> = new Map(),
   ) {}
 
   symbol(node: ts.Identifier): ts.Symbol {
-    return resolvedSymbol(this.checker, node)
+    const resolved = resolvedSymbol(this.checker, node)
+    return this.lexicalBindings.get(resolved) ?? resolved
   }
 
   namespaceMember(node: ts.PropertyAccessExpression): ts.Identifier | undefined {
@@ -205,6 +207,12 @@ export class Bindings {
     return this.symbol(node).declarations?.some((declaration) => this.isStandardFile(declaration.getSourceFile())) ?? false
   }
 
+  isGlobalThis(node: ts.Identifier): boolean {
+    if (node.text !== 'globalThis') return false
+    const symbol = identifierSymbol(this.checker, node)
+    return !!symbol && !symbol.declarations?.length
+  }
+
   isAddedProperty(receiver: ts.Expression, name: string): boolean {
     const type = this.checker.getTypeAtLocation(receiver)
     const declarations = this.checker.getPropertyOfType(type, name)?.declarations
@@ -257,7 +265,8 @@ export class Bindings {
   isRuntimeUnbound(node: ts.Identifier): boolean {
     const raw = identifierSymbol(this.checker, node)
     if (!raw) return true
-    const symbol = aliasTarget(this.checker, raw)
+    const target = aliasTarget(this.checker, raw)
+    const symbol = this.lexicalBindings.get(target) ?? target
     const declaration = symbol.valueDeclaration
     if (!declaration || this.libraryFunctions.has(symbol)) return false
     const file = declaration.getSourceFile()
