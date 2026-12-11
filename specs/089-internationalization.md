@@ -18,3 +18,5 @@
 | IL5 | The same fixture checks date range parts, range text and resolved time-zone names. |
 | IL6 | The same fixture checks sorting and representative values in the six Intl enumerations. |
 | IL7 | The same fixture checks localized Date output, Turkish casing, collation, plural selection and relative time. |
+| IL8 | The eight implemented Intl constructors and the namespace have stable identities and standard property descriptors. Aliases, bracket reads, prototype method extraction, receiver checks and bound format accessors work through the ordinary object and function operations. |
+| IL9 | `Intl.getCanonicalLocales` canonicalizes tags, deduplicates them in input order, reads array-like inputs in index order and reports invalid tags. |

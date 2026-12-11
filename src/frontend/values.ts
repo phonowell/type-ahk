@@ -3,13 +3,12 @@ import { fail } from './diagnostic.js'
 import { typedArrays } from '../typed-arrays.js'
 import { binaryStorageConstructors } from '../binary-storage.js'
 import { keyedConstructors } from '../keyed-collections.js'
+import { intlConstructors } from '../intl-intrinsics.js'
 
 type Primitive = 'string' | 'number' | 'boolean' | 'bigint'
 type ValueKind = Primitive | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
   | 'instance' | 'constructor' | 'enum' | 'opaque' | 'promise' | 'iterator' | 'async-iterator' | 'regexp' | 'byte-array' | 'data-view'
   | 'suppressed-error' | 'symbol' | 'keyed-collection' | 'error' | 'boxed-string' | 'shared-buffer' | 'date'
-  | 'intl-locale' | 'intl-segmenter' | 'intl-list-format' | 'intl-number-format' | 'intl-date-format'
-  | 'intl-collator' | 'intl-plural-rules' | 'intl-relative-time'
 
 function isBinaryConstructor(type: ts.Type, isStandardFile: (file: ts.SourceFile) => boolean): boolean {
   const symbol = type.getSymbol()
@@ -34,12 +33,20 @@ function classify(
   if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.NonPrimitive)) return 'opaque'
   const symbol = type.getSymbol()
   const symbolFlags = symbol?.flags ?? 0
+  if (symbol && (symbol.name === 'Intl' || Object.hasOwn(intlConstructors, symbol.name) ||
+      symbol.name.endsWith('Constructor') && Object.hasOwn(intlConstructors, symbol.name.slice(0, -'Constructor'.length))) &&
+      symbol.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))) return 'opaque'
   if (isBinaryConstructor(type, isStandardFile) || symbol &&
       (symbol.name === 'PromiseConstructor' || symbol.name.endsWith('Constructor') &&
         keyedConstructors.has(symbol.name.slice(0, -'Constructor'.length))) &&
       symbol.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))) return 'callable'
   if (type.getCallSignatures().length > 0) return 'callable'
-  if (type.getConstructSignatures().length > 0) return 'constructor'
+  const constructors = type.getConstructSignatures()
+  if (constructors.length) {
+    const instance = constructors[0]!.getReturnType().getSymbol()
+    return instance && Object.hasOwn(intlConstructors, instance.name) &&
+      instance.declarations?.some(declaration => isStandardFile(declaration.getSourceFile())) ? 'opaque' : 'constructor'
+  }
   if (type.flags & (ts.TypeFlags.TypeParameter | ts.TypeFlags.IndexedAccess | ts.TypeFlags.Index |
       ts.TypeFlags.Conditional | ts.TypeFlags.Substitution)) {
     const constraint = checker.getBaseConstraintOfType(type)
@@ -75,14 +82,6 @@ function classify(
       if (Object.hasOwn(typedArrays, symbol.name)) return 'byte-array'
       if (symbol.name === 'DataView') return 'data-view'
       if (symbol.name === 'Date') return 'date'
-      if (symbol.name === 'Locale') return 'intl-locale'
-      if (symbol.name === 'Segmenter') return 'intl-segmenter'
-      if (symbol.name === 'ListFormat') return 'intl-list-format'
-      if (symbol.name === 'NumberFormat') return 'intl-number-format'
-      if (symbol.name === 'DateTimeFormat') return 'intl-date-format'
-      if (symbol.name === 'Collator') return 'intl-collator'
-      if (symbol.name === 'PluralRules') return 'intl-plural-rules'
-      if (symbol.name === 'RelativeTimeFormat') return 'intl-relative-time'
       if (keyedConstructors.has(symbol.name) ||
           symbol.name === 'ReadonlyMap' || symbol.name === 'ReadonlySet') return 'keyed-collection'
       if (['RegExpExecArray', 'RegExpMatchArray', 'RegExpIndicesArray'].includes(symbol.name)) return 'array'

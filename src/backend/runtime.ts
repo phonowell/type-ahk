@@ -69,6 +69,8 @@ import {
 } from './intl-runtime.js'
 import { intlNumberFormatRuntime } from './intl-number-runtime.js'
 import { intlDateFormatRuntime } from './intl-date-runtime.js'
+import { intlObjectRuntime } from './intl-object-runtime.js'
+import { intlConstructors } from '../intl-intrinsics.js'
 import { intlSupportedValuesRuntime, intlUnitsRuntime } from './intl-values-runtime.js'
 import { intlCaseRuntime, intlCollatorRuntime, intlPluralRulesRuntime, intlRelativeTimeRuntime } from './intl-text-runtime.js'
 import { unicodeCaseRuntime } from './unicode-case-runtime.js'
@@ -189,6 +191,7 @@ ts_runtime_nativeOutputRef(slot) {
   intlListFormat: intlListFormatRuntime,
   intlNumberFormat: intlNumberFormatRuntime,
   intlDateFormat: intlDateFormatRuntime,
+  intlObject: intlObjectRuntime,
   intlSupportedValues: intlSupportedValuesRuntime,
   intlUnits: intlUnitsRuntime,
   intlCase: intlCaseRuntime,
@@ -498,11 +501,12 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   dateIntrinsic: ['intrinsicFunction', 'intlDateFormat', 'dynamicDispatch', 'typeOf'],
   promiseIntrinsic: ['intrinsicFunction', 'promiseMethods', 'promiseCombinators', 'dynamicDispatch'],
   intlLocale: ['errors'],
-  intlLocales: ['intlLocale', 'stringCoerce'],
+  intlLocales: ['intlLocale', 'stringCoerce', 'dynamicDispatch', 'objectConvert'],
   intlSegmenter: ['intlLocales', 'recordMap', 'iterator'],
   intlListFormat: ['intlLocales', 'recordMap', 'iterator'],
   intlNumberFormat: ['intlLocales', 'intlUnits', 'recordMap'],
   intlDateFormat: ['intlLocales', 'recordMap', 'date'],
+  intlObject: ['intrinsicFunction', 'wellKnownSymbol', 'intlSupportedValues', ...Object.values(intlConstructors)],
   intlSupportedValues: ['intlLocales', 'intlUnits'],
   intlCase: ['intlLocales'],
   intlCollator: ['intlLocales', 'recordMap'],

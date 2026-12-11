@@ -104,13 +104,6 @@ export class MemberLowering {
     }
     if (native?.kind === 'function') return call(name('ObjBindMethod'), [receiver, { kind: 'string', value: native.name }])
     const kind = this.context.values.kind(node.expression, ts.isOptionalChain(node))
-    if (kind === 'intl-locale') {
-      const key = ts.isPropertyAccessExpression(node) ? node.name.text
-        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
-      const properties = new Map([['language', 'Language'], ['script', 'Script'], ['region', 'Region'], ['baseName', 'BaseName']])
-      const property = key && properties.get(key)
-      return property ? member(receiver, property) : unsupported(node)
-    }
     if (kind === 'number') {
       const key = ts.isPropertyAccessExpression(node) ? node.name.text
         : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
