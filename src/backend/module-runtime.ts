@@ -206,10 +206,9 @@ ts_runtime_evaluateModules(modules, entryIndex) {
     reportFailure(state, failure) {
         if state != 2
             return
-        if failure is Error
-            detail := failure.Message " (AHK line " failure.Line ")"
-        else
-            detail := ts_runtime_toString(failure)
+        detail := ts_runtime_toString(failure)
+        if failure is Error && HasProp(failure, "Line")
+            detail .= " (AHK line " failure.Line ")"
         FileAppend("Module evaluation failed in " result.Failure.Path ": " detail Chr(10), "**", "UTF-8-RAW")
         ExitApp(1)
     }

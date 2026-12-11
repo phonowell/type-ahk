@@ -25,8 +25,8 @@ export const promiseCombinatorRuntime = `ts_runtime_promiseCombine(method, const
                 values.Push(ts_runtime_undefined())
                 remaining += 1
                 entry := {Index: values.Length, Called: false}
-                fulfilled := method == "any" ? capability.Resolve : settle.Bind(entry, true)
-                rejected := method == "all" ? capability.Reject : settle.Bind(entry, false)
+                fulfilled := method == "any" ? capability.Resolve : ts_runtime_promiseResolver(settle.Bind(entry, true))
+                rejected := method == "all" ? capability.Reject : ts_runtime_promiseResolver(settle.Bind(entry, false))
                 ts_runtime_dynamicInvoke(then, candidate, fulfilled, rejected)
             } catch Any as error {
                 try iterator.Close()
