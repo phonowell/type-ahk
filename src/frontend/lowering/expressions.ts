@@ -7,7 +7,7 @@ import { keyedConstructors } from '../../keyed-collections.js'
 import { fail, unsupported } from '../diagnostic.js'
 import { functionLength } from './function-syntax.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
-import { prepareRegExp, prepareRegExpPattern, type UnicodeSetPattern } from '../regexp.js'
+import { prepareRegExp, prepareRegExpPattern, type CharacterSetPattern } from '../regexp.js'
 import type { Scope, LoweringContext } from './context.js'
 import { numberConstants } from './builtins.js'
 import { mathConstants } from '../../math-intrinsics.js'
@@ -516,9 +516,14 @@ export class ExpressionLowering {
     const site = this.context.literalFunctions.get(node)
     if (!site) return
     this.context.runtime.add('functionPrototype')
-    if ('syntaxError' in site) return call(name('ts_runtime_functionSyntax'), [{ kind: 'string', value: site.syntaxError }])
+    if ('syntaxError' in site) {
+      const error = call(name('ts_runtime_functionSyntax'), [{ kind: 'string', value: site.syntaxError }])
+      return site.indirect ? { kind: 'sequence', first: this.lower(node.expression, scope), last: error } : error
+    }
     if ('evaluation' in site) {
-      return call({ kind: 'group', value: this.context.functions.callback(site.evaluation, scope) }, [])
+      const environment = site.direct ? scope : { ...scope, receiver: this.context.runtimeCall('globalObject', []) }
+      const evaluation = call({ kind: 'group', value: this.context.functions.callback(site.evaluation, environment) }, [])
+      return site.direct ? evaluation : { kind: 'sequence', first: this.lower(node.expression, scope), last: evaluation }
     }
     const receiver = this.context.functions.callback(site.expression, scope)
     const source: Expression = {
@@ -531,7 +536,7 @@ export class ExpressionLowering {
   }
 
   private regexpLiteral({ source, flags, chunks, surrogate, set }: {
-    source: string; flags: string; chunks?: readonly string[] | null | undefined; surrogate?: number; set?: UnicodeSetPattern
+    source: string; flags: string; chunks?: readonly string[] | null | undefined; surrogate?: number; set?: CharacterSetPattern
   }): Expression {
     this.context.runtime.add('regexp')
     const args: Expression[] = [{ kind: 'string', value: source }, { kind: 'string', value: flags }]

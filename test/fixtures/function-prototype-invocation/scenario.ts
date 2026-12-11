@@ -23,8 +23,23 @@ export function functionPrototypeInvocation(): string {
     combine.call(receiver, 3, 4), combine.apply(receiver, [, 6]), combine.apply(receiver, null as any),
     uncurried(receiver, 3, 8), bound(5), boundMath(3), boundMath.name, boundMath.length,
     Object.getPrototypeOf(boundMath) === Function.prototype, new boundArray().length, rejects, functionLengths(), functionNames(),
-    constructedFunctions(), evaluatedSource(),
+    constructedFunctions(), specializedFunctions(), evaluatedSource(),
   ].join('/')
+}
+
+function specializedFunctions(): string {
+  const callbacks = [async function () {}, function* () {}, async function* () {}]
+  const outcomes: string[] = []
+  for (const callback of callbacks) {
+    const prototype = Object.getPrototypeOf(callback)
+    const Constructor = prototype.constructor
+    const instance = Constructor()
+    let rejected = false
+    try { Reflect.construct(instance, []) } catch (error) { rejected = error instanceof TypeError }
+    outcomes.push([Constructor.name, callback.constructor === Constructor, Object.getPrototypeOf(instance) === prototype,
+      Object.getPrototypeOf(Constructor) === Function, rejected].join(','))
+  }
+  return outcomes.join('|')
 }
 
 function evaluatedSource(): string {
@@ -32,10 +47,19 @@ function evaluatedSource(): string {
   const result = eval('let step = 2; count += step; { count * 4; }')
   const declaration = eval('let count = 10; count')
   const empty = eval('const unused = 8')
+  const conditional = eval('90; if (false) 91;')
+  const loop = eval('let sum = 0; outer: for (let i = 1; i <= 3; i++) { if (i === 2) continue outer; sum += i; }')
+  const branch = eval('switch (count) { case 5: 19; break; default: 20; }')
+  const cleanup = eval('try { throw 1; } catch (error) { error + 6; } finally { count += 1; }')
   const indirect = globalThis.eval
+  const alias = eval
+  let calleeRuns = 0
+  const realm = (void (calleeRuns++), eval)('this')
+  const visibility = alias('typeof count')
   let rejected = false
   try { eval('const = 1') } catch (error) { rejected = error instanceof SyntaxError }
-  return [result, count, declaration, empty === undefined, indirect(17 as never), indirect('') === undefined, rejected].join(',')
+  return [result, count, declaration, empty === undefined, conditional === undefined, loop, branch, cleanup,
+    indirect(17 as never), indirect('') === undefined, realm === globalThis, visibility, calleeRuns, rejected].join(',')
 }
 
 function constructedFunctions(): string {

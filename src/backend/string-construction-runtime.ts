@@ -12,6 +12,8 @@ export const stringConstructionRuntime = `ts_runtime_stringConstruct(method, val
         return result
     }
     result := ""
+    if values.Length > 256
+        VarSetStrCapacity(&result, values.Length * (method == "fromCharCode" ? 1 : 2))
     for value in values {
         number := value is Float ? value : ts_runtime_toNumeric(value)
         if !(number is Float)

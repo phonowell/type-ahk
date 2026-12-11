@@ -84,7 +84,8 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
     }
     if !descriptor && ts_runtime_canStringifyFunction(receiver) {
-        prototype := ts_runtime_builtInPrototype("Function")
+        prototype := ObjHasOwnProp(receiver, "ts_runtime_callablePrototype")
+            ? receiver.ts_runtime_callablePrototype : ts_runtime_builtInPrototype("Function")
         owner := prototype.FindOwner(key)
         if owner
             return owner.ReadOwn(key, receiver)

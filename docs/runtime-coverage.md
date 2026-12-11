@@ -57,6 +57,8 @@ Windows revision `ddf06c6` passed 32,483 of 39,977 applicable cases (81.25%), up
 
 Windows revision `3e0f4d5` passed 32,643 of 39,977 applicable cases (81.65%), up 160 from `ddf06c6`. It included the Number prototype formatting changes and passed Windows acceptance. [Full result and Windows acceptance](https://github.com/phonowell/type-ahk/actions/runs/48739949204)
 
+Windows revision `42ce3ca` passed 34,918 of 39,977 applicable cases (87.35%), up 2,275 from `3e0f4d5`. The batch expanded Unicode matching, runtime reflection and grammar checks, and added `globalThis`, literal `Function` construction and direct literal `eval`. Windows acceptance passed. [Full result and Windows acceptance](https://github.com/phonowell/type-ahk/actions/runs/48747804722)
+
 The pinned corpus includes 16 cases that expect String `search`, `replace`, `replaceAll`, and `split` to skip symbol lookup on primitive inputs. The runtime follows ES2024, which performs lookup on all non-nullish inputs. Those 16 cases count as failures in the published total. [ES2024 String methods](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-string.prototype.replace) · [Current String methods](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype.replace)
 
 The follow-up revision `5a57b61` corrected the `BigInt.prototype.toString.length` descriptor and passed Windows acceptance with a differential test for all four descriptor fields. [Follow-up Windows acceptance](https://github.com/phonowell/type-ahk/actions/runs/47546481791)

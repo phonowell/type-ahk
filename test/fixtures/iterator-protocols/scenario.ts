@@ -119,5 +119,28 @@ export async function iterationProtocols(): Promise<string> {
   }
   const spread = [...'a😀', ...guarded, later()]
   const args = receive(...guarded, later())
-  return trace + first.value + '/' + closed.value + '/' + spread[1]! + '/' + spread[2]! + '/' + args
+  return trace + first.value + '/' + closed.value + '/' + spread[1]! + '/' + spread[2]! + '/' + args + '/' + builtInFactories()
+}
+
+function builtInFactories(): string {
+  const array = [1, 2]
+  Object.defineProperty(array, Symbol.iterator, {
+    configurable: true,
+    *value() { yield 42 },
+  })
+  const [head] = array
+  function* delegate() { yield* array }
+  const text = new String('ab') as unknown as Iterable<string>
+  Object.defineProperty(text, Symbol.iterator, { *value() { yield 'override' } })
+  const [letter] = text
+  let closed = 0
+  const empty = {
+    [Symbol.iterator]() {
+      return { next: 0, return() { closed += 1; return {} } }
+    },
+  } as unknown as Iterable<number>
+  const [] = empty
+  let failed = false
+  try { const [value] = empty; void value } catch (error) { failed = error instanceof TypeError }
+  return [head, delegate().next().value, letter, closed, failed].join(',')
 }

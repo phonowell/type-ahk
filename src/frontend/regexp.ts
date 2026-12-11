@@ -13,7 +13,7 @@ const regexpParserFeatures = { namedGroups: true, lookbehind: true, modifiers: t
 type PatternNode = RootNode<typeof regexpParserFeatures>
 type Range = readonly [number, number]
 
-export interface UnicodeSetPattern {
+export interface CharacterSetPattern {
   readonly ranges: readonly string[]
   readonly minimum: number
   readonly maximum: number
@@ -22,7 +22,6 @@ export interface UnicodeSetPattern {
   readonly end: boolean
 }
 
-const codePointLimit = 0x110000
 const whitespaceRanges: readonly Range[] = [
   [9, 13], [0x20, 0x20], [0xa0, 0xa0], [0x1680, 0x1680], [0x2000, 0x200a],
   [0x2028, 0x2029], [0x202f, 0x202f], [0x205f, 0x205f], [0x3000, 0x3000], [0xfeff, 0xfeff],
@@ -43,31 +42,31 @@ function mergedRanges(ranges: readonly Range[]): Range[] {
   return merged
 }
 
-function invertRanges(sorted: readonly Range[]): Range[] {
+function invertRanges(sorted: readonly Range[], limit: number): Range[] {
   let next = 0
   const output: Range[] = []
   for (const [first, last] of sorted) {
     if (next < first) output.push([next, first - 1])
     next = last + 1
   }
-  if (next < codePointLimit) output.push([next, codePointLimit - 1])
+  if (next < limit) output.push([next, limit - 1])
   return output
 }
 
-function atomRanges(node: PatternNode, flags: string): readonly Range[] | undefined {
+function atomRanges(node: PatternNode, dotAll: boolean, limit: number): readonly Range[] | undefined {
   switch (node.type) {
     case 'value':
       return [[node.codePoint, node.codePoint]]
     case 'dot':
-      return flags.includes('s') ? [[0, codePointLimit - 1]] : invertRanges(lineRanges)
+      return dotAll ? [[0, limit - 1]] : invertRanges(lineRanges, limit)
     case 'characterClassEscape':
       switch (node.value) {
         case 'd': return [[48, 57]]
-        case 'D': return invertRanges([[48, 57]])
+        case 'D': return invertRanges([[48, 57]], limit)
         case 's': return whitespaceRanges
-        case 'S': return invertRanges(whitespaceRanges)
+        case 'S': return invertRanges(whitespaceRanges, limit)
         case 'w': return wordRanges
-        case 'W': return invertRanges(wordRanges)
+        case 'W': return invertRanges(wordRanges, limit)
       }
       return
     case 'characterClass': {
@@ -77,23 +76,23 @@ function atomRanges(node: PatternNode, flags: string): readonly Range[] | undefi
         if (member.type === 'characterClassRange') {
           ranges.push([member.min.codePoint, member.max.codePoint])
         } else if (member.type !== 'unicodePropertyEscape') {
-          const parts = atomRanges(member, flags)
+          const parts = atomRanges(member, dotAll, limit)
           if (!parts) return
           ranges.push(...parts)
         } else return
       }
       const union = mergedRanges(ranges)
-      return node.negative ? invertRanges(union) : union
+      return node.negative ? invertRanges(union, limit) : union
     }
     default:
       return
   }
 }
 
-function prepareUnicodeSet(rewritten: string, flags: string): UnicodeSetPattern | undefined {
+function prepareCharacterSet(rewritten: string, flags: string, unicode: boolean): CharacterSetPattern | undefined {
   // The PCRE path handles case folding, line anchors, and expressions with captures.
   if (/[im]/.test(flags)) return
-  const root = regjsparser.parse(rewritten, 'u', regexpParserFeatures)
+  const root = regjsparser.parse(rewritten, unicode ? 'u' : '', regexpParserFeatures)
   const body = root.type === 'alternative' ? [...root.body] : [root]
   const first = body[0]
   const last = body.at(-1)
@@ -116,7 +115,7 @@ function prepareUnicodeSet(rewritten: string, flags: string): UnicodeSetPattern 
   if (atom.type === 'group' && atom.behavior === 'ignore' && !atom.modifierFlags && atom.body.length === 1) {
     atom = atom.body[0]!
   }
-  const ranges = atomRanges(atom, flags)
+  const ranges = atomRanges(atom, flags.includes('s'), unicode ? 0x110000 : 0x10000)
   if (!ranges) return
   const asHex = (value: number) => value.toString(16).padStart(6, '0')
   const encoded = ranges.map(([first, last]) => asHex(first) + asHex(last)).join('')
@@ -170,15 +169,15 @@ export function prepareRegExpPattern(source: string, flagText: string) {
       unicodePropertyEscapes: 'transform',
       unicodeSetsFlag: 'transform',
     }) : source, flags.replace('v', 'u'))
-  if (!unicode)
-    return { source, flags, chunks: rewritten === source ? undefined : rewritten.match(/.{1,4096}/gsu) }
-
   // Backreference translation can introduce PCRE-only syntax. Use the set matcher
   // only if the translated pattern is still a valid ECMAScript expression.
   if (!/\\(?:[1-9]|k<)/.test(source)) {
-    const set = prepareUnicodeSet(rewritten, flags)
+    const set = prepareCharacterSet(rewritten, flags, unicode)
     if (set) return { source, flags, set }
   }
+
+  if (!unicode)
+    return { source, flags, chunks: rewritten === source ? undefined : rewritten.match(/.{1,4096}/gsu) }
 
   let insideClass = false
   const pattern = rewritten.replace(/\\(?:u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|[\s\S])|\[\^?\]|[\[\].^$]/g, (token) => {

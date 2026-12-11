@@ -236,8 +236,14 @@ export class FunctionLowering {
     const label = declaration.name && ts.isIdentifier(declaration.name) ? declaration.name.text
       : ts.isArrowFunction(declaration) || ts.isFunctionExpression(declaration) ? inferredFunctionName(declaration)
       : ts.isFunctionDeclaration(declaration) ? 'default' : ''
-    return this.context.runtimeCall('functionSource', [value, sourceText, { kind: 'number', value: constructorKind },
+    const callback = this.context.runtimeCall('functionSource', [value, sourceText, { kind: 'number', value: constructorKind },
       { kind: 'number', value: functionLength(declaration) }, propertyName ?? { kind: 'string', value: label }])
+    const async = hasModifier(declaration, ts.SyntaxKind.AsyncKeyword)
+    const generator = 'asteriskToken' in declaration && !!declaration.asteriskToken
+    if (!async && !generator) return callback
+    return this.context.runtimeCall('specialFunction', [callback, {
+      kind: 'string', value: generator ? async ? 'AsyncGenerator' : 'Generator' : 'Async',
+    }])
   }
 
   callback(node: ts.Expression, scope: Scope, bindingName?: Expression): Expression {

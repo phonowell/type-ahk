@@ -189,10 +189,11 @@ export const regexpRuntime = `class ts_runtime_RegExp {
         plan := this.CharacterSet
         minimum := plan[2], maximum := plan[3]
         greedy := plan[4], atStart := plan[5], atEnd := plan[6]
+        unicode := this.Unicode || this.UnicodeSets
         if start > length + 1 || (atStart && start != 1)
             return 0
         if !this.CharacterTable
-            this.CharacterTable := ts_runtime_regexpCharacterTable(plan[1])
+            this.CharacterTable := ts_runtime_regexpCharacterTable(plan[1], unicode)
         table := this.CharacterTable.Ptr
         subject := StrPtr(input)
         offset := start - 1
@@ -208,7 +209,7 @@ export const regexpRuntime = `class ts_runtime_RegExp {
                 return 0
             point := NumGet(subject, offset * 2, "UShort")
             units := 1
-            if point >= 0xD800 && point <= 0xDBFF && offset + 1 < length {
+            if unicode && point >= 0xD800 && point <= 0xDBFF && offset + 1 < length {
                 lowUnit := NumGet(subject, (offset + 1) * 2, "UShort")
                 if lowUnit >= 0xDC00 && lowUnit <= 0xDFFF {
                     point := 0x10000 + ((point - 0xD800) << 10) + lowUnit - 0xDC00
@@ -222,7 +223,7 @@ export const regexpRuntime = `class ts_runtime_RegExp {
                 else if count == 0
                     candidate := offset
                 else
-                    candidate := ts_runtime_advanceStringIndex(input, candidate, true)
+                    candidate := ts_runtime_advanceStringIndex(input, candidate, unicode)
                 continue
             }
             if count >= minimum && !atEnd {
@@ -275,8 +276,8 @@ export const regexpRuntime = `class ts_runtime_RegExp {
     }
 }
 
-ts_runtime_regexpCharacterTable(chunks) {
-    table := Buffer(0x22000, 0)
+ts_runtime_regexpCharacterTable(chunks, unicode) {
+    table := Buffer(unicode ? 0x22000 : 0x2000, 0)
     for chunk in chunks {
         Loop StrLen(chunk) // 12 {
             offset := (A_Index - 1) * 12 + 1

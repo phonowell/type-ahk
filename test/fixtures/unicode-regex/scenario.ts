@@ -44,19 +44,24 @@ function wideCharacterSets(): string {
   }
   const set = /^\P{ASCII_Hex_Digit}+$/u
   const accepted = set.test(text.slice(0, 3) + text.slice(4))
+  const standard = /^\S+$/.test(text)
   const rejected = !set.test(text)
   const lone = /[\uD800-\uDFFF]+/dgu
   const first = lone.exec(text)!
   const second = new RegExp(lone).exec(text)!
   const suffix = /[ab]{2,3}?$/du.exec('abbabba')!
   const lazy = /[ab]{2,3}?/du.exec('---aaa')!
+  const units = /[\uD800-\uDFFF]/dg
+  const firstUnit = units.exec('😀')!
+  const secondUnit = units.exec('😀')!
   const match = /a/u.exec('a')!
   match.index = 3
   const descriptor = Object.getOwnPropertyDescriptor(match, 'index')!
   return [
-    text.length, accepted, rejected, text.charCodeAt(1),
+    text.length, accepted, rejected, standard, text.charCodeAt(1),
     first.indices![0]!.join(','), second.index, lone.lastIndex,
     suffix[0], suffix.index, lazy[0], lazy.index,
+    firstUnit[0].charCodeAt(0), firstUnit.index, secondUnit[0].charCodeAt(0), secondUnit.index,
     match.index, descriptor.writable, descriptor.enumerable, descriptor.configurable,
     Object.hasOwn(match, 'indices'),
   ].join(':')

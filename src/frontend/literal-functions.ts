@@ -1,11 +1,12 @@
 import ts from 'typescript'
 import { parse } from 'acorn'
 import { setGeneratedOrigin } from './diagnostic.js'
+import { evalCompletion } from './eval-completion.js'
 
 export type LiteralFunction =
-  | { readonly syntaxError: string }
+  | { readonly syntaxError: string; readonly indirect?: true }
   | { readonly expression: ts.FunctionExpression; readonly source: string; readonly strict: boolean }
-  | { readonly evaluation: ts.ArrowFunction }
+  | { readonly evaluation: ts.ArrowFunction; readonly direct: boolean }
 
 export function literalFunctions(
   program: ts.Program, host: ts.CompilerHost | undefined, files: readonly ts.SourceFile[],
@@ -44,11 +45,10 @@ export function literalFunctions(
   return { program: expanded, sites, bindings }
 
   function visit(node: ts.Node): void {
-    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'eval' &&
-        node.arguments.length === 1 && !node.questionDotToken && ts.isStringLiteralLike(node.arguments[0]!) &&
-        checker.getSymbolAtLocation(node.expression)?.declarations?.some(declaration =>
-          program.isSourceFileDefaultLibrary(declaration.getSourceFile()))) {
-      prepareEval(node, (node.arguments[0] as ts.StringLiteralLike).text)
+    if (ts.isCallExpression(node) && node.arguments.length === 1 && !node.questionDotToken &&
+        ts.isStringLiteralLike(node.arguments[0]!)) {
+      const kind = evalKind(node.expression)
+      if (kind) prepareEval(node, (node.arguments[0] as ts.StringLiteralLike).text, kind === 'direct')
     }
     if ((ts.isCallExpression(node) || ts.isNewExpression(node)) && ts.isIdentifier(node.expression) &&
         node.expression.text === 'Function' && !(ts.isCallExpression(node) && node.questionDotToken) &&
@@ -67,9 +67,7 @@ export function literalFunctions(
             functionNode.body.start !== head.length - 1 || functionNode.end !== source.length) {
           throw new SyntaxError('Invalid Function parameter list or body')
         }
-        const strict = functionNode.body.body.some((statement, index, all) =>
-          statement.type === 'ExpressionStatement' && statement.directive === 'use strict' &&
-          all.slice(0, index).every(item => item.type === 'ExpressionStatement' && item.directive !== undefined))
+        const strict = hasUseStrict(functionNode.body.body)
         const text = `// @ts-nocheck\nexport default (function (${parameters}\n) {\n${body}\n})\n`
         const path = `${node.getSourceFile().fileName}.__function_${node.getStart()}.ts`
         const generated = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
@@ -89,25 +87,42 @@ export function literalFunctions(
     ts.forEachChild(node, visit)
   }
 
-  function prepareEval(node: ts.CallExpression, source: string): void {
+  function evalKind(callee: ts.Expression, aliases = true): 'direct' | 'indirect' | undefined {
+    while (ts.isParenthesizedExpression(callee)) callee = callee.expression
+    if (ts.isBinaryExpression(callee) && callee.operatorToken.kind === ts.SyntaxKind.CommaToken) {
+      return evalKind(callee.right, aliases) ? 'indirect' : undefined
+    }
+    if (!ts.isIdentifier(callee)) return
+    const symbol = checker.getSymbolAtLocation(callee)
+    if (callee.text === 'eval' && symbol?.declarations?.some(declaration =>
+      program.isSourceFileDefaultLibrary(declaration.getSourceFile()))) return 'direct'
+    const declaration = symbol?.valueDeclaration
+    if (aliases && declaration && ts.isVariableDeclaration(declaration) && declaration.parent.flags & ts.NodeFlags.Const &&
+        declaration.initializer && evalKind(declaration.initializer, false)) return 'indirect'
+  }
+
+  function prepareEval(node: ts.CallExpression, source: string, direct: boolean): void {
     // The enclosing method owns these evaluation environments.
-    if (/\bsuper\b|\bnew\s*\.\s*target\b|\barguments\b/.test(source)) return
-    if (/#[\p{ID_Start}$_]/u.test(source)) {
+    if (direct && /\bsuper\b|\bnew\s*\.\s*target\b|\barguments\b/.test(source)) return
+    if (direct && /#[\p{ID_Start}$_]/u.test(source)) {
       for (let owner = node.parent; owner; owner = owner.parent) {
         if (ts.isClassLike(owner)) return
       }
     }
-    const prefix = '"use strict";\n'
+    const prefix = direct ? '"use strict";\n' : ''
     let programNode: ReturnType<typeof parse>
     try {
       programNode = parse(prefix + source, { ecmaVersion: 'latest' })
     } catch (error) {
       if (!(error instanceof SyntaxError)) throw error
-      sites.set(node, { syntaxError: error.message })
+      sites.set(node, direct ? { syntaxError: error.message } : { syntaxError: error.message, indirect: true })
       return
     }
+    const statements = direct ? programNode.body.slice(1) : programNode.body
+    // Sloppy indirect declarations require a shared global variable environment.
+    if (!direct && !hasUseStrict(statements) && /\b(?:var|function|with)\b/.test(source)) return
     const names = new Map<string, ts.Symbol>()
-    for (const symbol of checker.getSymbolsInScope(node, ts.SymbolFlags.Value | ts.SymbolFlags.Alias)) {
+    for (const symbol of direct ? checker.getSymbolsInScope(node, ts.SymbolFlags.Value | ts.SymbolFlags.Alias) : []) {
       if (!/^[$_\p{ID_Start}][$\u200c\u200d_\p{ID_Continue}]*$/u.test(symbol.name) || symbol.name === 'arguments' ||
           !symbol.declarations?.some(declaration => !program.isSourceFileDefaultLibrary(declaration.getSourceFile()))) continue
       const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
@@ -115,28 +130,10 @@ export function literalFunctions(
     }
     let completion = '__typeAhkEvalCompletion'
     while (source.includes(completion) || names.has(completion)) completion += '_'
-    const expressions: { start: number; end: number }[] = []
-    function collect(statement: typeof programNode.body[number]): boolean {
-      switch (statement.type) {
-        case 'ExpressionStatement':
-          expressions.push({ start: statement.expression.start - prefix.length, end: statement.expression.end - prefix.length })
-          return true
-        case 'BlockStatement': return statement.body.every(collect)
-        case 'EmptyStatement': case 'VariableDeclaration': case 'FunctionDeclaration': case 'ClassDeclaration':
-        case 'ThrowStatement': return true
-        default: return false
-      }
-    }
-    if (!programNode.body.slice(1).every(collect)) return
-    const parts: string[] = []
-    let offset = 0
-    for (const { start, end } of expressions) {
-      parts.push(source.slice(offset, start), `(${completion} = (${source.slice(start, end)}))`)
-      offset = end
-    }
-    parts.push(source.slice(offset))
+    const evaluated = evalCompletion(prefix + source, statements, completion)
+    if (evaluated === undefined) return
     const declarations = [...names.keys()].map(name => `declare let ${name}: any;\n`).join('')
-    const body = `// @ts-nocheck\n${declarations}export default (() => {\nlet ${completion}: any;\n${parts.join('')}\nreturn ${completion};\n})`
+    const body = `// @ts-nocheck\n${declarations}export default (() => {\nlet ${completion}: any;\n${evaluated.slice(prefix.length)}\nreturn ${completion};\n})`
     const path = `${node.getSourceFile().fileName}.__eval_${node.getStart()}.ts`
     const generated = ts.createSourceFile(path, body, ts.ScriptTarget.Latest, true)
     setGeneratedOrigin(generated, node)
@@ -145,6 +142,14 @@ export function literalFunctions(
         !ts.isArrowFunction(statement.expression.expression)) return
     sources.set(path, generated)
     lexicalSources.set(generated, names)
-    sites.set(node, { evaluation: statement.expression.expression })
+    sites.set(node, { evaluation: statement.expression.expression, direct })
   }
+}
+
+function hasUseStrict(statements: ReturnType<typeof parse>['body']): boolean {
+  for (const statement of statements) {
+    if (statement.type !== 'ExpressionStatement' || statement.directive === undefined) return false
+    if (statement.directive === 'use strict') return true
+  }
+  return false
 }

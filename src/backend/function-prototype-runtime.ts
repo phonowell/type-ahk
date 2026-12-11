@@ -121,6 +121,55 @@ ts_runtime_constructBoundFunction(target, bound, args*) {
     return ts_runtime_construct(target, arguments*)
 }`
 
+export const specialFunctionRuntime = `ts_runtime_specialFunctionPrototype(kind) {
+    static prototypes := Map()
+    if !prototypes.Has(kind) {
+        prototype := ts_runtime_builtInPrototype(kind . "Function")
+        prototypes[kind] := prototype
+        prototype.PrototypeLink := ts_runtime_builtInPrototype("Function")
+        create := ts_runtime_emptySpecialFunction.Bind(kind)
+        constructor := ts_runtime_IntrinsicFunction(kind . "Function", 1.0, create, create)
+        constructor.PrototypeLink := ts_runtime_functionIntrinsic()
+        ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
+        ts_runtime_intrinsicProperty(prototype, "constructor", constructor, false, true)
+        ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("toStringTag"), kind . "Function", false, true)
+        if kind != "Async"
+            ts_runtime_intrinsicProperty(prototype, "prototype", ts_runtime_generatorPrototype(kind), false, true)
+    }
+    return prototypes[kind]
+}
+
+ts_runtime_specialFunction(callback, kind) {
+    if !ObjHasOwnProp(callback, "ts_runtime_callablePrototype") {
+        prototype := ts_runtime_specialFunctionPrototype(kind)
+        callback.DefineProp("ts_runtime_callablePrototype", {Value: prototype})
+    }
+    return callback
+}
+
+ts_runtime_emptySpecialFunction(kind, args*) {
+    for argument in args {
+        if Trim(ts_runtime_stringCoerce(argument)) != ""
+            throw TypeError("Function source must be supplied as string literals")
+    }
+    callback := ts_runtime_IntrinsicFunction("anonymous", 0.0, ts_runtime_emptySpecialResult.Bind(kind))
+    callback.PrototypeLink := ts_runtime_specialFunctionPrototype(kind)
+    if kind != "Async" {
+        prototype := ts_runtime_RecordMap()
+        prototype.PrototypeLink := ts_runtime_generatorPrototype(kind)
+        ts_runtime_intrinsicProperty(callback, "prototype", prototype, true, false)
+    }
+    return callback
+}
+
+ts_runtime_emptySpecialResult(kind, *) {
+    switch kind {
+    case "Async": return ts_runtime_promiseResolve(ts_runtime_undefined())
+    case "Generator": return ts_runtime_Generator(0)
+    case "AsyncGenerator": return ts_runtime_AsyncGenerator(0)
+    }
+}`
+
 export const literalFunctionRuntime = `ts_runtime_literalFunction(callback, arity, fragments, strict) {
     source := ""
     for fragment in fragments

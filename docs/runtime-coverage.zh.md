@@ -57,6 +57,8 @@ Windows 修订 `ddf06c6` 通过 32,483／39,977 条（81.25%），比 `0cac2da` 
 
 Windows 修订 `3e0f4d5` 通过 32,643／39,977 条（81.65%），比 `ddf06c6` 净增 160 条。这次修订补齐了 Number 原型的格式化方法，并通过了 Windows 验收。 [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/48739949204)
 
+Windows 修订 `42ce3ca` 通过 34,918／39,977 条（87.35%），比 `3e0f4d5` 净增 2,275 条。这批扩展了 Unicode 匹配、运行时反射和语法检查，加入 `globalThis`、字面量 `Function` 构造和直接字面量 `eval`。Windows 验收通过。 [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/48747804722)
+
 固定语料有 16 条用例要求字符串的 `search`、`replace`、`replaceAll` 和 `split` 跳过原始值的符号方法查找。运行时遵循 ES2024，对除 `null` 和 `undefined` 之外的输入执行查找。这 16 条照常计入失败。 [ES2024 字符串方法](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-string.prototype.replace) · [当前字符串方法](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype.replace)
 
 后续修订 `5a57b61` 修正了 `BigInt.prototype.toString.length` 的描述符，并通过 Windows 差分用例验证了描述符的四个字段。 [修复后的 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/47546481791)

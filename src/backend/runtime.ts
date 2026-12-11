@@ -36,7 +36,7 @@ import { errorIntrinsicRuntime } from './error-intrinsic-runtime.js'
 import { objectIntrinsicRuntime } from './object-intrinsic-runtime.js'
 import { typedArrayIntrinsicRuntime } from './typed-array-intrinsic-runtime.js'
 import { binaryIntrinsicRuntime } from './binary-intrinsic-runtime.js'
-import { functionPrototypeRuntime, literalFunctionRuntime } from './function-prototype-runtime.js'
+import { functionPrototypeRuntime, literalFunctionRuntime, specialFunctionRuntime } from './function-prototype-runtime.js'
 import { argumentsRuntime } from './arguments-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
 import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime, utf16OrderRuntime } from './coercion-runtime.js'
@@ -284,6 +284,7 @@ ts_runtime_runContinuation(result) {
   binaryIntrinsic: binaryIntrinsicRuntime,
   functionPrototype: functionPrototypeRuntime,
   literalFunction: literalFunctionRuntime,
+  specialFunction: specialFunctionRuntime,
   argumentsObject: argumentsRuntime,
   arrayLike: arrayLikeRuntime,
   arrayProperties: arrayPropertyRuntime,
@@ -589,6 +590,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   binaryIntrinsic: ['intrinsicFunction', 'dataView', 'wellKnownSymbol'],
   functionPrototype: ['intrinsicFunction', 'dynamicDispatch', 'typeOf', 'functionToString', 'construct', 'stringCoerce', 'errors'],
   literalFunction: ['functionPrototype', 'globalObject', 'objectConvert'],
+  specialFunction: ['functionPrototype', 'generatorPrototype', 'async', 'wellKnownSymbol'],
   argumentsObject: ['intrinsicFunction', 'dynamicDispatch', 'iterator'],
   uri: ['stringCoerce', 'errors'],
   stringConstruct: ['dynamicDispatch', 'errors'],
