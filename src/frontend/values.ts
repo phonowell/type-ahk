@@ -37,7 +37,7 @@ function classify(
       symbol.name.endsWith('Constructor') && Object.hasOwn(intlConstructors, symbol.name.slice(0, -'Constructor'.length))) &&
       symbol.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))) return 'opaque'
   if (isBinaryConstructor(type, isStandardFile) || symbol &&
-      (symbol.name === 'PromiseConstructor' || symbol.name.endsWith('Constructor') &&
+      (symbol.name === 'PromiseConstructor' || symbol.name === 'ProxyConstructor' || symbol.name.endsWith('Constructor') &&
         keyedConstructors.has(symbol.name.slice(0, -'Constructor'.length))) &&
       symbol.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))) return 'callable'
   if (type.getCallSignatures().length > 0) return 'callable'
