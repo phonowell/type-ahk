@@ -126,6 +126,16 @@ export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false
 ts_runtime_className(value, *) => value
 
 ts_runtime_classBase(constructor) {
+    if IsObject(constructor) && ObjHasOwnProp(constructor, "ts_runtime_sourceConstructor") {
+        prototype := ts_runtime_constructorPrototype(constructor)
+        if !ts_runtime_isObjectValue(prototype) && prototype != ts_runtime_null()
+            throw TypeError("The superclass prototype must be an object or null")
+        adapter := ts_runtime_createClass(Object)
+        adapter.DefineProp("ts_runtime_sourceBase", {Value: constructor})
+        adapter.Prototype.DefineProp("ts_runtime_nativePrototype", {Value: prototype})
+        ts_runtime_defineClassMethod(adapter.Prototype, "__New", ts_runtime_initializeFunctionBase.Bind(constructor))
+        return adapter
+    }
     if Type(constructor) != "ts_runtime_IntrinsicFunction"
         return constructor
     if ObjHasOwnProp(constructor, "ts_runtime_classBaseFactory")
@@ -153,8 +163,8 @@ ts_runtime_registerClassPrototype(classValue) {
 ts_runtime_constructClass(classValue, args*) {
     instance := ts_runtime_allocateClassObject(classValue.Prototype)
     ObjSetBase(instance, classValue.Prototype)
-    instance.__New(args*)
-    return instance
+    result := instance.__New(args*)
+    return ts_runtime_isObjectValue(result) ? result : instance
 }
 
 ts_runtime_constructClassWithTarget(constructor, newTarget, args*) {
@@ -239,7 +249,9 @@ ts_runtime_superMethod(home, receiver, key) {
     keys := ts_runtime_classNameTable()
     if keys.Has(key) {
         if HasProp(base, "ts_runtime_nativePrototype")
-            return ts_runtime_bindReceiver(base.ts_runtime_nativePrototype.ReadProperty(keys[key], receiver), receiver)
+            return ts_runtime_bindReceiver(ts_runtime_readClassPrototype(base.ts_runtime_nativePrototype, keys[key], receiver), receiver)
+        if HasProp(base, "ts_runtime_sourceBase")
+            return ts_runtime_bindReceiver(ts_runtime_dynamicRead(base.ts_runtime_sourceBase, keys[key]), receiver)
         if HasProp(base, "ts_runtime_builtinConstructor")
             return ts_runtime_bindReceiver(base.ts_runtime_builtinConstructor.ReadProperty(keys[key], receiver), receiver)
     }
@@ -259,9 +271,36 @@ ts_runtime_invokeSuper(home, receiver, initialized, args*) {
         target := ts_runtime_allocateClassObject(ObjGetBase(receiver))
         ObjSetBase(target, ObjGetBase(receiver))
     }
-    ts_runtime_superMethod(home, target, "__New").Call(args*)
+    result := ts_runtime_superMethod(home, target, "__New").Call(args*)
     if initialized
         throw UnsetError("The derived constructor already initialized this")
+    return ts_runtime_isObjectValue(result) ? result : target
+}
+
+ts_runtime_derivedThis(initialized, receiver) {
+    if !initialized
+        throw UnsetError("The derived constructor must initialize this")
+    return receiver
+}
+
+ts_runtime_completeDerived(result, initialized, receiver) {
+    if ts_runtime_isObjectValue(result)
+        return result
+    if result != ts_runtime_undefined()
+        throw TypeError("A derived constructor returned a primitive")
+    return ts_runtime_derivedThis(initialized, receiver)
+}
+
+ts_runtime_initializeFunctionBase(callback, receiver, args*) {
+    targets := ts_runtime_constructionTargets()
+    context := targets.Length ? targets[-1] : false
+    if context
+        context.OrdinaryPending := callback.ts_runtime_sourceConstructor == 2
+    try return ts_runtime_callWithReceiver(callback, receiver, args*)
+    finally {
+        if context
+            context.OrdinaryPending := false
+    }
 }
 
 ts_runtime_superWrite(home, receiver, key, value) {
@@ -294,10 +333,17 @@ ts_runtime_superFunctionProperty(base, member) {
     return false
 }
 
+ts_runtime_readClassPrototype(prototype, key, receiver) {
+    if ts_runtime_isNullish(prototype)
+        return ts_runtime_undefined()
+    return prototype is ts_runtime_RecordMap ? prototype.ReadProperty(key, receiver) : ts_runtime_dynamicRead(prototype, key)
+}
+
 ts_runtime_classRead(receiver, key) {
     descriptor := ts_runtime_classDescriptor(receiver, key)
     if !descriptor {
         if HasProp(receiver, "ts_runtime_staticArrayConstructor") || HasProp(receiver, "ts_runtime_builtinConstructor") ||
+            HasProp(receiver, "ts_runtime_nativePrototype") || HasProp(receiver, "ts_runtime_sourceBase") ||
             HasMethod(receiver, "ts_runtime_intrinsicPrototype") {
             keys := ts_runtime_classNameTable()
             if keys.Has(key)
@@ -317,16 +363,6 @@ ts_runtime_classCallTarget(receiver, key) {
     if descriptor && descriptor.HasOwnProp("Call")
         return descriptor.Call.Bind(receiver)
     return ts_runtime_bindReceiver(ts_runtime_classRead(receiver, key), receiver)
-}`
-
-export const functionClassBaseRuntime = `ts_runtime_functionClassBase(callback, nameKey, functionName) {
-    base := ts_runtime_createClass(Object, false, nameKey, functionName)
-    ts_runtime_defineClassMethod(base.Prototype, "__New", ts_runtime_initializeFunctionBase.Bind(callback))
-    return base
-}
-
-ts_runtime_initializeFunctionBase(callback, receiver, args*) {
-    ts_runtime_callWithReceiver(callback, receiver, args*)
 }`
 
 export const classKeyRuntime = `ts_runtime_classNameTable() {

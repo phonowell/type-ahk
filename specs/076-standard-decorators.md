@@ -4,7 +4,7 @@ Standard decorators apply to class declarations, class expressions and their ele
 
 Decorator expressions and computed names use the surrounding receiver. At module scope this receiver is `undefined`. Element decorators can capture their class's private names in callbacks. Type arguments on generic decorator references are erased.
 
-Class decorators are evaluated before the superclass expression. Class and ordinary function expressions used directly as superclasses retain their explicit names or have an empty name when anonymous. A superclass resolved at runtime raises a type error during class definition if it is not a constructor, including an arrow function. A function expression superclass initializes the allocated receiver in place. Returning a value whose type is outside the supported primitives or reading `new.target` produces a source diagnostic.
+Class decorators are evaluated before the superclass expression. Class and ordinary function expressions used directly as superclasses retain their explicit names or have an empty name when anonymous. A superclass resolved at runtime raises a type error during class definition if it is not a constructor, including an arrow function. An ordinary function superclass follows the receiver and return rules in [construction and new.target](119-construction.md).
 
 Decorator contexts describe the declaration and provide `addInitializer`. Element contexts also supply the appropriate `access` operations and identify static and private elements. Initializers run with the class or instance as their receiver, at the point defined for the decorated element. Class decorators can replace the constructor and still run their initializers after the static initialization phase. Context metadata, where supported by the language environment, is shared by the decorators on one class.
 
@@ -18,6 +18,6 @@ Decorator contexts describe the declaration and provide `addInitializer`. Elemen
 | DC4 | The fixture compares the outer receiver, computed-key order, private access through an element decorator callback, and generic decorator references that do not invoke their underlying function. |
 | DC5 | The fixture compares superclass evaluation in decorated declarations and expressions, including anonymous names, constructor initialization and the rejection of an arrow superclass before element decorator evaluation. |
 | DC6 | A Windows runtime fixture suspends element decorator evaluation with `yield`, resumes it with a decorator and uses a private accessor callback captured before suspension. |
-| DC7 | The compiler reports a diagnostic at the returning statement of a function superclass that produces a replacement object and at a `new.target` read. |
+| DC7 | Function expression superclasses can return a replacement object and observe the derived `new.target`. |
 
 [TC39 class decorators proposal](https://github.com/tc39/proposal-decorators) · [TC39 decorator metadata proposal](https://github.com/tc39/proposal-decorator-metadata)

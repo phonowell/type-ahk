@@ -33,11 +33,24 @@ function evalEnvironment(): string {
   function ActualTarget() { return eval('new.target') }
   class Parent { method() { return 'parent' } }
   class Child extends Parent { method() { return eval('super.method()') } }
+  class PrivateExample extends Parent {
+    #amount = 5
+    current = eval('this.#amount')
+    // @ts-expect-error The super call is inside the eval source.
+    constructor() { eval('super()') }
+    read() { return eval('this.#amount += 2') }
+    unknown() { return eval('this.#missing') }
+  }
+  const instance = new PrivateExample()
+  let classErrors = 0
+  try { instance.unknown() } catch (error) { if (error instanceof SyntaxError) classErrors++ }
+  try { new (class { field = eval('arguments') })() } catch (error) { if (error instanceof SyntaxError) classErrors++ }
   let caught = false
   try { actualArguments.call(null, eval('return new.target')) } catch (error) { caught = error instanceof SyntaxError }
   const receiver = {}
   return [actualThis.call(receiver) === receiver, actualArguments(7), ActualTarget() === undefined,
-    Reflect.construct(ActualTarget, []) === ActualTarget, new Child().method(), caught].join(':')
+    Reflect.construct(ActualTarget, []) === ActualTarget, new Child().method(), caught,
+    instance.current, instance.read(), classErrors].join(':')
 }
 
 function computedFunctionSources(): string {

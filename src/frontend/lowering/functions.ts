@@ -52,6 +52,7 @@ export class FunctionLowering {
       kind: 'local', callbacks: [], globals: new Set(), ...(options.receiver && { receiver: options.receiver }),
       ...(options.superHome && { superHome: options.superHome }),
       ...(options.newTarget && { newTarget: options.newTarget }),
+      ...(options.runSuper && { runSuper: options.runSuper }),
     }
     const argumentCapture = this.captureArguments(node, scope, options)
     if (options.afterSuper) scope.afterSuper = () => options.initialize?.(scope) ?? []
@@ -59,6 +60,7 @@ export class FunctionLowering {
     const parameters: FunctionDeclaration['parameters'][number][] =
       options.receiverParameter ? [{ name: options.receiverParameter }] : []
     const defaults: Statement[] = []
+    let derived: { initialized: string; receiver: string } | undefined
     const functionNewTarget = usesFunctionNewTarget(node)
     if (options.captureNewTarget || functionNewTarget) {
       this.context.runtime.add('construct')
@@ -72,9 +74,15 @@ export class FunctionLowering {
       const initialize = this.context.bindings.allocate('initialize_derived')
       const receiver = scope.receiver!
       const home = scope.superHome!
+      if (receiver.kind !== 'name') throw new Error('The derived constructor receiver must be a binding.')
+      derived = { initialized, receiver: receiver.text }
+      const allocation = this.context.bindings.allocate('derived_allocation')
       defaults.push({
         kind: 'declaration', scope: 'local', name: initialized, value: { kind: 'boolean', value: false },
+      }, {
+        kind: 'declaration', scope: 'local', name: allocation, value: receiver,
       })
+      scope.receiver = call(name('ts_runtime_derivedThis'), [name(initialized), receiver])
       const initializerScope: Scope = { ...scope, callbacks: [], globals: new Set() }
       const body = options.initialize?.(initializerScope) ?? []
       scope.callbacks.push({
@@ -88,7 +96,8 @@ export class FunctionLowering {
       })
       delete scope.afterSuper
       scope.runSuper = (args) => ({
-        kind: 'sequence', first: call(name('ts_runtime_invokeSuper'), [home, receiver, name(initialized), ...args]),
+        kind: 'sequence', first: { kind: 'assign-value', name: receiver.text, value:
+          call(name('ts_runtime_invokeSuper'), [home, name(allocation), name(initialized), ...args]) },
         last: call(name(initialize), []),
       })
     }
@@ -146,9 +155,11 @@ export class FunctionLowering {
       }
     }
     const prologue = options.afterSuper ? [] : options.initialize?.(scope) ?? []
+    const bodyScope: Scope = derived ? { ...scope, globals: new Set(), callbacks: [] } : scope
+    if (derived) delete bodyScope.closureAnchor
     const statements: Statement[] = [
       ...prologue,
-      ...(ts.isBlock(body) ? this.context.suspension.syncStatements(body.statements, scope) :
+      ...(ts.isBlock(body) ? this.context.suspension.syncStatements(body.statements, bodyScope) :
         [{ kind: 'return' as const, value: this.context.expressions.lower(body, scope), source: sourcePosition(body) }]),
     ]
 
@@ -159,9 +170,26 @@ export class FunctionLowering {
 
     // An AHK nested function needs a capture to get a fresh identity per outer call.
     if (options.anchor) statements.unshift({ kind: 'assignment', name: options.anchor, value: name(options.anchor) })
-    if (scope.closureAnchor) statements.unshift({
-      kind: 'declaration', scope: 'local', name: scope.closureAnchor, value: { kind: 'boolean', value: false },
+    if (bodyScope.closureAnchor) statements.unshift({
+      kind: 'declaration', scope: 'local', name: bodyScope.closureAnchor, value: { kind: 'boolean', value: false },
     })
+    if (derived) {
+      const execute = this.context.bindings.allocate('derived_body')
+      const result = this.context.bindings.allocate('derived_result')
+      scope.callbacks.push({
+        kind: 'function', name: execute, parameters: [], globals: [...bodyScope.globals],
+        body: [...bodyScope.callbacks, ...statements, {
+          kind: 'return', value: this.context.runtimeCall('undefined', []),
+        }],
+      })
+      statements.splice(0, statements.length, {
+        kind: 'declaration', scope: 'local', name: result, value: call(name(execute), []),
+      }, {
+        kind: 'return', value: call(name('ts_runtime_completeDerived'), [
+          name(result), name(derived.initialized), name(derived.receiver),
+        ]),
+      })
+    }
     const nativeNumbers = this.nativeNumbers && ts.isFunctionDeclaration(node) && ts.isBlock(body) && !options.anchor && !options.receiver
       ? lowerNativeNumbers(node, body, this.context.bindings) : undefined
     return {
@@ -292,9 +320,11 @@ export class FunctionLowering {
     const superHome = ts.isArrowFunction(node) ? scope.superHome : undefined
     const newTarget = ts.isArrowFunction(node) ? scope.newTarget : undefined
     const argumentsObject = ts.isArrowFunction(node) ? scope.argumentsObject : undefined
+    const runSuper = ts.isArrowFunction(node) ? scope.runSuper : undefined
     scope.callbacks.push(this.lower(callback, node, node.body, {
       ...(receiver && { receiver }), ...(superHome && { superHome }), ...(newTarget && { newTarget }),
       ...(argumentsObject && { argumentsObject }),
+      ...(runSuper && { runSuper }),
     }))
     const reference: Expression = { kind: 'bind', name: callback }
     return this.withFunctionSource(reference, node, ts.isFunctionExpression(node) && node.name ? undefined : bindingName)

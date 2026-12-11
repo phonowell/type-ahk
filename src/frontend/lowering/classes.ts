@@ -3,11 +3,11 @@ import { call, member, name } from '../../ahk.js'
 import type { ClassDeclaration, Expression, FunctionDeclaration, MemberValue, Statement } from '../../ahk.js'
 import { containsSuspension } from '../suspension.js'
 import { classHeritage, classKey, decoratorsOf, hasModifier, rejectDecorators } from '../classes.js'
-import { fail, sourcePosition, unsupported } from '../diagnostic.js'
+import { sourcePosition, unsupported } from '../diagnostic.js'
 import type { Scope, FunctionOptions, LoweringContext } from './context.js'
 import { wellKnownSymbols } from '../../symbol-intrinsics.js'
 import { classLength, functionLength, inferredFunctionName } from './function-syntax.js'
-import { literalEvalUses } from '../literal-functions.js'
+import { directEvalOrigin, literalEvalUses } from '../literal-functions.js'
 
 interface ElementDecorators {
   callbacks: Expression
@@ -45,7 +45,7 @@ function needsLexicalSuper(member: ts.ClassElement): boolean {
     (ts.isMethodDeclaration(member) && (!!member.asteriskToken || hasModifier(member, ts.SyntaxKind.AsyncKeyword)))
   return !!findInElementScope(member, (child) => {
     if (child.kind !== ts.SyntaxKind.SuperKeyword) return false
-    if (outsideMethod) return true
+    if (outsideMethod || directEvalOrigin(child.getSourceFile())) return true
     for (let owner = child.parent; owner !== member; owner = owner.parent) {
       if (ts.isArrowFunction(owner)) return true
     }
@@ -82,6 +82,8 @@ export class ClassLowering {
     }
     if (node.members.some(computedSuper)) return false
     const base = classHeritage(node)
+    if (node.members.some((member) => ts.isConstructorDeclaration(member) && member.body &&
+        (base || findInElementScope(member, (child) => ts.isReturnStatement(child) && !!child.expression)))) return false
     if (!base) return true
     if (!ts.isIdentifier(base)) return false
     const declaration = this.context.bindings.symbol(base).valueDeclaration
@@ -177,7 +179,7 @@ export class ClassLowering {
     const parentValue = parent && this.context.assignments.unwrapAssignmentTarget(parent)
     const nullPrototype = parentValue?.kind === ts.SyntaxKind.NullKeyword
     const builtin = parentValue && this.classBuiltinBase(parentValue)
-    const base = builtin ?? (!parentValue || nullPrototype ? name('Object') : this.classBase(parentValue, scope))
+    const base = builtin ?? (!parentValue || nullPrototype ? name('Object') : this.context.expressions.lower(parentValue, scope))
     const classValue = name(className)
     const suspensionKind = this.context.suspension.suspensionKind(scope)
     const hasSuspendedElements = scope.suspensionSites && node.members.some((member) => {
@@ -362,26 +364,6 @@ export class ClassLowering {
     return call(name(factory), args)
   }
 
-  private classBase(node: ts.Expression, scope: Scope): Expression {
-    if (ts.isFunctionExpression(node) && !node.asteriskToken && !hasModifier(node, ts.SyntaxKind.AsyncKeyword)) {
-      const newTarget = findInElementScope(node, (child) =>
-        ts.isMetaProperty(child) && child.keywordToken === ts.SyntaxKind.NewKeyword)
-      if (newTarget) return fail(newTarget, 'A function expression used as a superclass cannot inspect new.target.')
-      const replacement = findInElementScope(node, (child) => {
-        if (!ts.isReturnStatement(child) || !child.expression) return false
-        return !['number', 'string', 'boolean', 'bigint', 'symbol', 'null', 'undefined'].includes(this.context.values.kind(child.expression))
-      })
-      if (replacement) {
-        return fail(replacement, 'A function expression used as a superclass must return a primitive or initialize the receiver in place.')
-      }
-      return this.context.runtimeCall('functionClassBase', [
-        this.context.expressions.lower(node, scope), { kind: 'string', value: this.context.bindings.namedClassMember('name') },
-        { kind: 'string', value: node.name?.text ?? '' },
-      ])
-    }
-    return this.context.expressions.lower(node, scope)
-  }
-
   classBuiltinBase(node: ts.Expression): Expression | undefined {
     if (!ts.isIdentifier(node) || !this.context.bindings.isStandard(node, node.text)) return
     const kind = node.text
@@ -489,7 +471,7 @@ export class ClassLowering {
     if (ctor?.body) {
       return this.context.functions.lower(functionName, ctor, ctor.body, {
         ...options, initialize, afterSuper: derived, captureNewTarget: usesNewTarget(ctor),
-        expressionSuper: derived && hasSuperExpression(ctor),
+        expressionSuper: derived && !!options.superHome,
       })
     }
     const target: Scope = {
@@ -501,9 +483,14 @@ export class ClassLowering {
     const body = initialize(target)
     return { kind: 'function', name: functionName, parameters, rest, globals: [...target.globals], body: [
       ...target.callbacks,
-      ...(derived ? [{ kind: 'expression' as const, expression: call(this.superConstructor(target), [
+      ...(derived ? [options.superHome && options.receiver.kind === 'name' ? {
+        kind: 'assignment' as const, name: options.receiver.text, value: call(name('ts_runtime_invokeSuper'), [
+          options.superHome, options.receiver, { kind: 'boolean', value: false }, { kind: 'spread', value: name(rest) },
+        ]),
+      } : { kind: 'expression' as const, expression: call(this.superConstructor(target), [
         { kind: 'spread', value: name(rest) },
       ]) }] : []), ...body,
+      ...(derived && options.superHome ? [{ kind: 'return' as const, value: options.receiver }] : []),
     ] }
   }
 

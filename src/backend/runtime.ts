@@ -41,7 +41,7 @@ import { argumentsRuntime } from './arguments-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
 import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime, utf16OrderRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
-import { classKeyRuntime, classRuntime, constructionRuntime, functionClassBaseRuntime, privateMemberRuntime } from './class-runtime.js'
+import { classKeyRuntime, classRuntime, constructionRuntime, privateMemberRuntime } from './class-runtime.js'
 import { decoratorRuntime, receiverFunctionRuntime } from './decorator-runtime.js'
 import { symbolRuntime, symbolRegistryRuntime, symbolPropertiesRuntime } from './symbol-runtime.js'
 import { objectConvertRuntime, prototypeRuntime } from './prototype-runtime.js'
@@ -219,7 +219,6 @@ ts_runtime_nativeOutputRef(slot) {
   generatorPrototype: generatorPrototypeRuntime,
   iterator: iteratorRuntime,
   runtimeClass: classRuntime,
-  functionClassBase: functionClassBaseRuntime,
   builtinClass: builtinClassRuntime,
   builtinArrayClass: builtinArrayClassRuntime,
   builtinRegExpClass: builtinRegExpClassRuntime,
@@ -541,8 +540,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayDelete: ['arrayProperties'],
   arrayAt: ['undefined'],
   isNullish: ['null', 'undefined'],
-  runtimeClass: ['undefined', 'null', 'receiverFunction', 'functionArity', 'classKey'],
-  functionClassBase: ['runtimeClass', 'receiverFunction'],
+  runtimeClass: ['undefined', 'null', 'construct', 'receiverFunction', 'functionArity', 'classKey'],
   builtinClass: ['classKey', 'numberFormat', 'stringCoerce', 'arithmetic'],
   builtinArrayClass: ['builtinClass', 'arrayFactory', 'arrayAt'],
   builtinRegExpClass: ['builtinClass', 'regexp'],

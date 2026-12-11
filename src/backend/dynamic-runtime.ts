@@ -78,6 +78,10 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return ts_runtime_arrayIntrinsic().ReadProperty(key, receiver)
     if !descriptor && HasProp(receiver, "ts_runtime_builtinConstructor")
         return receiver.ts_runtime_builtinConstructor.ReadProperty(key, receiver)
+    if !descriptor && HasProp(receiver, "ts_runtime_sourceBase")
+        return ts_runtime_dynamicRead(receiver.ts_runtime_sourceBase, key)
+    if !descriptor && HasProp(receiver, "ts_runtime_nativePrototype")
+        return ts_runtime_readClassPrototype(receiver.ts_runtime_nativePrototype, key, receiver)
     if !descriptor && receiver is Array {
         owner := ts_runtime_builtInPrototype("Array").FindOwner(key)
         return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
@@ -161,6 +165,10 @@ ts_runtime_dynamicHas(key, receiver) {
         return true
     if HasProp(receiver, "ts_runtime_builtinConstructor")
         return receiver.ts_runtime_builtinConstructor.Has(key)
+    if HasProp(receiver, "ts_runtime_sourceBase")
+        return ts_runtime_dynamicHas(key, receiver.ts_runtime_sourceBase)
+    if HasProp(receiver, "ts_runtime_nativePrototype")
+        return !ts_runtime_isNullish(receiver.ts_runtime_nativePrototype) && ts_runtime_dynamicHas(key, receiver.ts_runtime_nativePrototype)
     if HasMethod(receiver, "ts_runtime_intrinsicPrototype")
         return ts_runtime_dynamicHas(key, receiver.ts_runtime_intrinsicPrototype())
     return false

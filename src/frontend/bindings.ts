@@ -2,7 +2,7 @@ import ts from 'typescript'
 import type { RuntimeFunction } from '../ahk.js'
 import { fail } from './diagnostic.js'
 import { canonicalPath } from './files.js'
-import { isDirectEvalSource } from './literal-functions.js'
+import { directEvalOrigin } from './literal-functions.js'
 
 const protocolMembers = new Map([
   ['next', 'ts_runtime_iteratorNext'],
@@ -175,7 +175,7 @@ export class Bindings {
     const declarations = this.checker.getSymbolAtLocation(node)?.declarations
     if (declarations?.length) return declarations
     // An any-typed receiver can leave the property symbol unresolved. Private names remain lexical.
-    for (let owner: ts.Node | undefined = node.parent; owner; owner = owner.parent) {
+    for (let owner: ts.Node | undefined = node.parent; owner; owner = ts.isSourceFile(owner) ? directEvalOrigin(owner) : owner.parent) {
       if (!ts.isClassLike(owner)) continue
       const members = owner.members.filter(({ name }) => name && ts.isPrivateIdentifier(name) && name.text === node.text)
       if (members.length) return members
@@ -195,7 +195,7 @@ export class Bindings {
   isImplicitArguments(node: ts.Identifier): boolean {
     if (node.text !== 'arguments') return false
     const symbol = this.checker.getSymbolAtLocation(node)
-    if (!symbol) return isDirectEvalSource(node.getSourceFile())
+    if (!symbol) return !!directEvalOrigin(node.getSourceFile())
     return !symbol.declarations?.length && !!(symbol.flags & ts.SymbolFlags.Transient)
   }
 

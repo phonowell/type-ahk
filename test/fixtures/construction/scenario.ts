@@ -39,5 +39,48 @@ export function construction(): string {
     direct.value, direct instanceof Source, bound.value, bound instanceof Target, replaced.explicit,
     descriptor.writable, descriptor.enumerable, descriptor.configurable, Source.prototype.constructor === Source,
     Reflect.construct === Reflect['construct'], Reflect.construct.length, native.value, native instanceof Second,
-    reads, failures, readTarget() === undefined].join('|')
+    reads, failures, readTarget() === undefined, derivedConstruction()].join('|')
+}
+
+function derivedConstruction(): string {
+  const events: string[] = []
+  function Base(this: any, replace: boolean) {
+    this.value = events.push((new.target as unknown) === Derived ? 'target' : 'other')
+    if (replace) return { value: 12 }
+  }
+  Base.prototype.inherited = 5
+  class Derived extends (Base as any) {
+    field = 6
+    constructor(replace: boolean) {
+      try {
+        // @ts-expect-error Exercise the JavaScript runtime check.
+        void this.field
+      } catch (error) { events.push(error instanceof ReferenceError ? 'unbound' : 'other') }
+      super(replace)
+    }
+  }
+  const initialized = new Derived(false)
+  const replaced = new Derived(true)
+  class Parent {}
+  class ReturnsObject extends Parent {
+    // @ts-expect-error JavaScript permits returning an object without super().
+    constructor() { return { explicit: true } }
+  }
+  class FinallyBinds extends Parent {
+    constructor() { try { return } finally { super() } }
+  }
+  class MissingSuper extends Parent {
+    constructor() { if (false) super() }
+  }
+  class ReturnsPrimitive extends Parent {
+    // @ts-expect-error Exercise the JavaScript runtime check.
+    constructor() { return 7 as any }
+  }
+  let missing = false
+  let primitive = false
+  try { new MissingSuper() } catch (error) { missing = error instanceof ReferenceError }
+  try { new ReturnsPrimitive() } catch (error) { primitive = error instanceof TypeError }
+  return [initialized.inherited, initialized.field, initialized instanceof Base, replaced.value, replaced.field,
+    replaced instanceof Derived, Object.getPrototypeOf(Derived) === Base, Object.getPrototypeOf(Derived.prototype) === Base.prototype,
+    Object.hasOwn(new ReturnsObject(), 'explicit'), new FinallyBinds() instanceof Parent, missing, primitive, events.join(',')].join(':')
 }
