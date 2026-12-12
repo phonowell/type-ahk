@@ -48,16 +48,7 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
                 DllCall("icu\unumf_formatDouble", "Ptr", handle, "Double", number,
                     "Ptr", result, "Int*", &status, "CDecl")
             ts_runtime_intlCheck(status, "format a number")
-            size := DllCall("icu\unumf_resultToString", "Ptr", result, "Ptr", 0, "Int", 0,
-                "Int*", &status, "CDecl Int")
-            if status != 15
-                ts_runtime_intlCheck(status, "measure a formatted number")
-            output := Buffer((size + 1) * 2)
-            status := 0
-            DllCall("icu\unumf_resultToString", "Ptr", result, "Ptr", output, "Int", size + 1,
-                "Int*", &status, "CDecl Int")
-            ts_runtime_intlCheck(status, "read a formatted number")
-            text := size ? StrGet(output, size, "UTF-16") : ""
+            text := ts_runtime_intlFormattedNumberString(result)
             strip := this.Options["trailingZeroDisplay"] == "stripIfInteger"
             suppressNegativeZero := this.Options["signDisplay"] == "negative" && ts_runtime_intlNumberNegative(number)
             if !parts && !strip && !suppressNegativeZero
@@ -86,6 +77,20 @@ ts_runtime_intlOpenNumberFormatter(locale, skeleton) {
         "AStr", locale, "Int*", &status, "CDecl Ptr")
     ts_runtime_intlCheck(status, "open a number formatter")
     return handle
+}
+
+ts_runtime_intlFormattedNumberString(result) {
+    status := 0
+    size := DllCall("icu\unumf_resultToString", "Ptr", result, "Ptr", 0, "Int", 0,
+        "Int*", &status, "CDecl Int")
+    if status != 15
+        ts_runtime_intlCheck(status, "measure a formatted number")
+    output := Buffer((size + 1) * 2)
+    status := 0
+    DllCall("icu\unumf_resultToString", "Ptr", result, "Ptr", output, "Int", size + 1,
+        "Int*", &status, "CDecl Int")
+    ts_runtime_intlCheck(status, "read a formatted number")
+    return size ? StrGet(output, size, "UTF-16") : ""
 }
 
 ts_runtime_intlRoundingToken(mode, negative) {

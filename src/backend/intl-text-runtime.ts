@@ -96,8 +96,9 @@ export const intlPluralRulesRuntime = String.raw`class ts_runtime_IntlPluralRule
         fields.SetData("roundingPriority", rounding["priority"])
         fields.SetData("trailingZeroDisplay", rounding["trailingZeros"])
         this.Options := fields
-        this.Skeleton := "integer-width/+" . ts_runtime_zeroes(integer) . precision
+        this.Skeleton := "integer-width/+" . ts_runtime_zeroes(integer) . precision . " group-off"
         this.Formatters := Map()
+        this.Rules := ts_runtime_intlPluralRuleData(this.LocaleId, this.Type)
         status := 0
         this.Handle := DllCall("icu\uplrules_openForType", "AStr", this.LocaleId, "Int", types[this.Type],
             "Int*", &status, "CDecl Ptr")
@@ -146,40 +147,18 @@ export const intlPluralRulesRuntime = String.raw`class ts_runtime_IntlPluralRule
             return "other"
         rounding := ts_runtime_intlRoundingToken(this.Options["roundingMode"], ts_runtime_numberNegative(number))
         if !this.Formatters.Has(rounding)
-            this.Formatters[rounding] := ts_runtime_intlOpenNumberFormatter(this.LocaleId, this.Skeleton . rounding)
+            this.Formatters[rounding] := ts_runtime_intlOpenNumberFormatter("en", this.Skeleton . rounding)
         status := 0
         result := DllCall("icu\unumf_openResult", "Int*", &status, "CDecl Ptr")
         try {
             ts_runtime_intlCheck(status, "allocate a formatted plural value")
             DllCall("icu\unumf_formatDouble", "Ptr", this.Formatters[rounding], "Double", number,
                 "Ptr", result, "Int*", &status, "CDecl")
-            formatted := DllCall("icu\unumf_resultAsValue", "Ptr", result, "Int*", &status, "CDecl Ptr")
-            text := ts_runtime_intlFormattedValueString(formatted, &status)
-            if this.Options["trailingZeroDisplay"] == "stripIfInteger" {
-                fields := ts_runtime_intlFormattedNumberFields(formatted, StrLen(text))
-                parts := ts_runtime_intlReadNumberParts(fields, text, number, "decimal")
-                originalLength := parts.Length
-                ts_runtime_intlNumberStripZeros(parts)
-                if parts.Length != originalLength {
-                    text := ""
-                    rounded := 0.0
-                    for part in parts {
-                        text .= part["value"]
-                        if part["type"] == "integer"
-                            rounded := ts_runtime_intlAccumulateDigits(rounded, part["value"])
-                    }
-                    output := Buffer(32)
-                    size := DllCall("icu\uplrules_select", "Ptr", this.Handle, "Double", rounded,
-                        "Ptr", output, "Int", 16, "Int*", &status, "CDecl Int")
-                    ts_runtime_intlCheck(status, "select a plural category")
-                    return StrGet(output, size, "UTF-16")
-                }
-            }
-            output := Buffer(32)
-            size := DllCall("icu\uplrules_selectFormatted", "Ptr", this.Handle, "Ptr", result,
-                "Ptr", output, "Int", 16, "Int*", &status, "CDecl Int")
-            ts_runtime_intlCheck(status, "select a plural category")
-            return StrGet(output, size, "UTF-16")
+            ts_runtime_intlCheck(status, "format a plural value")
+            text := LTrim(ts_runtime_intlFormattedNumberString(result), "-")
+            if this.Options["trailingZeroDisplay"] == "stripIfInteger" && RegExMatch(text, "\.0+$")
+                text := SubStr(text, 1, InStr(text, ".") - 1)
+            return ts_runtime_intlSelectPlural(this.Rules, text)
         } finally {
             if result
                 DllCall("icu\unumf_closeResult", "Ptr", result, "CDecl")
@@ -210,15 +189,99 @@ ts_runtime_intlPluralNumber(value) {
     return number
 }
 
-ts_runtime_intlAccumulateDigits(value, text) {
-    offset := 0
-    while offset < StrLen(text) {
-        point := ts_runtime_stringMethod("codePointAt", text, Float(offset))
-        digit := DllCall("icu\u_charDigitValue", "Int", Integer(point), "CDecl Int")
-        value := value * 10 + digit
-        offset += point >= 0x10000 ? 2 : 1
+ts_runtime_intlPluralRuleData(locale, type) {
+    static cache := Map()
+    key := locale . "/" . type
+    if cache.Has(key)
+        return cache[key]
+    status := 0
+    data := DllCall("icu\ures_openDirect", "Ptr", 0, "AStr", "plurals", "Int*", &status, "CDecl Ptr")
+    locales := sets := rules := 0
+    categories := Map()
+    try {
+        ts_runtime_intlCheck(status, "open plural rule data")
+        locales := DllCall("icu\ures_getByKey", "Ptr", data, "AStr", type == "ordinal" ? "locales_ordinals" : "locales",
+            "Ptr", 0, "Int*", &status, "CDecl Ptr")
+        sets := DllCall("icu\ures_getByKey", "Ptr", data, "AStr", "rules", "Ptr", 0, "Int*", &status, "CDecl Ptr")
+        ts_runtime_intlCheck(status, "open plural rule tables")
+        Loop {
+            id := locale == "" ? "root" : locale
+            name := ts_runtime_intlResourceString(locales, id)
+            if name != "" || id == "root"
+                break
+            separator := InStr(locale, "_", true, -1)
+            locale := separator ? SubStr(locale, 1, separator - 1) : ""
+        }
+        if name != "" {
+            rules := DllCall("icu\ures_getByKey", "Ptr", sets, "AStr", name, "Ptr", 0, "Int*", &status, "CDecl Ptr")
+            ts_runtime_intlCheck(status, "open locale plural rules")
+            for category in ["zero", "one", "two", "few", "many"] {
+                description := StrSplit(ts_runtime_intlResourceString(rules, category), "@",, 2)
+                if (rule := Trim(description.Get(1, ""))) != ""
+                    categories[category] := StrSplit(rule, " or ")
+            }
+        }
+    } finally {
+        for resource in [rules, sets, locales, data] {
+            if resource
+                DllCall("icu\ures_close", "Ptr", resource, "CDecl")
+        }
     }
-    return value
+    cache[key] := categories
+    return categories
+}
+
+ts_runtime_intlResourceString(resource, key) {
+    status := 0
+    address := DllCall("icu\ures_getStringByKey", "Ptr", resource, "AStr", key,
+        "Int*", &length := 0, "Int*", &status, "CDecl Ptr")
+    return status <= 0 && length ? StrGet(address, length, "UTF-16") : ""
+}
+
+ts_runtime_intlSelectPlural(rules, text) {
+    digits := StrSplit(text, ".",, 2)
+    fraction := digits.Get(2, "")
+    trimmed := RTrim(fraction, "0")
+    operands := Map("i", digits[1], "n", digits[1], "v", String(StrLen(fraction)), "w", String(StrLen(trimmed)),
+        "f", fraction, "t", trimmed, "c", "0", "e", "0")
+    for category, alternatives in rules {
+        for alternative in alternatives {
+            matches := true
+            for relation in StrSplit(alternative, " and ") {
+                if !ts_runtime_intlPluralRelation(relation, operands, trimmed != "") {
+                    matches := false
+                    break
+                }
+            }
+            if matches
+                return category
+        }
+    }
+    return "other"
+}
+
+ts_runtime_intlPluralRelation(relation, operands, fractional) {
+    if !RegExMatch(relation, "^([nivwftce])(?: % ([0-9]+))? (!?=) ([0-9., ]+)$", &match)
+        return false
+    operand := operands[match[1]]
+    equal := false
+    if match[1] != "n" || !fractional {
+        value := 0.0
+        if match[2] != "" {
+            divisor := Integer(match[2])
+            for digit in StrSplit(operand)
+                value := Mod(value * 10 + Integer(digit), divisor)
+        } else if operand != ""
+            value := Float(operand)
+        for range in StrSplit(match[4], ",", " ") {
+            limits := StrSplit(range, "..",, 2)
+            if value >= Float(limits[1]) && value <= Float(limits.Get(2, limits[1])) {
+                equal := true
+                break
+            }
+        }
+    }
+    return equal == (match[3] == "=")
 }
 
 ts_runtime_intlPluralRange(rules, locale, skeleton, first, last) {
@@ -295,6 +358,11 @@ export const intlRelativeTimeRuntime = String.raw`class ts_runtime_IntlRelativeT
             name := SubStr(name, 1, -1)
         if !units.Has(name)
             throw ts_runtime_RangeError("Invalid relative time unit")
+        static formattedResult := DllCall("GetProcAddress", "Ptr", ts_runtime_loadIcu(), "AStr", "ureldatefmt_openResult", "Ptr")
+        if !formattedResult {
+            text := this.LegacyFormat(amount, units[name])
+            return parts ? this.LegacyParts(text, amount, name) : text
+        }
         entry := this.Numeric == "always" ? "icu\ureldatefmt_formatNumericToResult" : "icu\ureldatefmt_formatToResult"
         status := 0
         result := DllCall("icu\ureldatefmt_openResult", "Int*", &status, "CDecl Ptr")
@@ -317,6 +385,45 @@ export const intlRelativeTimeRuntime = String.raw`class ts_runtime_IntlRelativeT
             if result
                 DllCall("icu\ureldatefmt_closeResult", "Ptr", result, "CDecl")
         }
+    }
+
+    LegacyFormat(amount, unit) {
+        entry := this.Numeric == "always" ? "icu\ureldatefmt_formatNumeric" : "icu\ureldatefmt_format"
+        capacity := 128
+        Loop {
+            status := 0
+            buffer := Buffer(capacity * 2)
+            length := DllCall(entry, "Ptr", this.Handle, "Double", amount, "Int", unit,
+                "Ptr", buffer, "Int", capacity, "Int*", &status, "CDecl Int")
+            if status != 15 {
+                ts_runtime_intlCheck(status, "format relative time")
+                return length ? StrGet(buffer, length, "UTF-16") : ""
+            }
+            capacity := length + 1
+        }
+    }
+
+    LegacyParts(text, amount, unit) {
+        if !this.HasOwnProp("NumberFormat")
+            this.NumberFormat := ts_runtime_IntlNumberFormat(this.Locale, ts_runtime_RecordMap("numberingSystem", this.NumberingSystem))
+        numeric := this.NumberFormat.FormatToParts(Abs(amount))
+        formatted := ""
+        for part in numeric
+            formatted .= part["value"]
+        start := InStr(text, formatted, true)
+        if !start
+            return [ts_runtime_RecordMap("type", "literal", "value", text)]
+        parts := []
+        if start > 1
+            parts.Push(ts_runtime_RecordMap("type", "literal", "value", SubStr(text, 1, start - 1)))
+        for part in numeric {
+            part.SetData("unit", unit)
+            parts.Push(part)
+        }
+        finish := start + StrLen(formatted)
+        if finish <= StrLen(text)
+            parts.Push(ts_runtime_RecordMap("type", "literal", "value", SubStr(text, finish)))
+        return parts
     }
 }
 
