@@ -83,10 +83,15 @@ export const intlDisplayNamesRuntime = String.raw`class ts_runtime_IntlDisplayNa
 
 ts_runtime_displayName(method, names, key, code, output, capacity, &status) {
     if key != ""
-        return DllCall("icu\" . method, "Ptr", names, "AStr", key, "AStr", code, "Ptr", output,
+        size := DllCall("icu\" . method, "Ptr", names, "AStr", key, "AStr", code, "Ptr", output,
             "Int", capacity, "Int*", &status, "CDecl Int")
-    return DllCall("icu\" . method, "Ptr", names, "AStr", code, "Ptr", output, "Int", capacity,
-        "Int*", &status, "CDecl Int")
+    else
+        size := DllCall("icu\" . method, "Ptr", names, "AStr", code, "Ptr", output, "Int", capacity,
+            "Int*", &status, "CDecl Int")
+    ; Some Windows ICU calls copy the lookup key when localized data is missing.
+    if output && status <= 0 && size == StrLen(code) && StrGet(output, size, "UTF-16") == code
+        return 0
+    return size
 }
 
 ts_runtime_displayDateField(fields, field, width, output, capacity, &status) {
