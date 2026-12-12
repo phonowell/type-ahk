@@ -72,6 +72,7 @@ ts_runtime_loadIcu() {
     static handle := DllCall("LoadLibraryExW", "Str", "icu.dll", "Ptr", 0, "UInt", 0x800, "Ptr")
     if !handle
         throw Error("Windows ICU could not be loaded", -1, A_LastError)
+    return handle
 }`
 
 export const intlLocalesRuntime = String.raw`ts_runtime_intlLocaleList(value) {
@@ -136,25 +137,57 @@ ts_runtime_intlAvailable(service) {
     return inventories[service]
 }
 
-ts_runtime_intlResolve(localeList, available) {
-    return ts_runtime_intlResolveList(ts_runtime_intlLocaleList(localeList), available)
-}
-
-ts_runtime_intlResolveList(locales, available) {
+ts_runtime_intlResolveList(locales, available, &matched := unset) {
+    matched := false
     for locale in locales {
-        if id := ts_runtime_intlLookup(locale, available)
+        if id := ts_runtime_intlLookup(locale, available) {
+            matched := locale
             return id
+        }
     }
     return StrGet(DllCall("icu\uloc_getDefault", "CDecl Ptr"), "UTF-8")
 }
 
-ts_runtime_intlSupported(localeList, available) {
+ts_runtime_intlSupported(localeList, available, options := unset) {
+    locales := ts_runtime_intlLocaleList(localeList)
+    ts_runtime_intlLocaleMatcher(ts_runtime_intlOptions(options?))
     tags := []
-    for locale in ts_runtime_intlLocaleList(localeList) {
+    for locale in locales {
         if ts_runtime_intlLookup(locale, available) != ""
             tags.Push(locale.Tag)
     }
     return tags
+}
+
+ts_runtime_intlOptions(options := unset) {
+    options := options ?? ts_runtime_undefined()
+    if options == ts_runtime_null()
+        throw TypeError("Intl options cannot be null")
+    return options == ts_runtime_undefined() ? options : ts_runtime_objectConvert(options)
+}
+
+ts_runtime_intlLocaleMatcher(options) {
+    static choices := Map("lookup", true, "best fit", true)
+    ts_runtime_intlChoice(options, "localeMatcher", "best fit", choices)
+}
+
+ts_runtime_intlUnicodeOption(options, key) {
+    value := ts_runtime_intlOption(options, key, ts_runtime_undefined())
+    if value == ts_runtime_undefined()
+        return value
+    value := ts_runtime_stringCoerce(value)
+    if !RegExMatch(value, "\A[A-Za-z0-9]{3,8}(?:-[A-Za-z0-9]{3,8})*\z")
+        throw ts_runtime_RangeError("Invalid Intl " . key)
+    return value
+}
+
+ts_runtime_intlLocaleKeyword(locale, key) {
+    output := Buffer(Max(256, StrLen(locale) + 1))
+    status := 0
+    size := DllCall("icu\uloc_getKeywordValue", "AStr", locale, "AStr", key, "Ptr", output,
+        "Int", output.Size, "Int*", &status, "CDecl Int")
+    ts_runtime_intlCheck(status, "read a locale keyword")
+    return size ? StrGet(output, size, "UTF-8") : ""
 }
 
 ts_runtime_intlOption(options, key, fallback) {
@@ -177,7 +210,10 @@ ts_runtime_intlChoice(options, key, fallback, choices) {
 
 export const intlSegmenterRuntime = String.raw`class ts_runtime_IntlSegmenter {
     __New(locales := unset, options := unset) {
-        this.LocaleId := ts_runtime_intlResolve(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("ubrk"))
+        requested := ts_runtime_intlLocaleList(locales ?? ts_runtime_undefined())
+        options := ts_runtime_intlOptions(options?)
+        ts_runtime_intlLocaleMatcher(options)
+        this.LocaleId := ts_runtime_intlResolveList(requested, ts_runtime_intlAvailable("ubrk"))
         types := Map("grapheme", 0, "word", 1, "sentence", 3)
         this.Granularity := ts_runtime_intlChoice(options ?? ts_runtime_undefined(), "granularity", "grapheme", types)
         this.BreakType := types[this.Granularity]
@@ -212,8 +248,8 @@ export const intlSegmenterRuntime = String.raw`class ts_runtime_IntlSegmenter {
     }
 }
 
-ts_runtime_intlSegmenterSupportedLocales(locales := unset, extra*) {
-    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("ubrk"))
+ts_runtime_intlSegmenterSupportedLocales(locales := unset, options := unset, extra*) {
+    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("ubrk"), options?)
 }
 
 ts_runtime_segmentRecord(input, span, word) {
@@ -257,8 +293,10 @@ ts_runtime_segmentContaining(input, boundaries, word, receiver, value := unset, 
 
 export const intlListFormatRuntime = String.raw`class ts_runtime_IntlListFormat {
     __New(locales := unset, options := unset, extra*) {
-        this.LocaleId := ts_runtime_intlResolve(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("uloc"))
-        settings := options ?? ts_runtime_undefined()
+        requested := ts_runtime_intlLocaleList(locales ?? ts_runtime_undefined())
+        settings := ts_runtime_intlOptions(options?)
+        ts_runtime_intlLocaleMatcher(settings)
+        this.LocaleId := ts_runtime_intlResolveList(requested, ts_runtime_intlAvailable("uloc"))
         styles := Map("long", "", "short", "-short", "narrow", "-narrow")
         types := Map("conjunction", "standard", "disjunction", "or", "unit", "unit")
         this.Type := ts_runtime_intlChoice(settings, "type", "conjunction", types)
@@ -307,8 +345,8 @@ export const intlListFormatRuntime = String.raw`class ts_runtime_IntlListFormat 
     }
 }
 
-ts_runtime_intlListFormatSupportedLocales(locales := unset, extra*) {
-    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("uloc"))
+ts_runtime_intlListFormatSupportedLocales(locales := unset, options := unset, extra*) {
+    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("uloc"), options?)
 }
 
 ts_runtime_intlListPattern(locale, style, field) {

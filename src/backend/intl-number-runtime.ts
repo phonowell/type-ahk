@@ -1,38 +1,17 @@
 export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFormat {
     __New(locales := unset, options := unset, extra*) {
         requested := ts_runtime_intlLocaleList(locales ?? ts_runtime_undefined())
-        settings := options ?? ts_runtime_undefined()
-        if settings == ts_runtime_null()
-            throw TypeError("Intl options cannot be null")
-        if settings != ts_runtime_undefined()
-            settings := ts_runtime_objectConvert(settings)
-        ts_runtime_intlChoice(settings, "localeMatcher", "best fit", Map("lookup", true, "best fit", true))
-        system := ts_runtime_intlOption(settings, "numberingSystem", ts_runtime_undefined())
-        if system != ts_runtime_undefined() {
-            system := ts_runtime_stringCoerce(system)
-            if !RegExMatch(system, "\A[A-Za-z0-9]{3,8}(?:-[A-Za-z0-9]{3,8})*\z")
-                throw ts_runtime_RangeError("Invalid numbering system")
-        }
-        locale := ts_runtime_intlResolveList(requested, ts_runtime_intlAvailable("unum"))
-        fields := ts_runtime_RecordMap("locale", ts_runtime_intlLanguageTag(locale),
-            "numberingSystem", ts_runtime_intlNumberingSystem(locale, system))
+        settings := ts_runtime_intlOptions(options?)
+        ts_runtime_intlLocaleMatcher(settings)
+        system := ts_runtime_intlUnicodeOption(settings, "numberingSystem")
+        locale := ts_runtime_intlResolveNumberLocale(requested, "unum", system, &tag, &numbering)
+        fields := ts_runtime_RecordMap("locale", tag, "numberingSystem", numbering)
         skeleton := ts_runtime_intlNumberSkeleton(settings, fields)
         this.Options := fields
-        static roundings := Map("ceil", "ceiling", "floor", "floor", "expand", "up", "trunc", "down",
-            "halfCeil", "half-up", "halfFloor", "half-down", "halfExpand", "half-up", "halfTrunc", "half-down", "halfEven", "half-even")
         mode := fields["roundingMode"]
-        this.Handle := this.Open(locale, skeleton, roundings[mode])
-        this.NegativeHandle := mode == "halfCeil" ? this.Open(locale, skeleton, "half-down")
-            : mode == "halfFloor" ? this.Open(locale, skeleton, "half-up") : 0
-    }
-
-    Open(locale, skeleton, rounding) {
-        skeleton .= " rounding-mode-" . rounding
-        status := 0
-        handle := DllCall("icu\unumf_openForSkeletonAndLocale", "WStr", skeleton, "Int", StrLen(skeleton),
-            "AStr", locale, "Int*", &status, "CDecl Ptr")
-        ts_runtime_intlCheck(status, "open a number formatter")
-        return handle
+        this.Handle := ts_runtime_intlOpenNumberFormatter(locale, skeleton . ts_runtime_intlRoundingToken(mode, false))
+        this.NegativeHandle := mode == "halfCeil" || mode == "halfFloor"
+            ? ts_runtime_intlOpenNumberFormatter(locale, skeleton . ts_runtime_intlRoundingToken(mode, true)) : 0
     }
 
     __Delete() {
@@ -101,6 +80,22 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
     }
 }
 
+ts_runtime_intlOpenNumberFormatter(locale, skeleton) {
+    status := 0
+    handle := DllCall("icu\unumf_openForSkeletonAndLocale", "WStr", skeleton, "Int", StrLen(skeleton),
+        "AStr", locale, "Int*", &status, "CDecl Ptr")
+    ts_runtime_intlCheck(status, "open a number formatter")
+    return handle
+}
+
+ts_runtime_intlRoundingToken(mode, negative) {
+    static roundings := Map("ceil", "ceiling", "floor", "floor", "expand", "up", "trunc", "down",
+        "halfExpand", "half-up", "halfTrunc", "half-down", "halfEven", "half-even")
+    if mode == "halfCeil" || mode == "halfFloor"
+        return (mode == "halfCeil") != negative ? " rounding-mode-half-up" : " rounding-mode-half-down"
+    return " rounding-mode-" . roundings[mode]
+}
+
 ts_runtime_intlNumberValue(value) {
     primitive := ts_runtime_toPrimitive(value, "number")
     if primitive is ts_runtime_BigInt
@@ -128,17 +123,54 @@ ts_runtime_intlNumberParts(result, text, number, style) {
         ts_runtime_intlCheck(status, "read number fields")
         while (field := DllCall("icu\ufieldpositer_next", "Ptr", iterator,
             "Int*", &first := 0, "Int*", &last := 0, "CDecl Int")) >= 0 {
-            ; ICU's integer range includes embedded grouping separators.
-            Loop last - first {
-                index := first + A_Index - 1
-                if field != 0 || !NumGet(fields, index, "UChar")
-                    NumPut("UChar", field + 1, fields, index)
-            }
+            ts_runtime_intlMarkNumberField(fields, field, first, last)
         }
     } finally {
         if iterator
             DllCall("icu\ufieldpositer_close", "Ptr", iterator, "CDecl")
     }
+    return ts_runtime_intlReadNumberParts(fields, text, number, style)
+}
+
+ts_runtime_intlMarkNumberField(fields, field, first, last) {
+    ; ICU's integer range includes embedded grouping separators.
+    Loop last - first {
+        index := first + A_Index - 1
+        if field != 0 || !NumGet(fields, index, "UChar")
+            NumPut("UChar", field + 1, fields, index)
+    }
+}
+
+ts_runtime_intlFormattedValueString(formatted, &status) {
+    ts_runtime_intlCheck(status, "format an Intl value")
+    address := DllCall("icu\ufmtval_getString", "Ptr", formatted, "Int*", &length := 0, "Int*", &status, "CDecl Ptr")
+    ts_runtime_intlCheck(status, "read a formatted Intl value")
+    return length ? StrGet(address, length, "UTF-16") : ""
+}
+
+ts_runtime_intlFormattedNumberFields(formatted, length) {
+    fields := Buffer(length + 1, 0)
+    status := 0
+    iterator := DllCall("icu\ucfpos_open", "Int*", &status, "CDecl Ptr")
+    try {
+        ts_runtime_intlCheck(status, "allocate Intl field positions")
+        DllCall("icu\ucfpos_constrainCategory", "Ptr", iterator, "Int", 2, "Int*", &status, "CDecl")
+        while DllCall("icu\ufmtval_nextPosition", "Ptr", formatted, "Ptr", iterator, "Int*", &status, "CDecl Char") {
+            field := DllCall("icu\ucfpos_getField", "Ptr", iterator, "Int*", &status, "CDecl Int")
+            DllCall("icu\ucfpos_getIndexes", "Ptr", iterator,
+                "Int*", &first := 0, "Int*", &last := 0, "Int*", &status, "CDecl")
+            ts_runtime_intlMarkNumberField(fields, field, first, last)
+        }
+        ts_runtime_intlCheck(status, "read Intl field positions")
+        return fields
+    } finally {
+        if iterator
+            DllCall("icu\ucfpos_close", "Ptr", iterator, "CDecl")
+    }
+}
+
+ts_runtime_intlReadNumberParts(fields, text, number, style) {
+    length := StrLen(text)
     integer := "integer"
     negative := ts_runtime_intlNumberNegative(number)
     if Type(number) == "Float" && !ts_runtime_numberIsFinite(number) {
@@ -194,8 +226,8 @@ ts_runtime_intlNumberZeroDigits(digits) {
     return true
 }
 
-ts_runtime_intlNumberFormatSupportedLocales(locales := unset, extra*) {
-    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("unum"))
+ts_runtime_intlNumberFormatSupportedLocales(locales := unset, options := unset, extra*) {
+    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("unum"), options?)
 }
 
 ts_runtime_intlNumericString(value, locales := unset, options := unset, extra*) {
@@ -389,17 +421,31 @@ ts_runtime_intlNumberDigits(value, name, fallback, lower, upper) {
     return Floor(value)
 }
 
-ts_runtime_intlNumberingSystem(locale, requested) {
-    if requested != ts_runtime_undefined() {
-        status := 0
-        handle := DllCall("icu\unumsys_openByName", "AStr", requested, "Int*", &status, "CDecl Ptr")
-        if handle {
-            try {
-                if !DllCall("icu\unumsys_isAlgorithmic", "Ptr", handle, "CDecl Char")
-                    return requested
-            } finally DllCall("icu\unumsys_close", "Ptr", handle, "CDecl")
-        }
-    }
+ts_runtime_intlResolveNumberLocale(requested, service, system, &tag, &numbering) {
+    base := ts_runtime_intlResolveList(requested, ts_runtime_intlAvailable(service), &matched)
+    extension := matched ? ts_runtime_intlLocaleKeyword(matched.Id, "numbers") : ""
+    if !ts_runtime_intlSupportsNumberingSystem(extension)
+        extension := ""
+    explicit := system != ts_runtime_undefined() && ts_runtime_intlSupportsNumberingSystem(system)
+    numbering := explicit ? system : extension != "" ? extension : ts_runtime_intlNumberingSystem(base)
+    tag := ts_runtime_intlLanguageTag(base)
+    if extension != "" && (!explicit || system == extension)
+        tag .= "-u-nu-" . extension
+    return base
+}
+
+ts_runtime_intlSupportsNumberingSystem(system) {
+    if system == "" || system != StrLower(system)
+        return false
+    status := 0
+    handle := DllCall("icu\unumsys_openByName", "AStr", system, "Int*", &status, "CDecl Ptr")
+    if !handle
+        return false
+    try return !DllCall("icu\unumsys_isAlgorithmic", "Ptr", handle, "CDecl Char")
+    finally DllCall("icu\unumsys_close", "Ptr", handle, "CDecl")
+}
+
+ts_runtime_intlNumberingSystem(locale) {
     status := 0
     handle := DllCall("icu\unumsys_open", "AStr", locale, "Int*", &status, "CDecl Ptr")
     try {

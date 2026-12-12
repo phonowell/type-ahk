@@ -16,7 +16,29 @@ export function internationalization(): string {
   const accepted = Intl.ListFormat.supportedLocalesOf([english, 'xx-YY', 'ja-JP'])
   return `${new Intl.Locale(locale).toString()}|${locale.language}|${locale.script}|${locale.region}|${locale.baseName}|${supported}|${invalid}|` +
     `${options.granularity}|${parts}|${segments.containing(4)?.segment}|${cluster.containing(1)?.segment}|${cluster.containing(4)}|` +
-    `${list.format(['A', 'B', 'C'])}|${listParts[1].type}|${listParts[1].value}|${list.format([])}|${list.resolvedOptions().type}|${accepted}|${numbers(english)}|${dates(english)}|${intlValues()}|${localeMethods(english)}|${intlReflection()}|${numberParts()}|${numberOptions()}|${displayNames()}`
+    `${list.format(['A', 'B', 'C'])}|${listParts[1].type}|${listParts[1].value}|${list.format([])}|${list.resolvedOptions().type}|${accepted}|${numbers(english)}|${dates(english)}|${intlValues()}|${localeMethods(english)}|${intlReflection()}|${numberParts()}|${numberOptions()}|${displayNames()}|${relativeAndPlural()}`
+}
+
+function relativeAndPlural(): string {
+  const relative = new Intl.RelativeTimeFormat('en-u-nu-arab', { numberingSystem: 'latn' } as Intl.RelativeTimeFormatOptions)
+  const local = new Intl.RelativeTimeFormat('en-u-nu-arab', { numeric: 'auto' })
+  let trace = ''
+  for (const part of relative.formatToParts(-1234.5, 'days')) {
+    trace += part.type + '/' + part.value + '/' + ('unit' in part ? part.unit : '-') + ':'
+  }
+  const options = local.resolvedOptions()
+  const plural = new Intl.PluralRules('en', { minimumFractionDigits: 1 })
+  const pluralOptions = plural.resolvedOptions()
+  const rounded = new Intl.PluralRules('en', { maximumFractionDigits: 0 }) as Intl.PluralRules & {
+    selectRange(start: number, end: number): string
+  }
+  let failures = 0
+  try { new Intl.RelativeTimeFormat('en', { numberingSystem: 'a' } as Intl.RelativeTimeFormatOptions) } catch (error) { if (error instanceof RangeError) failures++ }
+  try { Intl.PluralRules.supportedLocalesOf('en', { localeMatcher: 'invalid' } as any) } catch (error) { if (error instanceof RangeError) failures++ }
+  try { Intl.ListFormat.supportedLocalesOf('en', null as any) } catch (error) { if (error instanceof TypeError) failures++ }
+  return `${trace}|${options.locale}:${options.numberingSystem}:${options.numeric}|${local.formatToParts(-1, 'day')[0].type}|` +
+    `${pluralOptions.minimumFractionDigits}:${pluralOptions.pluralCategories}:${plural.select(1)}|` +
+    `${rounded.select(0.6)}:${rounded.selectRange(2.01, 2.02)}:${rounded.selectRange(1, 2)}|${failures}`
 }
 
 function displayNames(): string {

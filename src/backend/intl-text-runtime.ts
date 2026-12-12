@@ -1,8 +1,10 @@
 export const intlCollatorRuntime = String.raw`class ts_runtime_IntlCollator {
     __New(locales := unset, options := unset, extra*) {
-        settings := options ?? ts_runtime_undefined()
-        this.LocaleId := ts_runtime_intlResolve(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("ucol"))
+        requested := ts_runtime_intlLocaleList(locales ?? ts_runtime_undefined())
+        settings := ts_runtime_intlOptions(options?)
         this.Usage := ts_runtime_intlChoice(settings, "usage", "sort", Map("sort", true, "search", true))
+        ts_runtime_intlLocaleMatcher(settings)
+        this.LocaleId := ts_runtime_intlResolveList(requested, ts_runtime_intlAvailable("ucol"))
         this.Sensitivity := ts_runtime_intlChoice(settings, "sensitivity", "variant",
             Map("base", true, "accent", true, "case", true, "variant", true))
         this.Numeric := ts_runtime_truthy(ts_runtime_intlOption(settings, "numeric", false))
@@ -45,8 +47,8 @@ export const intlCollatorRuntime = String.raw`class ts_runtime_IntlCollator {
         "collation", "default", "numeric", this.Numeric, "caseFirst", this.CaseFirst)
 }
 
-ts_runtime_intlCollatorSupportedLocales(locales := unset, extra*) {
-    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("ucol"))
+ts_runtime_intlCollatorSupportedLocales(locales := unset, options := unset, extra*) {
+    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("ucol"), options?)
 }
 
 ts_runtime_intlCompare(receiver, compared := unset, locales := unset, options := unset, extra*) {
@@ -76,9 +78,26 @@ export const intlCaseRuntime = String.raw`ts_runtime_intlCase(upper, receiver, l
 
 export const intlPluralRulesRuntime = String.raw`class ts_runtime_IntlPluralRules {
     __New(locales := unset, options := unset, extra*) {
-        this.LocaleId := ts_runtime_intlResolve(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("uloc"))
+        requested := ts_runtime_intlLocaleList(locales ?? ts_runtime_undefined())
+        settings := ts_runtime_intlOptions(options?)
+        ts_runtime_intlLocaleMatcher(settings)
+        this.LocaleId := ts_runtime_intlResolveList(requested, ts_runtime_intlAvailable("uloc"))
         types := Map("cardinal", 0, "ordinal", 1)
-        this.Type := ts_runtime_intlChoice(options ?? ts_runtime_undefined(), "type", "cardinal", types)
+        this.Type := ts_runtime_intlChoice(settings, "type", "cardinal", types)
+        fields := ts_runtime_RecordMap("locale", ts_runtime_intlLanguageTag(this.LocaleId), "type", this.Type)
+        integer := ts_runtime_intlNumberDigits(ts_runtime_intlOption(settings, "minimumIntegerDigits", ts_runtime_undefined()),
+            "minimumIntegerDigits", 1, 1, 21)
+        fields.SetData("minimumIntegerDigits", Float(integer))
+        rounding := ts_runtime_RecordMap()
+        precision := ts_runtime_intlNumberPrecision(settings, fields, rounding, 0, 3, "standard")
+        fields.SetData("pluralCategories", [])
+        fields.SetData("roundingIncrement", rounding["increment"])
+        fields.SetData("roundingMode", rounding["mode"])
+        fields.SetData("roundingPriority", rounding["priority"])
+        fields.SetData("trailingZeroDisplay", rounding["trailingZeros"])
+        this.Options := fields
+        this.Skeleton := "integer-width/+" . ts_runtime_zeroes(integer) . precision
+        this.Formatters := Map()
         status := 0
         this.Handle := DllCall("icu\uplrules_openForType", "AStr", this.LocaleId, "Int", types[this.Type],
             "Int*", &status, "CDecl Ptr")
@@ -88,36 +107,165 @@ export const intlPluralRulesRuntime = String.raw`class ts_runtime_IntlPluralRule
     __Delete() {
         if this.HasOwnProp("Handle") && this.Handle
             DllCall("icu\uplrules_close", "Ptr", this.Handle, "CDecl")
+        if this.HasOwnProp("Formatters") {
+            for rounding, handle in this.Formatters
+                DllCall("icu\unumf_close", "Ptr", handle, "CDecl")
+        }
+    }
+
+    ResolvedOptions(*) {
+        status := 0
+        keywords := DllCall("icu\uplrules_getKeywords", "Ptr", this.Handle, "Int*", &status, "CDecl Ptr")
+        available := Map()
+        try {
+            ts_runtime_intlCheck(status, "read plural rule categories")
+            while address := DllCall("icu\uenum_next", "Ptr", keywords, "Ptr", 0, "Int*", &status, "CDecl Ptr")
+                available[StrGet(address, "UTF-8")] := true
+            ts_runtime_intlCheck(status, "enumerate plural rule categories")
+        } finally {
+            if keywords
+                DllCall("icu\uenum_close", "Ptr", keywords, "CDecl")
+        }
+        categories := []
+        for category in ["zero", "one", "two", "few", "many", "other"] {
+            if available.Has(category)
+                categories.Push(category)
+        }
+        fields := this.Options.Clone()
+        fields.SetData("pluralCategories", categories)
+        return fields
     }
 
     Select(value := unset, extra*) {
-        number := ts_runtime_toNumeric(value ?? ts_runtime_undefined())
-        if Type(number) != "Float"
-            throw TypeError("Intl.PluralRules expects a Number")
+        return this.SelectNumber(ts_runtime_intlPluralNumber(value ?? ts_runtime_undefined()), &text)
+    }
+
+    SelectNumber(number, &text) {
+        text := ts_runtime_toString(number)
         if !ts_runtime_numberIsFinite(number)
             return "other"
-        output := Buffer(32)
+        rounding := ts_runtime_intlRoundingToken(this.Options["roundingMode"], ts_runtime_numberNegative(number))
+        if !this.Formatters.Has(rounding)
+            this.Formatters[rounding] := ts_runtime_intlOpenNumberFormatter(this.LocaleId, this.Skeleton . rounding)
         status := 0
-        size := DllCall("icu\uplrules_select", "Ptr", this.Handle, "Double", Round(Abs(number), 3),
-            "Ptr", output, "Int", 16, "Int*", &status, "CDecl Int")
-        ts_runtime_intlCheck(status, "select a plural category")
-        return StrGet(output, size, "UTF-16")
+        result := DllCall("icu\unumf_openResult", "Int*", &status, "CDecl Ptr")
+        try {
+            ts_runtime_intlCheck(status, "allocate a formatted plural value")
+            DllCall("icu\unumf_formatDouble", "Ptr", this.Formatters[rounding], "Double", number,
+                "Ptr", result, "Int*", &status, "CDecl")
+            formatted := DllCall("icu\unumf_resultAsValue", "Ptr", result, "Int*", &status, "CDecl Ptr")
+            text := ts_runtime_intlFormattedValueString(formatted, &status)
+            if this.Options["trailingZeroDisplay"] == "stripIfInteger" {
+                fields := ts_runtime_intlFormattedNumberFields(formatted, StrLen(text))
+                parts := ts_runtime_intlReadNumberParts(fields, text, number, "decimal")
+                originalLength := parts.Length
+                ts_runtime_intlNumberStripZeros(parts)
+                if parts.Length != originalLength {
+                    text := ""
+                    rounded := 0.0
+                    for part in parts {
+                        text .= part["value"]
+                        if part["type"] == "integer"
+                            rounded := ts_runtime_intlAccumulateDigits(rounded, part["value"])
+                    }
+                    output := Buffer(32)
+                    size := DllCall("icu\uplrules_select", "Ptr", this.Handle, "Double", rounded,
+                        "Ptr", output, "Int", 16, "Int*", &status, "CDecl Int")
+                    ts_runtime_intlCheck(status, "select a plural category")
+                    return StrGet(output, size, "UTF-16")
+                }
+            }
+            output := Buffer(32)
+            size := DllCall("icu\uplrules_selectFormatted", "Ptr", this.Handle, "Ptr", result,
+                "Ptr", output, "Int", 16, "Int*", &status, "CDecl Int")
+            ts_runtime_intlCheck(status, "select a plural category")
+            return StrGet(output, size, "UTF-16")
+        } finally {
+            if result
+                DllCall("icu\unumf_closeResult", "Ptr", result, "CDecl")
+        }
+    }
+
+    SelectRange(start := unset, finish := unset, extra*) {
+        undefined := ts_runtime_undefined()
+        if !IsSet(start) || !IsSet(finish) || start == undefined || finish == undefined
+            throw TypeError("Intl.PluralRules.selectRange requires two numbers")
+        first := ts_runtime_intlPluralNumber(start)
+        last := ts_runtime_intlPluralNumber(finish)
+        if ts_runtime_numberIsNaN(first) || ts_runtime_numberIsNaN(last)
+            throw ts_runtime_RangeError("Invalid plural range")
+        category := this.SelectNumber(first, &firstText)
+        this.SelectNumber(last, &lastText)
+        if firstText == lastText
+            return category
+        rounding := ts_runtime_intlRoundingToken(this.Options["roundingMode"], ts_runtime_numberNegative(first))
+        return ts_runtime_intlPluralRange(this.Handle, this.LocaleId, this.Skeleton . rounding, first, last)
     }
 }
 
-ts_runtime_intlPluralRulesSupportedLocales(locales := unset, extra*) {
-    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("uloc"))
+ts_runtime_intlPluralNumber(value) {
+    number := ts_runtime_toNumeric(value)
+    if Type(number) != "Float"
+        throw TypeError("Intl.PluralRules expects a Number")
+    return number
+}
+
+ts_runtime_intlAccumulateDigits(value, text) {
+    offset := 0
+    while offset < StrLen(text) {
+        point := ts_runtime_stringMethod("codePointAt", text, Float(offset))
+        digit := DllCall("icu\u_charDigitValue", "Int", Integer(point), "CDecl Int")
+        value := value * 10 + digit
+        offset += point >= 0x10000 ? 2 : 1
+    }
+    return value
+}
+
+ts_runtime_intlPluralRange(rules, locale, skeleton, first, last) {
+    static select := DllCall("GetProcAddress", "Ptr", ts_runtime_loadIcu(), "AStr", "uplrules_selectForRange", "Ptr")
+    if !select
+        return "other"
+    status := 0
+    format := DllCall("icu\unumrf_openForSkeletonWithCollapseAndIdentityFallback", "WStr", skeleton, "Int", StrLen(skeleton),
+        "Int", 1, "Int", 3, "AStr", locale, "Ptr", 0, "Int*", &status, "CDecl Ptr")
+    result := 0
+    try {
+        ts_runtime_intlCheck(status, "open a plural range format")
+        result := DllCall("icu\unumrf_openResult", "Int*", &status, "CDecl Ptr")
+        ts_runtime_intlCheck(status, "allocate a plural range")
+        DllCall("icu\unumrf_formatDoubleRange", "Ptr", format, "Double", first, "Double", last,
+            "Ptr", result, "Int*", &status, "CDecl")
+        output := Buffer(32)
+        size := DllCall(select, "Ptr", rules, "Ptr", result, "Ptr", output, "Int", 16, "Int*", &status, "CDecl Int")
+        ts_runtime_intlCheck(status, "select a plural range category")
+        return StrGet(output, size, "UTF-16")
+    } finally {
+        if result
+            DllCall("icu\unumrf_closeResult", "Ptr", result, "CDecl")
+        if format
+            DllCall("icu\unumrf_close", "Ptr", format, "CDecl")
+    }
+}
+
+ts_runtime_intlPluralRulesSupportedLocales(locales := unset, options := unset, extra*) {
+    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("uloc"), options?)
 }`
 
 export const intlRelativeTimeRuntime = String.raw`class ts_runtime_IntlRelativeTimeFormat {
     __New(locales := unset, options := unset, extra*) {
-        this.LocaleId := ts_runtime_intlResolve(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("udat"))
-        settings := options ?? ts_runtime_undefined()
+        requested := ts_runtime_intlLocaleList(locales ?? ts_runtime_undefined())
+        settings := ts_runtime_intlOptions(options?)
+        ts_runtime_intlLocaleMatcher(settings)
+        system := ts_runtime_intlUnicodeOption(settings, "numberingSystem")
+        locale := ts_runtime_intlResolveNumberLocale(requested, "udat", system, &tag, &numbering)
         styles := Map("long", 0, "short", 1, "narrow", 2)
         this.Style := ts_runtime_intlChoice(settings, "style", "long", styles)
         this.Numeric := ts_runtime_intlChoice(settings, "numeric", "always", Map("always", true, "auto", true))
+        this.Locale := tag
+        this.NumberingSystem := numbering
+        locale .= InStr(locale, "@") ? ";numbers=" . numbering : "@numbers=" . numbering
         status := 0
-        this.Handle := DllCall("icu\ureldatefmt_open", "AStr", this.LocaleId, "Ptr", 0, "Int", styles[this.Style],
+        this.Handle := DllCall("icu\ureldatefmt_open", "AStr", locale, "Ptr", 0, "Int", styles[this.Style],
             "Int", 0x100, "Int*", &status, "CDecl Ptr")
         ts_runtime_intlCheck(status, "open a relative time formatter")
     }
@@ -127,36 +275,51 @@ export const intlRelativeTimeRuntime = String.raw`class ts_runtime_IntlRelativeT
             DllCall("icu\ureldatefmt_close", "Ptr", this.Handle, "CDecl")
     }
 
-    Format(value, unit, extra*) {
+    ResolvedOptions(*) => ts_runtime_RecordMap("locale", this.Locale, "style", this.Style,
+        "numeric", this.Numeric, "numberingSystem", this.NumberingSystem)
+
+    Format(value := unset, unit := unset, extra*) => this.FormatValue(value?, unit?, false)
+
+    FormatToParts(value := unset, unit := unset, extra*) => this.FormatValue(value?, unit?, true)
+
+    FormatValue(value := unset, unit := unset, parts := false) {
         static units := Map("year", 0, "quarter", 1, "month", 2, "week", 3,
             "day", 4, "hour", 5, "minute", 6, "second", 7)
-        amount := ts_runtime_toNumeric(value)
+        amount := ts_runtime_toNumeric(value ?? ts_runtime_undefined())
         if Type(amount) != "Float"
             throw TypeError("Intl.RelativeTimeFormat expects a Number")
+        name := ts_runtime_stringCoerce(unit ?? ts_runtime_undefined())
         if !ts_runtime_numberIsFinite(amount)
             throw ts_runtime_RangeError("Invalid relative time")
-        name := ts_runtime_stringCoerce(unit)
         if SubStr(name, -1) == "s"
             name := SubStr(name, 1, -1)
         if !units.Has(name)
             throw ts_runtime_RangeError("Invalid relative time unit")
-        entry := this.Numeric == "always" ? "icu\ureldatefmt_formatNumeric" : "icu\ureldatefmt_format"
+        entry := this.Numeric == "always" ? "icu\ureldatefmt_formatNumericToResult" : "icu\ureldatefmt_formatToResult"
         status := 0
-        capacity := 128
-        Loop {
-            output := Buffer(capacity * 2)
-            size := DllCall(entry, "Ptr", this.Handle, "Double", amount, "Int", units[name],
-                "Ptr", output, "Int", capacity, "Int*", &status, "CDecl Int")
-            if status != 15 {
-                ts_runtime_intlCheck(status, "format relative time")
-                return StrGet(output, size, "UTF-16")
+        result := DllCall("icu\ureldatefmt_openResult", "Int*", &status, "CDecl Ptr")
+        try {
+            ts_runtime_intlCheck(status, "allocate a formatted relative time")
+            DllCall(entry, "Ptr", this.Handle, "Double", amount, "Int", units[name],
+                "Ptr", result, "Int*", &status, "CDecl")
+            formatted := DllCall("icu\ureldatefmt_resultAsValue", "Ptr", result, "Int*", &status, "CDecl Ptr")
+            text := ts_runtime_intlFormattedValueString(formatted, &status)
+            if !parts
+                return text
+            fields := ts_runtime_intlFormattedNumberFields(formatted, StrLen(text))
+            resultParts := ts_runtime_intlReadNumberParts(fields, text, Abs(amount), "decimal")
+            for part in resultParts {
+                if part["type"] != "literal"
+                    part.SetData("unit", name)
             }
-            capacity := size + 1
-            status := 0
+            return resultParts
+        } finally {
+            if result
+                DllCall("icu\ureldatefmt_closeResult", "Ptr", result, "CDecl")
         }
     }
 }
 
-ts_runtime_intlRelativeTimeFormatSupportedLocales(locales := unset, extra*) {
-    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("udat"))
+ts_runtime_intlRelativeTimeFormatSupportedLocales(locales := unset, options := unset, extra*) {
+    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("udat"), options?)
 }`
