@@ -12,6 +12,12 @@ export const functionSourceRuntime = `ts_runtime_functionSource(callback, source
         callback.DefineProp("ts_runtime_sourceText", {Value: source})
     }
     return callback
+}
+
+ts_runtime_nativeMethodSource(home, key, slot, length, label, source) {
+    descriptor := home.GetOwnPropDesc(key)
+    prefix := slot == "Get" ? "get " : slot == "Set" ? "set " : ""
+    ts_runtime_functionSource(descriptor.%slot%, source, 0, length, ts_runtime_functionDisplayName(label, prefix))
 }`
 
 export const functionArityRuntime = `ts_runtime_functionArity(callback, length, label := unset) {
@@ -41,12 +47,6 @@ ts_runtime_sourceFunctionProperty(callback, key) {
     if callback is ts_runtime_ReceiverCallable
         return ts_runtime_sourceFunctionProperty(callback.Callback, key)
     return false
-}
-
-ts_runtime_nativeMethodSource(home, key, slot, length, label, source) {
-    descriptor := home.GetOwnPropDesc(key)
-    prefix := slot == "Get" ? "get " : slot == "Set" ? "set " : ""
-    ts_runtime_functionSource(descriptor.%slot%, source, 0, length, ts_runtime_functionDisplayName(label, prefix))
 }`
 
 export const functionToStringRuntime = `ts_runtime_functionToString(callback, *) {
