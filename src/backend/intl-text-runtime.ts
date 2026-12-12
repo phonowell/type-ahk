@@ -217,7 +217,7 @@ ts_runtime_intlPluralRuleData(locale, type) {
             ts_runtime_intlCheck(status, "open locale plural rules")
             for category in ["zero", "one", "two", "few", "many"] {
                 description := StrSplit(ts_runtime_intlResourceString(rules, category), "@",, 2)
-                if (rule := Trim(description.Get(1, ""))) != ""
+                if description.Length && (rule := Trim(description[1])) != ""
                     categories[category] := StrSplit(rule, " or ")
             }
         }
@@ -240,7 +240,7 @@ ts_runtime_intlResourceString(resource, key) {
 
 ts_runtime_intlSelectPlural(rules, text) {
     digits := StrSplit(text, ".",, 2)
-    fraction := digits.Get(2, "")
+    fraction := digits.Length == 2 ? digits[2] : ""
     trimmed := RTrim(fraction, "0")
     operands := Map("i", digits[1], "n", digits[1], "v", String(StrLen(fraction)), "w", String(StrLen(trimmed)),
         "f", fraction, "t", trimmed, "c", "0", "e", "0")
@@ -275,7 +275,8 @@ ts_runtime_intlPluralRelation(relation, operands, fractional) {
             value := Float(operand)
         for range in StrSplit(match[4], ",", " ") {
             limits := StrSplit(range, "..",, 2)
-            if value >= Float(limits[1]) && value <= Float(limits.Get(2, limits[1])) {
+            upper := limits.Length == 2 ? limits[2] : limits[1]
+            if value >= Float(limits[1]) && value <= Float(upper) {
                 equal := true
                 break
             }
