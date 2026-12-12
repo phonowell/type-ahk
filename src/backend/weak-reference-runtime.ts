@@ -78,7 +78,7 @@ ts_runtime_weakTarget(value) {
         pointer := ObjPtr(value)
         if ObjHasOwnProp(value, "ts_runtime_weakTargetState") && value.ts_runtime_weakTargetState.Pointer == pointer
             return value.ts_runtime_weakTargetState
-        if HasMethod(value, "__Delete")
+        if HasProp(value, "__Delete")
             return ts_runtime_WeakTargetState(0, value)
         state := ts_runtime_WeakTargetState(pointer)
         value.DefineProp("ts_runtime_weakTargetState", {Value: state})
@@ -97,18 +97,18 @@ ts_runtime_releaseWeakTarget(value, *) {
     state.Pointer := 0
     watchers := state.Watchers
     state.Watchers := Map()
-    if !ts_runtime_weakShuttingDown() && watchers.Count
-        ts_runtime_asyncQueue(ts_runtime_runFinalizers.Bind(watchers))
+    if ts_runtime_weakShuttingDown()
+        return
+    for id, observer in watchers
+        ts_runtime_asyncQueue(ts_runtime_runFinalizer.Bind(observer, id))
 }
 
-ts_runtime_runFinalizers(watchers) {
-    for id, observer in watchers {
-        registry := observer.Read()
-        if registry != ts_runtime_undefined() && registry.Cells.Has(id) {
-            cell := registry.Cells.Delete(id)
-            ts_runtime_dynamicInvoke(registry.Cleanup, ts_runtime_undefined(), cell.Held)
-        }
-    }
+ts_runtime_runFinalizer(observer, id) {
+    registry := observer.Read()
+    if registry == ts_runtime_undefined() || !registry.Cells.Has(id)
+        return
+    cell := registry.Cells.Delete(id)
+    ts_runtime_dynamicInvoke(registry.Cleanup, ts_runtime_undefined(), cell.Held)
 }
 
 class ts_runtime_WeakRefObject extends ts_runtime_RecordMap {

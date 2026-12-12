@@ -38,7 +38,8 @@ function classify(
       symbol.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))) return 'opaque'
   if (isBinaryConstructor(type, isStandardFile) || symbol &&
       (symbol.name === 'Function' || symbol.name === 'FunctionConstructor' ||
-        symbol.name === 'PromiseConstructor' || symbol.name === 'ProxyConstructor' || symbol.name.endsWith('Constructor') &&
+        symbol.name === 'PromiseConstructor' || symbol.name === 'ProxyConstructor' || symbol.name === 'WeakRefConstructor' ||
+        symbol.name === 'FinalizationRegistryConstructor' || symbol.name.endsWith('Constructor') &&
         keyedConstructors.has(symbol.name.slice(0, -'Constructor'.length))) &&
       symbol.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))) return 'callable'
   if (type.getCallSignatures().length > 0) return 'callable'
