@@ -264,7 +264,7 @@ ts_runtime_runContinuation(result) {
   regexpMatch: regexpMatchRuntime,
   regexpMatchAll: regexpMatchAllRuntime,
   stringIterator: `ts_runtime_stringIterator(receiver, *) {
-    return ts_runtime_ArrayIterator(ts_runtime_stringItems(ts_runtime_stringSource(receiver)))
+    return ts_runtime_StringIterator(ts_runtime_stringItems(ts_runtime_stringSource(receiver)))
 }`,
   bigint: bigintRuntime,
   bigintConversion: bigintConversionRuntime,
@@ -629,13 +629,13 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   moduleNamespace: ['recordMap', 'sameValue', 'wellKnownSymbol'],
   generator: ['undefined', 'continuation', 'generatorPrototype'],
   asyncGenerator: ['async', 'iterator', 'generatorPrototype'],
-  generatorPrototype: ['generator', 'asyncGenerator', 'intrinsicFunction', 'wellKnownSymbol'],
-  iterator: ['arrayLike', 'dynamicDispatch', 'recordCall', 'truthy', 'arrayAt', 'stringItems', 'wellKnownSymbol', 'typeOf'],
+  generatorPrototype: ['generator', 'asyncGenerator', 'intrinsicFunction', 'wellKnownSymbol', 'iterator'],
+  iterator: ['arrayLike', 'dynamicDispatch', 'recordCall', 'truthy', 'arrayAt', 'stringItems', 'wellKnownSymbol', 'typeOf', 'intrinsicFunction'],
   patternIterator: ['iterator'],
   yieldFrom: ['generator', 'iterator'],
   dispose: ['isNullish'],
   asyncDispose: ['dispose', 'async'],
-  regexp: ['null', 'undefined', 'objectPrototype', 'looseEqual', 'regexpIntrinsic', 'advanceStringIndex', 'arrayProperties'],
+  regexp: ['null', 'undefined', 'objectPrototype', 'looseEqual', 'regexpIntrinsic', 'advanceStringIndex', 'arrayProperties', 'iterator'],
   regexpIntrinsic: ['regexp', 'intrinsicFunction', 'errors', 'stringCoerce', 'dynamicDispatch', 'wellKnownSymbol'],
   regexpPrototype: ['regexp', 'intrinsicFunction', 'stringCoerce', 'dynamicDispatch', 'typeOf', 'regexpMatch', 'regexpMatchAll',
     'stringSplit', 'stringReplace', 'stringSearch'],

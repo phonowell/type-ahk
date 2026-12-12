@@ -40,6 +40,36 @@ ts_runtime_iteratorDone(result) {
     return ts_runtime_truthy(ts_runtime_dynamicRead(result, "done"))
 }
 
+ts_runtime_createIteratorResult(value, done) => ts_runtime_RecordMap("value", value, "done", done)
+
+ts_runtime_iteratorPrototype(kind) {
+    static prototypes := Map()
+    if prototypes.Has(kind)
+        return prototypes[kind]
+    prototype := ts_runtime_builtInPrototype(kind)
+    prototypes[kind] := prototype
+    if kind == "Iterator" || kind == "AsyncIterator" {
+        symbol := kind == "Iterator" ? "iterator" : "asyncIterator"
+        method := ts_runtime_IntrinsicFunction("[Symbol." . symbol . "]", 0.0, ts_runtime_iteratorIdentity, false, true)
+        ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol(symbol), method, true, true)
+    } else {
+        prototype.PrototypeLink := ts_runtime_iteratorPrototype("Iterator")
+        next := ts_runtime_IntrinsicFunction("next", 0.0, ts_runtime_builtinIteratorNext.Bind(kind), false, true)
+        ts_runtime_intrinsicProperty(prototype, "next", next, true, true)
+        ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("toStringTag"), kind, false, true)
+    }
+    return prototype
+}
+
+ts_runtime_iteratorIdentity(receiver, *) => receiver
+
+ts_runtime_builtinIteratorNext(kind, receiver, *) {
+    if !ts_runtime_isObjectValue(receiver) || !HasMethod(receiver, "ts_runtime_intrinsicPrototype") ||
+        receiver.ts_runtime_intrinsicPrototype() != ts_runtime_iteratorPrototype(kind)
+        throw TypeError("Incompatible iterator receiver")
+    return receiver.Next()
+}
+
 ts_runtime_iteratorValue(result) {
     return ts_runtime_dynamicRead(result, "value")
 }
@@ -56,6 +86,8 @@ ts_runtime_iterableToArray(source) {
 }
 
 class ts_runtime_ArrayIterator {
+    ts_runtime_intrinsicPrototype() => ts_runtime_iteratorPrototype("Array Iterator")
+
     __New(source, mode := "values") {
         this.Source := source
         this.Index := 0
@@ -77,17 +109,21 @@ class ts_runtime_ArrayIterator {
             if this.Mode == "entries"
                 value := [Float(index), value]
         }
-        return Map("done", false, "value", value)
+        return ts_runtime_createIteratorResult(value, false)
     }
 
     ts_runtime_iteratorNext(*) => this.Next()
     ts_runtime_symbol_iterator(*) => this
 
-    Close(value := unset) => Map("done", true, "value", IsSet(value) ? value : ts_runtime_undefined())
+    Close(value := unset) => ts_runtime_createIteratorResult(value ?? ts_runtime_undefined(), true)
 
     Raise(*) {
         throw TypeError("The iterator does not provide a throw method")
     }
+}
+
+class ts_runtime_StringIterator extends ts_runtime_ArrayIterator {
+    ts_runtime_intrinsicPrototype() => ts_runtime_iteratorPrototype("String Iterator")
 }
 
 class ts_runtime_ProtocolIterator {
@@ -106,7 +142,7 @@ class ts_runtime_ProtocolIterator {
 
     Close(args*) {
         callback := ts_runtime_iteratorMethod(this.Iterator, "return", "ts_runtime_iteratorReturn")
-        if ts_runtime_isNullish(callback) && HasMethod(this.Iterator, "Close")
+        if ts_runtime_isNullish(callback) && !HasMethod(this.Iterator, "ts_runtime_intrinsicPrototype") && HasMethod(this.Iterator, "Close")
             callback := ObjBindMethod(this.Iterator, "Close")
         if ts_runtime_isNullish(callback)
             return Map("done", true, "value", args.Length ? args[1] : ts_runtime_undefined())
@@ -115,7 +151,7 @@ class ts_runtime_ProtocolIterator {
 
     Raise(args*) {
         callback := ts_runtime_iteratorMethod(this.Iterator, "throw", "ts_runtime_iteratorThrow")
-        if ts_runtime_isNullish(callback) && HasMethod(this.Iterator, "Raise")
+        if ts_runtime_isNullish(callback) && !HasMethod(this.Iterator, "ts_runtime_intrinsicPrototype") && HasMethod(this.Iterator, "Raise")
             callback := ObjBindMethod(this.Iterator, "Raise")
         if ts_runtime_isNullish(callback)
             return this.MissingThrow()

@@ -218,6 +218,8 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
 }
 
 class ts_runtime_ByteArrayIterator {
+    ts_runtime_intrinsicPrototype() => ts_runtime_iteratorPrototype("Array Iterator")
+
     __New(view, mode) {
         view.RequireValid()
         this.View := view
@@ -235,7 +237,7 @@ class ts_runtime_ByteArrayIterator {
         value := this.Mode == "keys" ? Float(index) : this.View.Read(index)
         if this.Mode == "entries"
             value := [Float(index), value]
-        return Map("done", false, "value", value)
+        return ts_runtime_createIteratorResult(value, false)
     }
 
     ts_runtime_iteratorNext(*) => this.Next()
@@ -243,7 +245,7 @@ class ts_runtime_ByteArrayIterator {
 
     Close(*) {
         this.Index := -1
-        return Map("done", true, "value", ts_runtime_undefined())
+        return ts_runtime_createIteratorResult(ts_runtime_undefined(), true)
     }
 }
 

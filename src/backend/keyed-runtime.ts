@@ -143,6 +143,8 @@ ts_runtime_fillKeyedCollection(source, append) {
 }
 
 class ts_runtime_KeyedIterator {
+    ts_runtime_intrinsicPrototype() => ts_runtime_iteratorPrototype(this.Collection is ts_runtime_JSMap ? "Map Iterator" : "Set Iterator")
+
     __New(collection, mode) {
         this.Collection := collection
         this.Mode := mode
@@ -161,7 +163,7 @@ class ts_runtime_KeyedIterator {
             if !slot.Length
                 continue
             value := this.Mode == "keys" ? slot[1] : this.Mode == "values" ? slot[2] : [slot[1], slot[2]]
-            return Map("done", false, "value", value)
+            return ts_runtime_createIteratorResult(value, false)
         }
         this.Done := true
         return this.Close()
@@ -170,7 +172,7 @@ class ts_runtime_KeyedIterator {
     ts_runtime_iteratorNext(*) => this.Next()
     ts_runtime_symbol_iterator(*) => this
 
-    Close(value := unset) => Map("done", true, "value", IsSet(value) ? value : ts_runtime_undefined())
+    Close(value := unset) => ts_runtime_createIteratorResult(IsSet(value) ? value : ts_runtime_undefined(), true)
 
     Raise(*) {
         throw TypeError("The iterator does not provide a throw method")

@@ -107,6 +107,11 @@ ts_runtime_builtInPrototype(kind) {
 }
 
 ts_runtime_objectSetPrototype(value, prototype) {
+    if ts_runtime_isNullish(value)
+        throw TypeError("Expected a non-null receiver")
+    ts_runtime_requirePrototype(prototype)
+    if !ts_runtime_isObjectValue(value)
+        return value
     if !ts_runtime_trySetPrototype(value, prototype)
         throw TypeError("Cannot change the object's prototype")
     return value
@@ -115,8 +120,7 @@ ts_runtime_objectSetPrototype(value, prototype) {
 ts_runtime_trySetPrototype(value, prototype) {
     if !ts_runtime_isObjectValue(value)
         throw TypeError("Expected an object receiver")
-    if prototype != ts_runtime_null() && !ts_runtime_isObjectValue(prototype)
-        throw TypeError("Expected an object or null prototype")
+    ts_runtime_requirePrototype(prototype)
     if Type(value) == "ts_runtime_Proxy"
         return value.Operation("setPrototypeOf", prototype)
     if prototype == ts_runtime_objectGetPrototype(value)
@@ -140,6 +144,11 @@ ts_runtime_trySetPrototype(value, prototype) {
     }
     ts_runtime_installPrototype(value, prototype)
     return true
+}
+
+ts_runtime_requirePrototype(prototype) {
+    if prototype != ts_runtime_null() && !ts_runtime_isObjectValue(prototype)
+        throw TypeError("Expected an object or null prototype")
 }
 
 ts_runtime_installPrototype(value, prototype) {

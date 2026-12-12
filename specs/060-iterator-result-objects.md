@@ -8,3 +8,5 @@ Asynchronous protocol methods can resolve to the same result objects. When a syn
 | --- | --- |
 | IR1 | Synchronous iteration, spread and patterns accept class result objects and read properties in order. |
 | IR2 | For-await consumes class result objects from synchronous and asynchronous iterators. A throwing result getter rejects with its original error. |
+| IR3 | Built-in array, typed-array, string, Map, Set and regular expression iterators expose their shared prototype methods. The inherited `Symbol.iterator` method returns its receiver, and an incompatible receiver for `next` raises TypeError. |
+| IR4 | Built-in iterators and generators return ordinary objects with writable, enumerable, configurable `value` and `done` properties in that order. |
