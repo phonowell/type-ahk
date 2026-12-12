@@ -137,11 +137,11 @@ ts_runtime_classBase(constructor) {
         return adapter
     }
     if Type(constructor) != "ts_runtime_IntrinsicFunction"
-        return constructor
+        return Type(constructor) == "ts_runtime_Proxy" ? ts_runtime_wrappedClassBase(constructor) : constructor
     if ObjHasOwnProp(constructor, "ts_runtime_classBaseFactory")
         return constructor.ts_runtime_classBaseFactory.Call()
     if !ObjHasOwnProp(constructor, "NativeClass") || constructor.ConstructorBody != constructor.NativeClass
-        return constructor
+        return ts_runtime_wrappedClassBase(constructor)
     if !ObjHasOwnProp(constructor, "ts_runtime_nativeClassBase") {
         adapter := ts_runtime_createClass(constructor.NativeClass)
         adapter.DefineProp("ts_runtime_builtinConstructor", {Value: constructor})
@@ -149,6 +149,25 @@ ts_runtime_classBase(constructor) {
         constructor.DefineProp("ts_runtime_nativeClassBase", {Value: adapter})
     }
     return constructor.ts_runtime_nativeClassBase
+}
+
+ts_runtime_wrappedClassBase(constructor) {
+    if !ts_runtime_isConstructor(constructor)
+        throw TypeError("The superclass is not a constructor")
+    prototype := ts_runtime_constructorPrototype(constructor)
+    ts_runtime_requirePrototype(prototype)
+    adapter := ts_runtime_createClass(Object)
+    adapter.DefineProp("ts_runtime_builtinConstructor", {Value: constructor})
+    adapter.Prototype.DefineProp("ts_runtime_nativePrototype", {Value: prototype})
+    ts_runtime_defineClassMethod(adapter.Prototype, "__New", ts_runtime_initializeWrappedBase.Bind(constructor))
+    return adapter
+}
+
+ts_runtime_initializeWrappedBase(constructor, receiver, args*) {
+    target := ts_runtime_newTarget()
+    if target == ts_runtime_undefined()
+        target := ts_runtime_classRead(receiver, "ts_runtime_constructorMember")
+    return ts_runtime_constructWithTarget(constructor, target, args*)
 }
 
 ts_runtime_registerClassPrototype(classValue) {
@@ -169,6 +188,15 @@ ts_runtime_constructClass(classValue, args*) {
 
 ts_runtime_constructClassWithTarget(constructor, newTarget, args*) {
     intrinsic := Type(constructor) == "ts_runtime_IntrinsicFunction" ? constructor : false
+    if intrinsic && !ObjHasOwnProp(intrinsic, "ts_runtime_classBaseFactory") &&
+        (!ObjHasOwnProp(intrinsic, "NativeClass") || intrinsic.ConstructorBody != intrinsic.NativeClass) {
+        prototype := ts_runtime_constructorPrototype(newTarget)
+        instance := ObjHasOwnProp(intrinsic, "ts_runtime_objectConstructor")
+            ? ts_runtime_RecordMap() : intrinsic.Construct(args*)
+        if ts_runtime_isObjectValue(prototype)
+            ts_runtime_installPrototype(instance, prototype)
+        return instance
+    }
     constructor := ts_runtime_classBase(constructor)
     if intrinsic && ObjHasOwnProp(intrinsic, "ts_runtime_nativeClassBase") {
         if HasProp(intrinsic.NativeClass.Prototype, "ts_runtime_jsTypedArrayName") &&

@@ -25,7 +25,7 @@ export function builtInPrototypes(): string {
   let rejected = ''
   try { Object.getPrototypeOf(null) } catch { rejected += 'null' }
   try { Object.getPrototypeOf(undefined) } catch { rejected += '/undefined' }
-  return `${primitive}/${reference}/${roots}/${array}/${string}/${rejected}/${builtInSubclasses()}`
+  return `${primitive}/${reference}/${roots}/${array}/${string}/${rejected}/${builtInSubclasses()}/${wrappedSubclasses()}`
 }
 
 function builtInSubclasses(): string {
@@ -89,4 +89,45 @@ function dynamicArray(value: any): string {
   for (const key in value) keys += key + ','
   const copy = { ...value }
   return previous + ':' + value.describe() + ':' + value.length + ':' + has + ':' + own + ':' + keys + ':' + copy.label
+}
+
+function wrappedSubclasses(): string {
+  class Problem extends TypeError {
+    label = 'problem'
+    describe(): string { return super.toString() + '/' + this.label }
+  }
+  const issue = new Problem('invalid', Object.create({ cause: 7 }))
+  const message = Object.getOwnPropertyDescriptor(issue, 'message')
+  const cause = Object.getOwnPropertyDescriptor(issue, 'cause')
+  const error = issue instanceof Problem && issue instanceof TypeError && issue instanceof Error &&
+    Object.getPrototypeOf(Problem) === TypeError && Object.getPrototypeOf(Problem.prototype) === TypeError.prototype &&
+    message?.value === 'invalid' && message.enumerable === false && cause?.value === 7 && cause.enumerable === false
+
+  class Formatter extends Intl.NumberFormat {
+    label = 'amount'
+    describe(value: number): string { return super.format(value) + '/' + this.label }
+  }
+  const formatter = new Formatter('en', { useGrouping: false })
+  const intl = formatter instanceof Formatter && formatter instanceof Intl.NumberFormat &&
+    Object.getPrototypeOf(Formatter.prototype) === Intl.NumberFormat.prototype
+
+  class Base {
+    value: number
+    constructor(value: number) { this.value = value }
+  }
+  let calls = ''
+  const Wrapped = new Proxy(Base, {
+    get(target, key, receiver) {
+      if (key === 'prototype') calls += 'prototype/'
+      return Reflect.get(target, key, receiver)
+    },
+    construct(target, args, newTarget) {
+      calls += newTarget === Child ? 'child' : 'other'
+      return Reflect.construct(target, args, newTarget)
+    },
+  })
+  class Child extends Wrapped {}
+  const child = new Child(9)
+  return issue.describe() + '/' + error + '/' + formatter.describe(1234) + '/' + intl + '/' +
+    child.value + '/' + (child instanceof Child) + '/' + (Object.getPrototypeOf(Child) === Wrapped) + '/' + calls
 }
