@@ -62,8 +62,12 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
     }
     if !ts_runtime_isObjectValue(receiver)
         return ts_runtime_readPrototype(ts_runtime_objectPrototype(), key, receiver)
-    if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
-        return ts_runtime_sourcePrototype(receiver)
+    if key == "prototype" {
+        if ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
+            return ts_runtime_sourcePrototype(receiver)
+        if ObjHasOwnProp(receiver, "Prototype")
+            return receiver.Prototype
+    }
     member := ts_runtime_classKey(key)
     descriptor := ts_runtime_classDescriptor(receiver, member)
     if !ObjHasOwnProp(receiver, member) {
@@ -171,7 +175,7 @@ ts_runtime_dynamicHas(key, receiver) {
     }
     if !(ts_runtime_sourceFunctionProperty(receiver, key) is Integer)
         return true
-    if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
+    if key == "prototype" && (ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor") || ObjHasOwnProp(receiver, "Prototype"))
         return true
     if receiver is Array
         return ts_runtime_arrayHas(key, receiver)
