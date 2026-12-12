@@ -1,0 +1,30 @@
+// @ts-nocheck
+"use strict"
+import { FileAppend } from 'type-ahk/ahk'
+
+const root: any = this
+const arrow = () => this
+const initiallyUndefined = Object.hasOwn(root, 'counter') && counter === undefined
+const hoisted = increment(1) === 2 && root.increment === increment
+var counter = 3
+root.counter = 4
+const fromRoot = counter
+const checked = ++counter
+const fromWrite = root.counter === checked
+const { value: extra } = { value: 8 }
+const globalValue = Object.getOwnPropertyDescriptor(root, 'counter')
+
+function increment(value) { return value + 1 }
+root.increment = value => value + 2
+const fromFunction = increment(4)
+root.added = 1
+const fromMissing = added === 1
+delete root.added
+let strictWrite = false
+try {
+  absent = 1
+} catch (error) {
+  strictWrite = error instanceof ReferenceError
+}
+
+FileAppend(`${arrow() === globalThis}/${initiallyUndefined}/${hoisted}/${fromRoot}/${fromFunction}/${fromWrite && fromMissing}/${globalValue?.enumerable && globalValue?.configurable === false && !Object.hasOwn(root, 'extra')}/${typeof added}/${strictWrite}`, '*')

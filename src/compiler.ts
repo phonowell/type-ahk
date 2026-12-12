@@ -12,6 +12,7 @@ import { readJsonModule } from './frontend/json-modules.js'
 import { Lowering } from './frontend/lower.js'
 import { loadModules } from './frontend/modules.js'
 import { literalFunctions } from './frontend/literal-functions.js'
+import type { JavaScriptSourceType } from './frontend/javascript-grammar.js'
 
 export type CompileResult =
   | { ok: true; code: string; sourceMap?: readonly SourceMapping[]; javaScriptPackages?: true }
@@ -23,6 +24,7 @@ export interface CompilerSession {
   files: SourceFiles
   nativeDeclarations: string
   nativeNumbers?: boolean
+  javaScriptSourceType?: JavaScriptSourceType | undefined
   configErrors?: readonly ts.Diagnostic[]
   moduleFiles(): readonly string[]
   bundleJavaScript?: BundleJavaScript
@@ -67,7 +69,7 @@ export function compileProgram(
     )
     const root = files.realpath?.(dirname(path)) ?? dirname(path)
     const statements = lowering.modules(graph, (file) =>
-      relative(root, files.realpath?.(file) ?? file).split(sep).join('/'))
+      relative(root, files.realpath?.(file) ?? file).split(sep).join('/'), session.javaScriptSourceType === 'script')
     if (javaScript.length) {
       const bundle = session.bundleJavaScript!(javaScript)
       const payload: Statement = {

@@ -48,7 +48,7 @@ export function compileFromFiles(
   const program = ts.createProgram([path], options, host)
   const outputPath = output === undefined ? path.replace(/\.(?:ts|[cm]?js)$/, '.ahk') : resolve(output)
   return compileProgram(path, outputPath, {
-    program, host, files, nativeDeclarations, nativeNumbers, moduleFiles: config.moduleFiles,
+    program, host, files, nativeDeclarations, nativeNumbers, javaScriptSourceType, moduleFiles: config.moduleFiles,
     ...(bundleJavaScript && { bundleJavaScript, bundleWebView }),
   }, sourceMap)
 }

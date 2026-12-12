@@ -177,8 +177,13 @@ export class ExpressionLowering {
       if (regexp) return regexp
       const constructorName = ts.isIdentifier(node.expression) ? node.expression
         : ts.isPropertyAccessExpression(node.expression) ? this.context.bindings.namespaceMember(node.expression) : undefined
-      if (constructorName && this.context.bindings.isRuntimeUnbound(constructorName)) {
-        return this.unboundName(constructorName)
+      if (constructorName) {
+        if (this.context.bindings.isScriptReference(constructorName)) {
+          return this.context.runtimeCall('construct', [
+            this.scriptAccess(constructorName, 'Read'), ...this.context.calls.arguments(node, scope),
+          ])
+        }
+        if (this.context.bindings.isRuntimeUnbound(constructorName)) return this.unboundName(constructorName)
       }
       const native = constructorName && this.context.bindings.native(constructorName)
       if (native?.kind === 'constructor') {
@@ -225,7 +230,8 @@ export class ExpressionLowering {
       }
     }
     if (ts.isDeleteExpression(node)) {
-      const target = node.expression
+      const target = this.context.assignments.unwrapAssignmentTarget(node.expression)
+      if (ts.isIdentifier(target) && this.context.bindings.isScriptReference(target)) return this.scriptAccess(target, 'Delete')
       if (!ts.isPropertyAccessExpression(target) && !ts.isElementAccessExpression(target)) return unsupported(target)
       const kind = this.context.values.kind(target.expression)
       if (usesDynamicProperties(kind)) {
@@ -242,6 +248,7 @@ export class ExpressionLowering {
     }
     if (ts.isTypeOfExpression(node)) {
       const target = this.context.assignments.unwrapAssignmentTarget(node.expression)
+      if (ts.isIdentifier(target) && this.context.bindings.isScriptReference(target)) return this.scriptAccess(target, 'TypeOf')
       if (ts.isIdentifier(target) && this.context.bindings.isRuntimeUnbound(target)) {
         return { kind: 'string', value: 'undefined' }
       }
@@ -550,6 +557,7 @@ export class ExpressionLowering {
   }
 
   reference(node: ts.Identifier, preserveSource = true): Expression {
+    if (this.context.bindings.isScriptReference(node)) return this.scriptAccess(node, 'Read')
     if (this.context.bindings.isGlobalThis(node)) return this.context.runtimeCall('globalObject', [])
     if (this.context.bindings.isStandard(node, 'Function')) {
       this.context.runtime.add('functionPrototype')
@@ -624,6 +632,17 @@ export class ExpressionLowering {
 
   unboundName(node: ts.Identifier, values: readonly Expression[] = []): Expression {
     return this.context.runtimeCall('unboundName', [{ kind: 'string', value: node.text }, ...values])
+  }
+
+  scriptAccess(node: ts.Identifier, operation: 'Read' | 'Write' | 'TypeOf' | 'Delete', args: readonly Expression[] = []): Expression {
+    this.context.runtime.add('scriptGlobal')
+    const key: Expression = { kind: 'string', value: node.text }
+    if (operation === 'Write') {
+      return call(name('ts_runtime_scriptWrite'), [key, {
+        kind: 'boolean', value: this.context.bindings.isStrictScriptReference(node),
+      }, ...args])
+    }
+    return call(name('ts_runtime_script' + operation), [key])
   }
 
   numberConstant(kind: 'nan' | 'positiveInfinity' | 'negativeInfinity' | 'negativeZero'): Expression {

@@ -63,6 +63,9 @@ export class Bindings {
   private readonly publicMembers = new Map<string, string>()
   private readonly privateMembers = new Map<ts.ClassLikeDeclaration, Map<string, string>>()
   private readonly nativeBindings = new Map<ts.Symbol, NativeBinding>()
+  private scriptFile?: ts.SourceFile
+  private readonly scriptBindings = new Set<ts.Symbol>()
+  private readonly scriptFunctions = new Map<string, ts.FunctionDeclaration>()
 
   constructor(
     private readonly checker: ts.TypeChecker,
@@ -76,6 +79,55 @@ export class Bindings {
   symbol(node: ts.Identifier): ts.Symbol {
     const resolved = resolvedSymbol(this.checker, node)
     return this.lexicalBindings.get(resolved) ?? resolved
+  }
+
+  registerScript(file: ts.SourceFile, variables: readonly ts.Identifier[]): void {
+    this.scriptFile = file
+    for (const statement of file.statements) {
+      if (ts.isFunctionDeclaration(statement) && statement.name && statement.body) {
+        this.scriptFunctions.set(statement.name.text, statement)
+        this.scriptBindings.add(this.symbol(statement.name))
+      }
+    }
+    for (const variable of variables) this.scriptBindings.add(this.symbol(variable))
+  }
+
+  isScriptFile(file: ts.SourceFile): boolean {
+    return this.scriptFile === file
+  }
+
+  isScriptBinding(node: ts.Identifier): boolean {
+    const symbol = identifierSymbol(this.checker, node)
+    if (!symbol) return false
+    const target = aliasTarget(this.checker, symbol)
+    return this.scriptBindings.has(this.lexicalBindings.get(target) ?? target)
+  }
+
+  isScriptReference(node: ts.Identifier): boolean {
+    return this.isScriptBinding(node) || this.scriptFile === node.getSourceFile() && this.isRuntimeUnbound(node)
+  }
+
+  scriptFunction(node: ts.FunctionDeclaration): boolean {
+    return ts.isSourceFile(node.parent) && this.isScriptFile(node.parent) && !!node.name && !!node.body
+  }
+
+  scriptFunctionDeclarations(): readonly ts.FunctionDeclaration[] {
+    return [...this.scriptFunctions.values()].sort((left, right) => left.pos - right.pos)
+  }
+
+  isStrictScriptReference(node: ts.Identifier): boolean {
+    for (let owner: ts.Node | undefined = node; owner; owner = owner.parent) {
+      if (ts.isClassLike(owner)) return true
+      const body = ts.isSourceFile(owner) ? owner
+        : ts.isFunctionLike(owner) && 'body' in owner && owner.body && ts.isBlock(owner.body) ? owner.body : undefined
+      if (!body) continue
+      for (const statement of body.statements) {
+        if (!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)) break
+        const raw = statement.expression.getText()
+        if (raw === '"use strict"' || raw === "'use strict'") return true
+      }
+    }
+    return false
   }
 
   namespaceMember(node: ts.PropertyAccessExpression): ts.Identifier | undefined {

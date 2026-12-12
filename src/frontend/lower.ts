@@ -73,11 +73,12 @@ export class Lowering implements LoweringContext {
     })
   }
 
-  modules(graph: ModuleGraph, displayPath: (file: string) => string): Statement[] {
+  modules(graph: ModuleGraph, displayPath: (file: string) => string, script = false): Statement[] {
     const {
       entry, modules: files, dependencies, dynamicImports, projectImports, projectAliases, components, jsonModules, linkErrors,
     } = graph
     const indices = new Map(files.map((file, ordinal) => [file, ordinal + 1]))
+    if (script) this.bindings.registerScript(entry, varDeclarations(entry))
     this.project = {
       files: new Set(files), indices, aliases: projectAliases, projectWideImports: projectImports,
       dynamicImports: new Map([...dynamicImports].map(([call, targets]) =>
@@ -134,14 +135,42 @@ export class Lowering implements LoweringContext {
 
   private module(source: ts.SourceFile): Statement[] {
     const scope: Scope = { kind: 'global', callbacks: [], globals: new Set() }
+    const script = this.scriptDeclarations(source, scope)
     const hoisted = this.statements.hoistVars(source, scope)
     const body = this.statements.lowerList(source.statements, scope)
-    return [...scope.callbacks, ...hoisted, ...body]
+    return [...scope.callbacks, ...script, ...hoisted, ...body]
+  }
+
+  private scriptDeclarations(file: ts.SourceFile, scope: Scope): Statement[] {
+    if (!this.bindings.isScriptFile(file)) return []
+    scope.receiver = this.runtimeCall('globalObject', [])
+    this.runtime.add('scriptGlobal')
+    const functions = this.bindings.scriptFunctionDeclarations()
+    const declared = new Set(functions.map(({ name }) => name!.text))
+    const body: Statement[] = []
+    for (const declaration of functions) {
+      const identifier = declaration.name!
+      body.push(...this.statements.functionDeclaration(declaration, scope), {
+        kind: 'expression', expression: call(name('ts_runtime_scriptDeclare'), [
+          { kind: 'string', value: identifier.text },
+          this.functions.declarationReference(declaration, this.bindings.identifier(identifier)),
+        ]),
+      })
+    }
+    for (const variable of varDeclarations(file)) {
+      if (declared.has(variable.text)) continue
+      declared.add(variable.text)
+      body.push({ kind: 'expression', expression: call(name('ts_runtime_scriptDeclare'), [
+        { kind: 'string', value: variable.text },
+      ]) })
+    }
+    return body
   }
 
   private moduleInitializer(file: ts.SourceFile, async: boolean, declarations: Statement[], json?: JsonValue): string {
     const bindings = new Set<string>()
-    const hoisted = new Set(varDeclarations(file).map((node) => this.bindings.identifier(node)))
+    const hoisted = new Set(varDeclarations(file).filter(node => !this.bindings.isScriptBinding(node))
+      .map((node) => this.bindings.identifier(node)))
     for (const binding of hoisted) bindings.add(binding)
     const collect = (node: ts.Statement): void => {
       if (hasModifier(node, ts.SyntaxKind.DeclareKeyword)) return
@@ -150,7 +179,9 @@ export class Lowering implements LoweringContext {
         else if (ts.isModuleDeclaration(node.body)) collect(node.body)
       } else if (ts.isVariableStatement(node)) {
         for (const declaration of node.declarationList.declarations) {
-          for (const binding of bindingIdentifiers(declaration.name)) bindings.add(this.bindings.identifier(binding))
+          for (const binding of bindingIdentifiers(declaration.name)) {
+            if (!this.bindings.isScriptBinding(binding)) bindings.add(this.bindings.identifier(binding))
+          }
         }
       } else if (ts.isEnumDeclaration(node)) {
         if (!hasModifier(node, ts.SyntaxKind.ConstKeyword)) bindings.add(this.bindings.identifier(node.name))
@@ -173,12 +204,13 @@ export class Lowering implements LoweringContext {
       kind: 'local', callbacks: [], globals: new Set(), module: { bindings, declarations },
       ...(asyncResult && { asyncResult }),
     }
+    const script = this.scriptDeclarations(file, scope)
     const body = jsonBinding !== undefined
       ? [this.statements.initializeBinding(jsonBinding, this.jsonValue(json!, originalJsonFile(file)), scope)]
       : async ? this.suspension.suspensionStatements(file.statements, scope) : this.suspension.syncStatements(file.statements, scope)
     declarations.push({
       kind: 'function', name: initializer, parameters: asyncResult ? [{ name: asyncResult }] : [],
-      globals: [...scope.globals], body: this.suspension.continuationBody(scope, body),
+      globals: [...scope.globals], body: this.suspension.continuationBody(scope, [...script, ...body]),
     })
     return initializer
   }

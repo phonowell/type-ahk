@@ -35,8 +35,17 @@ export class CallLowering {
     if (generated) return generated
     const regexp = this.context.expressions.staticRegExp(node, calleeNode)
     if (regexp) return regexp
-    if (ts.isIdentifier(calleeNode) && this.context.bindings.isRuntimeUnbound(calleeNode)) {
-      return this.context.expressions.unboundName(calleeNode)
+    if (ts.isIdentifier(calleeNode)) {
+      if (this.context.bindings.isScriptReference(calleeNode)) {
+        const callback = this.context.bindings.allocate('callback')
+        return {
+          kind: 'sequence', first: { kind: 'assign-value', name: callback, value: this.context.expressions.scriptAccess(calleeNode, 'Read') },
+          last: this.context.members.dynamicOperation('Invoke', [
+            name(callback), this.context.runtimeCall('undefined', []), ...this.arguments(node, scope),
+          ]),
+        }
+      }
+      if (this.context.bindings.isRuntimeUnbound(calleeNode)) return this.context.expressions.unboundName(calleeNode)
     }
     if (calleeNode.kind === ts.SyntaxKind.SuperKeyword && scope.runSuper) {
       return scope.runSuper(this.arguments(node, scope))
