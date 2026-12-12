@@ -254,22 +254,27 @@ export class FunctionLowering {
     return declaration && preserveSource ? this.withFunctionSource(value, declaration) : value
   }
 
-  withFunctionSource(value: Expression, declaration: ts.FunctionLikeDeclaration, propertyName?: Expression): Expression {
+  functionSourceText(declaration: ts.FunctionLikeDeclaration): Expression {
     const file = declaration.getSourceFile()
-    const lastExport = ts.getModifiers(declaration)?.filter(modifier =>
-      modifier.kind === ts.SyntaxKind.ExportKeyword || modifier.kind === ts.SyntaxKind.DefaultKeyword).at(-1)
+    const lastPrefix = ts.getModifiers(declaration)?.filter(modifier =>
+      modifier.kind === ts.SyntaxKind.ExportKeyword || modifier.kind === ts.SyntaxKind.DefaultKeyword ||
+      modifier.kind === ts.SyntaxKind.StaticKeyword).at(-1)
     let start = declaration.getStart(file)
-    if (lastExport) {
+    if (lastPrefix) {
       const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, file.text)
-      scanner.setTextPos(lastExport.end)
+      scanner.setTextPos(lastPrefix.end)
       scanner.scan()
       start = scanner.getTokenStart()
     }
     const source = file.text.slice(start, declaration.end)
-    const sourceText: Expression = /[\u0000\p{Surrogate}]/u.test(source) ? { kind: 'boolean', value: false }
+    return /[\u0000\p{Surrogate}]/u.test(source) ? { kind: 'boolean', value: false }
       : source.length <= 2048 ? { kind: 'string', value: source } : {
       kind: 'array', elements: source.match(/[\s\S]{1,2048}/gu)!.map(value => ({ kind: 'string', value })),
     }
+  }
+
+  withFunctionSource(value: Expression, declaration: ts.FunctionLikeDeclaration, propertyName?: Expression): Expression {
+    const sourceText = this.functionSourceText(declaration)
     const constructorKind = !isOrdinaryFunction(declaration) ? 0 : usesFunctionNewTarget(declaration) ? 2 : 1
     const label = declaration.name && ts.isIdentifier(declaration.name) ? declaration.name.text
       : ts.isArrowFunction(declaration) || ts.isFunctionExpression(declaration) ? inferredFunctionName(declaration)

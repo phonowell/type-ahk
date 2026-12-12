@@ -31,7 +31,10 @@ export function inferredFunctionName(node: ts.Expression): string {
   if ((ts.isVariableDeclaration(context) || ts.isParameter(context) || ts.isBindingElement(context)) &&
       context.initializer === value && ts.isIdentifier(context.name)) return context.name.text
   if ((ts.isPropertyAssignment(context) || ts.isPropertyDeclaration(context)) && context.initializer === value &&
-      !ts.isComputedPropertyName(context.name)) return context.name.text
+      !ts.isComputedPropertyName(context.name)) {
+    if (ts.isPropertyAssignment(context) && !ts.isNumericLiteral(context.name) && context.name.text === '__proto__') return ''
+    return context.name.text
+  }
   if (ts.isBinaryExpression(context) && context.right === value && [ts.SyntaxKind.EqualsToken, ts.SyntaxKind.BarBarEqualsToken,
     ts.SyntaxKind.AmpersandAmpersandEqualsToken, ts.SyntaxKind.QuestionQuestionEqualsToken].includes(context.operatorToken.kind)) {
     let left = context.left

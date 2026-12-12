@@ -6,6 +6,7 @@
 | FPI2 | `call` and `apply` pass the supplied receiver. `apply` reads array-like arguments by index, fills missing entries with `undefined`, and treats a nullish argument list as empty. |
 | FPI3 | Binding an intrinsic or supported source function captures its receiver and leading arguments. Binding a supported class or intrinsic constructor also allows construction through the bound value. |
 | FPI4 | `instanceof` invokes a callable `Symbol.hasInstance` with the right operand as receiver. The default method follows prototype links and forwards bound functions to their targets. Its own property on `Function.prototype` is non-writable, non-enumerable and non-configurable. |
+| FPI5 | The `caller` and `arguments` accessors on `Function.prototype` and strict `arguments.callee` share `%ThrowTypeError%`. Extracted class methods preserve source text for `Function.prototype.toString`. |
 
 Runtime function source compilation, the complete reflection of source function names and arities, and remaining function prototype properties are tracked in the runtime coverage inventory.
 

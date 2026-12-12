@@ -23,8 +23,24 @@ export function functionPrototypeInvocation(): string {
     combine.call(receiver, 3, 4), combine.apply(receiver, [, 6]), combine.apply(receiver, null as any),
     uncurried(receiver, 3, 8), bound(5), boundMath(3), boundMath.name, boundMath.length,
     Object.getPrototypeOf(boundMath) === Function.prototype, new boundArray().length, rejects, functionLengths(), functionNames(),
-    constructedFunctions(), specializedFunctions(), evaluatedSource(), generatorFunctionPrototypes(), computedFunctionSources(), evalEnvironment(), hasInstance(),
+    constructedFunctions(), specializedFunctions(), evaluatedSource(), generatorFunctionPrototypes(), computedFunctionSources(), evalEnvironment(), hasInstance(), classSources(),
   ].join('/')
+}
+
+function classSources(): string {
+  class NativeSource {
+    static run /* marker */ () {}
+  }
+  const DynamicSource = class {
+    ['work'] /* marker */ () {}
+  }
+  const caller = Object.getOwnPropertyDescriptor(Function.prototype, 'caller')!
+  const args = Object.getOwnPropertyDescriptor(Function.prototype, 'arguments')!
+  let rejected = false
+  try { void (NativeSource.run as any).caller } catch (error) { rejected = error instanceof TypeError }
+  return [NativeSource.run.toString().includes('run /* marker */ ()'),
+    DynamicSource.prototype.work.toString().includes("['work'] /* marker */ ()"),
+    caller.get === args.set, caller.configurable, Object.isExtensible(caller.get!), rejected].join(':')
 }
 
 function hasInstance(): string {

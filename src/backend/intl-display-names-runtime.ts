@@ -96,7 +96,7 @@ ts_runtime_displayDateField(fields, field, width, output, capacity, &status) {
 
 ts_runtime_displayCurrency(locale, code, output, capacity, &status) {
     address := DllCall("icu\ucurr_getName", "WStr", code, "AStr", locale, "Int", 1,
-        "Ptr", 0, "Int*", &length := 0, "Int*", &status, "CDecl Ptr")
+        "Char*", &choiceFormat := 0, "Int*", &length := 0, "Int*", &status, "CDecl Ptr")
     if !address || StrGet(address, length, "UTF-16") == code
         return 0
     if capacity > length

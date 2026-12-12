@@ -17,21 +17,23 @@ ts_runtime_arrayLikeGet(value, index) {
             return value[index + 1]
         return ts_runtime_arrayReadOwn(value, String(index), index + 1, value)
     }
-    key := String(index)
     if Type(value) == "Array" && index < 4294967295 && !ObjHasOwnProp(value, "ts_runtime_prototypeOverride") {
+        if !ObjHasOwnProp(value, "ts_runtime_arrayPropertyState") && !ts_runtime_arrayHasIndexedPrototype()
+            return ts_runtime_undefined()
         prototype := ts_runtime_builtInPrototype("Array")
-        return prototype.ReadProperty(key, value)
+        return prototype.ReadProperty(String(index), value)
     }
-    return ts_runtime_dynamicRead(value, key)
+    return ts_runtime_dynamicRead(value, String(index))
 }
 
 ts_runtime_arrayLikeHas(value, index) {
     if value is Array && index < value.Length && value.Has(index + 1)
         return true
-    key := String(index)
-    if Type(value) == "Array" && index < 4294967295 && !ObjHasOwnProp(value, "ts_runtime_prototypeOverride")
-        return ts_runtime_builtInPrototype("Array").Has(key)
-    return ts_runtime_dynamicHas(key, value)
+    if Type(value) == "Array" && index < 4294967295 && !ObjHasOwnProp(value, "ts_runtime_prototypeOverride") {
+        if !ObjHasOwnProp(value, "ts_runtime_arrayPropertyState") && !ts_runtime_arrayHasIndexedPrototype()
+            return false
+    }
+    return ts_runtime_dynamicHas(String(index), value)
 }
 
 ts_runtime_arrayLikeReadPresent(value, index, &item) {
@@ -42,19 +44,28 @@ ts_runtime_arrayLikeReadPresent(value, index, &item) {
             : value[slot]
         return true
     }
-    key := String(index)
     if Type(value) == "Array" && index < 4294967295 && !ObjHasOwnProp(value, "ts_runtime_prototypeOverride") {
+        if !ObjHasOwnProp(value, "ts_runtime_arrayPropertyState") && !ts_runtime_arrayHasIndexedPrototype()
+            return false
         prototype := ts_runtime_builtInPrototype("Array")
+        key := String(index)
         owner := prototype.FindOwner(key)
         if !owner || Type(owner) == "ts_runtime_Proxy" && !owner.Has(key)
             return false
         item := ts_runtime_readPropertyFrom(owner, key, value)
         return true
     }
+    key := String(index)
     if !ts_runtime_dynamicHas(key, value)
         return false
     item := ts_runtime_dynamicRead(value, key)
     return true
+}
+
+ts_runtime_arrayHasIndexedPrototype() {
+    static prototype := ts_runtime_builtInPrototype("Array")
+    static root := ts_runtime_objectPrototype()
+    return prototype.ArrayIndexWritesObserved || root.ArrayIndexWritesObserved || prototype.PrototypeLink != 0
 }
 
 ts_runtime_arrayIteratorMethod(mode, receiver, *) {

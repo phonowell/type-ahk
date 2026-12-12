@@ -5,6 +5,9 @@ export const functionPrototypeRuntime = `class ts_runtime_FunctionPrototype exte
 ts_runtime_installFunctionPrototype(prototype) {
     ts_runtime_intrinsicProperty(prototype, "length", 0.0, false, true)
     ts_runtime_intrinsicProperty(prototype, "name", "", false, true)
+    restricted := ts_runtime_throwTypeErrorIntrinsic()
+    for key in ["arguments", "caller"]
+        prototype.StoreDescriptor(key, Map("get", restricted, "set", restricted, "enumerable", false, "configurable", true))
     ts_runtime_intrinsicProperty(prototype, "call",
         ts_runtime_IntrinsicFunction("call", 1.0, ts_runtime_functionCall, false, true), true, true)
     ts_runtime_intrinsicProperty(prototype, "apply",
@@ -22,6 +25,23 @@ ts_runtime_installFunctionPrototype(prototype) {
 }
 
 ts_runtime_functionIntrinsic() => ts_runtime_builtInPrototype("Function").ts_runtime_functionConstructor
+
+ts_runtime_throwTypeErrorIntrinsic() {
+    static callback := ts_runtime_createThrowTypeError()
+    return callback
+}
+
+ts_runtime_createThrowTypeError() {
+    callback := ts_runtime_IntrinsicFunction("", 0.0, ts_runtime_restrictedFunctionProperty)
+    ts_runtime_intrinsicProperty(callback, "name", "", false, false)
+    ts_runtime_intrinsicProperty(callback, "length", 0.0, false, false)
+    callback.Extensible := false
+    return callback
+}
+
+ts_runtime_restrictedFunctionProperty(*) {
+    throw TypeError("This function property is inaccessible")
+}
 
 ts_runtime_emptyFunctionConstructor(args*) {
     return ts_runtime_emptyFunctionFromStrings(ts_runtime_functionArgumentStrings(args*))

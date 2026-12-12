@@ -137,7 +137,9 @@ function execute(test, folder) {
     }
   }
   if (result.javaScriptPackages) return { status: 'adaptation failure', reason: 'Compilation selected a JavaScript package' }
-  writeFileSync(script, '\ufeff' + result.code.replace('#Requires AutoHotkey v2.0\n', '$&' + reportError))
+  const observeModules = result.code.includes('ts_runtime_moduleErrorObserver(value := unset) {')
+    ? 'ts_runtime_moduleErrorObserver(type_ahk_test262_error)\n' : ''
+  writeFileSync(script, '\ufeff' + result.code.replace('#Requires AutoHotkey v2.0\n', '$&' + reportError + observeModules))
   // Generated property-escape cases build strings spanning the whole Unicode
   // code space before executing their assertions.
   const timeout = test.path.startsWith('built-ins/RegExp/property-escapes/generated/') &&

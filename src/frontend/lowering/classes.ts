@@ -113,10 +113,12 @@ export class ClassLowering {
       ]) },
     ]
     const markArity = (method: ts.MethodDeclaration | ts.AccessorDeclaration, isStatic: boolean, slot: string) => {
-      reflection.push({ kind: 'expression', expression: call(name('ts_runtime_nativeMethodArity'), [
+      this.context.runtime.add('functionSource')
+      reflection.push({ kind: 'expression', expression: call(name('ts_runtime_nativeMethodSource'), [
         isStatic ? staticReceiver : member(staticReceiver, 'Prototype'),
         { kind: 'string', value: this.classMemberName(method.name) },
         { kind: 'string', value: slot }, { kind: 'number', value: functionLength(method) }, this.displayName(method.name),
+        this.context.functions.functionSourceText(method),
       ]) })
     }
     const properties = new Map<string, Extract<ClassDeclaration['members'][number], { kind: 'property' }>>()
@@ -310,10 +312,10 @@ export class ClassLowering {
           receiver: name(receiver), receiverParameter: receiver, superHome: home,
         }))
         const prefix = ts.isGetAccessorDeclaration(member) ? 'get ' : ts.isSetAccessorDeclaration(member) ? 'set ' : ''
-        const implementation = this.context.runtimeCall('functionArity', [name(callback),
-          { kind: 'number', value: functionLength(member) }, call(name('ts_runtime_functionDisplayName'), [
+        const implementation = this.context.functions.withFunctionSource(name(callback), member,
+          call(name('ts_runtime_functionDisplayName'), [
             this.displayName(member.name, keys.get(member)), { kind: 'string', value: prefix },
-          ])])
+          ]))
         if (ts.isMethodDeclaration(member)) {
           installMethod(home, property!, implementation, member)
         } else {

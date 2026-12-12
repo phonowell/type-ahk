@@ -60,8 +60,10 @@ function numberOptions(): string {
     roundingMode: 'halfCeil', trailingZeroDisplay: 'stripIfInteger',
   } as Intl.NumberFormatOptions)
   const options = resolvedOptions.call(new Intl.NumberFormat('en-US')) as any
+  const negative = new Intl.NumberFormat('en-US', { signDisplay: 'negative', maximumFractionDigits: 0 })
   return [keys.join(','), format('1.025' as any), format('-1.025' as any), format(1),
-    options.roundingIncrement, options.roundingMode, options.roundingPriority, options.trailingZeroDisplay].join('/')
+    options.roundingIncrement, options.roundingMode, options.roundingPriority, options.trailingZeroDisplay,
+    negative.format(-0), negative.format(-0.1), negative.format(-2), negative.format(-Infinity)].join('/')
 }
 
 function intlReflection(): string {

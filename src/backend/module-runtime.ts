@@ -206,6 +206,9 @@ ts_runtime_evaluateModules(modules, entryIndex) {
     reportFailure(state, failure) {
         if state != 2
             return
+        observer := ts_runtime_moduleErrorObserver()
+        if observer
+            observer.Call(failure)
         detail := failure is Error ? Type(failure) : "[thrown value]"
         try {
             message := failure is Error ? ts_runtime_errorProperty(failure, "message") : failure
@@ -217,6 +220,13 @@ ts_runtime_evaluateModules(modules, entryIndex) {
         FileAppend("Module evaluation failed in " result.Failure.Path ": " detail Chr(10), "**", "UTF-8-RAW")
         ExitApp(1)
     }
+}
+
+ts_runtime_moduleErrorObserver(value := unset) {
+    static observer := false
+    if IsSet(value)
+        observer := value
+    return observer
 }
 
 ts_runtime_importModule(index, getNamespace) => ts_runtime_moduleSystem().Import(index, getNamespace)`

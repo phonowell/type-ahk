@@ -113,9 +113,9 @@ ts_runtime_objectSetPrototype(value, prototype) {
 }
 
 ts_runtime_trySetPrototype(value, prototype) {
-    if !IsObject(value) || ts_runtime_isNullish(value)
+    if !ts_runtime_isObjectValue(value)
         throw TypeError("Expected an object receiver")
-    if !IsObject(prototype) || ts_runtime_isNullish(prototype) && prototype != ts_runtime_null()
+    if prototype != ts_runtime_null() && !ts_runtime_isObjectValue(prototype)
         throw TypeError("Expected an object or null prototype")
     if Type(value) == "ts_runtime_Proxy"
         return value.Operation("setPrototypeOf", prototype)
@@ -131,9 +131,11 @@ ts_runtime_trySetPrototype(value, prototype) {
             return false
     }
     cursor := prototype
-    while IsObject(cursor) && cursor != ts_runtime_null() {
+    while cursor != ts_runtime_null() {
         if cursor == value
             return false
+        if Type(cursor) == "ts_runtime_Proxy"
+            break
         cursor := ts_runtime_objectGetPrototype(cursor)
     }
     ts_runtime_installPrototype(value, prototype)

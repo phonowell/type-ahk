@@ -43,15 +43,17 @@ ts_runtime_sourceFunctionProperty(callback, key) {
     return false
 }
 
-ts_runtime_nativeMethodArity(home, key, slot, length, label) {
+ts_runtime_nativeMethodSource(home, key, slot, length, label, source) {
     descriptor := home.GetOwnPropDesc(key)
     prefix := slot == "Get" ? "get " : slot == "Set" ? "set " : ""
-    ts_runtime_functionArity(descriptor.%slot%, length, ts_runtime_functionDisplayName(label, prefix))
+    ts_runtime_functionSource(descriptor.%slot%, source, 0, length, ts_runtime_functionDisplayName(label, prefix))
 }`
 
 export const functionToStringRuntime = `ts_runtime_functionToString(callback, *) {
     if !ts_runtime_canStringifyFunction(callback)
         throw TypeError("Expected a function receiver")
+    if callback is ts_runtime_ReceiverCallable && !ObjHasOwnProp(callback, "ts_runtime_sourceText")
+        callback := callback.Callback
     return ObjHasOwnProp(callback, "ts_runtime_sourceText") ? callback.ts_runtime_sourceText
         : "function () { [native code] }"
 }
