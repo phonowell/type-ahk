@@ -51,7 +51,7 @@ ts_runtime_weakShutdown(*) {
     return 0
 }
 
-class ts_runtime_WeakTarget {
+class ts_runtime_WeakTargetState {
     __New(pointer, retained := false) {
         this.Pointer := pointer
         this.Retained := retained
@@ -71,7 +71,7 @@ class ts_runtime_WeakTarget {
 ts_runtime_weakTarget(value) {
     static shutdownHook := OnExit(ts_runtime_weakShutdown)
     if !(value is Object) || ObjHasOwnProp(value, "__Class")
-        return ts_runtime_WeakTarget(0, value)
+        return ts_runtime_WeakTargetState(0, value)
     prior := A_IsCritical
     Critical("On")
     try {
@@ -79,8 +79,8 @@ ts_runtime_weakTarget(value) {
         if ObjHasOwnProp(value, "ts_runtime_weakTargetState") && value.ts_runtime_weakTargetState.Pointer == pointer
             return value.ts_runtime_weakTargetState
         if HasMethod(value, "__Delete")
-            return ts_runtime_WeakTarget(0, value)
-        state := ts_runtime_WeakTarget(pointer)
+            return ts_runtime_WeakTargetState(0, value)
+        state := ts_runtime_WeakTargetState(pointer)
         value.DefineProp("ts_runtime_weakTargetState", {Value: state})
         value.DefineProp("__Delete", {Call: ts_runtime_releaseWeakTarget})
         return state
