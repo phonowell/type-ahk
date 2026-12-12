@@ -167,6 +167,7 @@ const cases = [
   ['iterator-results/main', await iteratorResults()],
   ['thenables/main', await thenables()],
   ['computed-import/main', await computedImport()],
+  ['dynamic-import/namespace-main', 'same'],
   ['runtime-classes/main', runtimeClasses()],
   ['private-members/main', privateMembers()],
   ['super-writes/main', superWrites()],

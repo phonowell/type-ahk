@@ -1,5 +1,4 @@
 import * as state from './state.ts'
-import { shared } from './namespace-merged.ts'
 
 export async function scenario(): Promise<string> {
   const before = state.trace
@@ -20,7 +19,7 @@ export async function scenario(): Promise<string> {
   errors += await import('./broken.ts').catch((reason: unknown) => reason as string)
   if (left !== right) await import('./unused.ts')
   return before + '/' + during + '/' + beforeValue + '/' + later.count + '/' +
-    (left === later && state === sameState && state === shared ? 'same' : 'different') + '/' + state.trace + '/' + errors + '/' + await importArguments() + '/' + await failedLink()
+    (left === later && state === sameState ? 'same' : 'different') + '/' + state.trace + '/' + errors + '/' + await importArguments() + '/' + await failedLink()
 }
 
 async function failedLink(): Promise<string> {
