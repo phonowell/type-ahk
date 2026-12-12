@@ -393,12 +393,12 @@ export const intlRelativeTimeRuntime = String.raw`class ts_runtime_IntlRelativeT
         capacity := 128
         Loop {
             status := 0
-            buffer := Buffer(capacity * 2)
+            output := Buffer(capacity * 2)
             length := DllCall(entry, "Ptr", this.Handle, "Double", amount, "Int", unit,
-                "Ptr", buffer, "Int", capacity, "Int*", &status, "CDecl Int")
+                "Ptr", output, "Int", capacity, "Int*", &status, "CDecl Int")
             if status != 15 {
                 ts_runtime_intlCheck(status, "format relative time")
-                return length ? StrGet(buffer, length, "UTF-16") : ""
+                return length ? StrGet(output, length, "UTF-16") : ""
             }
             capacity := length + 1
         }
