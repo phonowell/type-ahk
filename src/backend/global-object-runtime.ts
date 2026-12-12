@@ -17,6 +17,7 @@ const families = [
   [Object.keys(errorConstructors), 'errorIntrinsic', 'errorIntrinsic'],
   [binaryStorageConstructors, 'binaryIntrinsic', 'binaryIntrinsic'],
   [keyedConstructors, 'keyedIntrinsic', 'keyedIntrinsic'],
+  [['WeakRef', 'FinalizationRegistry'], 'weakReferences', 'weakReferenceIntrinsic'],
   [Object.keys(typedArrays), 'typedArrayIntrinsic', 'typedArrayIntrinsic'],
   [['isFinite', 'isNaN', 'parseFloat', 'parseInt'], 'scalarIntrinsic', 'globalNumberIntrinsic'],
   [uriGlobals, 'uri', 'uriIntrinsic'],
