@@ -122,7 +122,7 @@ class ts_runtime_ArrayIterator {
     }
 }
 
-class ts_runtime_StringIterator extends ts_runtime_ArrayIterator {
+class ts_runtime_StringCodePointIterator extends ts_runtime_ArrayIterator {
     ts_runtime_intrinsicPrototype() => ts_runtime_iteratorPrototype("String Iterator")
 }
 

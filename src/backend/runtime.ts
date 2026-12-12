@@ -264,7 +264,7 @@ ts_runtime_runContinuation(result) {
   regexpMatch: regexpMatchRuntime,
   regexpMatchAll: regexpMatchAllRuntime,
   stringIterator: `ts_runtime_stringIterator(receiver, *) {
-    return ts_runtime_StringIterator(ts_runtime_stringItems(ts_runtime_stringSource(receiver)))
+    return ts_runtime_StringCodePointIterator(ts_runtime_stringItems(ts_runtime_stringSource(receiver)))
 }`,
   bigint: bigintRuntime,
   bigintConversion: bigintConversionRuntime,
