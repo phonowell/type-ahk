@@ -14,8 +14,10 @@ ts_runtime_objectGetOwnPropertyDescriptor(record, key) {
 
 ts_runtime_descriptorObject(descriptor) {
     result := ts_runtime_RecordMap()
-    for field, value in descriptor
-        result.SetData(field, value)
+    for field in ["value", "writable", "get", "set", "enumerable", "configurable"] {
+        if descriptor.Has(field)
+            result.SetData(field, descriptor[field])
+    }
     return result
 }
 
@@ -64,7 +66,7 @@ ts_runtime_toPropertyDescriptor(attributes) {
         case "enumerable", "configurable", "writable":
             value := ts_runtime_truthy(value)
         case "get", "set":
-            if value != ts_runtime_undefined() && (!IsObject(value) || !HasMethod(value, "Call") || value is Class)
+            if value != ts_runtime_undefined() && ts_runtime_typeOf(value) != "function"
                 throw TypeError("An accessor must be callable or undefined")
         }
         descriptor[field] := value

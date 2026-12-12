@@ -40,37 +40,23 @@ ts_runtime_isObjectValue(value) {
     return IsObject(value) && Type(value) != "ts_runtime_BigInt" && Type(value) != "ts_runtime_SymbolValue" && !ts_runtime_isNullish(value)
 }
 
-ts_runtime_toPrimitive(value, hint := "default", active := unset) {
+ts_runtime_toPrimitive(value, hint := "default") {
     if !ts_runtime_isObjectValue(value)
         return value
-    callback := ts_runtime_conversionMethod(value, ts_runtime_wellKnownSymbol("toPrimitive"), "ts_runtime_symbol_toPrimitive")
+    callback := ts_runtime_dynamicRead(value, ts_runtime_wellKnownSymbol("toPrimitive"))
     if !ts_runtime_isNullish(callback) {
-        if !IsObject(callback) || !HasMethod(callback, "Call") || callback is Class
+        if ts_runtime_typeOf(callback) != "function"
             throw TypeError("Symbol.toPrimitive must be callable")
-        result := callback.Call(hint)
+        result := ts_runtime_dynamicInvoke(callback, value, hint)
         if ts_runtime_isObjectValue(result)
             throw TypeError("Symbol.toPrimitive must return a primitive")
         return result
     }
     methods := hint == "string" ? ["toString", "valueOf"] : ["valueOf", "toString"]
     for method in methods {
-        property := method == "valueOf" ? "ts_runtime_valueOfMember" : "ts_runtime_toStringMember"
-        present := value is Map ? value.Has(method) : HasProp(value, property)
-        if !present {
-            if method == "toString" {
-                if value is Array
-                    return ts_runtime_arrayPrimitive(value, IsSet(active) ? active : Map())
-                if ts_runtime_canStringifyFunction(value)
-                    return ts_runtime_functionToString(value)
-                return "[object Object]"
-            }
-            continue
-        }
-        callback := ts_runtime_conversionMethod(value, method, property)
-        if IsObject(callback) && HasMethod(callback, "Call") {
-            if callback is Class
-                throw TypeError("A class constructor cannot be called as a conversion method")
-            result := callback.Call()
+        callback := ts_runtime_dynamicRead(value, method)
+        if ts_runtime_typeOf(callback) == "function" {
+            result := ts_runtime_dynamicInvoke(callback, value)
             if !ts_runtime_isObjectValue(result)
                 return result
         }
@@ -78,25 +64,19 @@ ts_runtime_toPrimitive(value, hint := "default", active := unset) {
     throw TypeError("Cannot convert the object to a primitive")
 }
 
-ts_runtime_conversionMethod(receiver, key, property) {
-    if receiver is Map
-        return ts_runtime_bindRecordCall(receiver, key, true)
-    return ts_runtime_classCallTarget(receiver, property)
-}
-
-ts_runtime_arrayPrimitive(items, active, separator := ",", length := unset) {
+ts_runtime_arrayPrimitive(items, separator, length) {
+    static active := Map()
     if active.Has(items)
         return ""
     active[items] := true
     text := ""
     try {
-        length := length ?? ts_runtime_arrayLikeLength(items)
         Loop length {
             if A_Index > 1
                 text .= separator
             item := ts_runtime_arrayLikeGet(items, A_Index - 1)
             if !ts_runtime_isNullish(item)
-                text .= ts_runtime_toString(ts_runtime_toPrimitive(item, "string", active))
+                text .= ts_runtime_toString(ts_runtime_toPrimitive(item, "string"))
         }
     } finally {
         active.Delete(items)

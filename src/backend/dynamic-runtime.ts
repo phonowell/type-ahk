@@ -101,7 +101,7 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return ts_runtime_classRead(receiver, member)
     if ObjHasOwnProp(receiver, "ts_runtime_nullClassPrototype")
         return ts_runtime_undefined()
-    return ts_runtime_readPrototype(ts_runtime_objectPrototype(), key, receiver)
+    return ts_runtime_prototypeProperty(ts_runtime_objectGetPrototype(receiver), key, receiver)
 }
 
 ts_runtime_readPrototype(prototype, key, receiver) {
@@ -144,7 +144,8 @@ ts_runtime_dynamicWrite(receiver, key, value) {
     }
     if HasProp(receiver, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
         return receiver.Write(index, value)
-    if ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride") {
+    if ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride") || receiver is ts_runtime_PrimitiveBox ||
+        receiver is ts_runtime_BoxedString || receiver is Error || HasMethod(receiver, "ts_runtime_intrinsicPrototype") {
         if !ts_runtime_setOverriddenProperty(receiver, key, value, receiver)
             throw TypeError("Cannot assign to the property")
         return value
@@ -159,40 +160,15 @@ ts_runtime_dynamicHas(key, receiver) {
     if !ts_runtime_isObjectValue(receiver)
         throw TypeError("The right operand of in must be an object")
     key := ts_runtime_propertyKey(key)
-    if receiver is ts_runtime_RecordMap
-        return receiver.Has(key)
-    if ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride") {
+    while ts_runtime_isObjectValue(receiver) {
+        if receiver is ts_runtime_RecordMap
+            return receiver.Has(key)
         if HasProp(receiver, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
             return ts_runtime_validTypedIndex(receiver, index)
-        prototype := receiver.ts_runtime_prototypeOverride
-        return !!ts_runtime_ownPropertyDescriptor(receiver, key) ||
-            ts_runtime_isObjectValue(prototype) && ts_runtime_dynamicHas(key, prototype)
-    }
-    if receiver is ts_runtime_RegExp {
-        state := receiver.OwnProperties()
-        if key == "lastIndex" || (state && state.HasOwnKey(key))
+        if ts_runtime_ownPropertyDescriptor(receiver, key)
             return true
+        receiver := ts_runtime_objectGetPrototype(receiver)
     }
-    if !(ts_runtime_sourceFunctionProperty(receiver, key) is Integer)
-        return true
-    if key == "prototype" && (ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor") || ObjHasOwnProp(receiver, "Prototype"))
-        return true
-    if receiver is Array
-        return ts_runtime_arrayHas(key, receiver)
-    if HasProp(receiver, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
-        return ts_runtime_validTypedIndex(receiver, index)
-    if receiver is ts_runtime_BoxedString
-        return ts_runtime_stringGet(receiver, key) != ts_runtime_undefined()
-    if HasProp(receiver, ts_runtime_classKey(key))
-        return true
-    if HasProp(receiver, "ts_runtime_builtinConstructor")
-        return receiver.ts_runtime_builtinConstructor.Has(key)
-    if HasProp(receiver, "ts_runtime_sourceBase")
-        return ts_runtime_dynamicHas(key, receiver.ts_runtime_sourceBase)
-    if HasProp(receiver, "ts_runtime_nativePrototype")
-        return !ts_runtime_isNullish(receiver.ts_runtime_nativePrototype) && ts_runtime_dynamicHas(key, receiver.ts_runtime_nativePrototype)
-    if HasMethod(receiver, "ts_runtime_intrinsicPrototype")
-        return ts_runtime_dynamicHas(key, receiver.ts_runtime_intrinsicPrototype())
     return false
 }
 
