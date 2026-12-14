@@ -3,6 +3,7 @@ import { parse } from 'acorn'
 import { setGeneratedOrigin } from './diagnostic.js'
 import { evalCompletion } from './eval-completion.js'
 import { sourceAlternatives } from './source-alternatives.js'
+import { classHeritage } from './classes.js'
 
 export type FunctionSource =
   | { readonly syntaxError: string; readonly indirect?: true }
@@ -13,15 +14,15 @@ export type LiteralFunction = FunctionSource
   | { readonly alternatives: readonly { readonly arguments: readonly string[]; readonly function: FunctionSource }[] }
 
 const evalBodies = new WeakMap<ts.Node, ts.ConciseBody>()
-const directEvalSources = new WeakSet<ts.SourceFile>()
+const directEvalSources = new WeakMap<ts.SourceFile, ts.CallExpression>()
 
 export function literalEvalUses(node: ts.Node, visitor: (candidate: ts.Node) => true | undefined): true | undefined {
   const body = evalBodies.get(node)
   return body && visitor(body)
 }
 
-export function isDirectEvalSource(file: ts.SourceFile): boolean {
-  return directEvalSources.has(file)
+export function directEvalOrigin(file: ts.SourceFile): ts.CallExpression | undefined {
+  return directEvalSources.get(file)
 }
 
 export function literalFunctions(
@@ -129,31 +130,10 @@ export function literalFunctions(
   }
 
   function prepareEval(node: ts.CallExpression, source: string, direct: boolean): void {
-    if (direct && /#[\p{ID_Start}$_]/u.test(source)) {
-      for (let owner = node.parent; owner; owner = owner.parent) {
-        if (ts.isClassLike(owner)) return
-      }
-    }
-    const method = direct ? enclosingEvalContext(node) : undefined
-    // A class constructor needs a separate binding for calls to super().
-    if (method && ts.isConstructorDeclaration(method) && /\bsuper\s*\(/.test(source)) return
-    const canUseSuper = !!method && (ts.isConstructorDeclaration(method) ||
-      (ts.isMethodDeclaration(method) || ts.isAccessor(method)) && ts.isClassLike(method.parent))
-    const directive = direct ? '"use strict";\n' : ''
-    let prefix = directive
+    let prefix: string
     let statements: ReturnType<typeof parse>['body']
     try {
-      const options = { ecmaVersion: 'latest' as const, allowSuperOutsideMethod: canUseSuper }
-      if (method && /\bnew\b/.test(source)) {
-        prefix = 'function __typeAhkEvalContext() {\n' + directive
-        const parsed = parse(prefix + source + '\n}', options).body[0]
-        if (parsed?.type !== 'FunctionDeclaration' || parsed.body.end !== prefix.length + source.length + 2) {
-          throw new SyntaxError('Invalid eval source')
-        }
-        statements = parsed.body.body.slice(1)
-      } else {
-        statements = parse(prefix + source, options).body.slice(direct ? 1 : 0)
-      }
+      ;({ prefix, statements } = parseEval(node, source, direct))
     } catch (error) {
       if (!(error instanceof SyntaxError)) throw error
       sites.set(node, direct ? { syntaxError: error.message } : { syntaxError: error.message, indirect: true })
@@ -192,18 +172,61 @@ export function literalFunctions(
     sites.set(node, { evaluation: statement.expression.expression, direct })
     if (direct) {
       evalBodies.set(node, statement.expression.expression.body)
-      directEvalSources.add(generated)
+      directEvalSources.set(generated, node)
     }
   }
 }
 
-function enclosingEvalContext(node: ts.Node): ts.FunctionLikeDeclaration | undefined {
+function enclosingEvalContext(node: ts.Node): ts.FunctionLikeDeclaration | ts.ClassStaticBlockDeclaration | ts.PropertyDeclaration | undefined {
   for (let child = node; child.parent; child = child.parent) {
     const owner = child.parent
-    if (ts.isClassStaticBlockDeclaration(owner) || ts.isPropertyDeclaration(owner) && owner.initializer === child) return
+    if (ts.isClassStaticBlockDeclaration(owner) || ts.isPropertyDeclaration(owner) && owner.initializer === child) return owner
     if (ts.isFunctionLike(owner) && !ts.isArrowFunction(owner) && 'body' in owner &&
         (!owner.name || owner.name !== child || !ts.isComputedPropertyName(child))) return owner
   }
+}
+
+function parseEval(node: ts.CallExpression, source: string, direct: boolean) {
+  const options = { ecmaVersion: 'latest' as const }
+  const directive = direct ? '"use strict";\n' : ''
+  const context = direct ? enclosingEvalContext(node) : undefined
+  if (!context) return { prefix: directive, statements: parse(directive + source, options).body.slice(direct ? 1 : 0) }
+  const privateNames = new Set<string>()
+  for (let parent: ts.Node | undefined = node.parent; parent; parent = parent.parent) {
+    if (!ts.isClassLike(parent)) continue
+    for (const member of parent.members) {
+      if (member.name && ts.isPrivateIdentifier(member.name)) privateNames.add(member.name.text)
+    }
+  }
+  const fields = [...privateNames].map(name => name + ';').join('\n')
+  const fieldContext = ts.isPropertyDeclaration(context) || ts.isClassStaticBlockDeclaration(context)
+  const constructor = ts.isConstructorDeclaration(context)
+  const method = ts.isMethodDeclaration(context) || ts.isAccessor(context)
+  const derived = constructor && ts.isClassLike(context.parent) && !!classHeritage(context.parent)
+  if (!fieldContext && !constructor && !method && !privateNames.size) {
+    const prefix = 'function __typeAhkEvalContext(){\n' + directive
+    const body = parse(prefix + source + '\n}', options).body[0]
+    if (body?.type !== 'FunctionDeclaration' || body.end !== prefix.length + source.length + 2) {
+      throw new SyntaxError('Invalid eval source')
+    }
+    return { prefix, statements: body.body.body.slice(1) }
+  }
+  const header = fieldContext ? 'static {' : constructor ? 'constructor(){' : '__typeAhkEvalContext(){'
+  const nested = !fieldContext && !constructor && !method
+  const prefix = `class __typeAhkEvalClass${derived ? ' extends Object' : ''}{\n${fields}\n${header}\n` +
+    (nested ? 'function __typeAhkEvalFunction(){\n' : '') + directive
+  const body = parse(prefix + source + (nested ? '\n}}}' : '\n}}'), options).body[0]
+  if (body?.type !== 'ClassDeclaration' || body.end !== prefix.length + source.length + (nested ? 4 : 3)) {
+    throw new SyntaxError('Invalid eval source')
+  }
+  const entry = body.body.body.at(-1)
+  if (entry?.type === 'StaticBlock') return { prefix, statements: entry.body.slice(1) }
+  if (entry?.type !== 'MethodDefinition') throw new SyntaxError('Invalid eval source')
+  const statements = entry.value.body.body
+  if (!nested) return { prefix, statements: statements.slice(1) }
+  const inner = statements[0]
+  if (inner?.type !== 'FunctionDeclaration') throw new SyntaxError('Invalid eval source')
+  return { prefix, statements: inner.body.body.slice(1) }
 }
 
 function hasUseStrict(statements: ReturnType<typeof parse>['body']): boolean {

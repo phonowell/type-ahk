@@ -66,6 +66,7 @@ export interface FunctionOptions {
   newTarget?: Expression
   captureNewTarget?: boolean
   expressionSuper?: boolean
+  runSuper?: Scope['runSuper']
   generatorOwner?: string
 }
 

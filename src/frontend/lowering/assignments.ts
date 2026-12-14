@@ -47,11 +47,28 @@ export class AssignmentLowering {
       }
     }
     this.context.runtime.add('numericUpdate')
-    if ((prefix || discard) && ts.isIdentifier(target) && !this.context.bindings.isRuntimeUnbound(target) &&
-        this.context.values.kind(node.operand) === 'number') {
+    if (ts.isIdentifier(target) && !this.context.bindings.isRuntimeUnbound(target)) {
       const binding = this.assignmentTarget(target, scope)
       const value = name(binding)
       const operator = increment ? '+' : '-'
+      if (!prefix && !discard) {
+        const previous = this.context.bindings.allocate('numeric')
+        const numeric = name(previous)
+        const read: Expression = {
+          kind: 'conditional', test: this.context.expressions.binary('is', value, name('Float')),
+          yes: value, no: call(name('ts_runtime_toNumeric'), [value]),
+        }
+        return {
+          kind: 'sequence', first: { kind: 'assign-value', name: previous, value: read },
+          last: { kind: 'sequence', first: {
+            kind: 'assign-value', name: binding, value: {
+              kind: 'conditional', test: this.context.expressions.binary('is', numeric, name('Float')),
+              yes: this.context.expressions.binary(operator, numeric, { kind: 'number', value: 1 }),
+              no: call(name('ts_runtime_stepNumeric'), [numeric, { kind: 'boolean', value: increment }]),
+            },
+          }, last: numeric },
+        }
+      }
       return { kind: 'assign-value', name: binding, value: {
         kind: 'conditional', test: this.context.expressions.binary('is', value, name('Float')),
         yes: this.context.expressions.binary(operator, value, { kind: 'number', value: 1 }),

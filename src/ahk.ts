@@ -45,7 +45,6 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayLike
   | 'intlCase' | 'intlCollator' | 'intlPluralRules' | 'intlRelativeTime'
   | 'dynamicDispatch' | 'dynamicDelete' | 'instanceOf'
   | 'dynamicEnumeration'
-  | 'functionClassBase'
   | 'numberFormat' | 'math' | 'globalNumber' | 'uri' | 'primitiveOwn' | 'symbolRegistry' | 'symbolProperties'
   | 'recordIntegrity' | 'reflect' | 'bigintConversion' | 'stringConstruct' | 'atomicWait' | 'atomicInteger'
   | 'proxyIntrinsic'

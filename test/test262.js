@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync, writeSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync, writeSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -67,6 +67,15 @@ function moduleWorkspace(sourceFile, source, prefix, workspace) {
     const local = join(workspace, relative(testRoot, file).replace(/\.js$/, '.ts'))
     mkdirSync(dirname(local), { recursive: true })
     writeFileSync(local, (file === sourceFile ? prefix : '// @ts-nocheck\n') + text)
+    if (hasComputedImport(file, text)) {
+      // Sibling fixtures are available to computed imports even when they
+      // have no literal specifier for preProcessFile to discover.
+      for (const name of readdirSync(dirname(file))) {
+        if (!name.endsWith('_FIXTURE.js')) continue
+        const fixture = join(dirname(file), name)
+        if (!pending.has(fixture)) pending.set(fixture, readFileSync(fixture, 'utf8'))
+      }
+    }
     for (const { fileName } of ts.preProcessFile(text, true, true).importedFiles) {
       const dependency = resolve(dirname(file), fileName)
       const outside = relative(testRoot, dependency)
@@ -76,6 +85,17 @@ function moduleWorkspace(sourceFile, source, prefix, workspace) {
     }
   }
   return join(workspace, relative(testRoot, sourceFile).replace(/\.js$/, '.ts'))
+}
+
+function hasComputedImport(file, text) {
+  if (!/\bimport\s*\(/u.test(text)) return false
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS)
+  function visit(node) {
+    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+        node.arguments[0] && !ts.isStringLiteralLike(node.arguments[0])) return true
+    return ts.forEachChild(node, visit)
+  }
+  return ts.forEachChild(source, visit) === true
 }
 
 function execute(test, folder) {
@@ -114,18 +134,24 @@ function execute(test, folder) {
   }
   if (result.javaScriptPackages) return { status: 'adaptation failure', reason: 'Compilation selected a JavaScript package' }
   writeFileSync(script, '\ufeff' + result.code.replace('#Requires AutoHotkey v2.0\n', '$&' + reportError))
+  // Generated property-escape cases build strings spanning the whole Unicode
+  // code space before executing their assertions.
+  const timeout = test.path.startsWith('built-ins/RegExp/property-escapes/generated/') &&
+    test.includes.includes('regExpUtils.js') ? 20_000 : 5_000
+  const start = performance.now()
   const run = spawnSync(interpreter, ['/ErrorStdOut=UTF-8', script], {
-    cwd: dirname(script), encoding: 'utf8', timeout: 5_000, windowsHide: true,
+    cwd: dirname(script), encoding: 'utf8', timeout, windowsHide: true,
   })
+  const runtimeMs = Math.round(performance.now() - start)
   const stdout = run.stdout?.replaceAll('\r\n', '\n').trim()
   const stderr = run.stderr?.replaceAll('\r\n', '\n').trim()
-  if (run.error) return { status: 'execution failure', reason: run.error.message, stdout, stderr }
+  if (run.error) return { status: 'execution failure', reason: run.error.message, runtimeMs, stdout, stderr }
   if (test.negative) {
-    if (run.status === 70 && !stdout && stderr?.split('\n', 1)[0] === marker + test.negative.type) return { status: 'passed' }
+    if (run.status === 70 && !stdout && stderr?.split('\n', 1)[0] === marker + test.negative.type) return { status: 'passed', runtimeMs }
   } else if (run.status === 0 && !stderr && stdout === (asynchronous ? 'Test262:AsyncTestComplete' : '')) {
-    return { status: 'passed' }
+    return { status: 'passed', runtimeMs }
   }
-  return { status: 'unexpected outcome', exitCode: run.status, stdout, stderr }
+  return { status: 'unexpected outcome', exitCode: run.status, runtimeMs, stdout, stderr }
 }
 
 function runCases(rows, onResult) {

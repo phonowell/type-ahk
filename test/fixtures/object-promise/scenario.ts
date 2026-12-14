@@ -34,7 +34,33 @@ export async function objectPromise(): Promise<string> {
     if (error instanceof AggregateError) errors += '/' + error.errors.length
   }
   const constructed = new AggregateError([1,2], 'message', { cause: 3 })
+  const resolverMetadata = (resolver: Function) => {
+    const length = Object.getOwnPropertyDescriptor(resolver, 'length')!
+    const name = Object.getOwnPropertyDescriptor(resolver, 'name')!
+    return [Object.getOwnPropertyNames(resolver).join(','), length.value, length.configurable,
+      length.enumerable, name.value === '', name.configurable].join(':')
+  }
+  let adopted = ''
+  await Promise.resolve({
+    then(resolve: (value: number) => void, reject: (reason: unknown) => void) {
+      adopted = resolverMetadata(resolve) + ':' + resolverMetadata(reject)
+      resolve(1)
+    },
+  })
+  let combinator = ''
+  class Custom extends Promise<number> {
+    static resolve(value = 0): any {
+      return {
+        then(resolve: (value: number) => void) {
+          combinator = resolverMetadata(resolve)
+          resolve(value)
+        },
+      }
+    }
+  }
+  await Promise.all.call(Custom, [4])
   return [first, copy === target, copy[secret], keys, symbols, descriptors['hidden'].enumerable,
     value['__proto__'], value.a, groups[4]?.join(','), Object.getPrototypeOf(groups) === null,
-    mapped.get(3)?.join(','), await race, any, didSettle, errors, constructed.message, constructed.cause].join('/')
+    mapped.get(3)?.join(','), await race, any, didSettle, errors, constructed.message, constructed.cause,
+    resolverMetadata(earlier.resolve), adopted, combinator].join('/')
 }

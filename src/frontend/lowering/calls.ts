@@ -433,10 +433,7 @@ export class CallLowering {
       }
     }
     if (method === 'push') {
-      const values = node.arguments.map((argument) => {
-        return this.context.expressions.lower(argument, scope)
-      })
-      return this.context.runtimeCall('arrayPush', [receiver, ...values])
+      return this.context.runtimeCall('arrayPush', [receiver, ...this.arguments(node, scope)])
     }
     return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
   }

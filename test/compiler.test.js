@@ -116,8 +116,8 @@ test('TH1–TH3 compile record and class thenable resolution', () => {
 
 test('S1, S2 compile classes, fields, accessors and base calls', () => {
   const code = assertCode(join(fixtures, 'classes/main.ts'))
-  assert.match(code, /class ts_Derived extends ts_Base/)
-  assert.match(code, /super\.__New/)
+  assert.match(code, /ts_runtime_createClass\(ts_Base,/)
+  assert.match(code, /ts_runtime_invokeSuper\(ts_Derived\.Prototype/)
   assert.match(code, /ts_runtime_instanceOf\([^\r\n]*, ts_Derived\)/)
 })
 
@@ -127,19 +127,12 @@ test('RC1–RC3 compile runtime classes, inheritance and lexical captures', () =
   assert.match(code, /ts_runtime_superMethod\(/)
 })
 
-test('DC7 locates unsupported function superclass behavior', (t) => {
+test('DC7 compiles replacement objects and new.target in function superclasses', (t) => {
   const entry = join(workspace(t), 'entry.ts')
-  for (const [body, message] of [
-    ['return { replacement: true }', /initialize the receiver in place/],
-    ['return new.target', /cannot inspect new\.target/],
-  ]) {
-    writeFileSync(entry, 'class Child extends (function () {\n  ' + body + '\n} as any) {}')
-    const result = compile({ entry })
-    assert.equal(result.ok, false)
-    assert.equal(result.diagnostics[0].code, 'AHK1001')
-    assert.equal(result.diagnostics[0].line, 2)
-    assert.match(result.diagnostics[0].message, message)
-  }
+  writeFileSync(entry, 'class Child extends (function () { return { target: new.target } } as any) {}\nnew Child()')
+  const code = assertCode(entry)
+  assert.match(code, /ts_runtime_captureFunctionNewTarget\(\)/)
+  assert.match(code, /ts_runtime_invokeSuper\(ts_Child\.Prototype/)
 })
 
 test('PM1, PM2 compile private element checks, initialization and writes', () => {

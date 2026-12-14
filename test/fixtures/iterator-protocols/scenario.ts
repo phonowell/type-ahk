@@ -153,5 +153,7 @@ function builtInFactories(): string {
   let valueError = ''
   try { for (const value of badValue) void value } catch (error) { valueError = String(error) }
   function read(first: number, ...rest: number[]) { return [first, rest.length].join(':') }
-  return [head, delegate().next().value, letter, closed, failed, [...array].join(':'), read(...[0, ...array]), valueError].join(',')
+  const pushed = [0]
+  pushed.push(...array)
+  return [head, delegate().next().value, letter, closed, failed, [...array].join(':'), read(...[0, ...array]), pushed.join(':'), valueError].join(',')
 }

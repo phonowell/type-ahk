@@ -8,5 +8,6 @@
 | LE4 | Literal evaluation preserves completion values of conditionals, loops, switches and labeled statements. Empty blocks and declarations preserve an earlier value. A normal finally block preserves the result of the try or catch block. |
 | LE5 | A literal passed to a comma expression ending in the built-in eval or to an immutable alias evaluates in the global environment. The callee expression runs before evaluation. |
 | LE6 | Direct literal eval can read `this`, `arguments` and `new.target` from an enclosing ordinary function, and can read `super` properties when enclosed by a compiled class method. A top-level return inside an eval string is a SyntaxError. |
+| LE7 | Class contexts expose lexical private names to direct eval. Unknown private names and `arguments` in field initializers are syntax errors. Direct eval in a derived constructor can call `super()` and initializes the constructor receiver and fields. |
 
 Nonempty runtime-computed source and sloppy indirect `var` and function declarations require further runtime support.

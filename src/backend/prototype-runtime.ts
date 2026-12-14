@@ -35,6 +35,8 @@ ts_runtime_objectGetPrototype(value) {
             return base.ts_runtime_nativePrototype
         if IsObject(base) && ObjHasOwnProp(base, "ts_runtime_builtinConstructor")
             return base.ts_runtime_builtinConstructor
+        if IsObject(base) && ObjHasOwnProp(base, "ts_runtime_sourceBase")
+            return base.ts_runtime_sourceBase
     }
     if IsObject(value) && HasMethod(value, "ts_runtime_intrinsicPrototype")
         return value.ts_runtime_intrinsicPrototype()

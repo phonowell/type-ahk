@@ -18,7 +18,7 @@ ts_runtime_runPromiseExecutor(promise, executor) {
 }
 
 ts_runtime_nativePromiseCapability(promise) {
-    return {Promise: promise, Resolve: resolve, Reject: reject}
+    return {Promise: promise, Resolve: ts_runtime_promiseResolver(resolve), Reject: ts_runtime_promiseResolver(reject)}
 
     resolve(value := unset, *) {
         promise.Resolve(value ?? ts_runtime_undefined())
@@ -30,12 +30,14 @@ ts_runtime_nativePromiseCapability(promise) {
     }
 }
 
+ts_runtime_promiseResolver(callback) => ts_runtime_IntrinsicFunction("", 1.0, callback)
+
 ts_runtime_newPromiseCapability(constructor) {
     if constructor == ts_runtime_promiseIntrinsic()
         return ts_runtime_nativePromiseCapability(ts_runtime_Promise())
     resolve := ts_runtime_undefined()
     reject := ts_runtime_undefined()
-    promise := ts_runtime_construct(constructor, initialize)
+    promise := ts_runtime_construct(constructor, ts_runtime_IntrinsicFunction("", 2.0, initialize))
     if ts_runtime_typeOf(resolve) != "function" || ts_runtime_typeOf(reject) != "function"
         throw TypeError("Promise capability requires callable resolvers")
     return {Promise: promise, Resolve: resolve, Reject: reject}
@@ -104,7 +106,7 @@ export const asyncRuntime = `class ts_runtime_Promise {
         ts_runtime_asyncQueue(invokeThen)
 
         invokeThen() {
-            try ts_runtime_dynamicInvoke(callback, value, accept, decline)
+            try ts_runtime_dynamicInvoke(callback, value, ts_runtime_promiseResolver(accept), ts_runtime_promiseResolver(decline))
             catch Any as error {
                 decline(error)
             }
