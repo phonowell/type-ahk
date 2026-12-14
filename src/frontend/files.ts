@@ -1,4 +1,4 @@
-import { basename, dirname, normalize } from 'node:path'
+import { basename, dirname, normalize, sep } from 'node:path'
 import ts from 'typescript'
 
 export type SourceFiles = Pick<ts.System,
@@ -14,6 +14,10 @@ const { matchFiles } = ts as typeof ts & {
   matchFiles(root: string, extensions: readonly string[] | undefined, excludes: readonly string[] | undefined,
     includes: readonly string[] | undefined, caseSensitive: boolean, currentDirectory: string,
     depth: number | undefined, entries: (path: string) => DirectoryEntries, realpath: (path: string) => string): string[]
+}
+
+export function slash(path: string): string {
+  return path.split(sep).join('/')
 }
 
 export function canonicalPath(path: string, caseSensitive: boolean): string {

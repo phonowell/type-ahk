@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-export interface WindowsPackager {
+interface WindowsPackager {
   converter: string
   base: string
 }

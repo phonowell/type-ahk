@@ -35,7 +35,7 @@ interface ModuleScope {
   declarations: Statement[]
 }
 
-export interface SuspensionJump {
+interface SuspensionJump {
   callback: string
   cleanup?: SuspensionCleanup
 }

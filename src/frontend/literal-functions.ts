@@ -26,11 +26,10 @@ export function directEvalOrigin(file: ts.SourceFile): ts.CallExpression | undef
 }
 
 export function literalFunctions(
-  program: ts.Program, host: ts.CompilerHost | undefined, files: readonly ts.SourceFile[],
+  program: ts.Program, host: ts.CompilerHost, files: readonly ts.SourceFile[],
 ): { program: ts.Program; sites: ReadonlyMap<ts.Node, LiteralFunction>; bindings: ReadonlyMap<ts.Symbol, ts.Symbol> } {
   const sites = new Map<ts.Node, LiteralFunction>()
   const bindings = new Map<ts.Symbol, ts.Symbol>()
-  if (!host) return { program, sites, bindings }
   const checker = program.getTypeChecker()
   const alternatives = sourceAlternatives(checker, files)
   const sources = new Map<string, ts.SourceFile>()

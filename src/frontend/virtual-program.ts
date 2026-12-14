@@ -1,6 +1,6 @@
 import { join, normalize } from 'node:path'
 import ts from 'typescript'
-import type { CompilerSession } from '../compiler.js'
+import type { CompilerSession } from './check.js'
 import { projectPaths } from './config.js'
 import { projectFiles } from './files.js'
 import { withJsonModules } from './json-modules.js'

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
@@ -10,6 +9,7 @@ import { exportScript } from '../preview/archive.js'
 import { readFolder, readProjectSnapshot } from '../preview/project.js'
 import { openPlayground } from './playground.js'
 import { installSourcePackages } from './package-fixtures.js'
+import { workspace } from './workspace-fixture.js'
 
 const buildFile = fileURLToPath(new URL('../preview/build.js', import.meta.url))
 const build = spawnSync(process.execPath, [buildFile], { encoding: 'utf8' })
@@ -17,8 +17,7 @@ assert.equal(build.status, 0, build.stderr)
 const { example: previewExample, compile: compilePreview, query: queryEditor } = openPlayground()
 
 test('PK1, PK3 pnpm-installed packages compile on disk and in an offline snapshot', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'type-ahk-packages-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const root = workspace(t, 'type-ahk-packages-')
   const { entry } = installSourcePackages(root)
   const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
   const build = (...args) => spawnSync(process.execPath, [cli, entry, ...args], { encoding: 'utf8' })
@@ -47,8 +46,7 @@ test('PK1, PK3 pnpm-installed packages compile on disk and in an offline snapsho
 })
 
 test('PK3 snapshots resolve relative imports beside a linked entry file', { skip: process.platform === 'win32' }, (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'type-ahk-linked-entry-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const root = workspace(t, 'type-ahk-linked-entry-')
   mkdirSync(join(root, 'app'))
   const target = join(root, 'shared.ts')
   const entry = join(root, 'app', 'main.ts')
@@ -66,8 +64,7 @@ test('PK3 snapshots resolve relative imports beside a linked entry file', { skip
 
 test('P2, P3 preview returns CLI-equivalent code and source diagnostics', (t) => {
   const preview = (source) => compilePreview({ entry: 'preview.ts', files: { 'preview.ts': source } })
-  const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const root = workspace(t, 'type-ahk-preview-')
   const entry = join(root, 'sample.ts')
   const source = 'import { MsgBox } from "type-ahk/ahk"\nMsgBox("P3 ✓")\n'
   writeFileSync(entry, source)
@@ -96,8 +93,7 @@ test('P2, P3 preview returns CLI-equivalent code and source diagnostics', (t) =>
 
 test('B1–B3, H2 the bundled worker matches the CLI and reports project-relative paths', (t) => {
   const example = previewExample()
-  const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-project-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const root = workspace(t, 'type-ahk-preview-project-')
   for (const [name, source] of Object.entries(example.files)) writeFileSync(join(root, name), source)
   const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
   const file = join(root, example.entry)
@@ -167,8 +163,7 @@ test('J1, J2 the preview loads and recompiles project alias configuration', (t) 
       'src/shared.ts': 'export const message = "aliased"',
     },
   }
-  const root = mkdtempSync(join(tmpdir(), 'type-ahk-alias-preview-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const root = workspace(t, 'type-ahk-alias-preview-')
   for (const [name, source] of Object.entries(project.files)) {
     const destination = join(root, name)
     mkdirSync(dirname(destination), { recursive: true })
@@ -240,8 +235,7 @@ test('E2, E3 the offline worker resolves native declarations and aliased project
 })
 
 test('the offline compiler matches the CLI for newer syntax, including suspended loops', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-syntax-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const root = workspace(t, 'type-ahk-preview-syntax-')
   const fixtures = new URL('./fixtures/', import.meta.url)
   const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
   for (const folder of [
@@ -272,8 +266,7 @@ test('the offline compiler matches the CLI for newer syntax, including suspended
 })
 
 test('PI2 CLI and offline preview honor inherited module selection and aliases', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'type-ahk-preview-imports-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const root = workspace(t, 'type-ahk-preview-imports-')
   const files = {
     'tsconfig.json': '{"extends":"./config/base.json"}',
     'config/base.json': '{"include":["../src/*.ts","../data/*.json"],"exclude":["../src/ignored.ts"],"compilerOptions":{"paths":{"@modules/*":["../src/*"]}}}',

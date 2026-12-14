@@ -1,6 +1,6 @@
-import { dirname, resolve, sep } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import ts from 'typescript'
-import type { SourceFiles } from './files.js'
+import { slash, type SourceFiles } from './files.js'
 
 interface ProjectPaths {
   paths?: Record<string, string[]>
@@ -13,14 +13,14 @@ export function projectPaths(entry: string, files: SourceFiles, project?: string
     ? resolve(files.getCurrentDirectory(), project)
     : ts.findConfigFile(dirname(entry), files.fileExists)
   const moduleFiles = () => path
-    ? ts.getParsedCommandLineOfConfigFile(path.split(sep).join('/'), { resolveJsonModule: true }, {
+    ? ts.getParsedCommandLineOfConfigFile(slash(path), { resolveJsonModule: true }, {
       ...files, onUnRecoverableConfigFileDiagnostic: () => {},
     })?.fileNames ?? []
     : files.readDirectory(dirname(entry), ['.ts'], ['**/node_modules/**'], ['**/*'])
   if (!path) return { errors: [], moduleFiles }
 
   const errors: ts.Diagnostic[] = []
-  const config = ts.getParsedCommandLineOfConfigFile(path.split(sep).join('/'), undefined, {
+  const config = ts.getParsedCommandLineOfConfigFile(slash(path), undefined, {
     ...files,
     readDirectory: () => [],
     onUnRecoverableConfigFileDiagnostic: (error) => errors.push(error),

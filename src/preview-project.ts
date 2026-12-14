@@ -2,7 +2,7 @@ import { basename, dirname, isAbsolute, normalize, relative, resolve, sep } from
 import ts from 'typescript'
 import type { CompileOptions } from './disk-compiler.js'
 import { compileFromFiles, nativeDeclarations } from './disk-compiler.js'
-import { canonicalPath } from './frontend/files.js'
+import { canonicalPath, slash } from './frontend/files.js'
 import type { SourceFiles } from './frontend/files.js'
 
 function outside(path: string): boolean {
@@ -68,7 +68,7 @@ export function capturePreviewProject(options: Pick<CompileOptions, 'entry' | 'p
       root = parent
     }
   }
-  const key = (path: string) => relative(root, path).split(sep).join('/')
+  const key = (path: string) => slash(relative(root, path))
   return {
     ok: true as const,
     snapshot: {

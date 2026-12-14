@@ -1,7 +1,7 @@
 import ts from 'typescript'
 import { unsupported } from './diagnostic.js'
 
-export type ClassKey = ts.Identifier | ts.PrivateIdentifier | ts.StringLiteralLike | ts.NumericLiteral
+type ClassKey = ts.Identifier | ts.PrivateIdentifier | ts.StringLiteralLike | ts.NumericLiteral
 export type FunctionNode =
   | ts.FunctionDeclaration | ts.FunctionExpression | ts.ArrowFunction
   | ts.ConstructorDeclaration | ts.MethodDeclaration | ts.AccessorDeclaration

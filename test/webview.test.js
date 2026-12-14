@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { compile } from '../dist/index.js'
+import { workspace } from './workspace-fixture.js'
 
 test('WV1 packages a WebView page only when called and locates bad paths', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'type-ahk-webview-test-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const root = workspace(t, 'type-ahk-webview-test-')
   const entry = join(root, 'main.ts')
   const ui = join(root, 'ui')
   mkdirSync(ui)

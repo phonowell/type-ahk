@@ -1,7 +1,5 @@
 import { basename, dirname, isAbsolute, relative, sep } from 'node:path'
-import type { SourceFiles } from './files.js'
-
-const slash = (path: string) => path.split(sep).join('/')
+import { slash, type SourceFiles } from './files.js'
 
 export function wildcardFiles(replacements: readonly string[], files: SourceFiles): string[] {
   const directories = new Set(replacements.map((pattern) => {

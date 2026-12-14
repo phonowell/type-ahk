@@ -1,7 +1,7 @@
 import ts from 'typescript'
 import type { BinaryOperator } from '../ahk.js'
 
-export type BitwiseOperator = '&' | '|' | '^' | '~' | '<<' | '>>' | '>>>'
+type BitwiseOperator = '&' | '|' | '^' | '~' | '<<' | '>>' | '>>>'
 export type Operator = BinaryOperator | '%' | BitwiseOperator
 export type ArithmeticOperator = '+' | '-' | '*' | '/' | '%' | '**' | Exclude<BitwiseOperator, '~'>
 

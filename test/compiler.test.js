@@ -1,20 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { compile } from '../dist/index.js'
+import { workspace } from './workspace-fixture.js'
 
 const fixtures = fileURLToPath(new URL('./fixtures/', import.meta.url))
 const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
-
-function workspace(t) {
-  const path = mkdtempSync(join(tmpdir(), 'type-ahk-'))
-  t.after(() => rmSync(path, { recursive: true, force: true }))
-  return path
-}
 
 function assertCode(entry) {
   const result = compile({ entry })
