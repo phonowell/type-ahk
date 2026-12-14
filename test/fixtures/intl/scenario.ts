@@ -16,7 +16,35 @@ export function internationalization(): string {
   const accepted = Intl.ListFormat.supportedLocalesOf([english, 'xx-YY', 'ja-JP'])
   return `${new Intl.Locale(locale).toString()}|${locale.language}|${locale.script}|${locale.region}|${locale.baseName}|${supported}|${invalid}|` +
     `${options.granularity}|${parts}|${segments.containing(4)?.segment}|${cluster.containing(1)?.segment}|${cluster.containing(4)}|` +
-    `${list.format(['A', 'B', 'C'])}|${listParts[1].type}|${listParts[1].value}|${list.format([])}|${list.resolvedOptions().type}|${accepted}|${numbers(english)}|${dates(english)}|${intlValues()}|${localeMethods(english)}|${intlReflection()}`
+    `${list.format(['A', 'B', 'C'])}|${listParts[1].type}|${listParts[1].value}|${list.format([])}|${list.resolvedOptions().type}|${accepted}|${numbers(english)}|${dates(english)}|${intlValues()}|${localeMethods(english)}|${intlReflection()}|${numberParts()}|${numberOptions()}`
+}
+
+function numberParts(): string {
+  const formatter = new Intl.NumberFormat('en-US', { useGrouping: true, signDisplay: 'always' })
+  const percent = new Intl.NumberFormat('en-US', { style: 'percent' })
+  const scientific = new Intl.NumberFormat('en-US', { notation: 'scientific' })
+  const descriptor = Object.getOwnPropertyDescriptor(Intl.NumberFormat.prototype, 'formatToParts')!
+  const parts = (format: Intl.NumberFormat, value: any) =>
+    format.formatToParts(value).map(part => part.type + ':' + part.value).join(',')
+  return [parts(formatter, -1234.5), parts(formatter, '9007199254740993.25'), parts(formatter, -0),
+    parts(formatter, Infinity), parts(formatter, NaN), parts(percent, .25), parts(scientific, .01),
+    descriptor.value.length, descriptor.enumerable, descriptor.value === formatter.formatToParts].join('/')
+}
+
+function numberOptions(): string {
+  const keys: string[] = []
+  const observed = new Proxy({}, {
+    get(_target, key) { keys.push(String(key)) },
+    has() { throw new Error('unexpected has trap') },
+  })
+  new Intl.NumberFormat('en-US', observed)
+  const { format, resolvedOptions } = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2, roundingIncrement: 5,
+    roundingMode: 'halfCeil', trailingZeroDisplay: 'stripIfInteger',
+  } as Intl.NumberFormatOptions)
+  const options = resolvedOptions.call(new Intl.NumberFormat('en-US')) as any
+  return [keys.join(','), format('1.025' as any), format('-1.025' as any), format(1),
+    options.roundingIncrement, options.roundingMode, options.roundingPriority, options.trailingZeroDisplay].join('/')
 }
 
 function intlReflection(): string {

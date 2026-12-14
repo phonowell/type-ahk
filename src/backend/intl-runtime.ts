@@ -137,7 +137,11 @@ ts_runtime_intlAvailable(service) {
 }
 
 ts_runtime_intlResolve(localeList, available) {
-    for locale in ts_runtime_intlLocaleList(localeList) {
+    return ts_runtime_intlResolveList(ts_runtime_intlLocaleList(localeList), available)
+}
+
+ts_runtime_intlResolveList(locales, available) {
+    for locale in locales {
         if id := ts_runtime_intlLookup(locale, available)
             return id
     }
@@ -156,8 +160,8 @@ ts_runtime_intlSupported(localeList, available) {
 ts_runtime_intlOption(options, key, fallback) {
     if options == ts_runtime_null()
         throw TypeError("Intl options cannot be null")
-    if options is Map && options.Has(key) {
-        value := options[key]
+    if ts_runtime_isObjectValue(options) {
+        value := ts_runtime_dynamicRead(options, key)
         if value != ts_runtime_undefined()
             return value
     }
