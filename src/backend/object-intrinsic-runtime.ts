@@ -34,6 +34,7 @@ export const objectIntrinsicRuntime = `ts_runtime_objectIntrinsic() {
 
 ts_runtime_newObjectIntrinsic(prototype) {
     constructor := ts_runtime_IntrinsicFunction("Object", 1.0, ts_runtime_objectConvert, ts_runtime_objectConvert)
+    constructor.DefineProp("ts_runtime_objectConstructor", {Value: true})
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
     ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
 ${installMethods}

@@ -19,7 +19,9 @@ export const errorIntrinsicRuntime = `ts_runtime_errorIntrinsic(label) {
         if label != "Error" {
             constructor.PrototypeLink := ts_runtime_errorIntrinsic("Error")
             prototype.PrototypeLink := constructor.PrototypeLink["prototype"]
-        }
+        } else
+            ts_runtime_intrinsicProperty(prototype, "toString",
+                ts_runtime_IntrinsicFunction("toString", 0.0, ts_runtime_errorToString, false, true), true, true)
         constructors[label] := constructor
     }
     return constructors[label]
