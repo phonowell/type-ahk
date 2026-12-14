@@ -68,8 +68,7 @@ export class CallLowering {
       }
       const namespaces = targets.map((target) => {
         const symbol = this.context.bindings.moduleSymbol(target.file)
-        if (!symbol) return unsupported(specifier)
-        const entry: Expression[] = [{ kind: 'number', value: target.index }, name(this.context.namespaces.accessor(symbol))]
+        const entry: Expression[] = [{ kind: 'number', value: target.index }, name(this.context.namespaces.accessor(symbol, target.file))]
         return entry
       })
       const hasJson = targets.some(({ file }) => file.fileName.endsWith('.json'))

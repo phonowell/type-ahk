@@ -11,5 +11,6 @@ The project lookup supports exact aliases, wildcard substitutions and [fixed tar
 | PI1 | A Windows differential fixture imports different modules through one runtime string expression and checks lazy initialization and identity. |
 | PI2 | CLI and offline preview honor inherited project file selections and path aliases, skip excluded sources, and reject a missing runtime target. |
 | PI3 | Compilation without a project config discovers local TypeScript modules from the entry directory. |
+| PI4 | Script sources in computed and finite import tables have stable empty namespaces. Global declarations do not become exports. |
 
 [TypeScript project file selection](https://www.typescriptlang.org/tsconfig/#include)

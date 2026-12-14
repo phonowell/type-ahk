@@ -2,7 +2,6 @@ import type ts from 'typescript'
 import { call, name } from '../ahk.js'
 import type { Expression, FunctionDeclaration, MemberValue, RuntimeFunction, Statement } from '../ahk.js'
 import type { Bindings } from './bindings.js'
-import { fail } from './diagnostic.js'
 import type { ModuleGraph } from './modules.js'
 
 export interface IndexedModuleTarget {
@@ -13,7 +12,7 @@ export interface IndexedModuleTarget {
 
 export class ModuleNamespaces {
   private readonly functions: FunctionDeclaration[] = []
-  private readonly namespaceAccessors = new Map<ts.Symbol, string>()
+  private readonly namespaceAccessors = new Map<ts.Symbol | ts.SourceFile, string>()
   private readonly projectLookups = new Map<ts.SourceFile, string>()
 
   constructor(
@@ -50,9 +49,8 @@ export class ModuleNamespaces {
     const string = (value: string): Expression => ({ kind: 'string', value })
     const targetValue = (specifier: Expression, file: ts.SourceFile, index: number): Expression => {
       const module = this.bindings.moduleSymbol(file)
-      if (!module) return fail(file, 'Module namespace could not be resolved.')
       return { kind: 'array', elements: [
-        specifier, { kind: 'number', value: index }, name(this.accessor(module)),
+        specifier, { kind: 'number', value: index }, name(this.accessor(module, file)),
         { kind: 'boolean', value: file.fileName.endsWith('.json') },
       ] }
     }
@@ -82,15 +80,19 @@ export class ModuleNamespaces {
     return accessor
   }
 
-  accessor(symbol: ts.Symbol): string {
-    const existing = this.namespaceAccessors.get(symbol)
+  accessor(symbol: ts.Symbol): string
+  accessor(symbol: ts.Symbol | undefined, file: ts.SourceFile): string
+  accessor(symbol: ts.Symbol | undefined, file?: ts.SourceFile): string {
+    // Script files have no module symbol and expose no global bindings as exports.
+    const key = symbol ?? file!
+    const existing = this.namespaceAccessors.get(key)
     if (existing) return existing
     this.runtime.add('recordMap')
     this.runtime.add('moduleNamespace')
     const accessor = this.bindings.allocate('module_namespace')
-    this.namespaceAccessors.set(symbol, accessor)
+    this.namespaceAccessors.set(key, accessor)
     const arguments_: Expression[] = [{ kind: 'string', value: accessor }]
-    for (const [key, target] of this.bindings.namespaceExports(symbol)) {
+    for (const [key, target] of symbol ? this.bindings.namespaceExports(symbol) : []) {
       const getter = this.bindings.allocate('module_export')
       const value = this.readExport(target)
       this.functions.push({

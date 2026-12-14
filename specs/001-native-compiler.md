@@ -8,6 +8,8 @@
 
 ## Modules and bindings
 
+- Long ASCII and Unicode bindings use bounded AHK names. Symbols sharing the shortened prefix remain distinct, and source-visible names retain their original spelling.
+
 - Relative static imports can reference local `.ts` modules using a bare relative path, `.ts`, or its corresponding `.js` specifier. The compiler supports named imports with aliases, namespace-free default function imports, side-effect imports, and type-only imports. Runtime modules initialize once in dependency order. [Spec 052](052-cyclic-modules.md) covers cyclic initialization.
 - The TypeScript checker runs in strict mode with fixed compiler options. The current input contract uses ordinary ESM `.ts` files. Arbitrary package imports, dynamic imports, re-exports, and project config discovery are outside this milestone.
 

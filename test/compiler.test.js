@@ -903,3 +903,13 @@ test('NN2 emits native code only for closed numeric functions with loops', (t) =
   assert.match(code, /if \(ts_native_entry && IsSet\(ts_n\) && ts_n is Float\)/)
   assert.match(code, /while \(ts_i < ts_n\)/)
 })
+
+test('PI4 script files without module symbols support dynamic import tables', (t) => {
+  const dir = workspace(t)
+  const entry = join(dir, 'main.ts')
+  writeFileSync(join(dir, 'plain.ts'), 'var scriptValue = 1')
+  writeFileSync(entry, '// @ts-nocheck\nfunction load(path) { return import(path) }\nimport("./plain.js")')
+  const result = compile({ entry, javaScriptSourceType: 'script' })
+  assert.equal(result.ok, true, JSON.stringify(result.diagnostics))
+  assert.match(result.code, /ts_runtime_getModuleNamespace\("ts_module_namespace\w*"\)/)
+})
