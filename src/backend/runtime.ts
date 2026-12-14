@@ -82,6 +82,7 @@ import { globalNumberRuntime } from './global-number-runtime.js'
 import { uriRuntime } from './uri-runtime.js'
 import { stringConstructionRuntime } from './string-construction-runtime.js'
 import { recordIntegrityRuntime, reflectRuntime } from './reflect-runtime.js'
+import { proxyRuntime } from './proxy-runtime.js'
 import { mathRuntime } from './math-runtime.js'
 import { arrayFactoryRuntime, arrayFromRuntime, arrayMethodsRuntime, arrayReduceRuntime, arraySliceRuntime, arrayCallbackCheckRuntime, objectEnumerableRuntime } from './collection-runtime.js'
 
@@ -101,6 +102,7 @@ const definitions: Record<RuntimeFunction, string> = {
   stringConstruct: stringConstructionRuntime,
   recordIntegrity: recordIntegrityRuntime,
   reflect: reflectRuntime,
+  proxyIntrinsic: proxyRuntime,
   symbolRegistry: symbolRegistryRuntime,
   symbolProperties: symbolPropertiesRuntime,
   primitiveOwn: `ts_runtime_primitiveOwn(value, key := unset, extra*) {
@@ -567,6 +569,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   stringConstruct: ['dynamicDispatch', 'errors'],
   recordIntegrity: ['propertyDescriptors'],
   reflect: ['recordIntegrity', 'propertyDescriptors', 'dynamicDelete', 'recordDelete', 'dynamicDispatch', 'typeOf', 'construct', 'intrinsicFunction'],
+  proxyIntrinsic: ['reflect', 'sameValue'],
   math: ['looseEqual', 'bitwise'],
   primitiveOwn: ['propertyKey'],
   symbolRegistry: ['symbol', 'stringCoerce'],

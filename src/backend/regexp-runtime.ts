@@ -50,7 +50,7 @@ export const regexpRuntime = `class ts_runtime_RegExp {
         if !descriptor
             return this.ts_runtime_intrinsicPrototype().ReadProperty(key, receiver)
         if descriptor.HasOwnProp("Call")
-            return ts_runtime_methodFunction(descriptor.Call)
+            return ts_runtime_methodFunction(descriptor.Owner, descriptor.Call)
         if descriptor.HasOwnProp("Get")
             return descriptor.Get.Call(receiver)
         if descriptor.HasOwnProp("Value")

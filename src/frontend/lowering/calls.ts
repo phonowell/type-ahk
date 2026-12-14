@@ -200,6 +200,11 @@ export class CallLowering {
       if (kind === 'record') return this.callRecordMember(node, member, scope)
       if (kind === 'instance' || kind === 'constructor') {
         const receiver = this.context.expressions.lower(member.expression, scope)
+        if (receiver.kind === 'name' && receiver.text === 'super') {
+          const access = this.context.classes.classAccess(member, receiver)
+          const target = this.context.bindings.isMethod(member.argumentExpression) ? access : { kind: 'group' as const, value: access }
+          return call(target, this.arguments(node, scope))
+        }
         const computed = this.context.classes.classBracketKey(member, scope)
         const key: Expression = computed ??
           { kind: 'string', value: this.context.classes.classAccess(member, receiver).property }

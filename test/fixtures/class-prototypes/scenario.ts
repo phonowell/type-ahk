@@ -14,6 +14,23 @@ class Derived extends Base {
 
 class NativeBase { static flag = true }
 class NativeChild extends NativeBase { field = 1 }
+class ComputedConstructor {
+  ['constructor'](): number { return 18 }
+}
+
+function privateMethodClass() {
+  return class {
+    #method(): number { return 18 }
+    read(): () => number { return this.#method }
+  }
+}
+
+class FrozenDuringInitialization {
+  field = Object.freeze(this)
+}
+
+class NumericMethodBase { 1(): number { return 19 } }
+class NumericMethodDerived extends NumericMethodBase { read(): number { return super[1]() } }
 
 function local(): typeof Base {
   return class extends Base {
@@ -102,6 +119,13 @@ export function classPrototypes(): string {
     own.includes('constructor') && own.includes('label') && own.includes('identify') &&
     Object.keys(Base.prototype).length === 0 && Object.keys({ ...Base.prototype }).length === 0
   ;(value as any).constructor = NativeBase
+  const computed = Object.getOwnPropertyDescriptor(ComputedConstructor.prototype, 'constructor')!
+  const First = privateMethodClass()
+  const Second = privateMethodClass()
+  const methodIdentity = new First().read() === new First().read() && new First().read() !== new Second().read()
+  let fieldDenied = false
+  try { new FrozenDuringInitialization() } catch (error) { fieldDenied = error instanceof TypeError }
   return [identities, ownership, constructors, reflection, value.constructor === NativeBase,
-    Derived.prototype.constructor === Derived, value[marker](), localValue[marker](), value.identify(), classDescriptors()].join('/')
+    Derived.prototype.constructor === Derived, computed.value.call(new ComputedConstructor()), computed.enumerable, methodIdentity,
+    value[marker](), localValue[marker](), value.identify(), new NumericMethodDerived().read(), fieldDenied, classDescriptors()].join('/')
 }

@@ -143,6 +143,7 @@ English · [中文](README.zh.md)
 | 137 | [Weak collections and JSON identity](137-weak-collections-and-json-identity.md) |
 | 138 | [RegExp construction](138-regexp-constructor.md) |
 | 139 | [Atomics and BigInt intrinsics](139-atomics-and-bigint-intrinsics.md) |
+| 140 | [Proxy operations](140-proxy-operations.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

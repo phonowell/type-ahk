@@ -1,0 +1,12 @@
+# 140 · Proxy operations
+
+| ID | Expected behavior |
+| --- | --- |
+| PX1 | The Proxy constructor and `revocable` expose stable intrinsic values. A proxy reads its handler's current trap for every operation and forwards absent traps to its target. Revocation releases the handler and target and subsequently throws on intercepted operations. |
+| PX2 | Reads, writes, membership, deletion, own keys, property descriptors, prototypes and extensibility use the corresponding traps through ordinary property syntax on records and through Object and Reflect. |
+| PX3 | Traps receive their handler as `this`, preserve the explicit receiver and respect the invariants for locked properties and nonextensible targets. |
+| PX4 | A proxy for a callable or constructible target supports the corresponding `apply` and `construct` operations and preserves the receiver, argument list and new target. |
+
+Specialized typed array and built-in instance paths that directly access host storage still need proxy-aware lowering.
+
+[ECMAScript Proxy internal methods](https://262.ecma-international.org/15.0/#sec-proxy-object-internal-methods-and-internal-slots)
