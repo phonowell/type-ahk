@@ -7,4 +7,8 @@
 | DP3 | Promise exposes its static functions, species accessor and instance methods as values. The Promise constructor validates its executor and requires construction. |
 | DP4 | Promise instances created by async functions and static methods expose the same prototype and constructor as instances created with `new`. |
 
-Promise species-based allocation and cross-constructor operations remain outside this specification.
+| DP5 | Promise subclasses inherit the static methods and preserve their prototype and constructor identities. Static methods and `then` allocate via constructor-provided promise capabilities. |
+| DP6 | `then` and `finally` consult the receiver's species. `catch` and `finally` invoke the observable `then` property. Promise resolution reads a thenable's `then` before queuing its invocation. |
+| DP7 | Combinators obtain the receiver's `resolve` once before iteration. They preserve result and rejection order, ignore duplicate element callbacks as required by the operation, and close the iterator when resolution or callback registration throws. |
+
+Promise reactions execute through the AutoHotkey timer queue. Its interaction with host events can differ from ECMAScript jobs.

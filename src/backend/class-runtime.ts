@@ -106,6 +106,8 @@ export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false
         base := Object
         nullPrototype := true
     }
+    if IsObject(base) && ObjHasOwnProp(base, "ts_runtime_classBaseFactory")
+        base := base.ts_runtime_classBaseFactory.Call()
     if !IsObject(base) || !HasMethod(base, "Call") || !HasProp(base, "Prototype") || !IsObject(base.Prototype)
         throw TypeError("The superclass is not a constructor")
     classValue := Object()
@@ -141,6 +143,10 @@ ts_runtime_constructClass(classValue, args*) {
 }
 
 ts_runtime_constructClassWithTarget(constructor, newTarget, args*) {
+    if ObjHasOwnProp(constructor, "ts_runtime_classBaseFactory")
+        constructor := constructor.ts_runtime_classBaseFactory.Call()
+    if ObjHasOwnProp(newTarget, "ts_runtime_classBaseFactory")
+        newTarget := newTarget.ts_runtime_classBaseFactory.Call()
     if !HasProp(constructor, "Prototype") || !HasProp(newTarget, "Prototype")
         throw TypeError("Incompatible constructor allocation")
     initializer := ts_runtime_classDescriptor(constructor.Prototype, "__New")
@@ -266,8 +272,15 @@ ts_runtime_superFunctionProperty(base, member) {
 
 ts_runtime_classRead(receiver, key) {
     descriptor := ts_runtime_classDescriptor(receiver, key)
-    if !descriptor
+    if !descriptor {
+        if HasProp(receiver, "ts_runtime_staticArrayConstructor") || HasProp(receiver, "ts_runtime_builtinConstructor") ||
+            HasMethod(receiver, "ts_runtime_intrinsicPrototype") {
+            keys := ts_runtime_classNameTable()
+            if keys.Has(key)
+                return ts_runtime_dynamicRead(receiver, keys[key])
+        }
         return ts_runtime_undefined()
+    }
     if descriptor.HasOwnProp("Call")
         return ts_runtime_methodFunction(descriptor.Owner, descriptor.Call)
     if descriptor.HasOwnProp("Get")
@@ -279,10 +292,6 @@ ts_runtime_classCallTarget(receiver, key) {
     descriptor := ts_runtime_classDescriptor(receiver, key)
     if descriptor && descriptor.HasOwnProp("Call")
         return descriptor.Call.Bind(receiver)
-    if !descriptor && HasProp(receiver, "ts_runtime_staticArrayConstructor") {
-        property := ts_runtime_classNameTable().Get(key, "")
-        return ts_runtime_bindReceiver(ts_runtime_arrayIntrinsic().ReadProperty(property, receiver), receiver)
-    }
     return ts_runtime_bindReceiver(ts_runtime_classRead(receiver, key), receiver)
 }`
 
@@ -351,7 +360,7 @@ ts_runtime_classDefineField(receiver, member, value) {
 }
 
 ts_runtime_classPropertyTarget(value) {
-    return IsObject(value) && (HasProp(value, "ts_runtime_classPrototype") ||
+    return IsObject(value) && (Type(value) == "ts_runtime_Promise" || HasProp(value, "ts_runtime_classPrototype") ||
         ObjHasOwnProp(value, "Prototype") && IsObject(value.Prototype) &&
         ObjHasOwnProp(value.Prototype, "ts_runtime_classPrototype"))
 }

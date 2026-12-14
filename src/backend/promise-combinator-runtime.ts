@@ -1,60 +1,64 @@
-export const promiseCombinatorRuntime = `ts_runtime_promiseWithResolvers(extra*) {
-    promise := ts_runtime_Promise()
-    return ts_runtime_RecordMap("promise", promise, "resolve", resolve, "reject", reject)
-
-    resolve(value := unset, *) {
-        promise.Resolve(value ?? ts_runtime_undefined())
-        return ts_runtime_undefined()
-    }
-
-    reject(value := unset, *) {
-        promise.Reject(value ?? ts_runtime_undefined())
-        return ts_runtime_undefined()
-    }
-}
-
-ts_runtime_promiseAny(source := unset, extra*) {
-    return ts_runtime_competePromises(source ?? ts_runtime_undefined(), true)
-}
-
-ts_runtime_promiseRace(source := unset, extra*) {
-    return ts_runtime_competePromises(source ?? ts_runtime_undefined(), false)
-}
-
-ts_runtime_competePromises(source, firstFulfilled) {
-    promise := ts_runtime_Promise()
-    rejected := []
+export const promiseCombinatorRuntime = `ts_runtime_promiseCombine(method, constructor, source) {
+    capability := ts_runtime_newPromiseCapability(constructor)
+    values := []
     remaining := 1
     try {
-        iterator := ts_runtime_syncIterator(source)
+        resolve := ts_runtime_dynamicRead(constructor, "resolve")
+        if ts_runtime_typeOf(resolve) != "function"
+            throw TypeError("Promise combinator requires a callable resolve method")
+        if ts_runtime_isNullish(source)
+            throw TypeError("Expected a synchronous iterable")
+        factory := ts_runtime_dynamicRead(source, ts_runtime_wellKnownSymbol("iterator"))
+        iterator := ts_runtime_ProtocolIterator(ts_runtime_iteratorResult(ts_runtime_dynamicInvoke(factory, source)))
         Loop {
-            item := iterator.Next()
-            if ts_runtime_iteratorDone(item)
+            step := iterator.Next()
+            if ts_runtime_iteratorDone(step)
                 break
-            candidate := ts_runtime_iteratorValue(item)
-            rejected.Push(ts_runtime_undefined())
-            remaining++
-            ts_runtime_promiseResolve(candidate).Subscribe(settle.Bind(rejected.Length))
+            input := ts_runtime_iteratorValue(step)
+            try {
+                candidate := ts_runtime_dynamicInvoke(resolve, constructor, input)
+                then := ts_runtime_dynamicRead(candidate, "then")
+                if method == "race" {
+                    ts_runtime_dynamicInvoke(then, candidate, capability.Resolve, capability.Reject)
+                    continue
+                }
+                values.Push(ts_runtime_undefined())
+                remaining += 1
+                entry := {Index: values.Length, Called: false}
+                fulfilled := method == "any" ? capability.Resolve : settle.Bind(entry, true)
+                rejected := method == "all" ? capability.Reject : settle.Bind(entry, false)
+                ts_runtime_dynamicInvoke(then, candidate, fulfilled, rejected)
+            } catch Any as error {
+                try iterator.Close()
+                throw error
+            }
         }
-        remaining--
-        if firstFulfilled && !remaining
-            rejectAll()
+        remaining -= 1
+        if !remaining && method != "race"
+            complete()
     } catch Any as error
-        promise.Reject(error)
-    return promise
+        ts_runtime_dynamicInvoke(capability.Reject, ts_runtime_undefined(), error)
+    return capability.Promise
 
-    settle(index, state, value) {
-        if state == 1 || !firstFulfilled {
-            promise.Settle(state, value)
-            return
-        }
-        rejected[index] := value
-        remaining--
+    settle(entry, fulfilled, value := unset, *) {
+        if entry.Called
+            return ts_runtime_undefined()
+        entry.Called := true
+        value := value ?? ts_runtime_undefined()
+        if method == "allSettled"
+            value := fulfilled ? ts_runtime_RecordMap("status", "fulfilled", "value", value)
+                : ts_runtime_RecordMap("status", "rejected", "reason", value)
+        values[entry.Index] := value
+        remaining -= 1
         if !remaining
-            rejectAll()
+            complete()
+        return ts_runtime_undefined()
     }
 
-    rejectAll() {
-        promise.Reject(ts_runtime_AggregateError(rejected))
+    complete() {
+        if method == "any"
+            ts_runtime_dynamicInvoke(capability.Reject, ts_runtime_undefined(), ts_runtime_AggregateError(values))
+        else
+            ts_runtime_dynamicInvoke(capability.Resolve, ts_runtime_undefined(), values)
     }
 }`

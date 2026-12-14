@@ -1,83 +1,62 @@
-export const promiseMethodsRuntime = `ts_runtime_newPromise(executor := unset, *) {
-    executor := executor ?? ts_runtime_undefined()
-    if !IsObject(executor) || !HasMethod(executor, "Call") || executor is Class
-        throw TypeError("Promise executor must be callable")
+export const promiseMethodsRuntime = `ts_runtime_isPromise(value) {
+    return value is ts_runtime_Promise && ObjHasOwnProp(value, "State")
+}
+
+ts_runtime_newPromise(executor := unset, *) {
     promise := ts_runtime_Promise()
-    try executor.Call(resolve, reject)
-    catch Any as error
-        promise.Reject(error)
+    ts_runtime_runPromiseExecutor(promise, executor ?? ts_runtime_undefined())
     return promise
+}
+
+ts_runtime_runPromiseExecutor(promise, executor) {
+    if ts_runtime_typeOf(executor) != "function"
+        throw TypeError("Promise executor must be callable")
+    capability := ts_runtime_nativePromiseCapability(promise)
+    try ts_runtime_dynamicInvoke(executor, ts_runtime_undefined(), capability.Resolve, capability.Reject)
+    catch Any as error
+        capability.Reject.Call(error)
+}
+
+ts_runtime_nativePromiseCapability(promise) {
+    return {Promise: promise, Resolve: resolve, Reject: reject}
 
     resolve(value := unset, *) {
-        promise.Resolve(IsSet(value) ? value : ts_runtime_undefined())
+        promise.Resolve(value ?? ts_runtime_undefined())
+        return ts_runtime_undefined()
     }
-    reject(value := unset, *) {
-        promise.Reject(IsSet(value) ? value : ts_runtime_undefined())
-    }
-}
-
-ts_runtime_promiseAll(source := unset, extra*) {
-    return ts_runtime_collectPromises(IsSet(source) ? source : ts_runtime_undefined(), false)
-}
-
-ts_runtime_promiseAllSettled(source := unset, extra*) {
-    return ts_runtime_collectPromises(IsSet(source) ? source : ts_runtime_undefined(), true)
-}
-
-ts_runtime_collectPromises(source, collectSettled) {
-    promise := ts_runtime_Promise()
-    values := []
-    remaining := 1
-    try {
-        iterator := ts_runtime_syncIterator(source)
-        Loop {
-            item := iterator.Next()
-            if ts_runtime_iteratorDone(item)
-                break
-            candidate := ts_runtime_iteratorValue(item)
-            values.Push(ts_runtime_undefined())
-            remaining += 1
-            ts_runtime_promiseResolve(candidate).Subscribe(settle.Bind(values.Length))
-        }
-        remaining -= 1
-        if !remaining
-            promise.Resolve(values)
-    } catch Any as error
-        promise.Reject(error)
-    return promise
-
-    settle(index, state, value) {
-        if state == 2 && !collectSettled {
-            promise.Reject(value)
-            return
-        }
-        values[index] := collectSettled
-            ? state == 2 ? ts_runtime_RecordMap("status", "rejected", "reason", value)
-                : ts_runtime_RecordMap("status", "fulfilled", "value", value)
-            : value
-        remaining -= 1
-        if !remaining
-            promise.Resolve(values)
+    reject(reason := unset, *) {
+        promise.Reject(reason ?? ts_runtime_undefined())
+        return ts_runtime_undefined()
     }
 }
 
-ts_runtime_promiseFinally(input, callback := unset) {
-    if !IsSet(callback) || !IsObject(callback) || !HasMethod(callback, "Call")
-        return ts_runtime_promiseThen(input)
-    return ts_runtime_promiseThen(input, finish.Bind(false), finish.Bind(true))
+ts_runtime_newPromiseCapability(constructor) {
+    if constructor == ts_runtime_promiseIntrinsic()
+        return ts_runtime_nativePromiseCapability(ts_runtime_Promise())
+    resolve := ts_runtime_undefined()
+    reject := ts_runtime_undefined()
+    promise := ts_runtime_construct(constructor, initialize)
+    if ts_runtime_typeOf(resolve) != "function" || ts_runtime_typeOf(reject) != "function"
+        throw TypeError("Promise capability requires callable resolvers")
+    return {Promise: promise, Resolve: resolve, Reject: reject}
 
-    finish(rejected, value) {
-        if callback is Class
-            throw TypeError("A class constructor cannot be called as finally")
-        cleanup := ts_runtime_promiseResolve(callback.Call())
-        return ts_runtime_promiseThen(cleanup, preserve)
-
-        preserve(*) {
-            if rejected
-                throw value
-            return value
-        }
+    initialize(onResolve := unset, onReject := unset, *) {
+        if resolve != ts_runtime_undefined() || reject != ts_runtime_undefined()
+            throw TypeError("Promise capability executor has already run")
+        resolve := onResolve ?? ts_runtime_undefined()
+        reject := onReject ?? ts_runtime_undefined()
+        return ts_runtime_undefined()
     }
+}
+
+ts_runtime_resolvePromiseWith(constructor, value) {
+    if !ts_runtime_isObjectValue(constructor)
+        throw TypeError("Promise.resolve requires an object receiver")
+    if ts_runtime_isPromise(value) && ts_runtime_dynamicRead(value, "constructor") == constructor
+        return value
+    capability := ts_runtime_newPromiseCapability(constructor)
+    ts_runtime_dynamicInvoke(capability.Resolve, ts_runtime_undefined(), value)
+    return capability.Promise
 }`
 
 export const asyncRuntime = `class ts_runtime_Promise {
@@ -104,35 +83,29 @@ export const asyncRuntime = `class ts_runtime_Promise {
     }
 
     Adopt(value) {
-        if value is ts_runtime_Promise {
-            if value == this
-                this.Settle(2, TypeError("A promise cannot resolve to itself"))
-            else
-                ts_runtime_asyncQueue(adoptPromise)
+        if value == this {
+            this.Settle(2, TypeError("A promise cannot resolve to itself"))
             return
         }
-        try callback := ts_runtime_getThen(value)
+        if !ts_runtime_isObjectValue(value) {
+            this.Settle(1, value)
+            return
+        }
+        try callback := ts_runtime_dynamicRead(value, "then")
         catch Any as error {
             this.Settle(2, error)
             return
         }
-        if !IsObject(callback) || !HasMethod(callback, "Call") {
+        if ts_runtime_typeOf(callback) != "function" {
             this.Settle(1, value)
             return
         }
         called := false
         ts_runtime_asyncQueue(invokeThen)
 
-        adoptPromise() {
-            value.Subscribe(ObjBindMethod(this, "Settle"))
-        }
-
         invokeThen() {
-            try {
-                if callback is Class
-                    throw TypeError("A class constructor cannot be called as then")
-                callback.Call(accept, decline)
-            } catch Any as error {
+            try ts_runtime_dynamicInvoke(callback, value, accept, decline)
+            catch Any as error {
                 decline(error)
             }
         }
@@ -170,34 +143,24 @@ export const asyncRuntime = `class ts_runtime_Promise {
     }
 }
 
-ts_runtime_getThen(value) {
-    if value is Map
-        return ts_runtime_bindRecordCall(value, "then", true)
-    if !IsObject(value) || !HasProp(value, "ts_runtime_promiseThenMember")
-        return ts_runtime_undefined()
-    owner := value
-    while !owner.HasOwnProp("ts_runtime_promiseThenMember")
-        owner := ObjGetBase(owner)
-    descriptor := owner.GetOwnPropDesc("ts_runtime_promiseThenMember")
-    if descriptor.HasOwnProp("Value")
-        return descriptor.Value
-    if descriptor.HasOwnProp("Get")
-        return descriptor.Get.Call(value)
-    if descriptor.HasOwnProp("Call")
-        return descriptor.Call.Bind(value)
-    return ts_runtime_undefined()
-}
-
 ts_runtime_asyncQueue(job) {
     static jobs := []
+    static draining := false
     jobs.Push(job)
-    if jobs.Length == 1
+    if !draining && jobs.Length == 1
         SetTimer(drain, -1)
 
     drain() {
-        while jobs.Length {
-            callback := jobs.RemoveAt(1)
-            callback.Call()
+        draining := true
+        try {
+            while jobs.Length {
+                callback := jobs.RemoveAt(1)
+                callback.Call()
+            }
+        } finally {
+            draining := false
+            if jobs.Length
+                SetTimer(drain, -1)
         }
     }
 }
@@ -224,12 +187,7 @@ ts_runtime_asyncResume(result, resume, values*) {
 }
 
 ts_runtime_promiseResolve(value := unset, *) {
-    value := IsSet(value) ? value : ts_runtime_undefined()
-    if value is ts_runtime_Promise
-        return value
-    promise := ts_runtime_Promise()
-    promise.Resolve(value)
-    return promise
+    return ts_runtime_resolvePromiseWith(ts_runtime_promiseIntrinsic(), value ?? ts_runtime_undefined())
 }
 
 ts_runtime_promiseReject(error := unset, *) {
@@ -243,19 +201,25 @@ ts_runtime_awaitValue(value, result, resume) {
     return ts_runtime_asyncSuspended()
 }
 
-ts_runtime_promiseThen(input, fulfilled := 0, rejected := 0) {
-    result := ts_runtime_Promise()
+ts_runtime_promiseThen(input, fulfilled := unset, rejected := unset, capability := unset) {
+    fulfilled := fulfilled ?? ts_runtime_undefined()
+    rejected := rejected ?? ts_runtime_undefined()
+    capability := capability ?? ts_runtime_nativePromiseCapability(ts_runtime_Promise())
     input.Subscribe(onResult)
-    return result
+    return capability.Promise
 
     onResult(state, value) {
         callback := state == 1 ? fulfilled : rejected
-        if !IsObject(callback) || !HasMethod(callback, "Call") {
-            result.Settle(state, value)
-            return
+        resolver := capability.Resolve
+        if ts_runtime_typeOf(callback) == "function" {
+            try value := ts_runtime_dynamicInvoke(callback, ts_runtime_undefined(), value)
+            catch Any as error {
+                resolver := capability.Reject
+                value := error
+            }
+        } else if state == 2 {
+            resolver := capability.Reject
         }
-        try result.Resolve(callback.Call(value))
-        catch Any as error
-            result.Reject(error)
+        ts_runtime_dynamicInvoke(resolver, ts_runtime_undefined(), value)
     }
 }`

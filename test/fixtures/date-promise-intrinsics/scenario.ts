@@ -41,6 +41,59 @@ export async function datePromiseIntrinsics(): Promise<string> {
     date.getTime === description.value, description.enumerable, getTime.call(date), dateParse('1970-01-01T00:00:00Z'),
     (DateConstructor.prototype as any).toGMTString === Date.prototype.toUTCString, typeof DateConstructor(), toJSON.call(requested),
     Object.is(Promise.prototype.catch.call(thenable, rejected), rejected), then === future.then, borrowed, passThrough,
-    rejectedDate, rejectedPromise, rejectedExecutor,
+    rejectedDate, rejectedPromise, rejectedExecutor, await promiseCapabilities(),
   ].join('|')
+}
+
+async function promiseCapabilities(): Promise<string> {
+  const Base = Promise
+  class Derived<T> extends Base<T> {}
+  class DefaultSpecies<T> extends Promise<T> {
+    static get [Symbol.species](): PromiseConstructor { return Promise }
+  }
+  const value = new Derived<number>(resolve => resolve(4))
+  const chained = value.then(item => item + 1)
+  const same = Derived.resolve(value) === value
+  const wrapped = Promise.resolve(value)
+  const fallback = DefaultSpecies.resolve(7).then(item => item + 1)
+  const retained = chained instanceof Derived && Object.getPrototypeOf(value) === Derived.prototype &&
+    Object.getPrototypeOf(Derived) === Promise && value.constructor === Derived
+  const pair = Derived.withResolvers<number>()
+  pair.resolve(12)
+  const constructed = Reflect.construct(Promise, [(resolve: (value: number) => void) => resolve(13)], Derived)
+  const options = await Derived.all([value, chained, pair.promise])
+
+  const trace: string[] = []
+  class Synchronous<T> extends Promise<T> {
+    static resolve: any
+  }
+  Object.defineProperty(Synchronous, 'resolve', {
+    get() {
+      trace.push('resolve')
+      return function (item: number) {
+        if (item === 3) throw new Error('abrupt')
+        return { then(accept: (value: number) => void) { accept(item); accept(99) } }
+      }
+    },
+  })
+  function* numbers() {
+    try { yield 1; yield 2; yield 3 }
+    finally { trace.push('close') }
+  }
+  let closed = false
+  try { await Synchronous.all(numbers()) } catch (error: any) { closed = error.message === 'abrupt' }
+  const repeated = await Synchronous.all([1, 2])
+
+  const overridden = Promise.resolve(3)
+  Object.defineProperty(overridden, 'then', { get() {
+    trace.push('get then')
+    return function (accept: (value: number) => void) { trace.push('call then'); accept(9) }
+  } })
+  const adopted = new Promise<number>(resolve => resolve(overridden))
+  trace.push('queued')
+  const answer = await adopted
+  const forwarded = Promise.prototype.finally.call({ then(first: any, second: any) { return first === second } }, 7 as any)
+  return [retained, same, wrapped !== value, await wrapped, fallback instanceof DefaultSpecies, await fallback,
+    options.join(','), constructed instanceof Derived, await constructed,
+    closed, repeated.join(','), forwarded, answer, trace.join(',')].join('/')
 }
