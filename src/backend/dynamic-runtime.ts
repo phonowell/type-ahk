@@ -80,7 +80,7 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
     }
     if descriptor && descriptor.HasOwnProp("Call")
-        return ts_runtime_classMethodValue(descriptor.Owner, member, descriptor)
+        return ts_runtime_methodFunction(descriptor.Call)
     if !descriptor && receiver is Array {
         owner := ts_runtime_builtInPrototype("Array").FindOwner(key)
         return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
@@ -234,6 +234,8 @@ export const dynamicDeleteRuntime = `ts_runtime_dynamicDelete(receiver, key) {
     }
     if !ts_runtime_isObjectValue(receiver)
         return true
+    if ts_runtime_classPropertyTarget(receiver) && key == "prototype" && ObjHasOwnProp(receiver, "Prototype")
+        throw TypeError("Cannot delete a class prototype")
     if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor")
         throw TypeError("Cannot delete a constructor prototype")
     if HasProp(receiver, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index) {
@@ -242,8 +244,8 @@ export const dynamicDeleteRuntime = `ts_runtime_dynamicDelete(receiver, key) {
         return true
     }
     member := ts_runtime_classKey(key)
-    if ObjHasOwnProp(receiver, member)
-        receiver.DeleteProp(member)
+    if !ts_runtime_classDelete(receiver, member)
+        throw TypeError("Cannot delete a nonconfigurable property")
     if !(ts_runtime_sourceFunctionProperty(receiver, key) is Integer)
         receiver.DefineProp(ts_runtime_sourceFunctionSlot(key), {Value: false})
     return true

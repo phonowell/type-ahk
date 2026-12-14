@@ -173,8 +173,15 @@ export class AssignmentLowering {
           const access = this.context.classes.classAccess(left, receiver)
           const member = ts.isPropertyAccessExpression(left) && ts.isPrivateIdentifier(left.name)
             ? memberExpression(cache(access.object), access.property) : access
-          target = member
-          update = (value) => ({ kind: 'member-write', target: member, value })
+          if (member !== access || receiver.kind === 'name' && receiver.text === 'super') {
+            target = member
+            update = (value) => ({ kind: 'member-write', target: member, value })
+          } else {
+            this.context.runtime.add('classKey')
+            const key: Expression = { kind: 'string', value: access.property }
+            target = call(name('ts_runtime_classRead'), [receiver, key])
+            update = (value) => call(name('ts_runtime_classWrite'), [receiver, key, value])
+          }
         }
       } else if (errorKey) {
         target = this.context.calls.errorOperation('errorProperty', [receiver, errorKey])
@@ -276,7 +283,10 @@ export class AssignmentLowering {
       if (kind === 'instance' || kind === 'constructor') {
         const key = this.context.classes.classBracketKey(node, scope)
         if (key) return call(name('ts_runtime_classWrite'), [receiver, prepare(key), value])
-        return { kind: 'member-write', target: this.context.classes.classAccess(node, receiver), value }
+        const target = this.context.classes.classAccess(node, receiver)
+        if (receiver.kind === 'name' && receiver.text === 'super') return { kind: 'member-write', target, value }
+        this.context.runtime.add('classKey')
+        return call(name('ts_runtime_classWrite'), [receiver, { kind: 'string', value: target.property }, value])
       }
       this.context.values.require(node.expression, 'record')
       const { target } = this.context.records.recordField(node, receiver, scope)

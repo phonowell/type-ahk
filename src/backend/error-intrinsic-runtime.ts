@@ -35,6 +35,11 @@ ts_runtime_errorIntrinsicLabel(value) {
 }
 
 ts_runtime_errorInstanceProperty(error, key) {
+    if HasProp(error, "ts_runtime_errorFields") {
+        if key == "constructor"
+            return ts_runtime_classRead(error, "ts_runtime_constructorMember")
+        return ts_runtime_errorProperty(error, key)
+    }
     label := ts_runtime_errorIntrinsicLabel(error)
     if label != ""
         return key == "constructor" ? ts_runtime_errorIntrinsic(label) : ts_runtime_errorProperty(error, key)

@@ -178,8 +178,14 @@ export class CallLowering {
           if (this.context.members.isObjectPrototypeAccess(member)) {
             return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
           }
-          const callee = this.context.classes.classAccess(member, this.context.expressions.lower(member.expression, scope))
-          return call(this.context.bindings.isMethod(member.name) ? callee : { kind: 'group', value: callee }, this.arguments(node, scope))
+          const receiver = this.context.expressions.lower(member.expression, scope)
+          const access = this.context.classes.classAccess(member, receiver)
+          if (ts.isPrivateIdentifier(member.name) || receiver.kind === 'name' && receiver.text === 'super') {
+            return call(this.context.bindings.isMethod(member.name) ? access : { kind: 'group', value: access }, this.arguments(node, scope))
+          }
+          this.context.runtime.add('runtimeClass')
+          const callee = call(name('ts_runtime_classCallTarget'), [receiver, { kind: 'string', value: access.property }])
+          return call({ kind: 'group', value: callee }, this.arguments(node, scope))
         }
         if (usesDynamicProperties(receiver) || this.context.values.builtInPrototype(member.expression)) {
           return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
@@ -228,10 +234,12 @@ export class CallLowering {
       if (kind === 'record') return this.callRecordMember(node, member, scope)
       if (kind === 'instance' || kind === 'constructor') {
         const receiver = this.context.expressions.lower(member.expression, scope)
-        const key = this.context.classes.classBracketKey(member, scope)
-        const callee = key ? call(name('ts_runtime_classCallTarget'), [receiver, key]) : this.context.classes.classAccess(member, receiver)
-        const direct = !key && this.context.bindings.isMethod(member.argumentExpression)
-        return call(direct ? callee : { kind: 'group', value: callee }, this.arguments(node, scope))
+        const computed = this.context.classes.classBracketKey(member, scope)
+        const key: Expression = computed ??
+          { kind: 'string', value: this.context.classes.classAccess(member, receiver).property }
+        this.context.runtime.add('runtimeClass')
+        const callee = call(name('ts_runtime_classCallTarget'), [receiver, key])
+        return call({ kind: 'group', value: callee }, this.arguments(node, scope))
       }
     } else if (ts.isIdentifier(calleeNode)) {
       identifier = calleeNode

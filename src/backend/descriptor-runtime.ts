@@ -45,7 +45,8 @@ ts_runtime_requireDescriptorRecord(value) {
 }
 
 ts_runtime_requireDescriptorTarget(value) {
-    if value is Array || value is ts_runtime_RegExp || IsObject(value) && HasProp(value, "ts_runtime_jsTypedArrayName")
+    if value is Array || value is ts_runtime_RegExp || ts_runtime_classPropertyTarget(value) ||
+        IsObject(value) && HasProp(value, "ts_runtime_jsTypedArrayName")
         return
     ts_runtime_requireDescriptorRecord(value)
 }
@@ -84,6 +85,16 @@ ts_runtime_tryDefineDescriptor(record, key, changes) {
         return record.DefineProperty(key, changes)
     if IsObject(record) && HasProp(record, "ts_runtime_jsTypedArrayName")
         return ts_runtime_defineTypedArrayIndex(record, key, changes)
+    if ts_runtime_classPropertyTarget(record) {
+        state := ts_runtime_classPropertyState(record)
+        descriptor := ts_runtime_mergeDescriptor(ts_runtime_ownPropertyDescriptor(record, key), changes, !state || state.Extensible)
+        if !descriptor
+            return false
+        if key == "prototype" && ObjHasOwnProp(record, "Prototype")
+            return true
+        ts_runtime_classStoreDescriptor(record, ts_runtime_classKey(key), descriptor)
+        return true
+    }
     descriptor := ts_runtime_mergeDescriptor(record.OwnDescriptor(key), changes, record.Extensible)
     if !descriptor
         return false
@@ -124,6 +135,7 @@ ts_runtime_reflectSetOther(receiver, key, value) {
     if own && (!own.Has("value") || !own["writable"])
         return false
     if receiver is ts_runtime_RecordMap || receiver is Array || receiver is ts_runtime_RegExp ||
+        ts_runtime_classPropertyTarget(receiver) ||
         HasProp(receiver, "ts_runtime_jsTypedArrayName")
         return ts_runtime_tryDefineDescriptor(receiver, key,
             own ? Map("value", value) : ts_runtime_dataDescriptor(value))

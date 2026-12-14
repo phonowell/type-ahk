@@ -43,12 +43,21 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
     if !ObjHasOwnProp(receiver, member)
         return false
     native := receiver.GetOwnPropDesc(member)
+    stored := ts_runtime_classStoredDescriptor(receiver, member)
+    if stored {
+        descriptor := stored.Clone()
+        if descriptor.Has("value") && descriptor["writable"]
+            descriptor["value"] := native.Value
+        return descriptor
+    }
+    if member == "ts_runtime_constructorMember" && ObjHasOwnProp(receiver, "ts_runtime_classPrototype") && native.HasOwnProp("Value")
+        return ts_runtime_dataDescriptor(native.Value, true, false, true)
     if native.HasOwnProp("Value")
         return ts_runtime_dataDescriptor(native.Value)
     if native.HasOwnProp("Call")
-        return ts_runtime_dataDescriptor(ts_runtime_classMethodValue(receiver, member, native), true, false)
-    return Map("get", native.HasOwnProp("Get") ? ts_runtime_receiverFunction(native.Get) : ts_runtime_undefined(),
-        "set", native.HasOwnProp("Set") ? ts_runtime_receiverFunction(native.Set) : ts_runtime_undefined(),
+        return ts_runtime_dataDescriptor(ts_runtime_methodFunction(native.Call), true, false)
+    return Map("get", native.HasOwnProp("Get") ? ts_runtime_methodFunction(native.Get) : ts_runtime_undefined(),
+        "set", native.HasOwnProp("Set") ? ts_runtime_methodFunction(native.Set) : ts_runtime_undefined(),
         "enumerable", false, "configurable", true)
 }
 

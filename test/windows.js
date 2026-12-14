@@ -211,7 +211,7 @@ const cases = [
   ['atomic-integer/main', atomicInteger()],
   ['math-intrinsics/main', mathIntrinsics()],
   ['array-intrinsics/main', arrayIntrinsics()],
-  ['error-intrinsics/main', errorIntrinsics()],
+  ['error-intrinsics/main', await errorIntrinsics()],
   ['object-intrinsics/main', objectIntrinsics()],
   ['typed-array-intrinsics/main', typedArrayIntrinsics()],
   ['function-prototype-invocation/main', functionPrototypeInvocation()],

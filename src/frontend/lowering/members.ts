@@ -195,7 +195,7 @@ export class MemberLowering {
       const key = this.context.classes.classBracketKey(node, scope)
       if (key) return call(name('ts_runtime_classRead'), [receiver, key])
       const target = this.context.classes.classAccess(node, receiver)
-      return this.context.bindings.isMethod(property) ? this.readClassMethod(target) : target
+      return receiver.kind === 'name' && receiver.text === 'super' ? target : this.readClassMethod(target)
     }
     if (kind === 'record') {
       if (this.context.values.builtInPrototype(node.expression) || this.isObjectPrototypeAccess(node) ||

@@ -28,6 +28,11 @@ ts_runtime_objectGetPrototype(value) {
     if IsObject(value) && HasMethod(value, "ts_runtime_intrinsicPrototype")
         return value.ts_runtime_intrinsicPrototype()
     if value is Error {
+        base := ObjGetBase(value)
+        if ObjHasOwnProp(base, "ts_runtime_classPrototype")
+            return base
+        if ObjHasOwnProp(base, "ts_runtime_builtinPrototype")
+            return ts_runtime_errorIntrinsic(base.ts_runtime_builtinPrototype)["prototype"]
         label := ts_runtime_errorIntrinsicLabel(value)
         if label != ""
             return ts_runtime_errorIntrinsic(label)["prototype"]
@@ -103,6 +108,11 @@ ts_runtime_trySetPrototype(value, prototype) {
         throw TypeError("The receiver and prototype have incompatible representations")
     if value == ts_runtime_objectPrototype() || HasProp(value, "LexicalKeys") || isRecord && !value.Extensible
         return false
+    if !isRecord {
+        state := ts_runtime_classPropertyState(value)
+        if state && !state.Extensible
+            return false
+    }
     cursor := prototype
     while IsObject(cursor) && cursor != ts_runtime_null() {
         if cursor == value
