@@ -43,7 +43,36 @@ export function regexpProtocols(): string {
   }
   const split = RegExp.prototype[Symbol.split].call(splitter as any, 'a,b,c', 2)
   return [...custom, ...status, replaced, captured, searchIndex, startAt, matches,
-    flagsSeen, split.join('/'), regexpProperties(), subclassReads(), recompile()].join('|')
+    flagsSeen, split.join('/'), regexpProperties(), subclassReads(), recompile(), captureNames(), dynamicPatterns()].join('|')
+}
+
+function captureNames(): string {
+  const pattern = /(?<é>a)\k<é>(?<__proto__>b)/d
+  const match = pattern.exec('aab')!
+  const groups = match.groups!
+  const indices = match.indices!.groups!
+  const descriptor = Object.getOwnPropertyDescriptor(groups, 'é')
+  const copied = new RegExp(pattern).exec('aab')!
+  return [
+    match[0], groups['é'], groups.__proto__, Object.getPrototypeOf(groups) === null,
+    Object.getPrototypeOf(indices) === null, indices['é'] === match.indices![1],
+    descriptor?.writable, descriptor?.enumerable, descriptor?.configurable,
+    copied.groups?.['é'], 'aab'.replace(pattern, '$<__proto__>$<é>'),
+  ].join('/')
+}
+
+function dynamicPatterns(): string {
+  function build(source: string, flags = '') { return new RegExp(source, flags) }
+  const alternatives = build('[]|[^]x').exec('😁x')
+  const escaped = build('^\\u0061\\s$', 'u').test('a\u2028')
+  const multiline = build('^x$', 'm').test('a\u2029x\u2028b')
+  const singleLine = build('^a.b$').test('a\u2028b')
+  const identity = build('\\Z').test('Z')
+  let syntax = ''
+  for (const source of [']', 'a{', '\\x', '[\\1]', '\\Z']) {
+    try { build(source, 'u') } catch (error) { syntax += error instanceof SyntaxError ? 's' : '?' }
+  }
+  return [alternatives?.[0], escaped, multiline, singleLine, identity, syntax].join('/')
 }
 
 function recompile(): string {

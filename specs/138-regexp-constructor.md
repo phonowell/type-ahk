@@ -9,6 +9,8 @@
 | RC5 | String `search`, `replace`, `replaceAll` and `split` dispatch their symbol methods before converting the string receiver. A present non-callable method throws. `replaceAll` validates the global flag before looking up the method for a RegExp. The string fallback of `split` converts the limit and then the separator, including when the limit is zero. |
 | RC6 | The RegExp symbol methods accept object receivers, use the receiver's observable `exec`, and preserve the ordering of input coercion, state changes and result reads. Search restores `lastIndex` after a completed match attempt. Replace supports capture substitutions and callback arguments from custom match objects. |
 | RC7 | RegExp split and matchAll create a matcher via `Symbol.species`. Split adds the sticky flag and includes captures. MatchAll copies the starting index and advances zero-width matches in Unicode mode. |
+| RC8 | Compiled named groups retain their original ECMAScript identifier names, including escaped and non-ASCII names. Capture and index group objects have null prototypes and ordinary mutable data properties. Copying a pattern preserves capture names. |
+| RC9 | Runtime pattern construction translates JavaScript empty classes, whitespace, and multiline anchors to the corresponding AutoHotkey pattern. Unicode construction rejects malformed hexadecimal and identity escapes, delimiters, and incomplete quantifiers. |
 
 Dynamic patterns remain subject to AutoHotkey engine differences in grammar and matching. Use literal patterns for Unicode set operations and property escapes.
 

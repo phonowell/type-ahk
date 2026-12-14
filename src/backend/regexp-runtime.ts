@@ -1,7 +1,7 @@
 export const regexpRuntime = `class ts_runtime_RegExp {
     ts_runtime_intrinsicPrototype() => ts_runtime_regexpIntrinsic()["prototype"]
 
-    __New(source, flags, chunks := unset, surrogate := 0, characterSet := false) {
+    __New(source, flags, chunks := unset, surrogate := 0, characterSet := false, captureNames := false) {
         this.Source := source
         this.Flags := flags
         this.IndexValue := 0.0
@@ -16,6 +16,7 @@ export const regexpRuntime = `class ts_runtime_RegExp {
         this.Surrogate := surrogate
         this.CharacterSet := characterSet
         this.CharacterTable := false
+        this.CaptureNames := captureNames
         options := (this.IgnoreCase ? "i" : "") . (this.Multiline ? "m" : "D") . (this.DotAll ? "s" : "")
         options .= this.Sticky ? "A" : ""
         this.Pattern := options . ")"
@@ -37,7 +38,7 @@ export const regexpRuntime = `class ts_runtime_RegExp {
 
     CopyPattern(pattern) {
         for member in ["Source", "Flags", "Global", "IgnoreCase", "Multiline", "DotAll", "Sticky",
-            "Unicode", "UnicodeSets", "HasIndices", "Surrogate", "Pattern", "CharacterSet", "CharacterTable"]
+            "Unicode", "UnicodeSets", "HasIndices", "Surrogate", "Pattern", "CharacterSet", "CharacterTable", "CaptureNames"]
             this.%member% := pattern.%member%
     }
 
@@ -183,13 +184,17 @@ export const regexpRuntime = `class ts_runtime_RegExp {
                 indices.Push(pair)
             }
             if captureName := match.Name(index) {
+                if this.CaptureNames
+                    captureName := this.CaptureNames[Integer(SubStr(captureName, 3))]
                 if groups == ts_runtime_undefined()
-                    groups := Map()
-                groups[captureName] := value
+                    groups := ts_runtime_objectCreate(ts_runtime_null())
+                if offset || !groups.HasOwnKey(captureName)
+                    groups.SetData(captureName, value)
                 if this.HasIndices {
                     if namedIndices == ts_runtime_undefined()
-                        namedIndices := Map()
-                    namedIndices[captureName] := pair
+                        namedIndices := ts_runtime_objectCreate(ts_runtime_null())
+                    if offset || !namedIndices.HasOwnKey(captureName)
+                        namedIndices.SetData(captureName, pair)
                 }
             }
         }

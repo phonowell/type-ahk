@@ -27,7 +27,7 @@ ts_runtime_regexpIsPattern(value) {
 ts_runtime_stringPatternMethod(receiver, pattern, method, requireGlobal := false) {
     if ts_runtime_isNullish(receiver)
         throw TypeError("A string method requires a receiver")
-    if ts_runtime_isNullish(pattern)
+    if !ts_runtime_isObjectValue(pattern)
         return ts_runtime_undefined()
     if requireGlobal && ts_runtime_regexpIsPattern(pattern) {
         flags := ts_runtime_dynamicRead(pattern, "flags")
@@ -68,7 +68,8 @@ ts_runtime_regexpCreate(pattern, flags := unset, isPattern := false) {
     if pattern is ts_runtime_RegExp {
         appendSticky := specifyFlags && Type(flags) == "String" && !pattern.Sticky && flags == pattern.Flags . "y"
         if !specifyFlags || appendSticky || Type(flags) == "String" && flags == pattern.Flags {
-            copy := ts_runtime_RegExp(pattern.Source, appendSticky ? flags : pattern.Flags, [], pattern.Surrogate, pattern.CharacterSet)
+            copy := ts_runtime_RegExp(pattern.Source, appendSticky ? flags : pattern.Flags, [],
+                pattern.Surrogate, pattern.CharacterSet, pattern.CaptureNames)
             copy.Pattern := appendSticky ? "A" . pattern.Pattern : pattern.Pattern
             copy.CharacterTable := pattern.CharacterTable
             return copy
@@ -91,14 +92,101 @@ ts_runtime_regexpCreate(pattern, flags := unset, isPattern := false) {
     }
     if InStr(flags, "v") || RegExMatch(source, "\\[pP]\{")
         return ts_runtime_regexpSyntax("Unicode set patterns require a compile-time pattern")
-    prepared := RegExReplace(source, "(\\\\)(*SKIP)(*F)|\\u([0-9A-Fa-f]{4})", "\x{$2}")
-    if InStr(flags, "u")
-        prepared := RegExReplace(prepared, "(\\\\)(*SKIP)(*F)|\\u\{([0-9A-Fa-f]+)\}", "\x{$2}")
+    prepared := ts_runtime_regexpRuntimePattern(source, flags)
     regex := ts_runtime_RegExp(ts_runtime_regexpEscapeSource(source), flags, [prepared])
     try RegExMatch("", regex.Pattern)
     catch Error as failure
         return ts_runtime_regexpSyntax(failure.Message)
     return regex
+}
+
+ts_runtime_regexpRuntimePattern(source, flags) {
+    unicode := InStr(flags, "u", true)
+    multiline := InStr(flags, "m", true)
+    dotAll := InStr(flags, "s", true)
+    lineEnds := "\x0A\x0D\x{2028}\x{2029}"
+    spaces := "\x09-\x0D\x20\xA0\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}"
+    other := "\x00-\x08\x0E-\x1F\x21-\x9F\xA1-\x{167F}\x{1681}-\x{1FFF}"
+        . "\x{200B}-\x{2027}\x{202A}-\x{202E}\x{2030}-\x{205E}\x{2060}-\x{2FFF}"
+        . "\x{3001}-\x{FEFE}\x{FF00}-\x{10FFFF}"
+    output := ""
+    inside := false
+    index := 1
+    length := StrLen(source)
+    while index <= length {
+        unit := SubStr(source, index++, 1)
+        if unit == "\" {
+            escape := SubStr(source, index++, 1)
+            if escape == ""
+                return ts_runtime_regexpSyntax("Unterminated regular expression escape")
+            if escape == "s" || escape == "S" {
+                ranges := escape == "s" ? spaces : other
+                output .= inside ? ranges : "[" . ranges . "]"
+            } else if escape == "u" || escape == "x" {
+                expression := escape == "x" ? "\A([0-9a-fA-F]{2})"
+                    : unicode && SubStr(source, index, 1) == "{" ? "\A\{([0-9a-fA-F]+)\}" : "\A([0-9a-fA-F]{4})"
+                if RegExMatch(SubStr(source, index), expression, &digits) {
+                    if Integer("0x" . digits[1]) > 0x10FFFF
+                        return ts_runtime_regexpSyntax("Invalid regular expression code point")
+                    output .= "\x{" . digits[1] . "}"
+                    index += digits.Len
+                } else if unicode
+                    return ts_runtime_regexpSyntax("Invalid hexadecimal regular expression escape")
+                else
+                    output .= escape
+            } else if InStr("dDwWbBfnrtvc0123456789k", escape, true) ||
+                InStr("^$\.*+?()[]{}|/", escape, true) || (inside && escape == "-") {
+                if unicode && escape == "c" && !RegExMatch(SubStr(source, index, 1), "\A[A-Za-z]\z")
+                    return ts_runtime_regexpSyntax("Invalid regular expression control escape")
+                if unicode && ((inside && escape >= "1" && escape <= "9")
+                    || escape == "0" && RegExMatch(SubStr(source, index, 1), "\A[0-9]\z"))
+                    return ts_runtime_regexpSyntax("Invalid regular expression decimal escape")
+                output .= escape == "0" && !RegExMatch(SubStr(source, index, 1), "\A[0-9]\z") ? "\x00" : "\" . escape
+            } else if unicode
+                return ts_runtime_regexpSyntax("Invalid regular expression identity escape")
+            else
+                output .= escape
+            continue
+        }
+        if !inside && unit == "[" {
+            if SubStr(source, index, 1) == "]" {
+                output .= "(?!)"
+                index++
+                continue
+            }
+            if SubStr(source, index, 2) == "^]" {
+                output .= "[\s\S]"
+                index += 2
+                continue
+            }
+            inside := true
+        } else if inside && unit == "]"
+            inside := false
+        else if !inside {
+            if unit == "." && !dotAll
+                unit := "[^" . lineEnds . "]"
+            else if multiline && unit == "^"
+                unit := "(?:\A|(?<=[" . lineEnds . "]))"
+            else if multiline && unit == "$"
+                unit := "(?=\z|[" . lineEnds . "])"
+            else if unit == "]" || unit == "}" {
+                if unicode
+                    return ts_runtime_regexpSyntax("Unexpected regular expression delimiter")
+                unit := "\" . unit
+            } else if unit == "{" {
+                if RegExMatch(SubStr(source, index), "\A[0-9]+(?:,[0-9]*)?\}", &quantifier) {
+                    output .= unit . quantifier[0]
+                    index += quantifier.Len
+                    continue
+                }
+                if unicode
+                    return ts_runtime_regexpSyntax("Invalid regular expression quantifier")
+                unit := "\{"
+            }
+        }
+        output .= unit
+    }
+    return output
 }
 
 ts_runtime_regexpSyntax(message) {

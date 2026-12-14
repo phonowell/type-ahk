@@ -484,8 +484,14 @@ export class ExpressionLowering {
     const [pattern, flags, ...rest] = node.arguments ?? []
     if (!pattern || !ts.isStringLiteralLike(pattern) || flags && !ts.isStringLiteralLike(flags) || rest.length) return
     const text = flags?.text ?? ''
+    let source: string
+    try { source = new RegExp(pattern.text, text).source }
+    catch (error) {
+      if (!(error instanceof SyntaxError)) throw error
+      this.context.runtime.add('regexpIntrinsic')
+      return call(name('ts_runtime_regexpSyntax'), [{ kind: 'string', value: error.message }])
+    }
     try {
-      const source = new RegExp(pattern.text, text).source
       const compiled = prepareRegExpPattern(pattern.text, text)
       if (!compiled.chunks && (source !== compiled.source || !compiled.source)) {
         return this.regexpLiteral({ ...compiled, source, chunks: [compiled.source] })
@@ -535,15 +541,16 @@ export class ExpressionLowering {
     ])
   }
 
-  private regexpLiteral({ source, flags, chunks, surrogate, set }: {
+  private regexpLiteral({ source, flags, chunks, surrogate, set, names }: {
     source: string; flags: string; chunks?: readonly string[] | null | undefined; surrogate?: number; set?: CharacterSetPattern
+    names?: readonly string[] | undefined
   }): Expression {
     this.context.runtime.add('regexp')
     const args: Expression[] = [{ kind: 'string', value: source }, { kind: 'string', value: flags }]
-    if (chunks || surrogate !== undefined || set) {
+    if (chunks || surrogate !== undefined || set || names?.length) {
       args.push({ kind: 'array', elements: (chunks ?? []).map((value) => ({ kind: 'string', value })) })
     }
-    if (surrogate !== undefined || set) args.push({ kind: 'number', value: surrogate ?? 0 })
+    if (surrogate !== undefined || set || names?.length) args.push({ kind: 'number', value: surrogate ?? 0 })
     if (set) {
       args.push({
         kind: 'array', elements: [
@@ -552,6 +559,10 @@ export class ExpressionLowering {
           { kind: 'boolean', value: set.greedy }, { kind: 'boolean', value: set.start }, { kind: 'boolean', value: set.end },
         ],
       })
+    }
+    if (names?.length) {
+      if (!set) args.push({ kind: 'boolean', value: false })
+      args.push({ kind: 'array', elements: names.map(value => ({ kind: 'string', value })) })
     }
     return call(name('ts_runtime_RegExp'), args)
   }

@@ -122,29 +122,50 @@ function prepareCharacterSet(rewritten: string, flags: string, unicode: boolean)
   return { ranges: encoded.match(/.{1,3072}/g) ?? [], minimum, maximum, greedy, start, end }
 }
 
-function prepareBackreferences(pattern: string, flags: string): string {
-  if (!/\\(?:[1-9]|k<)/.test(pattern)) return pattern
+function prepareCaptures(pattern: string, flags: string): { pattern: string; names: string[] } {
+  if (!/\\(?:[1-9]|k<)|\(\?</.test(pattern)) return { pattern, names: [] }
   const root = regjsparser.parse(pattern, flags, regexpParserFeatures)
-  const slices: string[] = []
-  let offset = 0
+  const names: string[] = []
+  const aliases = new Map<string, string>()
+  const replacements: { range: Range; text: string }[] = []
+  const alias = (capture: string): string => {
+    const prior = aliases.get(capture)
+    if (prior) return prior
+    names.push(capture)
+    const label = 'ts' + names.length
+    aliases.set(capture, label)
+    return label
+  }
   const visit = (node: RootNode<typeof regexpParserFeatures>) => {
     switch (node.type) {
       case 'reference': {
-        const condition = node.name ? '<' + node.name.value + '>' : String(node.matchIndex)
-        slices.push(pattern.slice(offset, node.range[0]), '(?(' + condition + ')' + node.raw + '|)')
-        offset = node.range[1]
+        const name = node.name && alias(node.name.value)
+        const condition = name ? '<' + name + '>' : String(node.matchIndex)
+        const reference = name ? '\\k<' + name + '>' : '\\g{' + node.matchIndex + '}'
+        replacements.push({ range: node.range, text: '(?(' + condition + ')' + reference + '|)' })
         break
       }
+      case 'group':
+        if (node.behavior === 'normal' && node.name) {
+          replacements.push({ range: node.name.range, text: alias(node.name.value) })
+        }
+        node.body.forEach(visit)
+        break
       case 'alternative':
       case 'disjunction':
-      case 'group':
       case 'quantifier':
         node.body.forEach(visit)
         break
     }
   }
   visit(root)
-  return slices.length ? slices.join('') + pattern.slice(offset) : pattern
+  let offset = 0
+  const slices = replacements.map(({ range, text }) => {
+    const prefix = pattern.slice(offset, range[0])
+    offset = range[1]
+    return prefix + text
+  })
+  return { pattern: slices.join('') + pattern.slice(offset), names }
 }
 
 export function prepareRegExp(node: ts.RegularExpressionLiteral) {
@@ -165,7 +186,7 @@ export function prepareRegExpPattern(source: string, flagText: string) {
     const unit = Number.parseInt((literal[1] ?? literal[2])!, 16)
     if (unit >= 0xd800 && unit <= 0xdfff) return { source, flags, surrogate: unit }
   }
-  const rewritten = prepareBackreferences(unicode ? rewritePattern(source, flags, {
+  const { pattern: rewritten, names } = prepareCaptures(unicode ? rewritePattern(source, flags, {
       unicodePropertyEscapes: 'transform',
       unicodeSetsFlag: 'transform',
     }) : source, flags.replace('v', 'u'))
@@ -176,16 +197,14 @@ export function prepareRegExpPattern(source: string, flagText: string) {
     if (set) return { source, flags, set }
   }
 
-  if (!unicode)
-    return { source, flags, chunks: rewritten === source ? undefined : rewritten.match(/.{1,4096}/gsu) }
-
   let insideClass = false
   const pattern = rewritten.replace(/\\(?:u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|[\s\S])|\[\^?\]|[\[\].^$]/g, (token) => {
     if (token.startsWith('\\u') && token.length > 2) {
+      if (!unicode && token[2] === '{') return token.slice(1)
       const digits = token[2] === '{' ? token.slice(3, -1) : token.slice(2)
       const point = Number.parseInt(digits, 16)
       if (point >= 0xd800 && point <= 0xdfff) {
-        throw new SyntaxError('A Unicode regular expression cannot match an unpaired surrogate in AutoHotkey.')
+        throw new SyntaxError('A regular expression cannot match an unpaired surrogate in AutoHotkey.')
       }
       return '\\x{' + digits + '}'
     }
@@ -206,5 +225,5 @@ export function prepareRegExpPattern(source: string, flagText: string) {
     }
     return token
   })
-  return { source, flags, chunks: pattern.match(/.{1,4096}/gsu) ?? [''] }
+  return { source, flags, names, chunks: pattern === source && !unicode ? undefined : pattern.match(/.{1,4096}/gsu) ?? [''] }
 }
