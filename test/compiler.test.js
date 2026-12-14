@@ -408,11 +408,12 @@ test('RC4, RC5 compile relational comparison and exact mixed numeric order', () 
   assert.match(code, /ts_runtime_bigNumberOrder\(/)
 })
 
-test('NS1, NS2 compile special Number values and comparisons', () => {
+test('NS1–NS4 compile special Number values, comparisons and prototype formatting', () => {
   const code = assertCode(join(fixtures, 'number-special/main.ts'))
   assert.match(code, /ts_runtime_numberDivide\(/)
   assert.match(code, /ts_runtime_numberPower\(/)
   assert.match(code, /ts_runtime_sameValue\(/)
+  assert.match(code, /ts_runtime_IntrinsicFunction\(method, 1\.0, ts_runtime_numberFormat\.Bind\(method\)/)
 })
 
 test('AC1, AC2 compile dynamic arithmetic and unary conversion', () => {

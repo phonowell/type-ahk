@@ -4,6 +4,9 @@ export function keyedCollections(): string {
   const map = new Map<unknown, string>([[-0, 'zero'], [NaN, 'nan'], [item, 'object'], [mark, 'symbol']])
   const iterator = map.entries()
   const first = iterator.next().value
+  const structuralIterator: any = iterator
+  const iteratorIdentity = structuralIterator[Symbol.iterator]() === iterator
+  const dynamicEntry = (map.entries() as any).next().value[1]
   map.set(NaN, 'updated').set(1n, 'bigint').set(1, 'number').set(true, 'boolean')
   const removed = map.delete(item) && !map.has({})
   map.set(item, 'again')
@@ -24,7 +27,7 @@ export function keyedCollections(): string {
   }, { prefix: 'x' })
   const [[key, value]] = [...set.entries()]
   const [defaultKey] = [...map[Symbol.iterator]()]
-  return `${normalizedZero}/${caseOrder}/${map.get(0)}/${map.get(NaN)}/${map.size}/${removed}/${tail}` +
+  return `${normalizedZero}/${caseOrder}/${iteratorIdentity}/${dynamicEntry}/${map.get(0)}/${map.get(NaN)}/${map.size}/${removed}/${tail}` +
     `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}|${sharedSlots()}|${collectionIntrinsics()}|${arraySources()}|${overriddenMethods()}`
 }
 

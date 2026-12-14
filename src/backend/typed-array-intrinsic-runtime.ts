@@ -38,7 +38,7 @@ ts_runtime_typedArrayBaseIntrinsic() {
 }
 
 ts_runtime_newTypedArrayBase() {
-    constructor := ts_runtime_IntrinsicFunction("TypedArray", 0.0, ts_runtime_typedArrayRequiresNew)
+    constructor := ts_runtime_IntrinsicFunction("TypedArray", 0.0, ts_runtime_typedArrayRequiresNew, ts_runtime_typedArrayAbstractConstruct)
     prototype := ts_runtime_builtInPrototype("TypedArray")
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
     ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
@@ -75,6 +75,10 @@ ts_runtime_typedArraySpecies(receiver, *) => receiver
 
 ts_runtime_typedArrayRequiresNew(*) {
     throw TypeError("Typed array constructor requires new")
+}
+
+ts_runtime_typedArrayAbstractConstruct(*) {
+    throw TypeError("TypedArray is an abstract constructor")
 }
 
 ts_runtime_typedConstruct(constructor, args*) {

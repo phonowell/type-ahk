@@ -46,7 +46,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayLike
   | 'dynamicDispatch' | 'dynamicDelete' | 'instanceOf'
   | 'dynamicEnumeration'
   | 'functionClassBase'
-  | 'numberFormat' | 'numberToStringMethod' | 'math' | 'globalNumber' | 'uri' | 'primitiveOwn' | 'symbolRegistry' | 'symbolProperties'
+  | 'numberFormat' | 'math' | 'globalNumber' | 'uri' | 'primitiveOwn' | 'symbolRegistry' | 'symbolProperties'
   | 'recordIntegrity' | 'reflect' | 'bigintConversion' | 'stringConstruct' | 'atomicWait' | 'atomicInteger'
   | 'proxyIntrinsic'
   | 'intrinsicFunction' | 'functionArity' | 'functionPrototype' | 'argumentsObject' | 'mathObject' | 'stringIntrinsic' | 'symbolIntrinsic' | 'arrayIntrinsic' | 'arrayPrototype' | 'errorIntrinsic' | 'objectIntrinsic' | 'objectPrototypeMethods' | 'stringPrototype' | 'typedArrayIntrinsic' | 'scalarIntrinsic' | 'binaryIntrinsic' | 'dateIntrinsic' | 'promiseIntrinsic'

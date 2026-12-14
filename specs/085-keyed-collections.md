@@ -9,5 +9,6 @@
 | KC1 | Windows differential cases check key equality, mutation, insertion order, iterator consumption and callback receivers. |
 | KC2 | CLI and offline preview compile the same cases. |
 | KC3 | Instance properties and prototype accessors can override methods. The method is resolved before evaluating arguments and the getter receives the original collection. |
+| KC4 | Collection iterators return themselves from their well-known iterator method and remain consumable through a structurally typed iterator reference. |
 
 [ECMAScript keyed collections](https://tc39.es/ecma262/multipage/keyed-collections.html)

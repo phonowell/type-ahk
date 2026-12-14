@@ -61,16 +61,14 @@ ts_runtime_superBoolean(receiver, value := unset, extra*) {
 }
 
 ts_runtime_superNumber(receiver, value := unset, extra*) {
-    receiver.Value := IsSet(value) ? ts_runtime_numberConvert(value) : Float(0)
+    receiver.DefineProp("ts_runtime_numberData", {Value: ts_runtime_numberConvert(value?)})
 }
 
 ts_runtime_boxValue(receiver, *) => receiver.Value
 
 ts_runtime_boxString(receiver, *) => ts_runtime_toString(receiver.Value)
 
-ts_runtime_boxNumberString(receiver, radix := unset, extra*) {
-    return ts_runtime_numberToString(receiver.Value, radix?)
-}`
+`
 
 export const builtinArrayClassRuntime = String.raw`ts_runtime_superArray(receiver, args*) {
     array := ts_runtime_arrayCreate(args*)

@@ -19,9 +19,10 @@ ts_runtime_newScalarIntrinsic(kind) {
     ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
     ts_runtime_intrinsicProperty(prototype, "valueOf",
         ts_runtime_IntrinsicFunction("valueOf", 0.0, ts_runtime_scalarValueOf.Bind(kind), false, true), true, true)
-    ts_runtime_intrinsicProperty(prototype, "toString",
-        ts_runtime_IntrinsicFunction("toString", number ? 1.0 : 0.0, ts_runtime_scalarToString.Bind(kind), false, true), true, true)
     if number {
+        for method in ["toString", "toFixed", "toExponential", "toPrecision"]
+            ts_runtime_intrinsicProperty(prototype, method,
+                ts_runtime_IntrinsicFunction(method, 1.0, ts_runtime_numberFormat.Bind(method), false, true), true, true)
         ts_runtime_installNumericLocaleString(prototype, kind)
 ${constants}
         for property, special in Map("NaN", "nan", "POSITIVE_INFINITY", "positiveInfinity", "NEGATIVE_INFINITY", "negativeInfinity")
@@ -32,15 +33,19 @@ ${constants}
             ts_runtime_intrinsicProperty(constructor, method, methodValue, true, true)
         }
         for method in ["parseInt", "parseFloat"]
-            ts_runtime_intrinsicProperty(constructor, method, ts_runtime_numberParseIntrinsic(method), true, true)
-    }
+            ts_runtime_intrinsicProperty(constructor, method, ts_runtime_globalNumberIntrinsic(method), true, true)
+    } else
+        ts_runtime_intrinsicProperty(prototype, "toString",
+            ts_runtime_IntrinsicFunction("toString", 0.0, ts_runtime_booleanToString, false, true), true, true)
     return constructor
 }
 
-ts_runtime_numberParseIntrinsic(method) {
-    static parseInt := ts_runtime_IntrinsicFunction("parseInt", 2.0, ts_runtime_globalNumber.Bind("parseInt"))
-    static parseFloat := ts_runtime_IntrinsicFunction("parseFloat", 1.0, ts_runtime_globalNumber.Bind("parseFloat"))
-    return method == "parseInt" ? parseInt : parseFloat
+ts_runtime_globalNumberIntrinsic(method) {
+    static functions := Map()
+    if !functions.Has(method)
+        functions[method] := ts_runtime_IntrinsicFunction(method, method == "parseInt" ? 2.0 : 1.0,
+            ts_runtime_globalNumber.Bind(method))
+    return functions[method]
 }
 
 ts_runtime_scalarTestNumber(operation, value := unset, extra*) => IsSet(value) && operation.Call(value)
@@ -53,15 +58,14 @@ ts_runtime_scalarValueOf(kind, receiver, *) {
         return kind == "Number" ? 0.0 : false
     if receiver is ts_runtime_PrimitiveBox
         receiver := receiver.Value
+    else if kind == "Number" && IsObject(receiver) && ObjHasOwnProp(receiver, "ts_runtime_numberData")
+        receiver := receiver.ts_runtime_numberData
     if Type(receiver) != (kind == "Number" ? "Float" : "Integer")
         throw TypeError("Incompatible receiver for " . kind)
     return receiver
 }
 
-ts_runtime_scalarToString(kind, receiver, radix := unset, extra*) {
-    value := ts_runtime_scalarValueOf(kind, receiver)
-    return kind == "Number" ? ts_runtime_numberToString(value, radix?) : ts_runtime_toString(value)
-}
+ts_runtime_booleanToString(receiver, *) => ts_runtime_toString(ts_runtime_scalarValueOf("Boolean", receiver))
 
 ts_runtime_installNumericLocaleString(prototype, kind) {
     method := ts_runtime_IntrinsicFunction("toLocaleString", 0.0, ts_runtime_numericLocaleString.Bind(kind), false, true)

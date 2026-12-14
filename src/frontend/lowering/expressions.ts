@@ -533,9 +533,11 @@ export class ExpressionLowering {
     if (this.context.bindings.isStandard(node, 'RegExp')) return this.context.runtimeCall('regexpIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Promise')) return this.context.runtimeCall('promiseIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Symbol')) return this.context.runtimeCall('symbolIntrinsic', [])
-    if (['Number', 'Boolean', 'parseInt', 'parseFloat'].includes(node.text) && this.context.bindings.isStandard(node, node.text)) {
+    if (['Number', 'Boolean', 'parseInt', 'parseFloat', 'isNaN', 'isFinite'].includes(node.text) &&
+        this.context.bindings.isStandard(node, node.text)) {
       this.context.runtime.add('scalarIntrinsic')
-      const helper = node.text.startsWith('parse') ? 'ts_runtime_numberParseIntrinsic' : 'ts_runtime_scalarIntrinsic'
+      const helper = node.text === 'Number' || node.text === 'Boolean'
+        ? 'ts_runtime_scalarIntrinsic' : 'ts_runtime_globalNumberIntrinsic'
       return call(name(helper), [{ kind: 'string', value: node.text }])
     }
     if (this.context.bindings.isStandard(node, 'Reflect')) {
