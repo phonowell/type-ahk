@@ -80,7 +80,7 @@ import { stringCoercionRuntime, stringOperationsRuntime } from './string-runtime
 import { dynamicDeleteRuntime, dynamicEnumerationRuntime, dynamicRuntime, instanceofRuntime } from './dynamic-runtime.js'
 import { numberFormatRuntime } from './number-format-runtime.js'
 import { globalNumberRuntime } from './global-number-runtime.js'
-import { globalObjectDependencies, globalObjectRuntime } from './global-object-runtime.js'
+import { globalObjectDependencies, globalObjectRuntime, scriptGlobalRuntime } from './global-object-runtime.js'
 import { uriRuntime } from './uri-runtime.js'
 import { stringConstructionRuntime } from './string-construction-runtime.js'
 import { recordIntegrityRuntime, reflectRuntime } from './reflect-runtime.js'
@@ -100,6 +100,7 @@ const definitions: Record<RuntimeFunction, string> = {
   math: mathRuntime,
   globalNumber: globalNumberRuntime,
   globalObject: globalObjectRuntime,
+  scriptGlobal: scriptGlobalRuntime,
   uri: uriRuntime,
   stringConstruct: stringConstructionRuntime,
   recordIntegrity: recordIntegrityRuntime,
@@ -570,6 +571,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   numberFormat: ['numberString', 'errors', 'looseEqual', 'scalarIntrinsic'],
   globalNumber: ['stringCoerce', 'bitwise'],
   globalObject: globalObjectDependencies,
+  scriptGlobal: ['globalObject', 'propertyDescriptors', 'typeOf'],
   bigintConversion: ['errors'],
   atomicWait: ['byteArray', 'async', 'bitwise', 'recordMap'],
   atomicInteger: ['byteArray'],

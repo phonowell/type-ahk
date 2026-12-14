@@ -226,6 +226,7 @@ const cases = [
   ['date-promise-intrinsics/main', await datePromiseIntrinsics()],
   ['property-enumeration/main', await propertyEnumeration()],
   ['global-math/main', globalMath()],
+  ['script-globals/main', 'true/true/true/4/6/true/true/undefined/true'],
   ['uri/main', uriOperations()],
   ['record-integrity/main', recordIntegrity()],
   ['object-promise/main', await objectPromise()],
@@ -291,7 +292,11 @@ try {
       const build = spawnSync(process.execPath, [cli, join(project, 'main.ts'), '-o', script], { encoding: 'utf8' })
       assert.equal(build.status, 0, build.stderr)
     } else {
-      const result = compile({ entry, nativeNumbers: name === 'native-numeric/main' })
+      const result = compile({
+        entry,
+        nativeNumbers: name === 'native-numeric/main',
+        ...(name === 'script-globals/main' && { javaScriptSourceType: 'script' }),
+      })
       assert.equal(result.ok, true, JSON.stringify(result))
       script = join(temp, name.replace('/', '-') + '.ahk')
       writeFileSync(script, '\ufeff' + result.code, 'utf8')

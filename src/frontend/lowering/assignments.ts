@@ -37,7 +37,7 @@ export class AssignmentLowering {
     const target = this.unwrapAssignmentTarget(node.operand)
     const increment = node.operator === ts.SyntaxKind.PlusPlusToken
     const prefix = ts.isPrefixUnaryExpression(node)
-    if (ts.isIdentifier(target) && this.context.numericUpdates.has(node)) {
+    if (ts.isIdentifier(target) && !this.context.bindings.isScriptReference(target) && this.context.numericUpdates.has(node)) {
       const binding = this.assignmentTarget(target, scope)
       const update: Expression = {
         kind: 'assign-value', name: binding, value: { kind: 'number', value: 1 }, operator: increment ? '+' : '-',
@@ -52,6 +52,7 @@ export class AssignmentLowering {
     }
     this.context.runtime.add('numericUpdate')
     if (ts.isIdentifier(target) && !this.context.bindings.isRuntimeUnbound(target) &&
+        !this.context.bindings.isScriptReference(target) &&
         !this.context.bindings.isImmutableExpressionName(target)) {
       const binding = this.assignmentTarget(target, scope)
       const value = name(binding)
@@ -107,11 +108,12 @@ export class AssignmentLowering {
     const logical = logicalAssignment.get(compound)
     const operation = arithmeticOperators.get(compound)
     if ((operation === '+' || operation === '-' || operation === '*') &&
-        ts.isIdentifier(left) && this.context.numericUpdates.has(node)) {
+        ts.isIdentifier(left) && !this.context.bindings.isScriptReference(left) && this.context.numericUpdates.has(node)) {
       return { kind: 'assign-value', name: this.assignmentTarget(left, scope), value, operator: operation }
     }
     if ((operation === '+' || operation === '-' || operation === '*') &&
         ts.isIdentifier(left) && !this.context.bindings.isRuntimeUnbound(left) &&
+        !this.context.bindings.isScriptReference(left) &&
         !this.context.bindings.isImmutableExpressionName(left) &&
         this.context.values.kind(node.left) === 'number' && this.context.values.kind(right) === 'number' &&
         (value.kind === 'number' || value.kind === 'name')) {
@@ -162,7 +164,10 @@ export class AssignmentLowering {
       update = (value) => this.context.classes.runtimeSuperWrite(scope, key, value)
     } else if (ts.isIdentifier(left) || namespace) {
       const identifier = namespace || left as ts.Identifier
-      if (this.context.bindings.isRuntimeUnbound(identifier)) {
+      if (this.context.bindings.isScriptReference(identifier)) {
+        target = this.context.expressions.scriptAccess(identifier, 'Read')
+        update = (value) => this.context.expressions.scriptAccess(identifier, 'Write', [value])
+      } else if (this.context.bindings.isRuntimeUnbound(identifier)) {
         target = this.context.expressions.unboundName(identifier)
         update = (value) => this.context.expressions.unboundName(identifier, [value])
       } else {
@@ -266,6 +271,7 @@ export class AssignmentLowering {
       if (member) return this.writeTarget(member, value, scope, prepare)
     }
     if (ts.isIdentifier(node)) {
+      if (this.context.bindings.isScriptReference(node)) return this.context.expressions.scriptAccess(node, 'Write', [value])
       if (this.context.bindings.isRuntimeUnbound(node)) return this.context.expressions.unboundName(node, [value])
       if (this.context.bindings.isImmutableExpressionName(node)) return this.immutableWrite(node, value)
       return { kind: 'assign-value', name: this.assignmentTarget(node, scope), value }
@@ -390,6 +396,7 @@ export class AssignmentLowering {
     return [...declarations, ...this.context.suspension.suspensionExpression(scope, (phase) =>
       this.patternExpression(pattern, value, phase, (target, value, scope) => {
         if (!ts.isIdentifier(target)) return unsupported(target)
+        if (this.context.bindings.isScriptBinding(target)) return this.context.expressions.scriptAccess(target, 'Write', [value])
         return { kind: 'assign-value', name: this.assignmentTarget(target, scope), value }
       }), (result, resumed) => [this.context.statements.expressionEffect(node, result, resumed), ...then(resumed)])]
   }

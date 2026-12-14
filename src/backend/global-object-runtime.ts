@@ -50,3 +50,51 @@ ${globals.map(([key, expression]) =>
   `    ts_runtime_intrinsicProperty(object, "${key}", ${expression}, true, true)`).join('\n')}
     return object
 }`
+
+export const scriptGlobalRuntime = `ts_runtime_scriptDeclare(key, value := unset) {
+    globalObject := ts_runtime_globalObject()
+    current := globalObject.OwnDescriptor(key)
+    if !IsSet(value) {
+        if !current
+            ts_runtime_defineOwnDescriptor(globalObject, key, ts_runtime_dataDescriptor(ts_runtime_undefined(), true, true, false))
+        return
+    }
+    if !current || current["configurable"] {
+        ts_runtime_defineOwnDescriptor(globalObject, key, ts_runtime_dataDescriptor(value, true, true, false))
+        return
+    }
+    if !current.Get("writable", false) || !current["enumerable"]
+        throw TypeError("Cannot declare global function " . key)
+    ts_runtime_defineOwnDescriptor(globalObject, key, Map("value", value))
+}
+
+ts_runtime_scriptRead(key) {
+    globalObject := ts_runtime_globalObject()
+    if !globalObject.Has(key)
+        throw UnsetError(key . " is not defined", -1)
+    return globalObject[key]
+}
+
+ts_runtime_scriptTypeOf(key) {
+    return ts_runtime_typeOf(ts_runtime_globalObject()[key])
+}
+
+ts_runtime_scriptWrite(key, strict, value) {
+    globalObject := ts_runtime_globalObject()
+    if strict && !globalObject.Has(key)
+        throw UnsetError(key . " is not defined", -1)
+    if !globalObject.TrySet(key, value, globalObject) && strict
+        throw TypeError("Cannot assign to global property " . key)
+    return value
+}
+
+ts_runtime_scriptDelete(key) {
+    globalObject := ts_runtime_globalObject()
+    current := globalObject.OwnDescriptor(key)
+    if current {
+        if !current["configurable"]
+            return false
+        globalObject.Delete(key)
+    }
+    return true
+}`

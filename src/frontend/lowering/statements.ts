@@ -148,22 +148,7 @@ export class StatementLowering {
     }
 
     if (ts.isFunctionDeclaration(node)) {
-      if (!node.body) return []
-      if (node.modifiers?.some((modifier) => modifier.kind !== ts.SyntaxKind.AsyncKeyword && modifier.kind !== ts.SyntaxKind.ExportKeyword &&
-            modifier.kind !== ts.SyntaxKind.DefaultKeyword)) return unsupported(node)
-
-      const moduleLevel = ts.isSourceFile(node.parent) || ts.isModuleBlock(node.parent)
-      const anchor = scope.kind === 'local' && (!scope.module || !moduleLevel)
-        ? scope.closureAnchor ??= this.context.bindings.allocate('closure')
-        : undefined
-      const label = node.name ? this.context.bindings.identifier(node.name) : this.context.bindings.defaultExport(node)
-      const declarations = needsReceiver(node)
-        ? this.context.functions.receiverDeclarations(label, node, node.body, anchor)
-        : [this.context.functions.lower(label, node, node.body, { ...(anchor && { anchor }) })]
-      if (!scope.module && !isBlockFunction(node)) return declarations
-      if (scope.module && moduleLevel) scope.module.declarations.push(...declarations)
-      else scope.callbacks.push(...declarations)
-      return []
+      return this.context.bindings.scriptFunction(node) ? [] : this.functionDeclaration(node, scope)
     }
 
     if (ts.isExpressionStatement(node)) {
@@ -319,7 +304,8 @@ export class StatementLowering {
   }
 
   hoistVars(node: ts.Node, scope: Scope): Statement[] {
-    const names = new Set(varDeclarations(node).filter((node) => !this.context.bindings.isParameter(node))
+    const names = new Set(varDeclarations(node).filter((node) =>
+      !this.context.bindings.isScriptBinding(node) && !this.context.bindings.isParameter(node))
       .map((node) => this.context.bindings.identifier(node)))
     return [...names].map((name) => ({
       kind: 'declaration', scope: scope.kind, name, value: this.context.runtimeCall('undefined', []),
@@ -328,10 +314,31 @@ export class StatementLowering {
 
   bindVar(node: ts.BindingName, value: Expression, scope: Scope): Statement[] {
     return this.context.assignments.lowerBindingPattern(node, value, scope, (target, value) => {
+      if (this.context.bindings.isScriptBinding(target)) {
+        return { kind: 'expression', expression: this.context.expressions.scriptAccess(target, 'Write', [value]) }
+      }
       const name = this.context.bindings.identifier(target)
       if (scope.module?.bindings.has(name)) scope.globals.add(name)
       return { kind: 'assignment', name, value }
     })
+  }
+
+  functionDeclaration(node: ts.FunctionDeclaration, scope: Scope): Statement[] {
+    if (!node.body) return []
+    if (node.modifiers?.some((modifier) => modifier.kind !== ts.SyntaxKind.AsyncKeyword && modifier.kind !== ts.SyntaxKind.ExportKeyword &&
+          modifier.kind !== ts.SyntaxKind.DefaultKeyword)) return unsupported(node)
+    const moduleLevel = ts.isSourceFile(node.parent) || ts.isModuleBlock(node.parent)
+    const anchor = scope.kind === 'local' && (!scope.module || !moduleLevel)
+      ? scope.closureAnchor ??= this.context.bindings.allocate('closure')
+      : undefined
+    const label = node.name ? this.context.bindings.identifier(node.name) : this.context.bindings.defaultExport(node)
+    const declarations = needsReceiver(node)
+      ? this.context.functions.receiverDeclarations(label, node, node.body, anchor)
+      : [this.context.functions.lower(label, node, node.body, { ...(anchor && { anchor }) })]
+    if (!scope.module && !isBlockFunction(node)) return declarations
+    if (scope.module && moduleLevel) scope.module.declarations.push(...declarations)
+    else scope.callbacks.push(...declarations)
+    return []
   }
 
   private effect(node: ts.Expression, scope: Scope): Statement {

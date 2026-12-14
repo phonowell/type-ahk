@@ -121,7 +121,7 @@ function execute(test, folder) {
   const script = join(folder, 'test.ahk')
   rmSync(workspace, { recursive: true, force: true })
   const entry = moduleWorkspace(file, source, prefix, workspace)
-  const result = compile({ entry, output: script })
+  const result = compile({ entry, output: script, javaScriptSourceType: test.mode === 'module' ? 'module' : 'script' })
   if (test.negative?.phase === 'resolution') {
     if (test.negative.type === 'SyntaxError' && !result.ok && result.diagnostics.some(item => item.code === 'AHK1011')) {
       return { status: 'passed' }
