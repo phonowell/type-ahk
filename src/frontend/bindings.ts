@@ -426,7 +426,9 @@ export class Bindings {
     const encoded = label.replace(/[^a-zA-Z0-9_]/gu, (character) => {
       return `_u${character.codePointAt(0)?.toString(16)}_`
     })
-    const base = /^runtime_/i.test(encoded) ? `ts_value_${encoded}` : `ts_${encoded}`
+    const prefixed = /^runtime_/i.test(encoded) ? `ts_value_${encoded}` : `ts_${encoded}`
+    // Reserve room for generated suffixes within AHK’s 253-character limit.
+    const base = prefixed.slice(0, 192)
     let result = base
     let suffix = 2
     while (this.allocated.has(result.toLowerCase())) result = `${base}_${suffix++}`

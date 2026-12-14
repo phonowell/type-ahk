@@ -124,7 +124,10 @@ export function dateOperations(): string {
 }
 
 export function unicodeCaseOperations(): string {
-  return `${'Straße ﬃ 𐐨'.toUpperCase()}|${'İ 𐐀'.toLowerCase()}|${'Σ ΟΣ ΟΣΑ'.toLowerCase()}|` +
+  let 变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量甲 = 1
+  const 变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量乙 = 7
+  变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量甲++
+  return `${变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量甲 + 变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量变量乙}|${'Straße ﬃ 𐐨'.toUpperCase()}|${'İ 𐐀'.toLowerCase()}|${'Σ ΟΣ ΟΣΑ'.toLowerCase()}|` +
     `${'AΣ\u0301'.toLowerCase()}|${'AΣ\u0301B'['toLowerCase']()}|${new String('ß')['toUpperCase']()}`
 }
 
