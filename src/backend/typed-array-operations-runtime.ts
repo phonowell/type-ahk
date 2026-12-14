@@ -58,7 +58,7 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
         }
         return output
     case "reverse", "toReversed":
-        output := method == "reverse" ? view : view.Slice()
+        output := method == "reverse" ? view : view.Create(view)
         Loop length // 2 {
             low := A_Index - 1
             high := length - A_Index
@@ -103,7 +103,7 @@ ts_runtime_typedArrayCallback(view, method, args*) {
         throw TypeError("Reduce of empty typed array with no initial value")
     bound := ts_runtime_bindReceiver(callback, reduces ? ts_runtime_undefined() : next)
     if method == "map"
-        output := view.Create(Float(length))
+        output := ts_runtime_typedSpeciesCreate(view, Float(length))
     else if method == "filter"
         kept := []
     Loop length {
@@ -142,7 +142,11 @@ ts_runtime_typedArrayCallback(view, method, args*) {
     }
     switch method {
     case "map": return output
-    case "filter": return view.Create(kept)
+    case "filter":
+        output := ts_runtime_typedSpeciesCreate(view, Float(kept.Length))
+        for index, value in kept
+            output.Write(index - 1, value)
+        return output
     case "reduce", "reduceRight": return next
     case "every": return true
     case "some": return false

@@ -11,6 +11,7 @@ const installMethods = Object.entries(methods).map(([key, target]) =>
 ).join('\n')
 
 export const arrayPrototypeRuntime = `ts_runtime_installArrayPrototype(prototype) {
+    ts_runtime_installArrayConstructor(prototype)
 ${installMethods}
     for mode in ["entries", "keys", "values"] {
         method := ts_runtime_IntrinsicFunction(mode, 0.0, ts_runtime_arrayIteratorMethod.Bind(mode), false, true)

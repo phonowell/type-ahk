@@ -14,47 +14,82 @@ ts_runtime_setArrayLength(items, value) {
 }`
 
 export const arrayFromRuntime = `ts_runtime_arrayFrom(source := unset, mapper := unset, receiver := unset, extra*) {
+    return ts_runtime_arrayFromReceiver(ts_runtime_undefined(), source?, mapper?, receiver?)
+}
+
+ts_runtime_arrayFromReceiver(constructor, source := unset, mapper := unset, receiver := unset, extra*) {
     if !IsSet(source) || ts_runtime_isNullish(source)
         throw TypeError("Array.from requires an iterable or array-like value")
     callback := IsSet(mapper) ? mapper : ts_runtime_undefined()
-    if callback != ts_runtime_undefined() && (!IsObject(callback) || !HasMethod(callback, "Call"))
+    if callback != ts_runtime_undefined() && ts_runtime_typeOf(callback) != "function"
         throw TypeError("Array.from mapper must be callable")
     target := IsSet(receiver) ? receiver : ts_runtime_undefined()
-    values := []
-    iterator := ts_runtime_trySyncIterator(source)
-    if IsObject(iterator) {
+    factory := ts_runtime_dynamicRead(source, ts_runtime_wellKnownSymbol("iterator"))
+    if !ts_runtime_isNullish(factory) {
+        if ts_runtime_typeOf(factory) != "function"
+            throw TypeError("Array.from iterator must be callable")
+        values := ts_runtime_arrayAllocate(constructor)
+        iterator := ts_runtime_ProtocolIterator(ts_runtime_iteratorResult(ts_runtime_dynamicInvoke(factory, source)))
+        position := 0
         Loop {
             result := iterator.Next()
             if ts_runtime_iteratorDone(result)
                 break
             item := ts_runtime_iteratorValue(result)
-            try append(item)
+            try append(item, position)
             catch Any as error {
                 try iterator.Close()
                 throw error
             }
+            position += 1
         }
     } else {
         source := ts_runtime_arrayLike(source)
         length := ts_runtime_arrayLikeLength(source)
-        if length > 4294967295
-            throw ts_runtime_RangeError("Invalid array length")
+        values := ts_runtime_arrayAllocate(constructor, Float(length))
         Loop length
-            append(ts_runtime_arrayLikeGet(source, A_Index - 1))
+            append(ts_runtime_arrayLikeGet(source, A_Index - 1), A_Index - 1)
+        position := length
     }
+    ts_runtime_dynamicWrite(values, "length", Float(position))
     return values
 
-    append(value) {
-        values.Push(callback == ts_runtime_undefined() ? value
-            : ts_runtime_callWithReceiver(callback, target, value, Float(values.Length)))
+    append(value, index) {
+        mapped := callback == ts_runtime_undefined() ? value
+            : ts_runtime_callWithReceiver(callback, target, value, Float(index))
+        ts_runtime_arrayDefineElement(values, index, mapped)
     }
 }`
 
 export const arrayMethodsRuntime = `ts_runtime_arrayAppend(items, values*) {
-    parts := [items]
-    for value in values
-        parts.Push(value is Array ? value : [value])
-    return ts_runtime_arrayConcat(parts*)
+    items := ts_runtime_arrayLike(items)
+    result := ts_runtime_arraySpeciesCreate(items, 0)
+    values.InsertAt(1, items)
+    position := 0
+    for value in values {
+        spread := ts_runtime_isObjectValue(value)
+            ? ts_runtime_dynamicRead(value, ts_runtime_wellKnownSymbol("isConcatSpreadable")) : false
+        if spread == ts_runtime_undefined()
+            spread := ts_runtime_arrayIsArray(value)
+        if ts_runtime_truthy(spread) {
+            length := ts_runtime_arrayLikeLength(value)
+            if position + length > 9007199254740991
+                throw TypeError("Invalid concatenated array length")
+            Loop length {
+                index := A_Index - 1
+                if ts_runtime_arrayLikeReadPresent(value, index, &element)
+                    ts_runtime_arrayDefineElement(result, position, element)
+                position += 1
+            }
+        } else {
+            if position >= 9007199254740991
+                throw TypeError("Invalid concatenated array length")
+            ts_runtime_arrayDefineElement(result, position, value)
+            position += 1
+        }
+    }
+    ts_runtime_dynamicWrite(result, "length", Float(position))
+    return result
 }
 
 ts_runtime_arrayFind(items, callback := unset, receiver := unset, *) {
@@ -92,8 +127,8 @@ ts_runtime_arrayFlat(items, depth := unset, extra*) {
     items := ts_runtime_arrayLike(items)
     length := ts_runtime_arrayLikeLength(items)
     remaining := IsSet(depth) && depth != ts_runtime_undefined() ? ts_runtime_toInteger(depth) : 1
-    result := []
-    ts_runtime_arrayFlattenInto(result, items, length, remaining)
+    result := ts_runtime_arraySpeciesCreate(items, 0)
+    ts_runtime_arrayFlattenInto(result, items, length, remaining, 0)
     return result
 }
 
@@ -103,31 +138,39 @@ ts_runtime_arrayFlatMap(items, callback := unset, target := unset, extra*) {
     callback := callback ?? ts_runtime_undefined()
     ts_runtime_requireArrayCallback(callback)
     callback := ts_runtime_bindReceiver(callback, target ?? ts_runtime_undefined())
-    result := []
+    result := ts_runtime_arraySpeciesCreate(items, 0)
+    position := 0
     Loop length {
         index := A_Index - 1
         if !ts_runtime_arrayLikeHas(items, index)
             continue
         mapped := callback.Call(ts_runtime_arrayLikeGet(items, index), Float(index), items)
-        if mapped is Array
-            ts_runtime_arrayFlattenInto(result, mapped, mapped.Length, 0)
-        else
-            result.Push(mapped)
+        if ts_runtime_arrayIsArray(mapped)
+            position := ts_runtime_arrayFlattenInto(result, mapped, ts_runtime_arrayLikeLength(mapped), 0, position)
+        else {
+            ts_runtime_arrayDefineElement(result, position, mapped)
+            position += 1
+        }
     }
     return result
 }
 
-ts_runtime_arrayFlattenInto(result, items, length, depth) {
+ts_runtime_arrayFlattenInto(result, items, length, depth, position) {
     Loop length {
         index := A_Index - 1
         if !ts_runtime_arrayLikeHas(items, index)
             continue
         item := ts_runtime_arrayLikeGet(items, index)
-        if depth > 0 && item is Array
-            ts_runtime_arrayFlattenInto(result, item, item.Length, depth - 1)
-        else
-            result.Push(item)
+        if depth > 0 && ts_runtime_arrayIsArray(item)
+            position := ts_runtime_arrayFlattenInto(result, item, ts_runtime_arrayLikeLength(item), depth - 1, position)
+        else {
+            if position >= 9007199254740991
+                throw TypeError("Invalid flattened array length")
+            ts_runtime_arrayDefineElement(result, position, item)
+            position += 1
+        }
     }
+    return position
 }
 
 ts_runtime_arraySome(items, callback := unset, target := unset, extra*) => ts_runtime_arrayQuantify(items, callback ?? ts_runtime_undefined(), false, target?)
@@ -253,12 +296,13 @@ export const arraySliceRuntime = `ts_runtime_arraySlice(items, start := unset, f
     last := IsSet(finish) && finish != ts_runtime_undefined() ? ts_runtime_toInteger(finish) : length
     first := ts_runtime_relativeIndex(first, length)
     last := ts_runtime_relativeIndex(last, length)
-    result := []
-    ts_runtime_setArrayLength(result, Float(Max(0, last - first)))
-    Loop result.Length {
+    count := Max(0, last - first)
+    result := ts_runtime_arraySpeciesCreate(items, count)
+    Loop count {
         index := Integer(first) + A_Index - 1
         if ts_runtime_arrayLikeReadPresent(items, index, &value)
-            result[A_Index] := value
+            ts_runtime_arrayDefineElement(result, A_Index - 1, value)
     }
+    ts_runtime_dynamicWrite(result, "length", Float(count))
     return result
 }`

@@ -25,8 +25,13 @@ export const sharedBufferRuntime = `class ts_runtime_ByteBuffer {
         last := IsSet(finish) && finish != ts_runtime_undefined()
             ? ts_runtime_relativeIndex(ts_runtime_toInteger(finish), length) : length
         count := Max(0, last - first)
+        shared := this is ts_runtime_SharedArrayBuffer
+        builtin := ts_runtime_binaryIntrinsic(shared ? "SharedArrayBuffer" : "ArrayBuffer")
+        result := ts_runtime_construct(ts_runtime_speciesConstructor(this, builtin), Float(count))
+        if !(result is ts_runtime_ByteBuffer) || (result is ts_runtime_SharedArrayBuffer) != shared ||
+            result == this || result.Detached || result.Storage.Size < count
+            throw TypeError("Incompatible buffer species result")
         this.RequireAttached()
-        result := this.Create(Float(count))
         ts_runtime_copyBuffer(result.Storage, this.Storage, Min(count, Max(0, this.Storage.Size - first)), first)
         return result
     }
@@ -49,7 +54,6 @@ export const sharedBufferRuntime = `class ts_runtime_ByteBuffer {
 
 class ts_runtime_SharedArrayBuffer extends ts_runtime_ByteBuffer {
     ts_runtime_intrinsicPrototype() => ts_runtime_binaryIntrinsic("SharedArrayBuffer")["prototype"]
-    Create(length) => ts_runtime_SharedArrayBuffer(length)
     Growable => this.DynamicLength
     Grow(length := unset, *) => this.SetSize(ts_runtime_bufferIndex(length ?? ts_runtime_undefined()), true)
     Tag => "SharedArrayBuffer"
@@ -58,7 +62,6 @@ class ts_runtime_SharedArrayBuffer extends ts_runtime_ByteBuffer {
 
 class ts_runtime_ArrayBuffer extends ts_runtime_ByteBuffer {
     ts_runtime_intrinsicPrototype() => ts_runtime_binaryIntrinsic("ArrayBuffer")["prototype"]
-    Create(length) => ts_runtime_ArrayBuffer(length)
     Resizable => this.DynamicLength
     Resize(length := unset, *) => this.SetSize(ts_runtime_bufferIndex(length ?? ts_runtime_undefined()), false)
     Transfer(length := unset, *) => this.CopyAndDetach(false, length?)

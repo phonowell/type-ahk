@@ -3,6 +3,20 @@ export const constructionRuntime = `ts_runtime_constructionTargets() {
     return targets
 }
 
+ts_runtime_speciesConstructor(receiver, defaultConstructor) {
+    constructor := ts_runtime_dynamicRead(receiver, "constructor")
+    if constructor == ts_runtime_undefined()
+        return defaultConstructor
+    if !ts_runtime_isObjectValue(constructor)
+        throw TypeError("Constructor property must be an object")
+    species := ts_runtime_dynamicRead(constructor, ts_runtime_wellKnownSymbol("species"))
+    if ts_runtime_isNullish(species)
+        return defaultConstructor
+    if !ts_runtime_isConstructor(species)
+        throw TypeError("Symbol.species must be a constructor")
+    return species
+}
+
 ts_runtime_construct(constructor, args*) {
     return ts_runtime_constructWithTarget(constructor, constructor, args*)
 }
@@ -265,6 +279,10 @@ ts_runtime_classCallTarget(receiver, key) {
     descriptor := ts_runtime_classDescriptor(receiver, key)
     if descriptor && descriptor.HasOwnProp("Call")
         return descriptor.Call.Bind(receiver)
+    if !descriptor && HasProp(receiver, "ts_runtime_staticArrayConstructor") {
+        property := ts_runtime_classNameTable().Get(key, "")
+        return ts_runtime_bindReceiver(ts_runtime_arrayIntrinsic().ReadProperty(property, receiver), receiver)
+    }
     return ts_runtime_bindReceiver(ts_runtime_classRead(receiver, key), receiver)
 }`
 

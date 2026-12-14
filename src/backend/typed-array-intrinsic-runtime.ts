@@ -77,14 +77,62 @@ ts_runtime_typedArrayRequiresNew(*) {
     throw TypeError("Typed array constructor requires new")
 }
 
-ts_runtime_typedArrayCreateFrom(receiver, values) {
-    if !(receiver is ts_runtime_IntrinsicFunction) || !ObjHasOwnProp(receiver, "NativeClass")
-        throw TypeError("Expected a typed array constructor")
-    return receiver.Construct(values)
+ts_runtime_typedConstruct(constructor, args*) {
+    result := ts_runtime_construct(constructor, args*)
+    if !(result is ts_runtime_TypedArray) || result.OutOfBounds()
+        throw TypeError("Incompatible typed array constructor result")
+    if args.Length == 1 && Type(args[1]) == "Float" && result.Count < args[1]
+        throw TypeError("Typed array constructor returned a short result")
+    return result
 }
 
-ts_runtime_typedArrayFrom(receiver, args*) => ts_runtime_typedArrayCreateFrom(receiver, ts_runtime_arrayFrom(args*))
-ts_runtime_typedArrayOf(receiver, args*) => ts_runtime_typedArrayCreateFrom(receiver, args)
+ts_runtime_typedSpeciesCreate(view, args*) {
+    builtin := ts_runtime_typedArrayIntrinsic(view.ts_runtime_jsTypedArrayName)
+    result := ts_runtime_typedConstruct(ts_runtime_speciesConstructor(view, builtin), args*)
+    if result.IsBigInteger() != view.IsBigInteger()
+        throw TypeError("Cannot mix Number and BigInt typed arrays")
+    return result
+}
+
+ts_runtime_typedArrayFrom(receiver, source := unset, mapper := unset, context := unset, *) {
+    if !ts_runtime_isConstructor(receiver)
+        throw TypeError("Expected a typed array constructor")
+    source := source ?? ts_runtime_undefined()
+    if ts_runtime_isNullish(source)
+        throw TypeError("TypedArray.from requires an iterable or array-like value")
+    mapper := mapper ?? ts_runtime_undefined()
+    if mapper != ts_runtime_undefined()
+        ts_runtime_requireArrayCallback(mapper)
+    factory := ts_runtime_dynamicRead(source, ts_runtime_wellKnownSymbol("iterator"))
+    if !ts_runtime_isNullish(factory) {
+        iterator := ts_runtime_ProtocolIterator(ts_runtime_iteratorResult(ts_runtime_dynamicInvoke(factory, source)))
+        values := []
+        Loop {
+            step := iterator.Next()
+            if ts_runtime_iteratorDone(step)
+                break
+            values.Push(ts_runtime_iteratorValue(step))
+        }
+        count := values.Length
+    } else
+        count := ts_runtime_arrayLikeLength(source)
+    result := ts_runtime_typedConstruct(receiver, Float(count))
+    Loop count {
+        index := A_Index - 1
+        item := IsSet(values) ? values[A_Index] : ts_runtime_arrayLikeGet(source, index)
+        if mapper != ts_runtime_undefined()
+            item := ts_runtime_dynamicInvoke(mapper, context ?? ts_runtime_undefined(), item, Float(index))
+        result.Write(index, item)
+    }
+    return result
+}
+
+ts_runtime_typedArrayOf(receiver, args*) {
+    result := ts_runtime_typedConstruct(receiver, Float(args.Length))
+    for index, item in args
+        result.Write(index - 1, item)
+    return result
+}
 
 ts_runtime_typedArrayReadField(field, receiver, *) {
     if !(receiver is ts_runtime_TypedArray)

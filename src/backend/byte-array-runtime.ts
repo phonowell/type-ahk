@@ -140,17 +140,38 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
     }
 
     Subarray(start := unset, finish := unset, extra*) {
-        this.RequireValid()
-        first := ts_runtime_relativeIndex(ts_runtime_toInteger(start ?? ts_runtime_undefined()), this.Count)
+        length := this.Count
+        first := ts_runtime_relativeIndex(ts_runtime_toInteger(start ?? ts_runtime_undefined()), length)
         explicitEnd := IsSet(finish) && finish != ts_runtime_undefined()
         last := explicitEnd
-            ? ts_runtime_relativeIndex(ts_runtime_toInteger(finish), this.Count) : this.Count
+            ? ts_runtime_relativeIndex(ts_runtime_toInteger(finish), length) : length
         offset := Float(this.Offset + first * this.Width)
-        return this.FixedCount < 0 && !explicitEnd ? this.Create(this.Buffer, offset)
-            : this.Create(this.Buffer, offset, Float(Max(0, last - first)))
+        return this.FixedCount < 0 && !explicitEnd ? ts_runtime_typedSpeciesCreate(this, this.Buffer, offset)
+            : ts_runtime_typedSpeciesCreate(this, this.Buffer, offset, Float(Max(0, last - first)))
     }
 
-    Slice(start := unset, finish := unset, extra*) => this.Create(this.Subarray(start?, finish?))
+    Slice(start := unset, finish := unset, extra*) {
+        this.RequireValid()
+        length := this.Count
+        first := ts_runtime_relativeIndex(ts_runtime_toInteger(start ?? ts_runtime_undefined()), length)
+        last := IsSet(finish) && finish != ts_runtime_undefined()
+            ? ts_runtime_relativeIndex(ts_runtime_toInteger(finish), length) : length
+        count := Max(0, last - first)
+        result := ts_runtime_typedSpeciesCreate(this, Float(count))
+        if count {
+            this.RequireValid()
+            count := Max(0, Min(count, this.Count - first))
+            if Type(result) == Type(this) {
+                DllCall("ntdll\\RtlMoveMemory", "Ptr", result.Buffer.Storage.Ptr + result.Offset,
+                    "Ptr", this.Buffer.Storage.Ptr + this.Offset + Integer(first) * this.Width,
+                    "UPtr", Integer(count) * this.Width)
+            } else {
+                Loop count
+                    result.Write(A_Index - 1, this.Read(first + A_Index - 1))
+            }
+        }
+        return result
+    }
 
     Set(source, start := unset, extra*) {
         offset := ts_runtime_toInteger(start ?? ts_runtime_undefined())
@@ -175,7 +196,7 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
                     "Ptr", source.Buffer.Storage.Ptr + source.Offset, "UPtr", Integer(length) * this.Width)
         } else {
             if typed && source.Buffer == this.Buffer
-                source := source.Slice()
+                source := source.Create(source)
             Loop length {
                 index := A_Index - 1
                 if typed

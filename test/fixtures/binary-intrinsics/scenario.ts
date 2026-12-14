@@ -40,5 +40,26 @@ export function binaryIntrinsics(): string {
     get === ViewType.prototype.getUint8, get.call(view, 0), getLength.call(buffer),
     ArrayBuffer.prototype.slice.call(buffer, 1, 2).byteLength, shared.byteLength,
     isView(view), isView(new Uint8Array(2)), isView(buffer), wrongBrand, needsNew, skipped === undefined, checkedArgs, missingMethod,
+    customBufferAllocation(),
   ].join('|')
+}
+
+function customBufferAllocation(): string {
+  const buffer = new ArrayBuffer(4, { maxByteLength: 8 })
+  const data = new Uint8Array(buffer)
+  data.set([1, 2, 3, 4])
+  function Allocate(length: number) {
+    buffer.resize(2)
+    return new ArrayBuffer(length + 1)
+  }
+  Object.defineProperty(buffer, 'constructor', { value: { [Symbol.species]: Allocate }, configurable: true })
+  const result = buffer.slice(1)
+  const copy = new Uint8Array(result)
+  let rejected = false
+  function WrongBrand(length: number) { return new ArrayBuffer(length) }
+  const shared = new SharedArrayBuffer(2)
+  Object.defineProperty(shared, 'constructor', { value: { [Symbol.species]: WrongBrand } })
+  try { shared.slice() } catch (error) { rejected = error instanceof TypeError }
+  const transferred = buffer.transfer(3)
+  return [result.byteLength, copy[0], copy[1], buffer.detached, transferred.byteLength, rejected].join('/')
 }

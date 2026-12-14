@@ -3,6 +3,8 @@ export const builtinClassRuntime = String.raw`ts_runtime_builtinClass(kind, base
     if classes.Has(kind)
         return classes[kind]
     adapter := ts_runtime_createClass(base)
+    if kind == "Array"
+        adapter.DefineProp("ts_runtime_staticArrayConstructor", {Value: true})
     prototype := adapter.Prototype
     prototype.DefineProp("ts_runtime_builtinPrototype", {Value: kind})
     if initializer
