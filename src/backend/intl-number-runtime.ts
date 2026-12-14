@@ -80,9 +80,12 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
             ts_runtime_intlCheck(status, "read a formatted number")
             text := size ? StrGet(output, size, "UTF-16") : ""
             strip := this.Options["trailingZeroDisplay"] == "stripIfInteger"
-            if !parts && !strip
+            suppressNegativeZero := this.Options["signDisplay"] == "negative" && ts_runtime_intlNumberNegative(number)
+            if !parts && !strip && !suppressNegativeZero
                 return text
             fields := ts_runtime_intlNumberParts(result, text, number, this.Options["style"])
+            if suppressNegativeZero && ts_runtime_intlNumberPartsAreZero(fields)
+                return this.FormatValue(0.0, parts)
             if strip
                 ts_runtime_intlNumberStripZeros(fields)
             if parts
@@ -164,17 +167,31 @@ ts_runtime_intlNumberStripZeros(parts) {
     for index, part in parts {
         if part["type"] != "fraction"
             continue
-        digits := part["value"]
-        offset := 0
-        while offset < StrLen(digits) {
-            digit := ts_runtime_stringMethod("codePointAt", digits, Float(offset))
-            if DllCall("icu\u_charDigitValue", "Int", Integer(digit), "CDecl Int") != 0
-                return
-            offset += digit >= 0x10000 ? 2 : 1
-        }
-        parts.RemoveAt(index - 1, 2)
+        if ts_runtime_intlNumberZeroDigits(part["value"])
+            parts.RemoveAt(index - 1, 2)
         return
     }
+}
+
+ts_runtime_intlNumberPartsAreZero(parts) {
+    for part in parts {
+        kind := part["type"]
+        if kind == "infinity" || kind == "nan" ||
+            (kind == "integer" || kind == "fraction") && !ts_runtime_intlNumberZeroDigits(part["value"])
+            return false
+    }
+    return true
+}
+
+ts_runtime_intlNumberZeroDigits(digits) {
+    offset := 0
+    while offset < StrLen(digits) {
+        digit := ts_runtime_stringMethod("codePointAt", digits, Float(offset))
+        if DllCall("icu\u_charDigitValue", "Int", Integer(digit), "CDecl Int") != 0
+            return false
+        offset += digit >= 0x10000 ? 2 : 1
+    }
+    return true
 }
 
 ts_runtime_intlNumberFormatSupportedLocales(locales := unset, extra*) {
@@ -188,7 +205,7 @@ ts_runtime_intlNumericString(value, locales := unset, options := unset, extra*) 
 ts_runtime_intlNumberSkeleton(options, fields) {
     static styles := Map("decimal", "", "percent", " percent scale/100", "currency", "", "unit", "")
     static notations := Map("standard", "", "scientific", " scientific", "engineering", " engineering", "compact", "")
-    static signs := Map("auto", "", "never", "-never", "always", "-always", "exceptZero", "-except-zero")
+    static signs := Map("auto", "", "negative", "", "never", "-never", "always", "-always", "exceptZero", "-except-zero")
     static grouping := Map("auto", "", "min2", " group-min2", "always", " group-on-aligned")
     style := ts_runtime_intlChoice(options, "style", "decimal", styles)
     fields.SetData("style", style)
@@ -231,7 +248,7 @@ ts_runtime_intlNumberSkeleton(options, fields) {
     fields.SetData("trailingZeroDisplay", rounding["trailingZeros"])
     if accounting && sign != "never"
         skeleton .= " sign-accounting" . signs[sign]
-    else if sign != "auto"
+    else if signs[sign] != ""
         skeleton .= " sign" . signs[sign]
     return skeleton
 }

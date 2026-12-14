@@ -97,8 +97,15 @@ function mixedPrototypes(): string {
   const accepted = Reflect.set(items, 'extra', 7)
   Object.preventExtensions(items)
   const refused = Reflect.setPrototypeOf(items, null)
+  let primitiveRejected = false
+  try { Reflect.setPrototypeOf({}, Symbol() as any) } catch (error) { primitiveRejected = error instanceof TypeError }
+  const unqueried = new Proxy({}, { getPrototypeOf() { throw new Error('unexpected prototype query') } })
+  const target = {}
+  const proxyAccepted = Reflect.setPrototypeOf(target, unqueried) && Object.getPrototypeOf(target) === unqueried
+  const callablePrototype = { __proto__: function () {} }
   return [items.total, actual, accepted, items.extra, child[2], 2 in child, literal[0], Array.isArray(items),
-    items instanceof Array, Object.getPrototypeOf(items) === parent, refused].join(':')
+    items instanceof Array, Object.getPrototypeOf(items) === parent, refused, primitiveRejected, proxyAccepted,
+    Object.getPrototypeOf(callablePrototype).name === ''].join(':')
 }
 
 function globalObject(): string {

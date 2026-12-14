@@ -1,6 +1,6 @@
 export const argumentsRuntime = `ts_runtime_argumentsObject(values) {
     static iterator := ts_runtime_IntrinsicFunction("values", 0.0, ts_runtime_argumentsValues, false, true)
-    static forbidden := ts_runtime_IntrinsicFunction("", 0.0, ts_runtime_forbiddenArgumentsProperty)
+    static forbidden := ts_runtime_throwTypeErrorIntrinsic()
     result := ts_runtime_RecordMap()
     result.ts_runtime_argumentsObject := true
     for index, value in values
@@ -9,10 +9,6 @@ export const argumentsRuntime = `ts_runtime_argumentsObject(values) {
     ts_runtime_intrinsicProperty(result, ts_runtime_wellKnownSymbol("iterator"), iterator, true, true)
     result.StoreDescriptor("callee", Map("get", forbidden, "set", forbidden, "enumerable", false, "configurable", false))
     return result
-}
-
-ts_runtime_forbiddenArgumentsProperty(*) {
-    throw TypeError("Strict arguments.callee is inaccessible")
 }
 
 ts_runtime_argumentsValues(receiver, *) => ts_runtime_ArgumentsIterator(receiver)

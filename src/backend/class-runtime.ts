@@ -171,6 +171,13 @@ ts_runtime_constructClassWithTarget(constructor, newTarget, args*) {
     intrinsic := Type(constructor) == "ts_runtime_IntrinsicFunction" ? constructor : false
     constructor := ts_runtime_classBase(constructor)
     if intrinsic && ObjHasOwnProp(intrinsic, "ts_runtime_nativeClassBase") {
+        if HasProp(intrinsic.NativeClass.Prototype, "ts_runtime_jsTypedArrayName") &&
+            args.Length && !ts_runtime_isObjectValue(args[1]) {
+            count := ts_runtime_toInteger(args[1])
+            if count < 0 || count > 9007199254740991
+                throw ts_runtime_RangeError("Invalid typed array length")
+            args[1] := Float(count)
+        }
         prototype := ts_runtime_constructorPrototype(newTarget)
         if !(prototype is intrinsic.NativeClass) {
             instance := intrinsic.Construct(args*)

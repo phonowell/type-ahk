@@ -65,6 +65,8 @@ Windows 修订 `7b9983b` 通过 35,315／39,977 条（88.34%），比 `3e0f4d5` 
 
 Windows 修订 `9106d697b` 通过 36,706／39,977 条（91.82%）。与 `7b9983b` 相比，1,396 条转为通过，5 条失去通过状态。放宽执行时间后，448 条生成的 Unicode 属性用例中有 353 条通过、20 条超时、75 条结果不符。Windows 差分验收发现模块错误诊断回归。修订 `475137869` 修复了诊断，同时补齐 TypedArray 在参数转换中遇到缓冲区缩容的行为，并通过 Windows 验收。全量 Test262 数字对应 `9106d697b`。 [全量结果](https://github.com/phonowell/type-ahk/actions/runs/48762138663) · [Windows 复验](https://github.com/phonowell/type-ahk/actions/runs/48763667939)
 
+Windows 修订 `71c3f9f87` 通过 37,158／39,977 条（92.95%）。与 `9106d697b` 相比，472 条转为通过，20 条失去通过状态。与 `7b9983b` 相比累计净增 1,843 条。Windows 差分发现 ICU 保留了 NaN 的符号位，修订 `f9cb83ec1` 修复了输出并通过 Windows 验收。全量数字对应 `71c3f9f87`。 [全量结果](https://github.com/phonowell/type-ahk/actions/runs/48772780582) · [Windows 复验](https://github.com/phonowell/type-ahk/actions/runs/48774307681)
+
 固定语料有 16 条用例要求字符串的 `search`、`replace`、`replaceAll` 和 `split` 跳过原始值的符号方法查找。运行时遵循 ES2024，对除 `null` 和 `undefined` 之外的输入执行查找。这 16 条照常计入失败。 [ES2024 字符串方法](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-string.prototype.replace) · [当前字符串方法](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype.replace)
 
 后续修订 `5a57b61` 修正了 `BigInt.prototype.toString.length` 的描述符，并通过 Windows 差分用例验证了描述符的四个字段。 [修复后的 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/47546481791)

@@ -41,7 +41,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayLike
   | 'javascriptBridge' | 'javascriptValue' | 'webView'
   | 'sharedBuffer' | 'byteArray' | 'typedArrayOperation' | 'dataView' | 'json' | 'stringSplit' | 'stringReplace' | 'stringSearch' | 'advanceStringIndex' | 'stringUnicode' | 'arraySort' | 'date' | 'unicodeCase' | 'functionSource' | 'functionToString'
   | 'intlLocale' | 'intlLocales' | 'intlSegmenter' | 'intlListFormat' | 'intlNumberFormat'
-  | 'intlDateFormat' | 'intlSupportedValues' | 'intlUnits' | 'intlObject'
+  | 'intlDateFormat' | 'intlDisplayNames' | 'intlSupportedValues' | 'intlUnits' | 'intlObject'
   | 'intlCase' | 'intlCollator' | 'intlPluralRules' | 'intlRelativeTime'
   | 'dynamicDispatch' | 'dynamicDelete' | 'instanceOf'
   | 'dynamicEnumeration'

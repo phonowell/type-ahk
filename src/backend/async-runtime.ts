@@ -145,11 +145,15 @@ export const asyncRuntime = `class ts_runtime_Promise {
     }
 }
 
-ts_runtime_asyncQueue(job) {
+ts_runtime_asyncQueue(job := unset) {
     static jobs := []
     static draining := false
-    jobs.Push(job)
-    if !draining && jobs.Length == 1
+    static entryComplete := false
+    if IsSet(job)
+        jobs.Push(job)
+    else
+        entryComplete := true
+    if entryComplete && !draining && jobs.Length && (!IsSet(job) || jobs.Length == 1)
         SetTimer(drain, -1)
 
     drain() {
