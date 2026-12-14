@@ -136,6 +136,8 @@ ts_runtime_primitiveToNumeric(value) {
 }
 
 ts_runtime_toNumeric(value) {
+    if value is Float
+        return value
     return ts_runtime_primitiveToNumeric(ts_runtime_toPrimitive(value, "number"))
 }
 
@@ -219,7 +221,11 @@ export const numericUpdateRuntime = `ts_runtime_stepNumeric(value, increment) {
 }`
 
 export const relationalRuntime = `ts_runtime_relational(operator, left, right) {
-    if Type(left) == "String" && Type(right) == "String"
+    if left is Float && right is Float {
+        if left != left || right != right
+            return false
+        order := left < right ? -1 : left > right ? 1 : 0
+    } else if Type(left) == "String" && Type(right) == "String"
         order := ts_runtime_utf16Order(left, right)
     else {
         left := ts_runtime_toPrimitive(left, "number")

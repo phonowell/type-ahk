@@ -144,6 +144,9 @@ English · [中文](README.zh.md)
 | 138 | [RegExp construction](138-regexp-constructor.md) |
 | 139 | [Atomics and BigInt intrinsics](139-atomics-and-bigint-intrinsics.md) |
 | 140 | [Proxy operations](140-proxy-operations.md) |
+| 141 | [Global object](141-global-object.md) |
+| 142 | [Function constructor](142-function-constructor.md) |
+| 143 | [Literal eval](143-literal-eval.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

@@ -1,4 +1,4 @@
-import { uncheckedRecordExtension } from './unchecked.ts'
+import { uncheckedOperations, uncheckedRecordExtension } from './unchecked.ts'
 
 export function ownPropertyObservation(): string {
   const array = [10, , 30]
@@ -26,6 +26,6 @@ export function ownPropertyObservation(): string {
     index.value, index.writable, index.configurable, index.enumerable,
     typedDescriptor.value, typedDescriptor.writable, typedDescriptor.configurable, typedDescriptor.enumerable,
     Object.hasOwn(typed, '2'), Object.hasOwn(typed, '1'), patternIndex.value, patternIndex.configurable,
-    named.description, nameless.description === undefined, dynamic.description, uncheckedRecordExtension(),
+    named.description, nameless.description === undefined, dynamic.description, uncheckedRecordExtension(), uncheckedOperations(),
   ].join('|')
 }

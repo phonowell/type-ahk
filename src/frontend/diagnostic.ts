@@ -3,6 +3,12 @@ import ts from 'typescript'
 import { CompileError } from '../diagnostic.js'
 import type { Diagnostic } from '../diagnostic.js'
 
+const generatedOrigins = new WeakMap<ts.SourceFile, ts.Node>()
+
+export function setGeneratedOrigin(file: ts.SourceFile, origin: ts.Node): void {
+  generatedOrigins.set(file, origin)
+}
+
 function location(file: ts.SourceFile, position: number) {
   const { line, character } = file.getLineAndCharacterOfPosition(position)
   return { file: normalize(file.fileName), line: line + 1, column: character + 1 }
@@ -10,6 +16,11 @@ function location(file: ts.SourceFile, position: number) {
 
 export function sourcePosition(node: ts.Node) {
   const file = node.getSourceFile()
+  const origin = generatedOrigins.get(file)
+  if (origin) {
+    const source = origin.getSourceFile()
+    return location(source, origin.getStart(source))
+  }
   return location(file, node.getStart(file))
 }
 

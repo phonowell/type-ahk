@@ -25,10 +25,14 @@ ts_runtime_objectGetPrototype(value) {
         throw TypeError("Cannot get the prototype of null or undefined")
     if value is ts_runtime_RecordMap
         return value.GetPrototype()
+    if IsObject(value) && ObjHasOwnProp(value, "ts_runtime_callablePrototype")
+        return value.ts_runtime_callablePrototype
     if IsObject(value) {
         base := ObjGetBase(value)
         if IsObject(base) && ObjHasOwnProp(base, "ts_runtime_classPrototype")
             return base
+        if IsObject(base) && ObjHasOwnProp(base, "ts_runtime_nativePrototype")
+            return base.ts_runtime_nativePrototype
         if IsObject(base) && ObjHasOwnProp(base, "ts_runtime_builtinConstructor")
             return base.ts_runtime_builtinConstructor
     }

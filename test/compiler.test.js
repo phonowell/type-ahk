@@ -287,11 +287,12 @@ test('TLA1, TLA2 compile a single initializer per module with tracked dependenci
   assert.match(assertCode(join(fixtures, 'top-level-await/failure.ts')), /"reject\.ts"/)
 })
 
-test('NS1, NS2 compile read-only namespace views over live bindings', () => {
+test('NS1–NS3 compile namespace reflection over live bindings', () => {
   const code = assertCode(join(fixtures, 'module-namespace/main.ts'))
   assert.match(code, /class ts_runtime_ModuleNamespace extends ts_runtime_RecordMap/)
   assert.equal(code.match(/"alpha", ts_module_export/g)?.length, 1)
   assert.doesNotMatch(code, /"Invisible", ts_module_export/)
+  assert.match(code, /this\.Extensible := false\s+this\.Getters := Map\(\)/)
 })
 
 test('DI1, DI2 bundle literal dynamic modules once', (t) => {
@@ -395,6 +396,14 @@ test('UR1–UR5 compile Unicode patterns, character sets and capture indices', (
   assert.match(code, /properties\.StoreDescriptor\("indices"/)
   assert.match(code, /this\.FindCharacterSet\(/)
   assert.match(code, /\\x\{1F600\}/)
+})
+
+test('FC1–FC3 and LE1–LE5 compile literal Function construction and eval', () => {
+  const code = assertCode(join(fixtures, 'function-prototype-invocation/main.ts'))
+  assert.match(code, /ts_runtime_literalFunction\(ts_runtime_functionSource/)
+  assert.match(code, /ts_runtime_functionSyntax\("Unexpected token/)
+  assert.match(code, /ts_runtime_arithmetic\("\+", ts_\w+, ts_step(?:_\d+)?\)/)
+  assert.match(code, /ts_runtime_specialFunction\(.+"AsyncGenerator"\)/)
 })
 
 test('EQ1, EQ2 compile abstract equality and primitive conversion', () => {

@@ -43,5 +43,21 @@ export function objectPrototypes(): string {
   Object.defineProperty(shadow, 'label', { value: undefined, configurable: true })
   const shadowsWithUndefined = shadow.label === undefined
   delete shadow.label
-  return `${before}/${own}/${keys}${clone.label}/${clone.fallback}/${inherited}/${identity}/${after}/${cycle}/${bareWorks}/${literals}/${shadowsWithUndefined}/${shadow.label}`
+  return `${before}/${own}/${keys}${clone.label}/${clone.fallback}/${inherited}/${identity}/${after}/${cycle}/${bareWorks}/${literals}/${shadowsWithUndefined}/${shadow.label}/${globalObject()}`
+}
+
+function globalObject(): string {
+  const realm = globalThis
+  const descriptor = Object.getOwnPropertyDescriptor(realm, 'globalThis')!
+  const infinity = Object.getOwnPropertyDescriptor(realm, 'Infinity')!
+  const key = Symbol('global')
+  const lexical = (globalThis: number) => globalThis + 1
+  Reflect.set(realm, key, 7)
+  const value = Reflect.get(realm, key)
+  const deleted = Reflect.deleteProperty(realm, key)
+  return [
+    realm.globalThis === realm, realm.Object === Object, realm.Map === Map, realm.parseInt === parseInt,
+    realm.Reflect === Reflect, descriptor.enumerable, descriptor.writable, descriptor.configurable,
+    infinity.value === Infinity, infinity.writable, value, deleted, lexical(3),
+  ].join(':')
 }

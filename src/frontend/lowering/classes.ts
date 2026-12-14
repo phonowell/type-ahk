@@ -7,6 +7,7 @@ import { fail, sourcePosition, unsupported } from '../diagnostic.js'
 import type { Scope, FunctionOptions, LoweringContext } from './context.js'
 import { wellKnownSymbols } from '../../symbol-intrinsics.js'
 import { classLength, functionLength, inferredFunctionName } from './function-syntax.js'
+import { literalEvalUses } from '../literal-functions.js'
 
 interface ElementDecorators {
   callbacks: Expression
@@ -19,7 +20,7 @@ function findInElementScope(
   node: ts.ClassElement | ts.FunctionExpression, test: (child: ts.Node) => boolean,
 ): ts.Node | undefined {
   const visit = (child: ts.Node): ts.Node | undefined => {
-    if (test(child)) return child
+    if (test(child) || literalEvalUses(child, (body) => visit(body) ? true : undefined)) return child
     if (ts.isTypeNode(child) || ts.isClassLike(child)) return
     if (ts.isFunctionLike(child) && !ts.isArrowFunction(child)) {
       return child.name && ts.isComputedPropertyName(child.name) ? visit(child.name.expression) : undefined

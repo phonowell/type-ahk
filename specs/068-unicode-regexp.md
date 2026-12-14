@@ -8,6 +8,8 @@ Match metadata uses ordinary writable, enumerable and configurable array propert
 
 Unicode character sets, including their quantified forms and whole-string anchors, match UTF-16 surrogate pairs as one code point and match lone surrogates as individual code units. Global and sticky matches update `lastIndex` and reset it on failure. The runtime uses AutoHotkey PCRE for patterns outside the character set matcher. PCRE backtracking, lookbehind and case folding retain the engine's compatibility limits, and explicit surrogate escapes that require the PCRE path report a source diagnostic.
 
+Character sets without a Unicode flag consume individual UTF-16 code units, including both halves of a surrogate pair.
+
 | ID | Expected behavior |
 | --- | --- |
 | UR1 | A differential fixture compares supplementary characters, a start offset inside a surrogate pair, Unicode properties and sets, and public flag properties. |

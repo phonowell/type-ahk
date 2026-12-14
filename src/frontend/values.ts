@@ -37,7 +37,8 @@ function classify(
       symbol.name.endsWith('Constructor') && Object.hasOwn(intlConstructors, symbol.name.slice(0, -'Constructor'.length))) &&
       symbol.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))) return 'opaque'
   if (isBinaryConstructor(type, isStandardFile) || symbol &&
-      (symbol.name === 'PromiseConstructor' || symbol.name === 'ProxyConstructor' || symbol.name.endsWith('Constructor') &&
+      (symbol.name === 'Function' || symbol.name === 'FunctionConstructor' ||
+        symbol.name === 'PromiseConstructor' || symbol.name === 'ProxyConstructor' || symbol.name.endsWith('Constructor') &&
         keyedConstructors.has(symbol.name.slice(0, -'Constructor'.length))) &&
       symbol.declarations?.some(declaration => isStandardFile(declaration.getSourceFile()))) return 'callable'
   if (type.getCallSignatures().length > 0) return 'callable'
@@ -69,6 +70,7 @@ function classify(
     if (kinds.size === 0) return 'opaque'
     if (kinds.size === 1) return kinds.values().next().value
     if (kinds.size === 2 && kinds.has('record')) {
+      if (kinds.has('array')) return 'array'
       if (kinds.has('instance')) return 'instance'
       if (kinds.has('shared-buffer')) return 'shared-buffer'
     }

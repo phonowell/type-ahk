@@ -151,8 +151,7 @@ export class MemberLowering {
         return call(name('ts_runtime_errorInstanceProperty'), [receiver, { kind: 'string', value: 'constructor' }])
       }
       const key = this.context.calls.errorMember(node)
-      if (!key) return unsupported(node)
-      return this.context.calls.errorOperation('errorProperty', [receiver, key])
+      if (key) return this.context.calls.errorOperation('errorProperty', [receiver, key])
     }
     if (kind === 'suppressed-error' && ts.isPropertyAccessExpression(node)) {
       const property = { error: 'Error', suppressed: 'Suppressed', message: 'Message' }[node.name.text]
@@ -218,10 +217,7 @@ export class MemberLowering {
         return this.stringOperation('stringGet', [receiver, this.context.expressions.lower(index, scope)])
       }
     }
-    if (kind === 'string' || kind === 'boxed-string' || kind === 'bigint') {
-      return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
-    }
-    return unsupported(node)
+    return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
   }
 
   private readClassMethod(target: MemberValue): Expression {

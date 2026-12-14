@@ -1,15 +1,19 @@
 export const iteratorRuntime = `ts_runtime_iteratorMethod(receiver, key, member) {
-    if receiver is Map
-        method := ts_runtime_dynamicRead(receiver, key)
-    else if HasMethod(receiver, member)
-        return ObjBindMethod(receiver, member)
-    else
-        return ts_runtime_undefined()
+    method := ts_runtime_iteratorProperty(receiver, key, member)
     if ts_runtime_isNullish(method)
         return ts_runtime_undefined()
     if ts_runtime_typeOf(method) != "function"
         throw TypeError("Iterator method must be callable")
     return ts_runtime_bindReceiver(method, receiver)
+}
+
+ts_runtime_iteratorProperty(receiver, key, member) {
+    if receiver is Map || receiver is Array || Type(receiver) == "String" ||
+        receiver is ts_runtime_BoxedString || HasMethod(receiver, "ts_runtime_intrinsicPrototype")
+        return ts_runtime_dynamicRead(receiver, key)
+    if HasMethod(receiver, member) || HasProp(receiver, member)
+        return ts_runtime_dynamicRead(receiver, key)
+    return ts_runtime_undefined()
 }
 
 ts_runtime_syncIterator(source) {
@@ -20,12 +24,6 @@ ts_runtime_syncIterator(source) {
 }
 
 ts_runtime_trySyncIterator(source) {
-    if HasMethod(source, "Next")
-        return source
-    if Type(source) == "String"
-        source := ts_runtime_stringItems(source)
-    if source is Array
-        return ts_runtime_ArrayIterator(source)
     factory := ts_runtime_iteratorMethod(source, ts_runtime_wellKnownSymbol("iterator"), "ts_runtime_symbol_iterator")
     if ts_runtime_isNullish(factory)
         return false
@@ -33,21 +31,17 @@ ts_runtime_trySyncIterator(source) {
 }
 
 ts_runtime_iteratorResult(value) {
-    if !IsObject(value) || ts_runtime_isNullish(value) || Type(value) == "ts_runtime_BigInt"
+    if !ts_runtime_isObjectValue(value)
         throw TypeError("An iterator method must return an object")
     return value
 }
 
 ts_runtime_iteratorDone(result) {
-    if result is Map
-        return result.Has("done") && ts_runtime_truthy(result["done"])
-    return HasProp(result, "ts_runtime_iteratorDoneMember") && ts_runtime_truthy(result.ts_runtime_iteratorDoneMember)
+    return ts_runtime_truthy(ts_runtime_dynamicRead(result, "done"))
 }
 
 ts_runtime_iteratorValue(result) {
-    if result is Map
-        return result.Has("value") ? result["value"] : ts_runtime_undefined()
-    return HasProp(result, "ts_runtime_iteratorValueMember") ? result.ts_runtime_iteratorValueMember : ts_runtime_undefined()
+    return ts_runtime_dynamicRead(result, "value")
 }
 
 ts_runtime_iterableToArray(source) {
@@ -100,15 +94,14 @@ class ts_runtime_ProtocolIterator {
     __New(iterator) {
         ts_runtime_iteratorResult(iterator)
         this.Iterator := iterator
-        this.Advance := ts_runtime_iteratorMethod(iterator, "next", "ts_runtime_iteratorNext")
-        if ts_runtime_isNullish(this.Advance) && HasMethod(iterator, "Next")
-            this.Advance := ObjBindMethod(iterator, "Next")
+        method := ts_runtime_iteratorProperty(iterator, "next", "ts_runtime_iteratorNext")
+        if method == ts_runtime_undefined() && !HasMethod(iterator, "ts_runtime_intrinsicPrototype") && HasMethod(iterator, "Next")
+            method := ObjBindMethod(iterator, "Next")
+        this.Advance := method
     }
 
     Next(args*) {
-        if ts_runtime_isNullish(this.Advance)
-            throw TypeError("Iterator next method must be callable")
-        return this.Normalize(this.Advance.Call(args*))
+        return this.Normalize(ts_runtime_dynamicInvoke(this.Advance, this.Iterator, args*))
     }
 
     Close(args*) {

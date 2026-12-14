@@ -23,7 +23,86 @@ export function functionPrototypeInvocation(): string {
     combine.call(receiver, 3, 4), combine.apply(receiver, [, 6]), combine.apply(receiver, null as any),
     uncurried(receiver, 3, 8), bound(5), boundMath(3), boundMath.name, boundMath.length,
     Object.getPrototypeOf(boundMath) === Function.prototype, new boundArray().length, rejects, functionLengths(), functionNames(),
+    constructedFunctions(), specializedFunctions(), evaluatedSource(), generatorFunctionPrototypes(), computedFunctionSources(), evalEnvironment(),
   ].join('/')
+}
+
+function evalEnvironment(): string {
+  function actualThis() { return eval('this') }
+  function actualArguments(first: number) { return (() => eval('arguments[0]'))() }
+  function ActualTarget() { return eval('new.target') }
+  class Parent { method() { return 'parent' } }
+  class Child extends Parent { method() { return eval('super.method()') } }
+  let caught = false
+  try { actualArguments.call(null, eval('return new.target')) } catch (error) { caught = error instanceof SyntaxError }
+  const receiver = {}
+  return [actualThis.call(receiver) === receiver, actualArguments(7), ActualTarget() === undefined,
+    Reflect.construct(ActualTarget, []) === ActualTarget, new Child().method(), caught].join(':')
+}
+
+function computedFunctionSources(): string {
+  function make(name: string) {
+    return new Function(`return class Custom${name} extends ${name} {}`)()
+  }
+  const Bytes = make('Uint8Array')
+  const Doubles = make('Float64Array')
+  const selected = [true, false].map(flag => Function('value', flag ? 'return value + 1' : 'return value * 2')(4))
+  return [new Bytes([3])[0], Bytes.BYTES_PER_ELEMENT, new Doubles([1.5])[0], Doubles.BYTES_PER_ELEMENT,
+    Object.getPrototypeOf(Bytes) === Uint8Array, selected.join(',')].join(':')
+}
+
+function specializedFunctions(): string {
+  const callbacks = [async function () {}, function* () {}, async function* () {}]
+  const outcomes: string[] = []
+  for (const callback of callbacks) {
+    const prototype = Object.getPrototypeOf(callback)
+    const Constructor = prototype.constructor
+    const instance = Constructor()
+    let rejected = false
+    try { Reflect.construct(instance, []) } catch (error) { rejected = error instanceof TypeError }
+    outcomes.push([Constructor.name, callback.constructor === Constructor, Object.getPrototypeOf(instance) === prototype,
+      Object.getPrototypeOf(Constructor) === Function, rejected].join(','))
+  }
+  return outcomes.join('|')
+}
+
+function evaluatedSource(): string {
+  let count = 3
+  const result = eval('let step = 2; count += step; { count * 4; }')
+  const declaration = eval('let count = 10; count')
+  const empty = eval('const unused = 8')
+  const conditional = eval('90; if (false) 91;')
+  const loop = eval('let sum = 0; outer: for (let i = 1; i <= 3; i++) { if (i === 2) continue outer; sum += i; }')
+  const branch = eval('switch (count) { case 5: 19; break; default: 20; }')
+  const cleanup = eval('try { throw 1; } catch (error) { error + 6; } finally { count += 1; }')
+  const indirect = globalThis.eval
+  const alias = eval
+  let calleeRuns = 0
+  const realm = (void (calleeRuns++), eval)('this')
+  const visibility = alias('typeof count')
+  let rejected = false
+  try { eval('const = 1') } catch (error) { rejected = error instanceof SyntaxError }
+  return [result, count, declaration, empty === undefined, conditional === undefined, loop, branch, cleanup,
+    indirect(17 as never), indirect('') === undefined, realm === globalThis, visibility, calleeRuns, rejected].join(',')
+}
+
+function constructedFunctions(): string {
+  const offset = 40
+  const add = Function('left', 'right = 2', 'return left + right')
+  const implicit = new Function('return this')
+  const strict = Function('"use strict"; return this')
+  const initialize = Function('value', 'this.value = value')
+  const instance = Reflect.construct(initialize, [9])
+  const Alias = Function
+  let rejected = false
+  try { Function('x x', 'return x') } catch (error) { rejected = error instanceof SyntaxError }
+  return [
+    Function.prototype.constructor === Function, globalThis.Function === Function,
+    Function.name, Function.length, Object.getPrototypeOf(add) === Function.prototype, add.prototype.constructor === add,
+    add.length, add.name, add(6), add(6, 3), implicit() === globalThis, strict() === undefined,
+    Function('return typeof offset')(), initialize.prototype === Object.getPrototypeOf(instance), instance.value,
+    Alias()() === undefined, rejected, Function('a', 'return a').toString().replaceAll('\n', '|'), offset,
+  ].join(':')
 }
 
 function functionNames(): string {
@@ -78,4 +157,26 @@ function functionLengths(): string {
     Object.getOwnPropertyDescriptor(Native.prototype, 'value')!.get!.length,
     Inline.length, method.length, Inline.prototype[Key].length, descriptor.value, descriptor.enumerable,
     descriptor.writable, descriptor.configurable, Object.getOwnPropertyNames(method).includes('length'), removed].join(',')
+}
+function generatorFunctionPrototypes(): string {
+  function* ordinary() { yield 1 }
+  async function* asynchronous() { yield 1 }
+  const make = () => function* () { yield 2 }
+  const first = make()
+  const second = make()
+  const old = (asynchronous as any).prototype
+  const descriptor = Object.getOwnPropertyDescriptor(ordinary, 'prototype')!
+  const ordinaryInstance = ordinary()
+  ;(asynchronous as any).prototype = null
+  const asyncInstance = asynchronous()
+  const replacement = { value: 3 }
+  ;(ordinary as any).prototype = replacement
+  const empty = (ordinary as any).constructor('')
+  return [descriptor.writable, descriptor.enumerable, descriptor.configurable,
+    Object.getPrototypeOf(ordinaryInstance) === descriptor.value,
+    Object.getPrototypeOf(ordinary()) === replacement,
+    Object.getPrototypeOf(asyncInstance) === Object.getPrototypeOf(old),
+    (first as any).prototype !== (second as any).prototype,
+    Object.getPrototypeOf(first()) === (first as any).prototype,
+    Object.getPrototypeOf(empty()) === empty.prototype].join('/')
 }

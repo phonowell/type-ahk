@@ -1,7 +1,48 @@
-export const uriRuntime = `ts_runtime_uri(method, value := unset, extra*) {
+export const uriRuntime = `ts_runtime_uriIntrinsic(method) {
+    static functions := Map()
+    if !functions.Has(method)
+        functions[method] := ts_runtime_IntrinsicFunction(method, 1.0, ts_runtime_uri.Bind(method))
+    return functions[method]
+}
+
+ts_runtime_uri(method, value := unset, extra*) {
     text := ts_runtime_stringCoerce(value ?? ts_runtime_undefined())
+    if method == "escape"
+        return ts_runtime_legacyEscape(text)
+    if method == "unescape"
+        return ts_runtime_legacyUnescape(text)
     reserved := method == "encodeURI" || method == "decodeURI" ? ";/?:@&=+$,#" : ""
     return SubStr(method, 1, 6) == "encode" ? ts_runtime_uriEncode(text, reserved) : ts_runtime_uriDecode(text, reserved)
+}
+
+ts_runtime_legacyEscape(text) {
+    result := ""
+    Loop StrLen(text) {
+        unit := NumGet(StrPtr(text), (A_Index - 1) * 2, "UShort")
+        character := SubStr(text, A_Index, 1)
+        if unit && InStr("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@*_+-./", character, true)
+            result .= character
+        else
+            result .= unit < 256 ? Format("%{:02X}", unit) : Format("%u{:04X}", unit)
+    }
+    return result
+}
+
+ts_runtime_legacyUnescape(text) {
+    result := ""
+    index := 1
+    length := StrLen(text)
+    while index <= length {
+        character := SubStr(text, index, 1)
+        if character == "%" && RegExMatch(text, "\\G%(?:u([0-9A-Fa-f]{4})|([0-9A-Fa-f]{2}))", &escape, index) {
+            result .= Chr(Integer("0x" . (escape[1] != "" ? escape[1] : escape[2])))
+            index += escape.Len(0)
+        } else {
+            result .= character
+            index++
+        }
+    }
+    return result
 }
 
 ts_runtime_uriEncode(text, reserved) {

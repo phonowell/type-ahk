@@ -209,8 +209,16 @@ ts_runtime_ownRecordKeys(record, symbols := false) {
         }
         return strings
     }
-    if HasProp(record, "LexicalKeys")
-        return record.Order.Clone()
+    if HasProp(record, "LexicalKeys") {
+        if symbols
+            return record.Order.Clone()
+        strings := []
+        for key in record.Order {
+            if Type(key) == "String"
+                strings.Push(key)
+        }
+        return strings
+    }
     indices := ""
     rest := []
     symbolKeys := []

@@ -9,5 +9,6 @@
 | --- | --- |
 | NS1 | A Windows fixture compares passing a namespace, alias identity, computed access, live updates, and enumeration with Node.js. |
 | NS2 | The same fixture verifies namespace re-exports, spread snapshots and read-only exports. |
+| NS3 | Namespace reflection exposes a null prototype, a nonextensible object, live nonconfigurable export descriptors, and a nonenumerable `Symbol.toStringTag` of `Module`. Assigning and deleting exports fails. A descriptor may still repeat the currently exposed value and attributes. |
 
 [ECMAScript module namespace objects](https://tc39.es/ecma262/2026/multipage/ordinary-and-exotic-objects-behaviours.html#sec-module-namespace-exotic-objects)

@@ -42,8 +42,8 @@ ts_runtime_objectDefineProperties(record, descriptions) {
 }
 
 ts_runtime_requireDescriptorRecord(value) {
-    if !(value is ts_runtime_RecordMap) || HasProp(value, "LexicalKeys")
-        throw TypeError("Property descriptors require an ordinary record")
+    if !(value is ts_runtime_RecordMap)
+        throw TypeError("Property descriptors require a record")
 }
 
 ts_runtime_requireDescriptorTarget(value) {
@@ -82,6 +82,8 @@ ts_runtime_defineOwnDescriptor(record, key, changes) {
 ts_runtime_tryDefineDescriptor(record, key, changes) {
     if Type(record) == "ts_runtime_Proxy"
         return record.Operation("defineProperty", key, changes)
+    if Type(record) == "ts_runtime_ModuleNamespace"
+        return record.DefineProperty(key, changes)
     if record is Array
         return ts_runtime_arrayDefineProperty(record, key, changes)
     if record is ts_runtime_RegExp

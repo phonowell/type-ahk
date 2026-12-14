@@ -5,12 +5,15 @@ import { typedArrays } from '../../typed-arrays.js'
 import { binaryStorageConstructors } from '../../binary-storage.js'
 import { keyedConstructors } from '../../keyed-collections.js'
 import { fail, unsupported } from '../diagnostic.js'
+import { functionLength } from './function-syntax.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
-import { prepareRegExp, prepareRegExpPattern, type UnicodeSetPattern } from '../regexp.js'
+import { prepareRegExp, prepareRegExpPattern, type CharacterSetPattern } from '../regexp.js'
 import type { Scope, LoweringContext } from './context.js'
 import { numberConstants } from './builtins.js'
 import { mathConstants } from '../../math-intrinsics.js'
 import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
+import { uriGlobals } from '../../uri.js'
+import type { FunctionSource } from '../literal-functions.js'
 
 function isSimpleOperand(value: Expression): boolean {
   return value.kind === 'name' || value.kind === 'number' || value.kind === 'boolean' || value.kind === 'string'
@@ -26,7 +29,7 @@ function isPlainArithmetic(value: Expression): boolean {
 export class ExpressionLowering {
   constructor(private readonly context: Pick<LoweringContext,
     'assignments' | 'bindings' | 'calls' | 'classes' | 'functions' | 'members' | 'namespaces' | 'records' | 'project' |
-    'runtime' | 'runtimeCall' | 'values' | 'numericUpdates'
+    'runtime' | 'runtimeCall' | 'values' | 'numericUpdates' | 'literalFunctions'
   >) {}
 
   literalValue(value: string | number | undefined, node: ts.Node): Expression {
@@ -168,6 +171,8 @@ export class ExpressionLowering {
     if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) return this.context.functions.callback(node, scope, bindingName)
     if (ts.isCallExpression(node)) return this.context.calls.lower(node, scope)
     if (ts.isNewExpression(node)) {
+      const generated = this.staticFunction(node, scope)
+      if (generated) return generated
       const regexp = this.staticRegExp(node, node.expression)
       if (regexp) return regexp
       const constructorName = ts.isIdentifier(node.expression) ? node.expression
@@ -318,10 +323,9 @@ export class ExpressionLowering {
           return this.context.classes.privateOperation('Has', node.left, this.lower(node.right, scope))
         }
         const container = this.context.values.kind(node.right)
-        if (usesDynamicProperties(container) || container === 'byte-array' || container === 'instance' || container === 'constructor' || container === 'callable') {
+        if (container !== 'array' && container !== 'record') {
           return this.orderedOperands(node, scope, (left, right) => this.context.members.dynamicOperation('Has', [left, right]))
         }
-        if (container !== 'array' && container !== 'record') return unsupported(node.right)
         return this.context.runtimeCall(container === 'array' ? 'arrayHas' : 'recordHas', [
           this.context.records.dataKey(node.left, scope), this.lower(node.right, scope),
         ])
@@ -509,8 +513,47 @@ export class ExpressionLowering {
     }
   }
 
+  staticFunction(node: ts.CallExpression | ts.NewExpression, scope: Scope): Expression | undefined {
+    const site = this.context.literalFunctions.get(node)
+    if (!site) return
+    this.context.runtime.add('functionPrototype')
+    if ('alternatives' in site) {
+      const argumentBinding = this.context.bindings.allocate('function_source_arguments')
+      const args = name(argumentBinding)
+      const last = site.alternatives.reduceRight<Expression>((fallback, candidate) => ({
+        kind: 'conditional', test: call(name('ts_runtime_matchFunctionArguments'), [args, {
+          kind: 'array', elements: candidate.arguments.map(value => ({ kind: 'string', value })),
+        }]),
+        yes: this.lowerFunctionSource(candidate.function, scope), no: fallback,
+      }), call(name('ts_runtime_emptyFunctionFromStrings'), [args]))
+      return {
+        kind: 'sequence', first: { kind: 'assign-value', name: argumentBinding,
+          value: call(name('ts_runtime_functionArgumentStrings'), this.context.calls.arguments(node, scope)) }, last,
+      }
+    }
+    if ('evaluation' in site) {
+      const environment = site.direct ? scope : { ...scope, receiver: this.context.runtimeCall('globalObject', []) }
+      const evaluation = call({ kind: 'group', value: this.context.functions.callback(site.evaluation, environment) }, [])
+      return site.direct ? evaluation : { kind: 'sequence', first: this.lower(node.expression, scope), last: evaluation }
+    }
+    const value = this.lowerFunctionSource(site, scope)
+    return 'syntaxError' in site && site.indirect ? { kind: 'sequence', first: this.lower(node.expression, scope), last: value } : value
+  }
+
+  private lowerFunctionSource(site: FunctionSource, scope: Scope): Expression {
+    if ('syntaxError' in site) return call(name('ts_runtime_functionSyntax'), [{ kind: 'string', value: site.syntaxError }])
+    const receiver = this.context.functions.callback(site.expression, scope)
+    const source: Expression = {
+      kind: 'array', elements: (site.source.match(/[\s\S]{1,2048}/gu) ?? []).map(value => ({ kind: 'string', value })),
+    }
+    return this.context.runtimeCall('literalFunction', [
+      receiver, { kind: 'number', value: functionLength(site.expression) },
+      source, { kind: 'boolean', value: site.strict },
+    ])
+  }
+
   private regexpLiteral({ source, flags, chunks, surrogate, set }: {
-    source: string; flags: string; chunks?: readonly string[] | null | undefined; surrogate?: number; set?: UnicodeSetPattern
+    source: string; flags: string; chunks?: readonly string[] | null | undefined; surrogate?: number; set?: CharacterSetPattern
   }): Expression {
     this.context.runtime.add('regexp')
     const args: Expression[] = [{ kind: 'string', value: source }, { kind: 'string', value: flags }]
@@ -531,6 +574,15 @@ export class ExpressionLowering {
   }
 
   reference(node: ts.Identifier, preserveSource = true): Expression {
+    if (this.context.bindings.isGlobalThis(node)) return this.context.runtimeCall('globalObject', [])
+    if (this.context.bindings.isStandard(node, 'Function')) {
+      this.context.runtime.add('functionPrototype')
+      return call(name('ts_runtime_functionIntrinsic'), [])
+    }
+    if (this.context.bindings.isStandard(node, 'eval')) {
+      this.context.runtime.add('functionPrototype')
+      return call(name('ts_runtime_evalIntrinsic'), [])
+    }
     if (this.context.bindings.isRuntimeUnbound(node)) return this.unboundName(node)
     if (binaryStorageConstructors.has(node.text) && this.context.bindings.isStandard(node, node.text)) {
       return this.context.runtimeCall('binaryIntrinsic', [{ kind: 'string', value: node.text }])
@@ -542,6 +594,10 @@ export class ExpressionLowering {
     if (this.context.bindings.isStandard(node, 'RegExp')) return this.context.runtimeCall('regexpIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Promise')) return this.context.runtimeCall('promiseIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Symbol')) return this.context.runtimeCall('symbolIntrinsic', [])
+    if (uriGlobals.has(node.text) && this.context.bindings.isStandard(node, node.text)) {
+      this.context.runtime.add('uri')
+      return call(name('ts_runtime_uriIntrinsic'), [{ kind: 'string', value: node.text }])
+    }
     if (['Number', 'Boolean', 'parseInt', 'parseFloat', 'isNaN', 'isFinite'].includes(node.text) &&
         this.context.bindings.isStandard(node, node.text)) {
       this.context.runtime.add('scalarIntrinsic')

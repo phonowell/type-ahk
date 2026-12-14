@@ -7,5 +7,6 @@
 | PO3 | Implemented array methods can be read as stable prototype methods. An ordinary array and `Array.prototype` expose the same inherited method value. |
 | PO4 | A symbol exposes its stored description through typed and dynamic property access. An absent description returns `undefined`. |
 | PO5 | Files with `@ts-nocheck` can extend records with properties absent from the inferred type. An absent property reads as `undefined`, and later reads and writes use the runtime record. |
+| PO6 | Member access, calls, assignments and membership tests that reach runtime use the actual receiver and value. A TypeError from a primitive assignment, a nullish receiver, a noncallable value or the right operand of `in` can be caught by the script. |
 
 [ECMAScript 2024 object methods](https://262.ecma-international.org/15.0/#sec-object-objects)

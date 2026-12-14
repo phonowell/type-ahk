@@ -144,6 +144,9 @@
 | 138 | [RegExp 构造与反射](138-regexp-constructor.md) |
 | 139 | [Atomics 与 BigInt 内建对象](139-atomics-and-bigint-intrinsics.md) |
 | 140 | [Proxy 操作](140-proxy-operations.md) |
+| 141 | [全局对象](141-global-object.md) |
+| 142 | [Function 构造器](142-function-constructor.md) |
+| 143 | [字面量 eval](143-literal-eval.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 
