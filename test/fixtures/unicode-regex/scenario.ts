@@ -1,4 +1,6 @@
 export function unicodeRegex(): string {
+  const pair = /(?:A|[\uD83C-\uD83D][\uDE00-\uDE02])/dg
+  const paired = pair.exec('x😃😀')!
   const pattern = /(?<emoji>\u{1F600})([a-z]+)?()/duy
   pattern.lastIndex = 1
   const match = pattern.exec('😀')!
@@ -31,7 +33,7 @@ export function unicodeRegex(): string {
   const lowReset = !loneLow.test(subject) && loneLow.lastIndex === 0
   loneLow.lastIndex = 5
   const lowMatch = loneLow.exec(subject)!
-  return `${match[0]}/${full[0]}:${full[1]}/${emoji[0]}:${emoji[1]}/${empty[0]}:${empty[1]}/${indices[2] === undefined}/${samePair}/${state}/${reset}/${letter}/${intersection}/${stringSet}/${noIndices}/${separator}/${nonSeparator}/${space}/${word}/${line}/${pattern.unicode}/${pattern.hasIndices}/${set.unicodeSets}/${pattern.flags}/` +
+  return `${paired.indices![0]!.join(",")}/${pair.lastIndex}/${match[0]}/${full[0]}:${full[1]}/${emoji[0]}:${emoji[1]}/${empty[0]}:${empty[1]}/${indices[2] === undefined}/${samePair}/${state}/${reset}/${letter}/${intersection}/${stringSet}/${noIndices}/${separator}/${nonSeparator}/${space}/${word}/${line}/${pattern.unicode}/${pattern.hasIndices}/${set.unicodeSets}/${pattern.flags}/` +
     `${highMatch[0].charCodeAt(0)}:${highOffset[0]}:${highOffset[1]}:${highState}/${highReset}/${lowReset}/${lowMatch[0].charCodeAt(0)}:${lowMatch.index}:${loneLow.lastIndex}/${wideCharacterSets()}`
 }
 

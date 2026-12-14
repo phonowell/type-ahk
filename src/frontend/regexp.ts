@@ -122,8 +122,28 @@ function prepareCharacterSet(rewritten: string, flags: string, unicode: boolean)
   return { ranges: encoded.match(/.{1,3072}/g) ?? [], minimum, maximum, greedy, start, end }
 }
 
+// PCRE consumes supplementary characters as one point. Only fuse adjacent
+// atoms that require both halves, never a quantified half or a capture boundary.
+function pairedClass(high: PatternNode, low: PatternNode): string | undefined {
+  const leads = atomRanges(high, false, 0x10000)
+  const trails = atomRanges(low, false, 0x10000)
+  if (!leads?.length || !trails?.length ||
+      leads.some(([a, b]) => a < 0xd800 || b > 0xdbff) ||
+      trails.some(([a, b]) => a < 0xdc00 || b > 0xdfff)) return
+  const points: Range[] = []
+  for (const [first, last] of leads) {
+    for (let unit = first; unit <= last; unit++) {
+      const offset = 0x10000 + (unit - 0xd800) * 1024 - 0xdc00
+      for (const [a, b] of trails) points.push([offset + a, offset + b])
+    }
+  }
+  const hex = (n: number) => '\\x{' + n.toString(16) + '}'
+  return '[' + mergedRanges(points).map(([a, b]) => a === b ? hex(a) : hex(a) + '-' + hex(b)).join('') + ']'
+}
+
 function prepareCaptures(pattern: string, flags: string): { pattern: string; names: string[] } {
-  if (!/\\(?:[1-9]|k<)|\(\?</.test(pattern)) return { pattern, names: [] }
+  const pairs = !flags.includes('u') && /\\u[dD][89aAbB]/.test(pattern)
+  if (!pairs && !/\\(?:[1-9]|k<)|\(\?</.test(pattern)) return { pattern, names: [] }
   const root = regjsparser.parse(pattern, flags, regexpParserFeatures)
   const names: string[] = []
   const aliases = new Map<string, string>()
@@ -152,6 +172,16 @@ function prepareCaptures(pattern: string, flags: string): { pattern: string; nam
         node.body.forEach(visit)
         break
       case 'alternative':
+        for (let i = 0; i < node.body.length; i++) {
+          const first = node.body[i]!
+          const second = node.body[i + 1]
+          const text = pairs && second && pairedClass(first, second)
+          if (text && second) {
+            replacements.push({ range: [first.range[0], second.range[1]], text })
+            i++
+          } else visit(first)
+        }
+        break
       case 'disjunction':
       case 'quantifier':
         node.body.forEach(visit)
@@ -192,7 +222,7 @@ export function prepareRegExpPattern(source: string, flagText: string) {
     }) : source, flags.replace('v', 'u'))
   // Backreference translation can introduce PCRE-only syntax. Use the set matcher
   // only if the translated pattern is still a valid ECMAScript expression.
-  if (!/\\(?:[1-9]|k<)/.test(source)) {
+  if (!rewritten.includes("\\x{") && !/\\(?:[1-9]|k<)/.test(source)) {
     const set = prepareCharacterSet(rewritten, flags, unicode)
     if (set) return { source, flags, set }
   }
