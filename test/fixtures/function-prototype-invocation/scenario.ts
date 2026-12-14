@@ -23,8 +23,22 @@ export function functionPrototypeInvocation(): string {
     combine.call(receiver, 3, 4), combine.apply(receiver, [, 6]), combine.apply(receiver, null as any),
     uncurried(receiver, 3, 8), bound(5), boundMath(3), boundMath.name, boundMath.length,
     Object.getPrototypeOf(boundMath) === Function.prototype, new boundArray().length, rejects, functionLengths(), functionNames(),
-    constructedFunctions(), specializedFunctions(), evaluatedSource(), generatorFunctionPrototypes(), computedFunctionSources(), evalEnvironment(),
+    constructedFunctions(), specializedFunctions(), evaluatedSource(), generatorFunctionPrototypes(), computedFunctionSources(), evalEnvironment(), hasInstance(),
   ].join('/')
+}
+
+function hasInstance(): string {
+  class Point {}
+  const Bound = Point.bind(null)
+  const match = { [Symbol.hasInstance](value: unknown) { return this === match && value === 3 } }
+  const descriptor = Object.getOwnPropertyDescriptor(Function.prototype, Symbol.hasInstance)!
+  const method = Function.prototype[Symbol.hasInstance]
+  let rejected = false
+  try { void ((3 as any) instanceof ({ [Symbol.hasInstance]: 1 } as any)) } catch (error) { rejected = error instanceof TypeError }
+  return [new Point() instanceof Bound, method.call(Bound, new Point()), method.call({}, new Point()),
+    method.call(Point, 3), (3 as any) instanceof match, rejected, method === descriptor.value,
+    descriptor.writable, descriptor.enumerable, descriptor.configurable, method.name, method.length,
+    Function.prototype instanceof Function].join(':')
 }
 
 function evalEnvironment(): string {

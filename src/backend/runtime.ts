@@ -302,7 +302,7 @@ ts_runtime_runContinuation(result) {
         if !ObjHasOwnProp(items, "ts_runtime_arrayPropertyState") {
             if items.Has(position + 1)
                 return items[position + 1] := value
-            if ObjGetBase(items) == Array.Prototype && ts_runtime_arrayCanCreateIndex(position) {
+            if ObjGetBase(items) == Array.Prototype && !ObjHasOwnProp(items, "ts_runtime_prototypeOverride") && ts_runtime_arrayCanCreateIndex(position) {
                 if position == items.Length
                     items.Push(value)
                 else {
@@ -346,6 +346,9 @@ ts_runtime_arrayCanCreateIndex(position) {
 }`,
   unboundName: `ts_runtime_unboundName(identifier, *) {
     throw UnsetError(identifier . " is not defined", -1)
+}`,
+  immutableBinding: `ts_runtime_immutableBinding(identifier, *) {
+    throw TypeError("Cannot assign to immutable binding " . identifier)
 }`,
   isNullish: `ts_runtime_isNullish(value) {
     return IsObject(value) && (value == ts_runtime_null() || value == ts_runtime_undefined())
@@ -394,6 +397,8 @@ ts_runtime_arrayCanCreateIndex(position) {
     return 0
 }`,
   arrayHas: `ts_runtime_arrayHas(key, items) {
+    if ObjHasOwnProp(items, "ts_runtime_prototypeOverride")
+        return ts_runtime_dynamicHas(key, items)
     index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
     if Type(key) == "String" && key == "length"
         return true
@@ -534,7 +539,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   dynamicDispatch: ['stringIntrinsic', 'typedArrayIndex', 'classKey', 'recordMap', 'arrayFactory', 'arrayHas', 'arrayMethods', 'arrayReduce', 'arraySlice', 'arraySort', 'arrayMutation', 'stringOperations', 'functionPrototype', 'errorIntrinsic', 'scalarIntrinsic', 'symbolIntrinsic', 'bigintIntrinsic'],
   dynamicEnumeration: ['objectEntries', 'ownProperty', 'objectPrototype'],
   dynamicDelete: ['dynamicDispatch', 'recordDelete', 'arrayDelete'],
-  instanceOf: ['looseEqual', 'objectPrototype', 'recordCall', 'truthy', 'construct'],
+  instanceOf: ['looseEqual', 'objectPrototype', 'truthy', 'construct', 'typeOf'],
   arrayWithHoles: ['arrayAt'],
   arrayHas: ['arrayProperties', 'arrayKey', 'classKey', 'objectPrototype'],
   arrayDelete: ['arrayProperties'],
@@ -575,9 +580,9 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   scalarIntrinsic: ['intrinsicFunction', 'objectConvert', 'arithmetic', 'globalNumber', 'numberFormat', 'truthy', 'intlNumberFormat'],
   errorIntrinsic: ['intrinsicFunction', 'errors'],
   objectIntrinsic: ['intrinsicFunction', 'objectConvert', 'objectEntries', 'objectEnumerable', 'recordIntegrity', 'sameValue'],
-  typedArrayIntrinsic: ['intrinsicFunction', 'typedArrayOperation', 'wellKnownSymbol'],
+  typedArrayIntrinsic: ['intrinsicFunction', 'typedArrayOperation', 'arrayPrototype', 'wellKnownSymbol'],
   binaryIntrinsic: ['intrinsicFunction', 'dataView', 'wellKnownSymbol'],
-  functionPrototype: ['intrinsicFunction', 'dynamicDispatch', 'typeOf', 'functionToString', 'construct', 'stringCoerce', 'strictEqual', 'errors'],
+  functionPrototype: ['intrinsicFunction', 'dynamicDispatch', 'typeOf', 'functionToString', 'construct', 'stringCoerce', 'strictEqual', 'errors', 'instanceOf', 'wellKnownSymbol'],
   literalFunction: ['functionPrototype', 'globalObject', 'objectConvert'],
   specialFunction: ['functionPrototype', 'generatorPrototype', 'async', 'wellKnownSymbol'],
   argumentsObject: ['intrinsicFunction', 'dynamicDispatch', 'iterator'],
@@ -604,7 +609,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   recordSpreadInto: ['recordMap', 'classKey'],
   recordMap: ['objectPrototypeMethods', 'objectIntrinsic', 'undefined', 'null', 'receiverFunction', 'propertyKey', 'arrayKey', 'ownProperty'],
   ownProperty: ['arrayProperties', 'typedArrayIndex', 'classKey', 'isNullish', 'receiverFunction', 'arrayKey', 'propertyKey', 'construct', 'functionArity'],
-  objectPrototypeMethods: ['intrinsicFunction', 'objectConvert', 'typeOf', 'wellKnownSymbol'],
+  objectPrototypeMethods: ['intrinsicFunction', 'objectConvert', 'typeOf', 'wellKnownSymbol', 'propertyDescriptors'],
   stringPrototype: ['intrinsicFunction', 'stringIterator', 'stringSplit', 'stringReplace', 'stringSearch',
     'stringUnicode', 'regexpMatch', 'regexpMatchAll', 'unicodeCase', 'intlCase', 'intlCollator'],
   objectPrototype: ['recordMap', 'propertyKey', 'classKey', 'isNullish', 'arrayKey', 'errorIntrinsic', 'functionPrototype', 'arrayPrototype', 'regexpPrototype'],

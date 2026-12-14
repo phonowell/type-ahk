@@ -53,6 +53,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayLike
   | 'intrinsicFunction' | 'functionArity' | 'functionPrototype' | 'argumentsObject' | 'mathObject' | 'stringIntrinsic' | 'symbolIntrinsic' | 'arrayIntrinsic' | 'arrayPrototype' | 'errorIntrinsic' | 'objectIntrinsic' | 'objectPrototypeMethods' | 'stringPrototype' | 'typedArrayIntrinsic' | 'scalarIntrinsic' | 'binaryIntrinsic' | 'dateIntrinsic' | 'promiseIntrinsic'
   | 'iterator' | 'patternIterator'
   | 'null' | 'undefined' | 'isNullish' | 'strictEqual' | 'looseEqual' | 'relational' | 'utf16Order' | 'optionalField' | 'unboundName'
+  | 'immutableBinding'
   | 'arrayConcat'
   | 'arrayAt' | 'objectRest' | 'objectPatternSource' | 'generatorPrototype' | 'specialFunction'
   | 'defineField' | 'runtimeClass' | 'privateMember' | 'classKey' | 'construct'

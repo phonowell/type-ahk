@@ -599,10 +599,6 @@ export class ClassLowering {
   }
 
   private classKeyValue(node: ts.Expression, scope: Scope): Expression {
-    const kind = this.context.values.kind(node)
-    if (kind !== 'string' && kind !== 'number' && kind !== 'symbol' && kind !== 'union' && kind !== 'opaque') {
-      return unsupported(node)
-    }
     this.context.runtime.add('classKey')
     return call(name('ts_runtime_classKey'), [this.context.expressions.lower(node, scope)])
   }

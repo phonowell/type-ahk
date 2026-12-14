@@ -39,7 +39,16 @@ export function construction(): string {
     direct.value, direct instanceof Source, bound.value, bound instanceof Target, replaced.explicit,
     descriptor.writable, descriptor.enumerable, descriptor.configurable, Source.prototype.constructor === Source,
     Reflect.construct === Reflect['construct'], Reflect.construct.length, native.value, native instanceof Second,
-    reads, failures, readTarget() === undefined, derivedConstruction()].join('|')
+    reads, failures, readTarget() === undefined, derivedConstruction(), nativeAllocation()].join('|')
+}
+
+function nativeAllocation(): string {
+  class Alternate { label() { return 'alternate' } }
+  const bytes = Reflect.construct(Uint8Array, [2], Alternate) as any
+  bytes[0] = 257
+  const length = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype), 'length')!.get!
+  return [Object.getPrototypeOf(bytes) === Alternate.prototype, bytes instanceof Alternate, bytes instanceof Uint8Array,
+    bytes.label(), bytes[0], length.call(bytes), bytes[-1] === undefined].join(':')
 }
 
 function derivedConstruction(): string {

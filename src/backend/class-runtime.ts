@@ -170,6 +170,15 @@ ts_runtime_constructClass(classValue, args*) {
 ts_runtime_constructClassWithTarget(constructor, newTarget, args*) {
     intrinsic := Type(constructor) == "ts_runtime_IntrinsicFunction" ? constructor : false
     constructor := ts_runtime_classBase(constructor)
+    if intrinsic && ObjHasOwnProp(intrinsic, "ts_runtime_nativeClassBase") {
+        prototype := ts_runtime_constructorPrototype(newTarget)
+        if !(prototype is intrinsic.NativeClass) {
+            instance := intrinsic.Construct(args*)
+            if ts_runtime_isObjectValue(prototype)
+                ts_runtime_installPrototype(instance, prototype)
+            return instance
+        }
+    }
     newTarget := ts_runtime_classBase(newTarget)
     if !HasProp(constructor, "Prototype") || !HasProp(newTarget, "Prototype")
         throw TypeError("Incompatible constructor allocation")
@@ -340,11 +349,13 @@ ts_runtime_readClassPrototype(prototype, key, receiver) {
 }
 
 ts_runtime_classRead(receiver, key) {
+    if ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride") && ts_runtime_classNameTable().Has(key)
+        return ts_runtime_overriddenProperty(receiver, ts_runtime_classNameTable()[key], receiver)
     descriptor := ts_runtime_classDescriptor(receiver, key)
     if !descriptor {
         if receiver is ts_runtime_RecordMap || HasProp(receiver, "ts_runtime_staticArrayConstructor") || HasProp(receiver, "ts_runtime_builtinConstructor") ||
             HasProp(receiver, "ts_runtime_nativePrototype") || HasProp(receiver, "ts_runtime_sourceBase") ||
-            HasMethod(receiver, "ts_runtime_intrinsicPrototype") {
+            HasMethod(receiver, "ts_runtime_intrinsicPrototype") || ts_runtime_canStringifyFunction(receiver) {
             keys := ts_runtime_classNameTable()
             if keys.Has(key)
                 return ts_runtime_dynamicRead(receiver, keys[key])
@@ -359,6 +370,8 @@ ts_runtime_classRead(receiver, key) {
 }
 
 ts_runtime_classCallTarget(receiver, key) {
+    if ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride")
+        return ts_runtime_bindReceiver(ts_runtime_classRead(receiver, key), receiver)
     descriptor := ts_runtime_classDescriptor(receiver, key)
     if descriptor && descriptor.HasOwnProp("Call")
         return descriptor.Call.Bind(receiver)
@@ -394,6 +407,8 @@ ts_runtime_classKey(value) {
 
 ts_runtime_classWrite(receiver, key, value) {
     if receiver is ts_runtime_RecordMap && ts_runtime_classNameTable().Has(key)
+        return ts_runtime_dynamicWrite(receiver, ts_runtime_classNameTable()[key], value)
+    if ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride") && ts_runtime_classNameTable().Has(key)
         return ts_runtime_dynamicWrite(receiver, ts_runtime_classNameTable()[key], value)
     if !ts_runtime_classPropertyTarget(receiver) {
         receiver.%key% := value

@@ -65,5 +65,11 @@ function resizedDuringOperation(): string {
     get(target, key, receiver) { trace.push(String(key)); return Reflect.get(target, key, receiver) },
   })
   bytes.set(source, 1)
-  return [missing === undefined, found, included, copy, empty, fill, bytes.join(','), trace.join(',')].join(':')
+  const written = bytes.join(',')
+  const sharedToString = bytes.toString === Array.prototype.toString
+  Object.defineProperty(bytes, 'join', { value: () => 'custom' })
+  const joined = bytes.toString()
+  const nonCallable = Array.prototype.toString.call({ join: 42 })
+  return [missing === undefined, found, included, copy, empty, fill, written, trace.join(','),
+    sharedToString, joined, nonCallable].join(':')
 }

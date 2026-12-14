@@ -14,5 +14,6 @@ Compiled classes expose their instance prototype through `Class.prototype`. Each
 | CP6 | Compiled classes, their prototypes and their ordinary instances support own property definition and deletion. Descriptor changes apply to typed accesses, computed accesses and reflection. A setter sees the actual receiver, and an inherited nonwritable property prevents shadowing by assignment. |
 | CP7 | Preventing extensions, sealing and freezing a compiled class or ordinary instance preserve the descriptor rules for its public properties. Private fields remain writable. Public field initializers also respect extensibility and configurability. |
 | CP8 | Separate evaluations of the same class produce distinct method values. Instances created by the same class share its method values. |
+| CP9 | Computed class definitions and member accesses apply JavaScript property-key conversion. Symbol results retain identity, and a computed null key uses the string `null`. |
 
 [ECMAScript prototype and own-property queries](https://tc39.es/ecma262/multipage/fundamental-objects.html#sec-object.getprototypeof)

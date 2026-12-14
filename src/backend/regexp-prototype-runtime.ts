@@ -13,6 +13,8 @@ const flags = flagProperties.map(([, , flag]) => flag).join('')
 
 export const regexpPrototypeRuntime = `ts_runtime_installRegExpPrototype(prototype) {
     ts_runtime_intrinsicProperty(prototype, "exec", ts_runtime_regexpBuiltinExec(), true, true)
+    ts_runtime_intrinsicProperty(prototype, "compile",
+        ts_runtime_IntrinsicFunction("compile", 2.0, ts_runtime_regexpCompile, false, true), true, true)
     for key, implementation in Map("test", ts_runtime_regexpTest, "toString", ts_runtime_regexpString)
         ts_runtime_intrinsicProperty(prototype, key, ts_runtime_IntrinsicFunction(key, key == "toString" ? 0.0 : 1.0,
             implementation, false, true), true, true)
@@ -35,6 +37,17 @@ ts_runtime_installRegExpGetter(prototype, key, implementation) {
 ts_runtime_regexpBuiltinExec() {
     static method := ts_runtime_IntrinsicFunction("exec", 1.0, ts_runtime_regexpExec, false, true)
     return method
+}
+
+ts_runtime_regexpCompile(receiver, pattern := unset, flags := unset, *) {
+    if !(receiver is ts_runtime_RegExp)
+        throw TypeError("RegExp.compile requires a regular expression")
+    pattern := pattern ?? ts_runtime_undefined()
+    if pattern is ts_runtime_RegExp && IsSet(flags) && flags != ts_runtime_undefined()
+        throw TypeError("Flags cannot be supplied with a regular expression pattern")
+    receiver.CopyPattern(ts_runtime_regexpCreate(pattern, flags?))
+    receiver.LastIndex := 0.0
+    return receiver
 }
 
 ts_runtime_regexpExec(receiver, input := unset, *) {

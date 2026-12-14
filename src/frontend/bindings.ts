@@ -277,6 +277,14 @@ export class Bindings {
       !!(file.isDeclarationFile || ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Ambient)
   }
 
+  isImmutableExpressionName(node: ts.Identifier): boolean {
+    const raw = identifierSymbol(this.checker, node)
+    if (!raw) return false
+    const target = aliasTarget(this.checker, raw)
+    const declaration = (this.lexicalBindings.get(target) ?? target).valueDeclaration
+    return !!declaration && (ts.isFunctionExpression(declaration) || ts.isClassExpression(declaration))
+  }
+
   identifier(node: ts.Identifier): string {
     const symbol = this.symbol(node)
     const declaration = symbol.valueDeclaration ?? expressionExport(symbol)

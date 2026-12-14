@@ -30,17 +30,25 @@ export const recordRuntime = {
         if value != missing
             return value
         owner := this.FindOwner(key)
-        return owner ? owner.ReadOwn(key, receiver) : ts_runtime_undefined()
+        if !owner
+            return ts_runtime_undefined()
+        return ts_runtime_readPropertyFrom(owner, key, receiver)
     }
 
     FindOwner(key) {
         owner := this
-        while owner is ts_runtime_RecordMap {
+        while ts_runtime_isObjectValue(owner) {
             if Type(owner) == "ts_runtime_Proxy"
                 return owner
-            if owner.HasOwnKey(key)
-                return owner
-            owner := owner.GetPrototype()
+            if owner is ts_runtime_RecordMap {
+                if owner.HasOwnKey(key)
+                    return owner
+                owner := owner.GetPrototype()
+            } else {
+                if ts_runtime_ownPropertyDescriptor(owner, key)
+                    return owner
+                owner := ts_runtime_objectGetPrototype(owner)
+            }
         }
         return false
     }
@@ -58,19 +66,15 @@ export const recordRuntime = {
         if owner {
             if Type(owner) == "ts_runtime_Proxy"
                 return owner.TrySet(key, value, receiver)
-            if owner.Accessors.Has(key) {
-                setter := owner.Accessors[key].Set
-                if setter == ts_runtime_undefined()
-                    return false
-                ts_runtime_callWithReceiver(setter, receiver, value)
+            setter := ts_runtime_inheritedSetter(owner, key)
+            if IsObject(setter) {
+                ts_runtime_dynamicInvoke(setter, receiver, value)
                 return true
             }
-            if owner.Attributes.Has(key) && !owner.Attributes[key].Writable
+            if !setter
                 return false
         }
-        if !(receiver is ts_runtime_RecordMap)
-            return false
-        if Type(receiver) == "ts_runtime_Proxy"
+        if !(receiver is ts_runtime_RecordMap) || Type(receiver) == "ts_runtime_Proxy"
             return ts_runtime_reflectSetOther(receiver, key, value)
         if receiver.HasOwnKey(key) {
             if receiver.Accessors.Has(key) || receiver.Attributes.Has(key) && !receiver.Attributes[key].Writable
