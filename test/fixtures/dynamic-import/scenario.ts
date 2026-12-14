@@ -19,7 +19,14 @@ export async function scenario(): Promise<string> {
   errors += await import('./broken.ts').catch((reason: unknown) => reason as string)
   if (left !== right) await import('./unused.ts')
   return before + '/' + during + '/' + beforeValue + '/' + later.count + '/' +
-    (left === later && state === sameState ? 'same' : 'different') + '/' + state.trace + '/' + errors + '/' + await importArguments()
+    (left === later && state === sameState ? 'same' : 'different') + '/' + state.trace + '/' + errors + '/' + await importArguments() + '/' + await failedLink()
+}
+
+async function failedLink(): Promise<string> {
+  const before = state.trace
+  const first = await import('./broken-link.ts').catch(error => error)
+  const second = await import('./broken-link.ts').catch(error => error)
+  return [first instanceof SyntaxError, second instanceof SyntaxError, state.trace === before].join(':')
 }
 
 async function importArguments(): Promise<string> {

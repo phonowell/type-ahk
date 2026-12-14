@@ -11,5 +11,6 @@
 | DI2 | The same fixture compares a failed asynchronous module and repeated rejection without reevaluation. |
 | DI3 | The importer evaluates both arguments before coercing the specifier, and coercion failures reject the promise. A missing dynamic target also rejects the promise. |
 | DI4 | An unhandled entry module failure exits with a module evaluation diagnostic. Error messages use the runtime Error property model, including values thrown by user-defined Error subclasses. |
+| DI5 | Missing, cyclic or ambiguous named exports reject a dynamic import with `SyntaxError` during module linking. Modules in the graph produce no evaluation side effects before the link failure. A static entry graph reports an invalid link at the requesting TypeScript source span. |
 
 [ECMAScript import calls](https://tc39.es/ecma262/2026/multipage/ecmascript-language-expressions.html#sec-import-calls)

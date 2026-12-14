@@ -105,9 +105,6 @@ function execute(test, folder) {
   const file = join(root, 'test', test.path)
   const source = readFileSync(file, 'utf8')
   if (test.negative?.phase === 'parse') return verifyParseFailure(test, file, source, folder)
-  if (test.negative?.phase === 'resolution') {
-    return { status: 'adaptation failure', reason: 'Negative module-resolution phase' }
-  }
   const asynchronous = test.flags.includes('async')
   const harness = test.mode === 'raw' ? new Set() : new Set(['assert.js', 'sta.js', ...test.includes])
   if (asynchronous) harness.add('doneprintHandle.js')
@@ -125,6 +122,13 @@ function execute(test, folder) {
   rmSync(workspace, { recursive: true, force: true })
   const entry = moduleWorkspace(file, source, prefix, workspace)
   const result = compile({ entry, output: script })
+  if (test.negative?.phase === 'resolution') {
+    if (test.negative.type === 'SyntaxError' && !result.ok && result.diagnostics.some(item => item.code === 'AHK1011')) {
+      return { status: 'passed' }
+    }
+    return { status: 'unexpected outcome', reason: 'Expected a static module link failure',
+      ...(!result.ok && { diagnostic: result.diagnostics[0] }) }
+  }
   if (!result.ok) {
     const diagnostic = result.diagnostics[0]
     return {

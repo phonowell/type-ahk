@@ -7,6 +7,7 @@ import { JavaScriptImports } from './javascript-imports.js'
 import { checkImportAttributes, readJsonModule, type JsonValue } from './json-modules.js'
 import { NativeLibraries } from './libraries.js'
 import { projectSpecifiers, wildcardFiles } from './module-specifiers.js'
+import { moduleLinkFailures } from './module-links.js'
 import { nativeModule } from './program.js'
 
 export interface ModuleGraph {
@@ -18,6 +19,7 @@ export interface ModuleGraph {
   projectAliases: ProjectAliases
   components: ReadonlyMap<ts.SourceFile, number>
   jsonModules: ReadonlyMap<ts.SourceFile, JsonValue>
+  linkErrors: ReadonlyMap<ts.SourceFile, string>
 }
 
 interface DynamicTarget {
@@ -106,6 +108,7 @@ export function loadModules(
   const javaScript = canBundleJavaScript ? new JavaScriptImports(checker) : undefined
   const order: ts.SourceFile[] = []
   const dependencies = new Map<ts.SourceFile, readonly ts.SourceFile[]>()
+  const staticRequests = new Map<ts.SourceFile, Map<ts.ImportDeclaration | ts.ExportDeclaration, ts.SourceFile>>()
   const dynamicImports = new Map<ts.CallExpression, readonly DynamicTarget[]>()
   const projectImports = new Set<ts.CallExpression>()
   const jsonModules = new Map<ts.SourceFile, JsonValue>()
@@ -117,10 +120,13 @@ export function loadModules(
     visited.add(file)
     if (file.fileName.endsWith('.json')) jsonModules.set(file, readJsonModule(file))
     const direct = new Set<ts.SourceFile>()
+    const requests = new Map<ts.ImportDeclaration | ts.ExportDeclaration, ts.SourceFile>()
+    staticRequests.set(file, requests)
     for (const statement of file.statements) {
       if ((!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) || !statement.moduleSpecifier) continue
       const target = moduleTarget(statement, program, resolutionCache, libraries, files, javaScript)
       if (!target) continue
+      requests.set(statement, target)
       direct.add(target)
       visit(target)
     }
@@ -231,8 +237,13 @@ export function loadModules(
       dynamicImports.set(node, targets)
     }
   }
+  const failures = moduleLinkFailures(staticRequests, checker)
+  const entryFailure = failures.get(entry)
+  if (entryFailure) fail(entryFailure.node, entryFailure.message, 'AHK1011')
+  const linkErrors = new Map([...failures].map(([file, failure]) => [file, failure.message]))
+  for (const file of linkErrors.keys()) dependencies.set(file, [])
   const components = cyclicComponents(order, dependencies)
-  const graph: ModuleGraph = { entry, modules: order, dependencies, dynamicImports, projectImports, projectAliases, components, jsonModules }
+  const graph: ModuleGraph = { entry, modules: order, dependencies, dynamicImports, projectImports, projectAliases, components, jsonModules, linkErrors }
   return {
     graph, includes: [...libraries.includes.values()], libraryFunctions: new Map([...libraries.functions, ...javaScript?.functions ?? []]),
     javaScript: javaScript?.entries ?? [],

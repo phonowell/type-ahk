@@ -50,6 +50,12 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
 
     FormatValue(value, parts) {
         number := ts_runtime_intlNumberValue(value)
+        if ts_runtime_numberIsNaN(number) {
+            ; ECMAScript formats NaN as unsigned even if its binary64 sign bit is set.
+            positiveNaN := Buffer(8, 0)
+            NumPut("UInt", 0x7FF80000, positiveNaN, 4)
+            number := NumGet(positiveNaN, "Double")
+        }
         handle := this.NegativeHandle && ts_runtime_intlNumberNegative(number) ? this.NegativeHandle : this.Handle
         status := 0
         result := DllCall("icu\unumf_openResult", "Int*", &status, "CDecl Ptr")

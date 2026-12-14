@@ -75,7 +75,7 @@ export class Lowering implements LoweringContext {
 
   modules(graph: ModuleGraph, displayPath: (file: string) => string): Statement[] {
     const {
-      entry, modules: files, dependencies, dynamicImports, projectImports, projectAliases, components, jsonModules,
+      entry, modules: files, dependencies, dynamicImports, projectImports, projectAliases, components, jsonModules, linkErrors,
     } = graph
     const indices = new Map(files.map((file, ordinal) => [file, ordinal + 1]))
     this.project = {
@@ -103,7 +103,9 @@ export class Lowering implements LoweringContext {
     this.runtime.add('moduleEvaluation')
     const declarations: Statement[] = []
     const elements = files.map((file, ordinal) => {
-      const initializer = this.moduleInitializer(file, asynchronous[ordinal]!, declarations, jsonModules.get(file))
+      const linkError = linkErrors.get(file)
+      const initializer = linkError ? this.failedModuleInitializer(linkError, declarations)
+        : this.moduleInitializer(file, asynchronous[ordinal]!, declarations, jsonModules.get(file))
       const required = (dependencies.get(file) ?? []).map((source): Expression => ({
         kind: 'number', value: indices.get(source)!,
       }))
@@ -117,6 +119,17 @@ export class Lowering implements LoweringContext {
       { kind: 'expression', expression: call(name('ts_runtime_evaluateModules'), [
         { kind: 'array', elements }, { kind: 'number', value: indices.get(entry)! },
       ]) }]
+  }
+
+  private failedModuleInitializer(message: string, declarations: Statement[]): string {
+    this.runtime.add('errors')
+    const initializer = this.bindings.allocate('module_link_error')
+    declarations.push({
+      kind: 'function', name: initializer, parameters: [], globals: [], body: [{
+        kind: 'throw', value: call(name('ts_runtime_SyntaxError'), [{ kind: 'string', value: message }]),
+      }],
+    })
+    return initializer
   }
 
   private module(source: ts.SourceFile): Statement[] {

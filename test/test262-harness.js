@@ -1,4 +1,8 @@
 export function adaptDefaultHarness(name, source) {
+  if (name === 'doneprintHandle.js') {
+    // The Test262 host loads this script globally before running a test module.
+    return source + '\nObject.defineProperty(globalThis, "$DONE", { value: $DONE, writable: true, enumerable: true });\n'
+  }
   if (name === 'testTypedArray.js' || name === 'resizableArrayBufferUtils.js') {
     // ES2024 leaves this global absent. The upstream helper probes for it with typeof.
     return 'declare const Float16Array: undefined;\n' + source
