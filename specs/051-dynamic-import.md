@@ -9,5 +9,6 @@
 | --- | --- |
 | DI1 | A Windows fixture compares lazy evaluation, concurrent imports, namespace identity, and live bindings with Node.js. |
 | DI2 | The same fixture compares a failed asynchronous module and repeated rejection without reevaluation. |
+| DI3 | The importer evaluates both arguments before coercing the specifier, and coercion failures reject the promise. A missing dynamic target also rejects the promise. |
 
 [ECMAScript import calls](https://tc39.es/ecma262/2026/multipage/ecmascript-language-expressions.html#sec-import-calls)

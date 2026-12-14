@@ -54,10 +54,7 @@ export class CallLowering {
       if (!targets || !specifier) return unsupported(node)
       if (projectWideImports.has(node)) {
         const lookup = this.context.namespaces.projectLookup(node.getSourceFile(), targets, aliases, indices)
-        const source = call(name('ts_runtime_normalizeImportSpecifier'), [this.context.expressions.lower(specifier, scope)])
-        return this.context.runtimeCall('importProject', [
-          source, options ? this.context.expressions.lower(options, scope) : this.context.runtimeCall('undefined', []), name(lookup),
-        ])
+        return this.importWithOptions('importProject', specifier, options, [name(lookup)], scope)
       }
       const namespaces = targets.map((target) => {
         const symbol = this.context.bindings.moduleSymbol(target.file)
@@ -66,27 +63,19 @@ export class CallLowering {
         return entry
       })
       const hasJson = targets.some(({ file }) => file.fileName.endsWith('.json'))
-      if (!options && !hasJson && ts.isStringLiteralLike(specifier)) {
+      if (!options && !hasJson && ts.isStringLiteralLike(specifier) && namespaces.length) {
         return call(name('ts_runtime_importModule'), namespaces[0]!)
       }
-      const source = this.context.expressions.lower(specifier, scope)
       const entries = targets.map((target, index): Expression => ({
         kind: 'array', elements: [
           { kind: 'string', value: target.specifier }, ...namespaces[index]!,
           { kind: 'boolean', value: target.file.fileName.endsWith('.json') },
         ],
       }))
-      if (!options && !hasJson) return call(name('ts_runtime_importSpecifier'), [source, ...entries])
-      const attributes = options ? this.context.expressions.lower(options, scope) : this.context.runtimeCall('undefined', [])
-      // AHK may defer reading a variable argument until the remaining arguments have been evaluated.
-      if (options && source.kind === 'name') {
-        const saved = this.context.bindings.allocate('import_specifier')
-        return {
-          kind: 'sequence', first: { kind: 'assign-value', name: saved, value: source },
-          last: this.context.runtimeCall('importAttributes', [name(saved), attributes, ...entries]),
-        }
-      }
-      return this.context.runtimeCall('importAttributes', [source, attributes, ...entries])
+      if (!options && !hasJson) return call(name('ts_runtime_importSpecifier'), [
+        this.context.expressions.lower(specifier, scope), ...entries,
+      ])
+      return this.importWithOptions('importAttributes', specifier, options, entries, scope)
     }
     if (node.questionDotToken) return unsupported(node)
     const errorClass = this.errorClass(calleeNode)
@@ -290,6 +279,22 @@ export class CallLowering {
     return unsupported(member)
   }
 
+  private importWithOptions(
+    operation: 'importProject' | 'importAttributes',
+    specifier: ts.Expression, options: ts.Expression | undefined, targets: readonly Expression[], scope: Scope,
+  ): Expression {
+    const source = this.context.expressions.lower(specifier, scope)
+    const attributes = options ? this.context.expressions.lower(options, scope) : this.context.runtimeCall('undefined', [])
+    if (options && source.kind === 'name') {
+      const saved = this.context.bindings.allocate('import_specifier')
+      return {
+        kind: 'sequence', first: { kind: 'assign-value', name: saved, value: source },
+        last: this.context.runtimeCall(operation, [name(saved), attributes, ...targets]),
+      }
+    }
+    return this.context.runtimeCall(operation, [source, attributes, ...targets])
+  }
+
   stringCall(
     node: ts.CallExpression, member: ts.PropertyAccessExpression | ts.ElementAccessExpression,
     scope: Scope, receiver: Expression,
@@ -435,10 +440,7 @@ export class CallLowering {
       })
       return this.context.runtimeCall('arrayPush', [receiver, ...values])
     }
-    if (this.context.members.isObjectPrototypeAccess(member)) {
-      return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
-    }
-    return unsupported(member.name)
+    return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
   }
 
   sharedBufferClass(): Expression {

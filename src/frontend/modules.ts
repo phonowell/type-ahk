@@ -79,13 +79,6 @@ function moduleTarget(
   return target
 }
 
-function sourceModule(
-  specifier: ts.StringLiteralLike, program: ts.Program, resolveModule: ts.ModuleResolutionCache, files: SourceFiles,
-): ts.SourceFile {
-  const path = sourceModulePath(specifier.text, specifier.getSourceFile(), program, resolveModule, files)
-  return sourceFile(specifier, path, program)
-}
-
 function sourceFile(specifier: ts.StringLiteralLike, path: string | undefined, program: ts.Program): ts.SourceFile {
   const source = path && program.getSourceFile(path)
   return source || fail(specifier, 'Runtime imports require a supported .ts or .json implementation. For packages, check package.json exports.')
@@ -142,16 +135,18 @@ export function loadModules(
       if (!specifier) return unsupported(node)
       const targets: DynamicTarget[] = []
       if (ts.isStringLiteralLike(specifier)) {
-        const target = sourceModule(specifier, program, resolutionCache, files)
-        targets.push({ specifier: specifier.text, file: target })
-        visit(target)
+        const path = sourceModulePath(specifier.text, node.getSourceFile(), program, resolutionCache, files)
+        const target = path && program.getSourceFile(path)
+        if (target) {
+          targets.push({ specifier: specifier.text, file: target })
+          visit(target)
+        } else if (path) {
+          additionalRoots.add(path)
+        }
       } else {
         const type = checker.getTypeAtLocation(specifier)
         const candidates = type.isUnion() ? type.types : [type]
         if (!candidates.every((candidate) => candidate.isStringLiteral())) {
-          if (!candidates.every((candidate) => candidate.flags & ts.TypeFlags.StringLike)) {
-            return fail(specifier, 'Dynamic import requires a string specifier.')
-          }
           if (projectImports.size === 0) {
             for (const path of [...moduleFiles()].sort()) {
               if (path.endsWith('.d.ts') || !['.ts', '.json'].includes(extname(path))) continue

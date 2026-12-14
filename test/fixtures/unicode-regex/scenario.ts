@@ -32,5 +32,32 @@ export function unicodeRegex(): string {
   loneLow.lastIndex = 5
   const lowMatch = loneLow.exec(subject)!
   return `${match[0]}/${full[0]}:${full[1]}/${emoji[0]}:${emoji[1]}/${empty[0]}:${empty[1]}/${indices[2] === undefined}/${samePair}/${state}/${reset}/${letter}/${intersection}/${stringSet}/${noIndices}/${separator}/${nonSeparator}/${space}/${word}/${line}/${pattern.unicode}/${pattern.hasIndices}/${set.unicodeSets}/${pattern.flags}/` +
-    `${highMatch[0].charCodeAt(0)}:${highOffset[0]}:${highOffset[1]}:${highState}/${highReset}/${lowReset}/${lowMatch[0].charCodeAt(0)}:${lowMatch.index}:${loneLow.lastIndex}`
+    `${highMatch[0].charCodeAt(0)}:${highOffset[0]}:${highOffset[1]}:${highState}/${highReset}/${lowReset}/${lowMatch[0].charCodeAt(0)}:${lowMatch.index}:${loneLow.lastIndex}/${wideCharacterSets()}`
+}
+
+function wideCharacterSets(): string {
+  let text = String.fromCodePoint(0xdc00, 0, 0xd800, 65)
+  for (let first = 0x10000; first < 0x30000; first += 4096) {
+    const points: number[] = []
+    for (let index = 0; index < 4096; index++) points[index] = first + index
+    text += String.fromCodePoint.apply(null, points)
+  }
+  const set = /^\P{ASCII_Hex_Digit}+$/u
+  const accepted = set.test(text.slice(0, 3) + text.slice(4))
+  const rejected = !set.test(text)
+  const lone = /[\uD800-\uDFFF]+/dgu
+  const first = lone.exec(text)!
+  const second = new RegExp(lone).exec(text)!
+  const suffix = /[ab]{2,3}?$/du.exec('abbabba')!
+  const lazy = /[ab]{2,3}?/du.exec('---aaa')!
+  const match = /a/u.exec('a')!
+  match.index = 3
+  const descriptor = Object.getOwnPropertyDescriptor(match, 'index')!
+  return [
+    text.length, accepted, rejected, text.charCodeAt(1),
+    first.indices![0]!.join(','), second.index, lone.lastIndex,
+    suffix[0], suffix.index, lazy[0], lazy.index,
+    match.index, descriptor.writable, descriptor.enumerable, descriptor.configurable,
+    Object.hasOwn(match, 'indices'),
+  ].join(':')
 }

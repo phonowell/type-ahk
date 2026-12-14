@@ -31,8 +31,12 @@ ts_runtime_argumentList(source) {
         throw TypeError("Expected an array-like object")
     length := Max(0, Min(9007199254740991, ts_runtime_toInteger(ts_runtime_dynamicRead(source, "length"))))
     arguments := []
-    Loop length
-        arguments.Push(ts_runtime_dynamicRead(source, String(A_Index - 1)))
+    Loop length {
+        if Type(source) == "Array" && source.Has(A_Index) && !ObjHasOwnProp(source, "ts_runtime_arrayPropertyState")
+            arguments.Push(source[A_Index])
+        else
+            arguments.Push(ts_runtime_dynamicRead(source, String(A_Index - 1)))
+    }
     return arguments
 }
 

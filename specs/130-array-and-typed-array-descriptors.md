@@ -9,6 +9,7 @@
 | AD5 | Descriptor attributes may come from any object. DefineProperties reads own enumerable descriptor entries before applying changes. |
 | AD6 | Array for-of reads each index as it is visited, including across suspension. It calls own and inherited getters with the original array as receiver, observes descriptors installed during iteration, and propagates getter errors. |
 | AD7 | Typed arrays, buffers and DataView accept ordinary named and symbol descriptors. Typed array canonical numeric keys keep their indexed descriptor rules. |
+| AD8 | Boxed primitives, native-backed built-ins and function objects accept named own descriptors and integrity operations. A boxed String's length and indexed code units keep their existing immutable descriptors. |
 
 Native array scans skip generation of a dynamic member name for each numeric hole. They still consult the live array prototype.
 

@@ -360,9 +360,8 @@ ts_runtime_classDefineField(receiver, member, value) {
 }
 
 ts_runtime_classPropertyTarget(value) {
-    return IsObject(value) && (Type(value) == "ts_runtime_Promise" || HasProp(value, "ts_runtime_classPrototype") ||
-        ObjHasOwnProp(value, "Prototype") && IsObject(value.Prototype) &&
-        ObjHasOwnProp(value.Prototype, "ts_runtime_classPrototype"))
+    return ts_runtime_isObjectValue(value) && (HasProp(value, "ts_runtime_classPrototype") ||
+        !(value is Map || value is Array || value is ts_runtime_RegExp))
 }
 
 ts_runtime_classPropertyState(value, create := false) {

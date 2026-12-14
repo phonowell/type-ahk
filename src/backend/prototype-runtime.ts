@@ -86,8 +86,10 @@ ts_runtime_builtInPrototype(kind) {
         }
         if kind == "Function"
             ts_runtime_installFunctionPrototype(prototype)
-        if kind == "Array"
+        if kind == "Array" {
+            prototype.ArrayIndexWritesObserved := false
             ts_runtime_installArrayPrototype(prototype)
+        }
         if kind == "RegExp"
             ts_runtime_installRegExpPrototype(prototype)
         if kind == "BigInt"

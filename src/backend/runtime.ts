@@ -295,10 +295,32 @@ ts_runtime_runContinuation(result) {
 }`,
   arraySet: `ts_runtime_arraySet(items, index, value) {
     if Type(items) == "Array" && Type(index) == "Float" && index >= 0 && index < 4294967295
-        && (position := Integer(index)) == index && items.Has(position + 1)
-        && !ObjHasOwnProp(items, "ts_runtime_arrayPropertyState")
-        return items[position + 1] := value
+        && (position := Integer(index)) == index {
+        if !ObjHasOwnProp(items, "ts_runtime_arrayPropertyState") {
+            if items.Has(position + 1)
+                return items[position + 1] := value
+            if ObjGetBase(items) == Array.Prototype && ts_runtime_arrayCanCreateIndex(position) {
+                if position == items.Length
+                    items.Push(value)
+                else {
+                    if position > items.Length
+                        items.Length := position + 1
+                    items[position + 1] := value
+                }
+                return value
+            }
+        }
+        return ts_runtime_dynamicWrite(items, String(position), value)
+    }
     return ts_runtime_dynamicWrite(items, ts_runtime_propertyKey(index), value)
+}
+
+ts_runtime_arrayCanCreateIndex(position) {
+    static prototype := ts_runtime_builtInPrototype("Array")
+    static root := ts_runtime_objectPrototype()
+    if !prototype.ArrayIndexWritesObserved && !root.ArrayIndexWritesObserved && prototype.PrototypeLink == 0
+        return true
+    return !prototype.FindOwner(String(position))
 }`,
   arrayPush: `ts_runtime_arrayPush(items, values*) {
     items := ts_runtime_arrayLike(items)
@@ -596,20 +618,20 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   async: ['undefined', 'isNullish', 'continuation', 'recordCall', 'promiseIntrinsic'],
   promiseCombinators: ['async', 'iterator', 'recordMap', 'errors'],
   promiseMethods: ['async', 'iterator', 'recordMap'],
-  moduleEvaluation: ['async', 'toString'],
-  importAttributes: ['moduleEvaluation', 'optionalField', 'recordKeys'],
+  moduleEvaluation: ['async', 'toString', 'stringCoerce'],
+  importAttributes: ['moduleEvaluation', 'dynamicDispatch', 'ownProperty', 'objectEntries'],
   importProject: ['importAttributes'],
   importMeta: ['recordMap', 'null'],
   moduleNamespace: ['recordMap'],
   generator: ['undefined', 'continuation', 'generatorPrototype'],
   asyncGenerator: ['async', 'iterator', 'generatorPrototype'],
   generatorPrototype: ['generator', 'asyncGenerator', 'intrinsicFunction', 'wellKnownSymbol'],
-  iterator: ['arrayLike', 'recordCall', 'truthy', 'arrayAt', 'stringItems', 'wellKnownSymbol'],
+  iterator: ['arrayLike', 'dynamicDispatch', 'recordCall', 'truthy', 'arrayAt', 'stringItems', 'wellKnownSymbol', 'typeOf'],
   patternIterator: ['iterator'],
   yieldFrom: ['generator', 'iterator'],
   dispose: ['isNullish'],
   asyncDispose: ['dispose', 'async'],
-  regexp: ['null', 'undefined', 'objectPrototype', 'looseEqual', 'regexpIntrinsic'],
+  regexp: ['null', 'undefined', 'objectPrototype', 'looseEqual', 'regexpIntrinsic', 'advanceStringIndex', 'arrayProperties'],
   regexpIntrinsic: ['regexp', 'intrinsicFunction', 'errors', 'stringCoerce', 'dynamicDispatch', 'wellKnownSymbol'],
   regexpPrototype: ['regexp', 'intrinsicFunction', 'stringCoerce', 'dynamicDispatch', 'typeOf', 'regexpMatch', 'regexpMatchAll',
     'stringSplit', 'stringReplace', 'stringSearch'],

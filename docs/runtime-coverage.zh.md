@@ -13,7 +13,7 @@
 | Object、Reflect 和 JSON | `Object` 构造器、静态方法和原型方法的身份，普通对象和支持索引的内置对象的描述符查询，原型、普通对象完整性和带接收者的反射读写、自有属性枚举和分组、对象解构和剩余属性、共享 JSON 对象和独立调用解析与序列化方法 | 其余特异对象的描述符修改、Proxy 和运行时创建的 NUL 属性键 |
 | WeakMap 和 WeakSet | 构造器身份、对象和未注册符号键、接收者类型校验，以及插入失败时关闭输入迭代器 | Ephemeron 垃圾回收和子类构造 |
 | Function | `Function.prototype` 上的 `call`、`apply`、`bind` 和 `toString` 可作为函数值使用，支持函数与类的名称推断、`name` 和 `length` 反射、普通函数构造、`Reflect.construct`、`new.target`、严格模式的 `arguments` 对象和提取类方法后调用 | 运行时编译函数源码、跨对象表示的构造分配、重新定义源码函数属性描述符 |
-| 原始值构造器 | `Number` 和 `Boolean` 转换与装箱，`Number` 的常量和判断方法，数值 `toLocaleString` 的反射，以及 `Symbol` 函数身份、注册表和原型属性 | 数值格式化的其余进制和原型反射 |
+| 原始值构造器 | `Number` 和 `Boolean` 转换与装箱，数值常量和判断方法，`Number.prototype` 格式化方法及 2 到 36 进制转换，以及 `Symbol` 函数身份、注册表和原型属性 | 数值派生类的原型身份及自定义 `newTarget` 的反射构造 |
 | 数值、日期和 Intl | 数值格式化、ES2024 Math 函数、可直接调用的 BigInt 内置函数、位宽转换、支持 2 到 36 进制的原型方法、Date 本地和 UTC 字段及修改、Date 构造器和方法反射、部分 Intl API | 完整的历史时区与夏令时边界、Intl API 和内置函数的反射行为 |
 | Promise | 解析、拒绝、组合、`withResolvers` 及构造器、静态方法和原型反射 | 种属分配、跨构造器操作和完整任务时序 |
 | 生成器 | 同步和异步生成器请求、借用生成器请求方法、委托给动态类型的迭代对象，以及 `for await` | 每个生成器函数的独立原型身份和迭代协议的其余边界 |
@@ -52,6 +52,10 @@ Windows 修订 `57c041e` 通过 31,194／39,977 条（78.03%），比 `5eadf2a`�
 Windows 修订 `d288076` 通过 31,809／39,977 条（79.57%），比 `57c041e` 净增 615 条。620 条新通过用例中有 200 条来自 Proxy。后续修订 `f13902c` 修正了 `Proxy.revocable` 的静态调用并通过 Windows 验收。 [全量结果](https://github.com/phonowell/type-ahk/actions/runs/48732034173) · [修复后的 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/48732849988)
 
 Windows 修订 `0cac2da` 通过 32,290／39,977 条（80.77%），比 `d288076` 净增 481 条。这批覆盖数组、类型化数组及缓冲区切片的结果构造和种属选择，同时通过了 Windows 验收。 [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/48736279464)
+
+Windows 修订 `ddf06c6` 通过 32,483／39,977 条（81.25%），比 `0cac2da` 净增 193 条。这批覆盖 Promise 能力记录、thenable 解析和组合方法，625 条适用的 Promise 用例通过 500 条，Windows 验收也已通过。 [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/48737938375)
+
+Windows 修订 `3e0f4d5` 通过 32,643／39,977 条（81.65%），比 `ddf06c6` 净增 160 条。这次修订补齐了 Number 原型的格式化方法，并通过了 Windows 验收。 [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/48739949204)
 
 固定语料有 16 条用例要求字符串的 `search`、`replace`、`replaceAll` 和 `split` 跳过原始值的符号方法查找。运行时遵循 ES2024，对除 `null` 和 `undefined` 之外的输入执行查找。这 16 条照常计入失败。 [ES2024 字符串方法](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-string.prototype.replace) · [当前字符串方法](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype.replace)
 

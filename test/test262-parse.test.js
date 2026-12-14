@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { verifyParseFailure } from './test262-parse.js'
 
-test('EE2 resolves Windows paths and verifies early errors in strict scripts and modules', () => {
+test('EE2 and EE5 verify early-error source spans in strict scripts and modules', () => {
   const folder = mkdtempSync(join(tmpdir(), 'type-ahk-parse-spec-'))
   const file = String.raw`D:\corpus\test\case.js`
   const run = (source, mode) => verifyParseFailure({
@@ -20,6 +20,12 @@ test('EE2 resolves Windows paths and verifies early errors in strict scripts and
     assert.equal(run('export {};\nfunction f(x, x) {}', 'module').status, 'passed')
     assert.equal(run('function f(x, x) {}', 'raw').status, 'adaptation failure')
     assert.equal(run('unresolvedFunction()', 'strict').status, 'adaptation failure')
+    const field = run('class C { field = arguments }', 'strict')
+    assert.equal(field.status, 'passed')
+    assert.equal(field.diagnostic.line, 1)
+    const parameter = run('function f() { return import("./x.js") = 1; }', 'module')
+    assert.equal(parameter.status, 'passed')
+    assert.equal(parameter.diagnostic.line, 1)
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }

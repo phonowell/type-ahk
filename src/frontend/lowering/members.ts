@@ -4,7 +4,6 @@ import type { Expression, IndexedValue, MemberValue } from '../../ahk.js'
 import { unsupported } from '../diagnostic.js'
 import type { Scope, LoweringContext } from './context.js'
 import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
-import { arrayMethods } from '../../array-methods.js'
 
 export class MemberLowering {
   constructor(private readonly context: Pick<LoweringContext,
@@ -205,14 +204,7 @@ export class MemberLowering {
         return this.context.runtimeCall('arrayGet', [receiver, this.context.expressions.lower(node.argumentExpression, scope)])
       }
       if (node.name.text === 'raw' && this.context.values.isTemplateStrings(node.expression)) return member(receiver, 'Raw')
-      if (this.context.values.isRegExpMatch(node.expression)) {
-        const property = { index: 'MatchIndex', input: 'Input', groups: 'Groups', indices: 'Indices' }[node.name.text]
-        if (property) return member(receiver, property)
-      }
-      if (node.name.text === 'groups' && this.context.values.isRegExpIndices(node.expression)) return member(receiver, 'Groups')
-      if (node.name.text === 'push' || Object.hasOwn(arrayMethods, node.name.text)) {
-        return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
-      }
+      return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     if (kind === 'string' || kind === 'boxed-string') {
       if (ts.isPropertyAccessExpression(node)) {
@@ -226,7 +218,7 @@ export class MemberLowering {
         return this.stringOperation('stringGet', [receiver, this.context.expressions.lower(index, scope)])
       }
     }
-    if (kind === 'string' || kind === 'boxed-string' || kind === 'bigint' || kind === 'array' && this.isObjectPrototypeAccess(node)) {
+    if (kind === 'string' || kind === 'boxed-string' || kind === 'bigint') {
       return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     return unsupported(node)

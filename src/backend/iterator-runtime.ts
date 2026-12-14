@@ -1,7 +1,15 @@
 export const iteratorRuntime = `ts_runtime_iteratorMethod(receiver, key, member) {
     if receiver is Map
-        return ts_runtime_bindRecordCall(receiver, key, true)
-    return HasMethod(receiver, member) ? ObjBindMethod(receiver, member) : ts_runtime_undefined()
+        method := ts_runtime_dynamicRead(receiver, key)
+    else if HasMethod(receiver, member)
+        return ObjBindMethod(receiver, member)
+    else
+        return ts_runtime_undefined()
+    if ts_runtime_isNullish(method)
+        return ts_runtime_undefined()
+    if ts_runtime_typeOf(method) != "function"
+        throw TypeError("Iterator method must be callable")
+    return ts_runtime_bindReceiver(method, receiver)
 }
 
 ts_runtime_syncIterator(source) {
@@ -90,15 +98,18 @@ class ts_runtime_ArrayIterator {
 
 class ts_runtime_ProtocolIterator {
     __New(iterator) {
-        if !IsObject(iterator)
-            throw TypeError("An iterator factory must return an object")
+        ts_runtime_iteratorResult(iterator)
         this.Iterator := iterator
         this.Advance := ts_runtime_iteratorMethod(iterator, "next", "ts_runtime_iteratorNext")
         if ts_runtime_isNullish(this.Advance) && HasMethod(iterator, "Next")
             this.Advance := ObjBindMethod(iterator, "Next")
     }
 
-    Next(args*) => this.Normalize(this.Advance.Call(args*))
+    Next(args*) {
+        if ts_runtime_isNullish(this.Advance)
+            throw TypeError("Iterator next method must be callable")
+        return this.Normalize(this.Advance.Call(args*))
+    }
 
     Close(args*) {
         callback := ts_runtime_iteratorMethod(this.Iterator, "return", "ts_runtime_iteratorReturn")

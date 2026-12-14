@@ -71,7 +71,7 @@ function moduleWorkspace(sourceFile, source, prefix, workspace) {
       const dependency = resolve(dirname(file), fileName)
       const outside = relative(testRoot, dependency)
       if (!/^\.\.?[\/\\]/.test(fileName) || outside.startsWith('..') || isAbsolute(outside) ||
-          !dependency.endsWith('.js') || !existsSync(dependency)) return undefined
+          !dependency.endsWith('.js') || !existsSync(dependency)) continue
       if (!loaded.has(dependency)) pending.set(dependency, readFileSync(dependency, 'utf8'))
     }
   }
@@ -104,7 +104,6 @@ function execute(test, folder) {
   const script = join(folder, 'test.ahk')
   rmSync(workspace, { recursive: true, force: true })
   const entry = moduleWorkspace(file, source, prefix, workspace)
-  if (!entry) return { status: 'adaptation failure', reason: 'Unsupported Test262 module specifier' }
   const result = compile({ entry, output: script })
   if (!result.ok) {
     const diagnostic = result.diagnostics[0]

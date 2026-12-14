@@ -200,11 +200,14 @@ export class AssignmentLowering {
         this.context.runtime.add('arrayFactory')
         target = call(name('Float'), [memberExpression(receiver, 'Length')])
         update = (value) => call(name('ts_runtime_setArrayLength'), [receiver, value])
-      } else if (kind === 'array' && ts.isElementAccessExpression(left)) {
-        this.context.values.require(left.argumentExpression, 'number')
+      } else if (kind === 'array' && ts.isElementAccessExpression(left) && this.context.values.kind(left.argumentExpression) === 'number') {
         const index = cache(this.context.expressions.lower(left.argumentExpression, scope))
         target = this.context.runtimeCall('arrayGet', [receiver, index])
         update = (value) => this.context.runtimeCall('arraySet', [receiver, index, value])
+      } else if (kind === 'array') {
+        const key = cache(this.context.members.dynamicKey(left, scope))
+        target = this.context.members.dynamicOperation('Read', [receiver, key])
+        update = (value) => this.context.members.dynamicOperation('Write', [receiver, key, value])
       } else if (kind === 'byte-array' && ts.isElementAccessExpression(left)) {
         this.context.values.require(left.argumentExpression, 'number')
         this.context.runtime.add('byteArray')

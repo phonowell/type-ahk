@@ -11,5 +11,6 @@
 | AG2 | The same fixture compares async consumer ordering, sync source adaptation, and early exit and error precedence during closure. |
 | AG3 | Delegation accepts dynamically typed operands for runtime iterator validation. An exception while evaluating the operand rejects the request before any iterator is acquired. |
 | AG4 | Async generator objects expose `next`, `return`, `throw` and the async iterator method through dynamic property access. Borrowed request methods require an async generator receiver. |
+| AG5 | An invalid iterator hook or result rejects with the ECMAScript error. Errors when reading delegated result properties resume the generator's active catch or finally region. |
 
 [ECMAScript generator semantics](https://tc39.es/ecma262/2026/multipage/control-abstraction-objects.html#sec-asyncgenerator-abstract-operations)

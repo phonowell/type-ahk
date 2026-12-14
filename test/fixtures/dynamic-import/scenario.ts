@@ -19,5 +19,24 @@ export async function scenario(): Promise<string> {
   errors += await import('./broken.ts').catch((reason: unknown) => reason as string)
   if (left !== right) await import('./unused.ts')
   return before + '/' + during + '/' + beforeValue + '/' + later.count + '/' +
-    (left === later && state === sameState ? 'same' : 'different') + '/' + state.trace + '/' + errors
+    (left === later && state === sameState ? 'same' : 'different') + '/' + state.trace + '/' + errors + '/' + await importArguments()
+}
+
+async function importArguments(): Promise<string> {
+  const events: string[] = []
+  const original = {
+    [Symbol.toPrimitive](hint: string) { events.push(hint); return './plugin.ts' },
+  }
+  let specifier: unknown = original
+  function options() {
+    events.push('evaluate')
+    specifier = './unused.ts'
+    return { get with() { events.push('attributes'); return {} } }
+  }
+  const loaded = await import(specifier as './plugin.ts', options())
+  const marker = {}
+  const bad = { toString() { throw marker } }
+  const rejected = import(bad as unknown as './plugin.ts')
+  const reason = await rejected.catch(error => error)
+  return [loaded === await import('./plugin.ts'), reason === marker, events.join(',')].join(':')
 }

@@ -68,8 +68,9 @@ ts_runtime_regexpCreate(pattern, flags := unset, isPattern := false) {
     if pattern is ts_runtime_RegExp {
         appendSticky := specifyFlags && Type(flags) == "String" && !pattern.Sticky && flags == pattern.Flags . "y"
         if !specifyFlags || appendSticky || Type(flags) == "String" && flags == pattern.Flags {
-            copy := ts_runtime_RegExp(pattern.Source, appendSticky ? flags : pattern.Flags, [], pattern.Surrogate)
+            copy := ts_runtime_RegExp(pattern.Source, appendSticky ? flags : pattern.Flags, [], pattern.Surrogate, pattern.CharacterSet)
             copy.Pattern := appendSticky ? "A" . pattern.Pattern : pattern.Pattern
+            copy.CharacterTable := pattern.CharacterTable
             return copy
         }
         source := pattern.Source

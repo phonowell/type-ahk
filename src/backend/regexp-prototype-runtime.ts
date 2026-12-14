@@ -12,7 +12,8 @@ const flagKeys = flagProperties.map(([key]) => `"${key}"`).join(', ')
 const flags = flagProperties.map(([, , flag]) => flag).join('')
 
 export const regexpPrototypeRuntime = `ts_runtime_installRegExpPrototype(prototype) {
-    for key, implementation in Map("exec", ts_runtime_regexpExec, "test", ts_runtime_regexpTest, "toString", ts_runtime_regexpString)
+    ts_runtime_intrinsicProperty(prototype, "exec", ts_runtime_regexpBuiltinExec(), true, true)
+    for key, implementation in Map("test", ts_runtime_regexpTest, "toString", ts_runtime_regexpString)
         ts_runtime_intrinsicProperty(prototype, key, ts_runtime_IntrinsicFunction(key, key == "toString" ? 0.0 : 1.0,
             implementation, false, true), true, true)
 ${flagGetters}
@@ -31,6 +32,11 @@ ts_runtime_installRegExpGetter(prototype, key, implementation) {
     prototype.StoreDescriptor(key, Map("get", getter, "set", ts_runtime_undefined(), "enumerable", false, "configurable", true))
 }
 
+ts_runtime_regexpBuiltinExec() {
+    static method := ts_runtime_IntrinsicFunction("exec", 1.0, ts_runtime_regexpExec, false, true)
+    return method
+}
+
 ts_runtime_regexpExec(receiver, input := unset, *) {
     if !(receiver is ts_runtime_RegExp)
         throw TypeError("RegExp.exec requires a regular expression")
@@ -41,11 +47,14 @@ ts_runtime_regexpTest(receiver, input := unset, *) {
     if !ts_runtime_isObjectValue(receiver)
         throw TypeError("RegExp.test requires an object receiver")
     text := ts_runtime_stringCoerce(input ?? ts_runtime_undefined())
-    return ts_runtime_regexpExecResult(receiver, text) != ts_runtime_null()
+    exec := ts_runtime_dynamicRead(receiver, "exec")
+    if receiver is ts_runtime_RegExp && (exec == ts_runtime_regexpBuiltinExec() || ts_runtime_typeOf(exec) != "function")
+        return receiver.Test(text)
+    return ts_runtime_regexpExecResult(receiver, text, exec) != ts_runtime_null()
 }
 
-ts_runtime_regexpExecResult(receiver, text) {
-    exec := ts_runtime_dynamicRead(receiver, "exec")
+ts_runtime_regexpExecResult(receiver, text, exec := unset) {
+    exec := exec ?? ts_runtime_dynamicRead(receiver, "exec")
     if ts_runtime_typeOf(exec) != "function"
         return ts_runtime_regexpExec(receiver, text)
     result := ts_runtime_dynamicInvoke(exec, receiver, text)

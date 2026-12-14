@@ -41,6 +41,7 @@
     "benchmark": "pnpm run preview:build && node benchmark/run.js"
   },
   "dependencies": {
+    "acorn": "8.19.0",
     "esbuild": "0.28.2",
     "regexpu-core": "6.5.5",
     "regjsparser": "1.0.1",

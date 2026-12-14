@@ -92,6 +92,7 @@ export const recordRuntime = {
     }
 
     SetData(key, value) {
+        this.NoteIndexedProperty(key)
         if this.Accessors.Has(key)
             this.Accessors.Delete(key)
         else if !super.Has(key)
@@ -100,6 +101,7 @@ export const recordRuntime = {
     }
 
     SetAccessor(key, kind, callback) {
+        this.NoteIndexedProperty(key)
         if !this.HasOwnKey(key)
             this.Order.Push(key)
         if super.Has(key)
@@ -134,6 +136,7 @@ export const recordRuntime = {
 
     StoreDescriptor(key, descriptor) {
         if descriptor.Has("get") {
+            this.NoteIndexedProperty(key)
             if !this.HasOwnKey(key)
                 this.Order.Push(key)
             if super.Has(key)
@@ -143,6 +146,12 @@ export const recordRuntime = {
             this.SetData(key, descriptor["value"])
         this.Attributes[key] := {Configurable: descriptor["configurable"], Enumerable: descriptor["enumerable"],
             Writable: descriptor.Has("writable") && descriptor["writable"]}
+    }
+
+    NoteIndexedProperty(key) {
+        if ObjHasOwnProp(this, "ArrayIndexWritesObserved") && !this.ArrayIndexWritesObserved
+            && Type(key) == "String" && ts_runtime_arrayKey(key)
+            this.ArrayIndexWritesObserved := true
     }
 
     Delete(key) {
@@ -178,6 +187,7 @@ ts_runtime_objectPrototype() {
 ts_runtime_createObjectPrototype() {
     root := ts_runtime_RecordMap()
     root.PrototypeLink := ts_runtime_null()
+    root.ArrayIndexWritesObserved := false
     ts_runtime_installObjectPrototype(root)
     root.ts_runtime_objectConstructor := ts_runtime_newObjectIntrinsic(root)
     return root
