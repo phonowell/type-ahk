@@ -8,8 +8,8 @@ const members = {
   DateTimeFormat: ['"formatToParts", ["FormatToParts", 1], "formatRange", ["FormatRange", 2], "formatRangeToParts", ["FormatRangeToParts", 2], "resolvedOptions", ["ResolvedOptions", 0]', '', '"format", ["Format", 1]'],
   DisplayNames: ['"of", ["Of", 1], "resolvedOptions", ["ResolvedOptions", 0]'],
   Collator: ['"resolvedOptions", ["ResolvedOptions", 0]', '', '"compare", ["Compare", 2]'],
-  PluralRules: ['"select", ["Select", 1]'],
-  RelativeTimeFormat: ['"format", ["Format", 2]'],
+  PluralRules: ['"select", ["Select", 1], "selectRange", ["SelectRange", 2], "resolvedOptions", ["ResolvedOptions", 0]'],
+  RelativeTimeFormat: ['"format", ["Format", 2], "formatToParts", ["FormatToParts", 2], "resolvedOptions", ["ResolvedOptions", 0]'],
 } satisfies Record<keyof typeof intlConstructors, string[]>
 
 const registrations = Object.entries(members).map(([label, [methods, properties = '', bound = '']]) => {

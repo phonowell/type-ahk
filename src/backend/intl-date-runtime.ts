@@ -1,7 +1,9 @@
 export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFormat {
     __New(locales := unset, options := unset, defaults := "date", extra*) {
-        this.LocaleId := ts_runtime_intlResolve(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("udat"))
-        settings := options ?? ts_runtime_undefined()
+        requested := ts_runtime_intlLocaleList(locales ?? ts_runtime_undefined())
+        settings := ts_runtime_intlOptions(options?)
+        ts_runtime_intlLocaleMatcher(settings)
+        this.LocaleId := ts_runtime_intlResolveList(requested, ts_runtime_intlAvailable("udat"))
         this.TimeZone := ts_runtime_intlTimeZone(ts_runtime_intlOption(settings, "timeZone", ts_runtime_undefined()))
         this.Options := ts_runtime_RecordMap("locale", ts_runtime_intlLanguageTag(this.LocaleId), "timeZone", this.TimeZone)
         this.Skeleton := ts_runtime_intlDateSkeleton(settings, this.Options, defaults)
@@ -110,8 +112,8 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
     }
 }
 
-ts_runtime_intlDateTimeFormatSupportedLocales(locales := unset, extra*) {
-    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("udat"))
+ts_runtime_intlDateTimeFormatSupportedLocales(locales := unset, options := unset, extra*) {
+    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("udat"), options?)
 }
 
 ts_runtime_intlDateString(defaults, value, locales := unset, options := unset, extra*) {

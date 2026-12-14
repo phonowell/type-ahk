@@ -139,6 +139,6 @@ ts_runtime_displayNameCode(category, code) {
     throw ts_runtime_RangeError("Invalid display name code")
 }
 
-ts_runtime_intlDisplayNamesSupportedLocales(locales := unset, *) {
-    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("uloc"))
+ts_runtime_intlDisplayNamesSupportedLocales(locales := unset, options := unset, *) {
+    return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("uloc"), options?)
 }`
