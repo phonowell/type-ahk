@@ -145,10 +145,13 @@ export const asyncRuntime = `class ts_runtime_Promise {
     }
 }
 
-ts_runtime_asyncQueue(job := unset) {
+ts_runtime_asyncQueue(job := unset, boundary := unset) {
     static jobs := []
     static draining := false
     static entryComplete := false
+    static completeJob := false
+    if IsSet(boundary)
+        completeJob := boundary
     if IsSet(job)
         jobs.Push(job)
     else
@@ -161,7 +164,11 @@ ts_runtime_asyncQueue(job := unset) {
         try {
             while jobs.Length {
                 callback := jobs.RemoveAt(1)
-                callback.Call()
+                try callback.Call()
+                finally {
+                    if completeJob
+                        completeJob.Call()
+                }
             }
         } finally {
             draining := false

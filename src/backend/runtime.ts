@@ -51,6 +51,7 @@ import { objectEntriesRuntime } from './object-entries-runtime.js'
 import { recordRuntime } from './record-runtime.js'
 import { keyedCollectionsRuntime } from './keyed-runtime.js'
 import { keyedIntrinsicRuntime } from './keyed-intrinsic-runtime.js'
+import { weakReferenceRuntime } from './weak-reference-runtime.js'
 import { weakCollectionRuntime } from './weak-collection-runtime.js'
 import { errorRuntime } from './error-runtime.js'
 import { sharedBufferRuntime } from './shared-buffer-runtime.js'
@@ -135,6 +136,7 @@ const definitions: Record<RuntimeFunction, string> = {
   keyedCollections: keyedCollectionsRuntime,
   keyedIntrinsic: keyedIntrinsicRuntime,
   weakCollections: weakCollectionRuntime,
+  weakReferences: weakReferenceRuntime,
   errors: errorRuntime,
   setIconTip: `ts_runtime_setIconTip(text) {
     A_IconTip := text
@@ -505,6 +507,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   keyedCollections: ['iterator', 'optionalField', 'callWithReceiver', 'keyedIntrinsic'],
   keyedIntrinsic: ['keyedCollections', 'weakCollections', 'intrinsicFunction', 'objectEntries', 'wellKnownSymbol'],
   weakCollections: ['iterator', 'dynamicDispatch', 'typeOf'],
+  weakReferences: ['weakCollections', 'intrinsicFunction', 'wellKnownSymbol', 'async'],
   errors: ['looseEqual', 'optionalField', 'dynamicDispatch', 'stringCoerce', 'iterator'],
   nativeCallback: ['undefined'],
   nativeNumberOutput: ['undefined'],

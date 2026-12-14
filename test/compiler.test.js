@@ -458,11 +458,11 @@ test('N5 diagnoses a construct in the module that contains it', (t) => {
   writeFileSync(join(root, 'entry.ts'), 'import "./unsupported.js"\n')
   const entry = join(root, 'entry.ts')
   const dependency = join(root, 'unsupported.ts')
-  writeFileSync(dependency, '\nconst values = new WeakRef({})\n')
+  writeFileSync(dependency, '// @ts-nocheck\nwith ({}) {}\n')
   const result = compile({ entry })
   assert.equal(result.ok, false)
   assert.deepEqual(result.diagnostics.map(({ code, file, line, column }) => ({ code, file, line, column })), [
-    { code: 'AHK1001', file: dependency, line: 2, column: 20 },
+    { code: 'AHK1001', file: dependency, line: 2, column: 1 },
   ])
 })
 
@@ -482,10 +482,10 @@ test('N5 CLI handles errors and writes BOM only on successful compilation', (t) 
   const entry = join(root, 'entry.ts')
   const output = join(root, 'entry.ahk')
   writeFileSync(output, 'previous output')
-  writeFileSync(entry, 'const x = new WeakRef({})\n')
+  writeFileSync(entry, '// @ts-nocheck\nwith ({}) {}\n')
   const failed = spawnSync(process.execPath, [cli, entry], { encoding: 'utf8' })
   assert.equal(failed.status, 1)
-  assert.match(failed.stderr, /entry\.ts:1:15.*AHK1001/)
+  assert.match(failed.stderr, /entry\.ts:2:1.*AHK1001/)
   assert.equal(readFileSync(output, 'utf8'), 'previous output')
   assert.equal(spawnSync(process.execPath, [cli, entry, '-o']).status, 2)
   writeFileSync(entry, 'const x = 1\n')

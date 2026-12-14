@@ -37,6 +37,7 @@ export interface MemberValue {
 export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayLike' | 'arrayCallbacks' | 'arrayProperties' | 'typedArrayIndex'
   | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'arrayMutation' | 'arrayReduce' | 'arraySlice' | 'arrayCallbackCheck' | 'objectEnumerable' | 'objectEntries'
   | 'keyedCollections' | 'keyedIntrinsic' | 'weakCollections' | 'errors' | 'jsonIntrinsic' | 'atomicsIntrinsic' | 'bigintIntrinsic'
+  | 'weakReferences'
   | 'nativeCallback' | 'nativeNumberOutput' | 'nativeDllCall' | 'setIconTip'
   | 'javascriptBridge' | 'javascriptValue' | 'webView'
   | 'sharedBuffer' | 'byteArray' | 'typedArrayOperation' | 'dataView' | 'json' | 'stringSplit' | 'stringReplace' | 'stringSearch' | 'advanceStringIndex' | 'stringUnicode' | 'arraySort' | 'date' | 'unicodeCase' | 'functionSource' | 'functionToString'

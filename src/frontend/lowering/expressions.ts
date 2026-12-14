@@ -599,6 +599,10 @@ export class ExpressionLowering {
     if (this.context.bindings.isStandard(node, 'Math')) return this.context.runtimeCall('mathObject', [])
     if (this.context.bindings.isStandard(node, 'Intl')) return this.context.runtimeCall('intlObject', [])
     if (this.context.bindings.isStandard(node, 'Proxy')) return this.context.runtimeCall('proxyIntrinsic', [])
+    if (['WeakRef', 'FinalizationRegistry'].includes(node.text) && this.context.bindings.isStandard(node, node.text)) {
+      this.context.runtime.add('weakReferences')
+      return call(name('ts_runtime_weakReferenceIntrinsic'), [{ kind: 'string', value: node.text }])
+    }
     if (this.context.bindings.isStandard(node, 'JSON')) return this.context.runtimeCall('jsonIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Atomics')) return this.context.runtimeCall('atomicsIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'BigInt')) return this.context.runtimeCall('bigintIntrinsic', [])

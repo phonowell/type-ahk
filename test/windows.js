@@ -234,6 +234,7 @@ const cases = [
   ['runtime-data/main', runtimeData() + '\n' + runtimeFileHeader],
   ['keyed-collections/main', keyedCollections()],
   ['weak-collections/main', weakCollections()],
+  ['weak-references/main', 'true/true/true/true/true/true/true/true/collected'],
   ['regex/main', regex()],
   ['unicode-regex/main', unicodeRegex()],
   ['abstract-equality/main', abstractEquality()],

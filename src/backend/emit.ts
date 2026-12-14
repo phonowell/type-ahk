@@ -259,7 +259,9 @@ export function emit(script: Script, includeMap: boolean): { code: string; sourc
     nativeUsed: false, nativeViewUsed: false,
   })
   statements(script.statements, 0, writer)
-  if (runtime.has('async')) lines.push('ts_runtime_asyncQueue()')
+  if (runtime.has('weakReferences')) {
+    lines.push('ts_runtime_completeWeakJob()', 'ts_runtime_asyncQueue(, ts_runtime_completeWeakJob)')
+  } else if (runtime.has('async')) lines.push('ts_runtime_asyncQueue()')
   if (writer.nativeUsed) lines.push('', numericKernelRuntime)
   if (writer.nativeViewUsed) lines.push('', numericViewRuntime)
   return { code: lines.join('\n').trimEnd() + '\n', ...(includeMap ? { sourceMap } : {}) }
