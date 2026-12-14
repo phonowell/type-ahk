@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { compile } from '../dist/index.js'
-import { installJavaScriptPackages } from './javascript-packages.js'
+import { installJavaScriptPackages } from './package-fixtures.js'
 
 const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
 

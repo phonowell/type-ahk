@@ -9,7 +9,7 @@ import { unzipSync } from 'fflate'
 import { exportScript } from '../preview/archive.js'
 import { readFolder, readProjectSnapshot } from '../preview/project.js'
 import { openPlayground } from './playground.js'
-import { installSourcePackages } from './source-packages.js'
+import { installSourcePackages } from './package-fixtures.js'
 
 const buildFile = fileURLToPath(new URL('../preview/build.js', import.meta.url))
 const build = spawnSync(process.execPath, [buildFile], { encoding: 'utf8' })

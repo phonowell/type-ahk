@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { unzipSync } from 'fflate'
 import { exportScript } from '../preview/archive.js'
 import { openPlayground } from './playground.js'
-import { installSourcePackages } from './source-packages.js'
+import { installSourcePackages } from './package-fixtures.js'
 
 const interpreter = process.env.AHK_EXE
 assert.ok(interpreter, 'Set AHK_EXE to the AutoHotkey v2 executable.')

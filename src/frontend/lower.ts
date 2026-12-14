@@ -12,7 +12,7 @@ import type { ModuleGraph } from './modules.js'
 import type { LiteralFunction } from './literal-functions.js'
 import { Values } from './values.js'
 import { NumericUpdates } from './numeric-updates.js'
-import type { LoweringContext, LoweringProject, Scope } from './lowering/context.js'
+import type { LoweringProject, Scope } from './lowering/context.js'
 import { StatementLowering } from './lowering/statements.js'
 import { ClassLowering } from './lowering/classes.js'
 import { FunctionLowering } from './lowering/functions.js'
@@ -24,7 +24,7 @@ import { CallLowering } from './lowering/calls.js'
 import { MemberLowering } from './lowering/members.js'
 import { RecordLowering } from './lowering/records.js'
 
-export class Lowering implements LoweringContext {
+export class Lowering {
   readonly runtime = new Set<RuntimeFunction>()
   readonly bindings: Bindings
   readonly values: Values

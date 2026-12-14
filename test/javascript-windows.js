@@ -4,8 +4,7 @@ import { copyFileSync, cpSync, mkdtempSync, renameSync, rmSync, writeFileSync } 
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { installJavaScriptPackages } from './javascript-packages.js'
-import { pnpm } from './source-packages.js'
+import { installJavaScriptPackages, pnpm } from './package-fixtures.js'
 
 const { AHK_EXE, AHK2EXE, TYPE_AHK_JS_DLL } = process.env
 if (!TYPE_AHK_JS_DLL) process.exit(0)
