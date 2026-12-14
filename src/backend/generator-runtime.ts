@@ -51,12 +51,15 @@ export const generatorRuntime = {
                 result := source.Raise(sent)
             else
                 result := source.Next(sent)
+            if !ts_runtime_iteratorDone(result) {
+                frame.Step := iteratorStep
+                return result
+            }
+            value := ts_runtime_iteratorValue(result)
         } catch Any as error {
             return resume.Call(frame, 2, error)
         }
-        if ts_runtime_iteratorDone(result)
-            return resume.Call(frame, operation == 1 ? 1 : 0, ts_runtime_iteratorValue(result))
-        return frame.Yield(iteratorStep, ts_runtime_iteratorValue(result))
+        return resume.Call(frame, operation == 1 ? 1 : 0, value)
     }
 }`,
 }

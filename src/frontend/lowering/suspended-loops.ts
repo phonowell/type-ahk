@@ -6,7 +6,6 @@ import type { EnumerationLoop, SuspensionLoop } from '../suspension.js'
 import { sourcePosition, unsupported } from '../diagnostic.js'
 import { bindingIdentifiers } from '../hoist.js'
 import type { Scope, LoweringContext } from './context.js'
-import { usesDynamicDispatch } from '../values.js'
 
 export class SuspendedLoopLowering {
   constructor(private readonly context: Pick<LoweringContext,
@@ -103,10 +102,7 @@ export class SuspendedLoopLowering {
     if (async && !scope.asyncResult) return unsupported(loop.awaitModifier!)
     const keys = ts.isForInStatement(loop)
     const kind = this.context.values.kind(loop.expression)
-    const iterator = ts.isForOfStatement(loop) && kind !== 'array' && kind !== 'string' &&
-      (usesDynamicDispatch(kind) || kind === 'iterator' || async && kind === 'async-iterator' ||
-        this.context.values.isIterable(loop.expression, async))
-    if (!keys && !iterator && kind !== 'array' && kind !== 'string') return unsupported(loop.expression)
+    const iterator = ts.isForOfStatement(loop) && kind !== 'array' && kind !== 'string'
 
     const prepare = (value: Expression, target: Scope): Statement[] => {
       if (ts.isForOfStatement(loop) && (async || iterator)) {

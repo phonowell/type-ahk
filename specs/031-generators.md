@@ -1,8 +1,8 @@
 # 031 · Synchronous generators
 
 - Generator functions defer their body until the first `next()`. Each direct `yield` pauses execution and each subsequent `next(value)` supplies the yield result. A generator has independent local state per invocation.
-- Direct yields can stand alone or supply a declaration, assignment or return. `yield*` delegates to dense arrays or compiled generators. A completed generator returns a completed result on later calls.
-- Delegation validates dynamically typed operands at runtime. Operand evaluation errors propagate before iterator acquisition.
+- Direct yields can stand alone or supply a declaration, assignment or return. `yield*` delegates to synchronous iterables and forwards unfinished result objects without reading their value. A completed generator returns a completed result on later calls.
+- Delegation and for-of validate runtime iterator methods even when the source type lacks a declared protocol. Operand evaluation errors propagate before iterator acquisition.
 - Generator objects expose `next`, `return`, `throw` and the iterator method through dynamic property access. Borrowed request methods require a synchronous generator receiver.
 - A compiled generator can be consumed by `for…of`. The loop closes it when execution leaves the loop. [Spec 040](040-generator-loops.md) covers suspension in branches and synchronous loop forms. [Spec 043](043-generator-exception-regions.md) covers suspended exception handlers and generator closure.
 - [Spec 047](047-async-generators.md) covers async generators and for-await iteration.

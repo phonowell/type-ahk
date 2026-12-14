@@ -7,7 +7,6 @@ import { sourcePosition, unsupported } from '../diagnostic.js'
 import { varDeclarations } from '../hoist.js'
 import type { Scope, LoweringContext } from './context.js'
 import { isBlockFunction, needsReceiver } from './function-syntax.js'
-import { usesDynamicDispatch } from '../values.js'
 
 function isScalarLoopExpression(value: Expression, counter: string): boolean {
   switch (value.kind) {
@@ -206,8 +205,7 @@ export class StatementLowering {
     }
     if (ts.isForOfStatement(node)) {
       const kind = this.context.values.kind(node.expression)
-      if (kind !== 'array' && kind !== 'string' &&
-          (usesDynamicDispatch(kind) || kind === 'iterator' || this.context.values.isIterable(node.expression))) {
+      if (kind !== 'array' && kind !== 'string') {
         return this.iteratorLoop(node, scope)
       }
       return [this.arrayLoop(node, scope)]

@@ -1,5 +1,10 @@
 export function generators(): string {
-  let trace = ''
+  let reads = 0
+  const item = { done: false as const, get value() { return ++reads } }
+  const source = { [Symbol.iterator]() { return { next() { return item } } } }
+  function* forward() { yield* source }
+  const forwarded = forward().next()
+  let trace = String(forwarded === item) + '/' + reads + '/' + forwarded.value + '/'
   function* steps(start: string): Generator<string, string, string | undefined> {
     trace += start
     const replacement = yield start

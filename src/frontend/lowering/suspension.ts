@@ -9,7 +9,6 @@ import { sourcePosition, unsupported } from '../diagnostic.js'
 import { bindingIdentifiers } from '../hoist.js'
 import type { Scope, SuspensionCleanup, LoweringContext } from './context.js'
 import { isBlockFunction } from './function-syntax.js'
-import { usesDynamicDispatch } from '../values.js'
 
 export class SuspensionLowering {
   constructor(private readonly context: Pick<LoweringContext,
@@ -540,13 +539,7 @@ export class SuspensionLowering {
     if (expression.asteriskToken) {
       const operand = expression.expression
       if (!operand) return unsupported(expression)
-      const kind = this.context.values.kind(operand)
       const async = !!scope.asyncResult
-      if (kind !== 'array' && kind !== 'iterator' && kind !== 'string' &&
-          !usesDynamicDispatch(kind) && !this.context.values.isNever(operand) &&
-          !(async && kind === 'async-iterator') && !this.context.values.isIterable(operand, async)) {
-        return unsupported(expression)
-      }
       const args = [frame, input, name(callback)]
       suspended = async ? call(name('ts_runtime_asyncYieldFrom'), args) : this.context.runtimeCall('yieldFrom', args)
     } else suspended = call(member(frame, 'Yield'), [name(callback), input])
