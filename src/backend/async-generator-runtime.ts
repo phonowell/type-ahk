@@ -79,11 +79,11 @@ export const asyncGeneratorRuntime = `class ts_runtime_AsyncGenerator {
 
     Publish(resume, value) {
         this.Step := resume
-        this.Resolve(Map("done", false, "value", value))
+        this.Resolve(ts_runtime_createIteratorResult(value, false))
         return ts_runtime_asyncSuspended()
     }
 
-    Finish(value) => Map("done", true, "value", value)
+    Finish(value) => ts_runtime_createIteratorResult(value, true)
 
     Resolve(result) => this.Settle(1, result)
 
@@ -137,7 +137,7 @@ class ts_runtime_AsyncFromSync {
         }
         return ts_runtime_promiseThen(ts_runtime_promiseResolve(item), fulfilled, rejected)
 
-        fulfilled(value) => Map("done", done, "value", value)
+        fulfilled(value) => ts_runtime_createIteratorResult(value, done)
 
         rejected(error) {
             if !done && operation != 1 {

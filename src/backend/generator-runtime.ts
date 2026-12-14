@@ -34,10 +34,10 @@ export const generatorRuntime = {
 
     Yield(resume, value) {
         this.Step := resume
-        return Map("done", false, "value", value)
+        return ts_runtime_createIteratorResult(value, false)
     }
 
-    Finish(value) => Map("done", true, "value", value)
+    Finish(value) => ts_runtime_createIteratorResult(value, true)
 }`,
   yieldFrom: `ts_runtime_yieldFrom(outer, source, resume) {
     source := ts_runtime_syncIterator(source)

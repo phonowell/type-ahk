@@ -105,7 +105,7 @@ function mixedPrototypes(): string {
   const callablePrototype = { __proto__: function () {} }
   return [items.total, actual, accepted, items.extra, child[2], 2 in child, literal[0], Array.isArray(items),
     items instanceof Array, Object.getPrototypeOf(items) === parent, refused, primitiveRejected, proxyAccepted,
-    Object.getPrototypeOf(callablePrototype).name === ''].join(':')
+    Object.getPrototypeOf(callablePrototype).name === '', Object.setPrototypeOf(0n, null) === 0n].join(':')
 }
 
 function globalObject(): string {

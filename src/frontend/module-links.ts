@@ -21,7 +21,9 @@ export function moduleLinkFailures(
         if (symbol.declarations?.some(node => ts.isExportSpecifier(node) && node.parent.parent.moduleSpecifier)) continue
         const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
         const declaration = target.valueDeclaration ?? target.declarations?.[0]
-        if (declaration) bindings.set(symbol.name, { file: declaration.getSourceFile(), name: target.name })
+        if (declaration) bindings.set(symbol.name, {
+          file: declaration.getSourceFile(), name: ts.isSourceFile(declaration) ? '*' : target.name,
+        })
       }
     }
     local.set(file, bindings)

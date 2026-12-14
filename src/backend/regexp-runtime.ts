@@ -346,6 +346,8 @@ export const regexpMatchAllRuntime = `ts_runtime_regexpMatchAll(pattern, value :
 }
 
 class ts_runtime_RegExpStringIterator {
+    ts_runtime_intrinsicPrototype() => ts_runtime_iteratorPrototype("RegExp String Iterator")
+
     __New(matcher, text, globalMatch, unicode) {
         this.Matcher := matcher
         this.Text := text
@@ -365,7 +367,7 @@ class ts_runtime_RegExpStringIterator {
                     next := ts_runtime_advanceStringIndex(this.Text, ts_runtime_regexpLastIndex(matcher), this.Unicode)
                     ts_runtime_dynamicWrite(matcher, "lastIndex", Float(next))
                 }
-                return Map("done", false, "value", result)
+                return ts_runtime_createIteratorResult(result, false)
             }
         }
         return this.Close()
@@ -375,7 +377,7 @@ class ts_runtime_RegExpStringIterator {
 
     Close(*) {
         this.Complete := true
-        return Map("done", true, "value", ts_runtime_undefined())
+        return ts_runtime_createIteratorResult(ts_runtime_undefined(), true)
     }
 
     ts_runtime_symbol_iterator() => this

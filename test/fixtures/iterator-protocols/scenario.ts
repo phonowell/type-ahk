@@ -155,5 +155,34 @@ function builtInFactories(): string {
   function read(first: number, ...rest: number[]) { return [first, rest.length].join(':') }
   const pushed = [0]
   pushed.push(...array)
-  return [head, delegate().next().value, letter, closed, failed, [...array].join(':'), read(...[0, ...array]), pushed.join(':'), valueError].join(',')
+  return [head, delegate().next().value, letter, closed, failed, [...array].join(':'), read(...[0, ...array]), pushed.join(':'), valueError, iteratorReflection()].join(',')
+}
+
+function iteratorReflection(): string {
+  const array = [7].values()
+  const bytes = new Uint8Array([9]).values()
+  const text = 'a'[Symbol.iterator]()
+  const map = new Map([[1, 2]]).entries()
+  const set = new Set([3]).values()
+  const regexp = 'a'.matchAll(/a/g)
+  const proto = Object.getPrototypeOf(array)
+  const shared = Object.getPrototypeOf(proto)
+  function* sync() {}
+  async function* asynchronous() {}
+  const asyncPrototype = Object.getPrototypeOf(Object.getPrototypeOf(Object.getPrototypeOf(asynchronous())))
+  const descriptor = Object.getOwnPropertyDescriptor(proto, 'next')!
+  const borrowed = Reflect.apply(descriptor.value, bytes, []) as IteratorResult<number>
+  const result = array.next()
+  let rejected = 0
+  for (const receiver of [text, {}, new Proxy(array, {})]) {
+    try { Reflect.apply(descriptor.value, receiver, []) } catch (error) { if (error instanceof TypeError) rejected++ }
+  }
+  const tags = [array, text, map, set, regexp].map(iterator => Object.prototype.toString.call(iterator))
+  return [array.next === proto.next, Object.getPrototypeOf(bytes) === proto,
+    [text, map, set, regexp].every(iterator => Object.getPrototypeOf(Object.getPrototypeOf(iterator)) === shared),
+    Object.getPrototypeOf(Object.getPrototypeOf(Object.getPrototypeOf(sync()))) === shared,
+    Reflect.apply(shared[Symbol.iterator], 'receiver', []),
+    Reflect.apply(asyncPrototype[Symbol.asyncIterator], 'async', []),
+    borrowed.value, Object.getPrototypeOf(result) === Object.prototype, Object.keys(result).join(':'),
+    descriptor.value.length, descriptor.enumerable, rejected, tags.join(':')].join('/')
 }
