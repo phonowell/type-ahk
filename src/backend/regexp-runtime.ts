@@ -152,7 +152,8 @@ export const regexpRuntime = `class ts_runtime_RegExp {
             position := this.FindSurrogate(input, start)
             width := 1
         } else {
-            position := start <= length + 1 ? RegExMatch(input, this.Pattern, &match, start) : 0
+            subject := this.MatchSubject(input, length)
+            position := start <= length + 1 ? RegExMatch(subject, this.Pattern, &match, start) : 0
             width := position ? match.Len : 0
         }
         if !position {
@@ -177,7 +178,7 @@ export const regexpRuntime = `class ts_runtime_RegExp {
         Loop match.Count + 1 {
             index := A_Index - 1
             offset := match.Pos(index)
-            value := offset ? match[index] : ts_runtime_undefined()
+            value := offset ? SubStr(input, offset, match.Len(index)) : ts_runtime_undefined()
             captures.Push(value)
             if this.HasIndices {
                 pair := offset ? [Float(offset - 1), Float(offset - 1 + match.Len(index))] : ts_runtime_undefined()
@@ -264,6 +265,30 @@ export const regexpRuntime = `class ts_runtime_RegExp {
             properties.StoreDescriptor("indices", ts_runtime_dataDescriptor(indices))
         }
         return captures
+    }
+
+    MatchSubject(input, length) {
+        ; PCRE advances by code point. For unescaped ASCII patterns, private-use
+        ; units cannot collide with a literal or backreference in the pattern.
+        if this.Unicode || this.UnicodeSets || InStr(this.Source, "\\") || RegExMatch(this.Source, "[^\\x00-\\x7F]")
+            return input
+        if !InStr(this.Source, ".") && !InStr(this.Source, "[^")
+            return input
+        if !RegExMatch(input, "[^\\x00-\\x{FFFF}]")
+            return input
+        pointer := StrPtr(input)
+        Loop length {
+            offset := (A_Index - 1) * 2
+            unit := NumGet(pointer, offset, "UShort")
+            if unit < 0xD800 || unit > 0xDFFF
+                continue
+            if !IsSet(storage) {
+                storage := Buffer(length * 2)
+                DllCall("ntdll\\RtlMoveMemory", "Ptr", storage.Ptr, "Ptr", pointer, "UPtr", storage.Size)
+            }
+            NumPut("UShort", unit + 0x800, storage, offset)
+        }
+        return IsSet(storage) ? StrGet(storage, length, "UTF-16") : input
     }
 
     FindSurrogate(input, start) {

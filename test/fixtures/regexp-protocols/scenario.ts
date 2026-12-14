@@ -63,7 +63,9 @@ function captureNames(): string {
 
 function dynamicPatterns(): string {
   function build(source: string, flags = '') { return new RegExp(source, flags) }
-  const alternatives = build('[]|[^]x').exec('😁x')
+  const alternatives = build('[]|[^]x').exec('😁x')!
+  const pair = /(.)(.)/d.exec('😁')!
+  const unicode = build('[]|[^]x', 'u').exec('😁x')!
   const escaped = build('^\\u0061\\s$', 'u').test('a\u2028')
   const multiline = build('^x$', 'm').test('a\u2029x\u2028b')
   const singleLine = build('^a.b$').test('a\u2028b')
@@ -72,7 +74,11 @@ function dynamicPatterns(): string {
   for (const source of [']', 'a{', '\\x', '[\\1]', '\\Z']) {
     try { build(source, 'u') } catch (error) { syntax += error instanceof SyntaxError ? 's' : '?' }
   }
-  return [alternatives?.[0], escaped, multiline, singleLine, identity, syntax].join('/')
+  return [
+    alternatives.index, alternatives[0].charCodeAt(0), alternatives[0].length,
+    pair[1]!.charCodeAt(0), pair[2]!.charCodeAt(0), pair.indices![2]!.join(','), unicode[0],
+    escaped, multiline, singleLine, identity, syntax,
+  ].join('/')
 }
 
 function recompile(): string {

@@ -11,6 +11,7 @@
 | RC7 | RegExp split and matchAll create a matcher via `Symbol.species`. Split adds the sticky flag and includes captures. MatchAll copies the starting index and advances zero-width matches in Unicode mode. |
 | RC8 | Compiled named groups retain their original ECMAScript identifier names, including escaped and non-ASCII names. Capture and index group objects have null prototypes and ordinary mutable data properties. Copying a pattern preserves capture names. |
 | RC9 | Runtime pattern construction translates JavaScript empty classes, whitespace, and multiline anchors to the corresponding AutoHotkey pattern. Unicode construction rejects malformed hexadecimal and identity escapes, delimiters, and incomplete quantifiers. |
+| RC10 | For ASCII patterns without Unicode flags or escapes, wildcards such as `[^]` and `.` consume one UTF-16 code unit. Captures and indices refer to the original input. With `u`, they consume a full code point. |
 
 Dynamic patterns remain subject to AutoHotkey engine differences in grammar and matching. Use literal patterns for Unicode set operations and property escapes.
 
