@@ -103,23 +103,13 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
     key := ts_runtime_propertyKey(first)
     switch method {
     case "get":
-        if target is ts_runtime_RecordMap
-            return target.ReadProperty(key, hasSecond ? second : target)
-        if ObjHasOwnProp(target, "ts_runtime_prototypeOverride")
-            return ts_runtime_overriddenProperty(target, key, hasSecond ? second : target)
-        if hasSecond && target is Array {
-            descriptor := ts_runtime_ownPropertyDescriptor(target, key)
-            if descriptor && descriptor.Has("get")
-                return ts_runtime_arrayReadOwn(target, key, 0, second)
-        }
-        if hasSecond && target is ts_runtime_RegExp
+        if !hasSecond
+            return ts_runtime_dynamicRead(target, key)
+        if target is ts_runtime_RegExp
             return target.ReadProperty(key, second)
-        if hasSecond {
-            descriptor := ts_runtime_classDescriptor(target, ts_runtime_classKey(key))
-            if descriptor && descriptor.HasOwnProp("Get")
-                return descriptor.Get.Call(second)
-        }
-        return ts_runtime_dynamicRead(target, key)
+        if HasProp(target, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
+            return ts_runtime_validTypedIndex(target, index) ? target.Read(index) : ts_runtime_undefined()
+        return ts_runtime_prototypeProperty(target, key, second)
     case "set":
         if target is ts_runtime_RecordMap
             return target.TrySet(key, second, receiver ?? target)
@@ -134,11 +124,7 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
             }
             return ts_runtime_validTypedIndex(target, index) ? ts_runtime_reflectSetOther(receiver, key, second) : true
         }
-        if ObjHasOwnProp(target, "ts_runtime_prototypeOverride")
-            return ts_runtime_setOverriddenProperty(target, key, second, receiver ?? target)
-        if ts_runtime_classPropertyTarget(target)
-            return ts_runtime_classTrySet(target, ts_runtime_classKey(key), second, receiver ?? target)
-        return ts_runtime_reflectSetOther(receiver ?? target, key, second)
+        return ts_runtime_setOverriddenProperty(target, key, second, receiver ?? target)
     case "has": return ts_runtime_dynamicHas(key, target)
     case "deleteProperty":
         if Type(target) == "ts_runtime_Proxy"

@@ -120,7 +120,7 @@ ts_runtime_arrayJoin(items, separator := unset, extra*) {
     length := ts_runtime_arrayLikeLength(items)
     delimiter := IsSet(separator) && separator != ts_runtime_undefined()
         ? ts_runtime_stringCoerce(separator) : ","
-    return ts_runtime_arrayPrimitive(items, Map(), delimiter, length)
+    return ts_runtime_arrayPrimitive(items, delimiter, length)
 }
 
 ts_runtime_arrayFlat(items, depth := unset, extra*) {

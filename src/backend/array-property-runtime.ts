@@ -126,12 +126,8 @@ ts_runtime_arrayResize(items, value, assignment := false, lock := false) {
     state := ts_runtime_arrayProperties(items)
     if assignment && state && !state.LengthWritable
         return false
-    length := ts_runtime_toNumeric(value)
-    if Type(length) != "Float"
-        throw TypeError("Invalid array length type")
-    if !ts_runtime_numberIsFinite(length) || length < 0 || length > 4294967295 || length != Floor(length)
-        throw ts_runtime_RangeError("Invalid array length")
-    length := Integer(length)
+    length := assignment ? ts_runtime_arrayLengthNumber(value) : Integer(value)
+    state := ts_runtime_arrayProperties(items)
     if state && !state.LengthWritable && length != items.Length
         return false
     previous := items.Length
@@ -148,28 +144,43 @@ ts_runtime_arrayResize(items, value, assignment := false, lock := false) {
                 state.Descriptors.Delete(key)
         }
     }
-    items.Length := actual
+    if actual != previous
+        items.Length := actual
     if lock
         ts_runtime_arrayProperties(items, true).LengthWritable := false
     return actual == length
 }
 
+ts_runtime_arrayLengthNumber(value) {
+    first := ts_runtime_toNumeric(value)
+    if Type(first) != "Float"
+        throw TypeError("Invalid array length type")
+    length := 0.0
+    if ts_runtime_numberIsFinite(first) {
+        length := Mod(first < 0 ? Ceil(first) : Floor(first), 4294967296)
+        if length < 0
+            length += 4294967296
+    }
+    number := ts_runtime_toNumeric(value)
+    if Type(number) != "Float"
+        throw TypeError("Invalid array length type")
+    if !ts_runtime_numberIsFinite(number) || length != number
+        throw ts_runtime_RangeError("Invalid array length")
+    return Integer(length)
+}
+
 ts_runtime_arrayDefineProperty(items, key, changes) {
+    if Type(key) == "String" && key == "length" {
+        if changes.Has("value") {
+            changes := changes.Clone()
+            changes["value"] := Float(ts_runtime_arrayLengthNumber(changes["value"]))
+        }
+        current := ts_runtime_arrayOwnDescriptor(items, key)
+        next := ts_runtime_mergeDescriptor(current, changes, true)
+        return next ? ts_runtime_arrayResize(items, next["value"], false, !next["writable"]) : false
+    }
     state := ts_runtime_arrayProperties(items)
     current := ts_runtime_ownPropertyDescriptor(items, key)
-    if Type(key) == "String" && key == "length" {
-        value := changes.Has("value") ? changes["value"] : current["value"]
-        if changes.Has("value") {
-            value := ts_runtime_toNumeric(value)
-            if Type(value) != "Float"
-                throw TypeError("Invalid array length type")
-            if !ts_runtime_numberIsFinite(value) || value < 0 || value > 4294967295 || value != Floor(value)
-                throw ts_runtime_RangeError("Invalid array length")
-            changes["value"] := value == 0 ? 0.0 : value
-        }
-        next := ts_runtime_mergeDescriptor(current, changes, true)
-        return next ? ts_runtime_arrayResize(items, value, false, !next["writable"]) : false
-    }
     next := ts_runtime_mergeDescriptor(current, changes, !state || state.Extensible)
     if !next
         return false
