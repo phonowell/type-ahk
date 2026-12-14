@@ -1,5 +1,6 @@
 export const intlLocaleRuntime = String.raw`class ts_runtime_IntlLocale {
-    __New(tag, extra*) {
+    __New(tag := unset, extra*) {
+        tag := ts_runtime_intlUnwrap(tag ?? ts_runtime_undefined())
         if tag is ts_runtime_IntlLocale {
             this.Id := tag.Id
             this.Tag := tag.Tag
@@ -18,6 +19,10 @@ export const intlLocaleRuntime = String.raw`class ts_runtime_IntlLocale {
     Script => ts_runtime_intlLocalePart(this.Id, "getScript")
     Region => ts_runtime_intlLocalePart(this.Id, "getCountry")
     BaseName => ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(this.Id, "getBaseName"))
+}
+
+ts_runtime_intlUnwrap(value) {
+    return IsObject(value) && ObjHasOwnProp(value, "ts_runtime_intlNative") ? value.ts_runtime_intlNative : value
 }
 
 ts_runtime_intlLocaleId(tag) {
@@ -75,16 +80,18 @@ export const intlLocalesRuntime = String.raw`ts_runtime_intlLocaleList(value) {
         return result
     if ts_runtime_isNullish(value)
         throw TypeError("Expected locales")
+    value := ts_runtime_intlUnwrap(value)
     if value is ts_runtime_IntlLocale || Type(value) == "String"
         return [ts_runtime_IntlLocale(value)]
-    if !(value is Array)
-        throw TypeError("Expected a locale or an array of locales")
+    value := ts_runtime_objectConvert(value)
+    length := Max(0, Min(9007199254740991, ts_runtime_toInteger(ts_runtime_dynamicRead(value, "length"))))
     seen := Map()
-    Loop value.Length {
-        if !value.Has(A_Index)
+    Loop length {
+        key := String(A_Index - 1)
+        if !ts_runtime_dynamicHas(key, value)
             continue
-        item := value[A_Index]
-        if IsObject(item) && !(item is ts_runtime_IntlLocale) && !ts_runtime_isNullish(item)
+        item := ts_runtime_intlUnwrap(ts_runtime_dynamicRead(value, key))
+        if ts_runtime_isObjectValue(item) && !(item is ts_runtime_IntlLocale)
             item := ts_runtime_stringCoerce(item)
         locale := ts_runtime_IntlLocale(item)
         if !seen.Has(locale.Tag) {
@@ -92,6 +99,13 @@ export const intlLocalesRuntime = String.raw`ts_runtime_intlLocaleList(value) {
             seen[locale.Tag] := true
         }
     }
+    return result
+}
+
+ts_runtime_intlGetCanonicalLocales(value := unset, *) {
+    result := []
+    for locale in ts_runtime_intlLocaleList(value ?? ts_runtime_undefined())
+        result.Push(locale.Tag)
     return result
 }
 

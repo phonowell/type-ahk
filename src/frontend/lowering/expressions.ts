@@ -8,7 +8,7 @@ import { fail, unsupported } from '../diagnostic.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
 import { prepareRegExp, prepareRegExpPattern } from '../regexp.js'
 import type { Scope, LoweringContext } from './context.js'
-import { numberConstants, intlConstructors } from './builtins.js'
+import { numberConstants } from './builtins.js'
 import { mathConstants } from '../../math-intrinsics.js'
 import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
 
@@ -182,14 +182,6 @@ export class ExpressionLowering {
       if (constructorName && (['ArrayBuffer', 'DataView'].includes(constructorName.text) || Object.hasOwn(typedArrays, constructorName.text)) &&
           this.context.bindings.isStandard(constructorName, constructorName.text)) {
         return call(this.context.calls.byteStorageClass(constructorName.text), this.context.calls.arguments(node, scope))
-      }
-      const intl = this.context.calls.intlConstructor(node.expression)
-      if (intl) {
-        if (intl === 'Locale' && (node.arguments?.length !== 1 || node.arguments.some(ts.isSpreadElement))) {
-          return fail(node, 'Intl.Locale accepts a single language tag.')
-        }
-        this.context.runtime.add(intlConstructors[intl])
-        return call(name('ts_runtime_Intl' + intl), this.context.calls.arguments(node, scope))
       }
       const errorClass = this.context.calls.errorClass(node.expression)
       if (errorClass) return this.context.calls.errorOperation('createError', [errorClass, ...this.context.calls.arguments(node, scope)])
@@ -554,6 +546,7 @@ export class ExpressionLowering {
     if (this.context.bindings.isStandard(node, 'NaN')) return this.numberConstant('nan')
     if (this.context.bindings.isStandard(node, 'Infinity')) return this.numberConstant('positiveInfinity')
     if (this.context.bindings.isStandard(node, 'Math')) return this.context.runtimeCall('mathObject', [])
+    if (this.context.bindings.isStandard(node, 'Intl')) return this.context.runtimeCall('intlObject', [])
     if (this.context.bindings.isStandard(node, 'JSON')) return this.context.runtimeCall('jsonIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'Atomics')) return this.context.runtimeCall('atomicsIntrinsic', [])
     if (this.context.bindings.isStandard(node, 'BigInt')) return this.context.runtimeCall('bigintIntrinsic', [])

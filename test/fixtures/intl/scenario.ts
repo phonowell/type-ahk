@@ -16,7 +16,31 @@ export function internationalization(): string {
   const accepted = Intl.ListFormat.supportedLocalesOf([english, 'xx-YY', 'ja-JP'])
   return `${new Intl.Locale(locale).toString()}|${locale.language}|${locale.script}|${locale.region}|${locale.baseName}|${supported}|${invalid}|` +
     `${options.granularity}|${parts}|${segments.containing(4)?.segment}|${cluster.containing(1)?.segment}|${cluster.containing(4)}|` +
-    `${list.format(['A', 'B', 'C'])}|${listParts[1].type}|${listParts[1].value}|${list.format([])}|${list.resolvedOptions().type}|${accepted}|${numbers(english)}|${dates(english)}|${intlValues()}|${localeMethods(english)}`
+    `${list.format(['A', 'B', 'C'])}|${listParts[1].type}|${listParts[1].value}|${list.format([])}|${list.resolvedOptions().type}|${accepted}|${numbers(english)}|${dates(english)}|${intlValues()}|${localeMethods(english)}|${intlReflection()}`
+}
+
+function intlReflection(): string {
+  const namespace = Intl
+  const NumberFormatter = namespace['NumberFormat']
+  const number = new NumberFormatter('en-US')
+  const list = new namespace.ListFormat('en-US')
+  const formatter = number.format
+  const format = Object.getOwnPropertyDescriptor(NumberFormatter.prototype, 'format')!
+  const constructor = Object.getOwnPropertyDescriptor(namespace, 'NumberFormat')!
+  const resolved = namespace.NumberFormat.prototype.resolvedOptions
+  const canon = namespace.getCanonicalLocales
+  const locales = canon({ length: 4, 0: 'en-us', 2: 'de-de', 3: 'EN-US' } as any)
+  let failures = 0
+  try { Reflect.apply(resolved, list, []) } catch (error) { if (error instanceof TypeError) failures++ }
+  try { canon(['en_US']) } catch (error) { if (error instanceof RangeError) failures++ }
+  try { Reflect.apply(namespace.ListFormat, undefined, []) } catch (error) { if (error instanceof TypeError) failures++ }
+  const identity = NumberFormatter === Intl.NumberFormat && number instanceof NumberFormatter &&
+    Object.getPrototypeOf(number) === NumberFormatter.prototype && NumberFormatter.prototype.constructor === NumberFormatter
+  const descriptor = constructor.value === NumberFormatter && constructor.configurable && constructor.writable &&
+    !constructor.enumerable && format.configurable && !format.enumerable && !format.set && format.get!.length === 0
+  const bound = formatter === number.format && formatter === Reflect.get(NumberFormatter.prototype, 'format', number)
+  return [identity, descriptor, bound, formatter(1234), resolved.call(number).locale,
+    Object.prototype.toString.call(list), locales.join(','), failures].join('/')
 }
 
 function dates(locale: Intl.Locale): string {

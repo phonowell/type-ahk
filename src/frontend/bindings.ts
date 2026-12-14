@@ -78,6 +78,7 @@ export class Bindings {
   namespaceMember(node: ts.PropertyAccessExpression): ts.Identifier | undefined {
     const receiver = node.expression
     if (!ts.isIdentifier(node.name)) return
+    if (ts.isIdentifier(receiver) && receiver.text === 'Intl' && this.isStandard(receiver, 'Intl')) return
     const symbol = this.checker.getSymbolAtLocation(ts.isPropertyAccessExpression(receiver) ? receiver.name : receiver)
     if (!symbol) return
     if (symbol.declarations?.some(ts.isNamespaceImport)) return node.name

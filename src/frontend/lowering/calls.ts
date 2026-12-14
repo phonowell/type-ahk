@@ -8,25 +8,13 @@ import type { NativeCall } from '../bindings.js'
 import { fail, unsupported } from '../diagnostic.js'
 import type { Values } from '../values.js'
 import type { Scope, LoweringContext } from './context.js'
-import { errorConstructors, intlConstructors } from './builtins.js'
+import { errorConstructors } from './builtins.js'
 import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
 
 const stringMethods = new Set([
   'toString', 'valueOf', 'trim', 'at', 'charAt', 'charCodeAt', 'codePointAt',
   'slice', 'substring', 'indexOf', 'lastIndexOf', 'concat', 'includes', 'startsWith', 'endsWith', 'hasOwnProperty',
   'repeat', 'padStart', 'padEnd',
-])
-
-const intlMethods: ReadonlyMap<ReturnType<Values['kind']>, ReadonlyMap<string, string>> = new Map([
-  ['intl-locale', new Map([['toString', 'ToString']])],
-  ['intl-segmenter', new Map([['segment', 'Segment'], ['resolvedOptions', 'ResolvedOptions']])],
-  ['intl-list-format', new Map([['format', 'Format'], ['formatToParts', 'FormatToParts'], ['resolvedOptions', 'ResolvedOptions']])],
-  ['intl-number-format', new Map([['format', 'Format'], ['resolvedOptions', 'ResolvedOptions']])],
-  ['intl-date-format', new Map([['format', 'Format'], ['formatToParts', 'FormatToParts'],
-    ['formatRange', 'FormatRange'], ['formatRangeToParts', 'FormatRangeToParts'], ['resolvedOptions', 'ResolvedOptions']])],
-  ['intl-collator', new Map([['compare', 'Compare'], ['resolvedOptions', 'ResolvedOptions']])],
-  ['intl-plural-rules', new Map([['select', 'Select']])],
-  ['intl-relative-time', new Map([['format', 'Format']])],
 ])
 
 export class CallLowering {
@@ -110,22 +98,6 @@ export class CallLowering {
     let identifier: ts.Identifier | undefined
     if (ts.isPropertyAccessExpression(calleeNode)) {
       const member = calleeNode
-      const intl = this.intlConstructor(member)
-      if (intl === 'NumberFormat' || intl === 'DateTimeFormat' || intl === 'Collator') {
-        this.context.runtime.add(intlConstructors[intl])
-        return call(name('ts_runtime_Intl' + intl), this.arguments(node, scope))
-      }
-      if (member.name.text === 'supportedValuesOf' && ts.isIdentifier(member.expression) &&
-          this.context.bindings.isStandard(member.expression, 'Intl')) {
-        return this.context.runtimeCall('intlSupportedValues', this.arguments(node, scope))
-      }
-      if (member.name.text === 'supportedLocalesOf') {
-        const constructor = this.intlConstructor(member.expression)
-        if (constructor && constructor !== 'Locale') {
-          this.context.runtime.add(intlConstructors[constructor])
-          return call(name('ts_runtime_intl' + constructor + 'SupportedLocales'), this.arguments(node, scope))
-        }
-      }
       if (ts.isIdentifier(member.expression) && this.context.bindings.isStandard(member.expression, 'String') &&
           ['fromCharCode', 'fromCodePoint', 'raw'].includes(member.name.text)) {
         this.context.runtime.add('stringIntrinsic')
@@ -153,12 +125,6 @@ export class CallLowering {
       if (!identifier) {
         const member = calleeNode
         const receiver = ts.isPrivateIdentifier(member.name) ? 'instance' : this.context.values.kind(member.expression)
-        const methods = intlMethods.get(receiver)
-        if (methods) {
-          const method = methods.get(member.name.text)
-          if (!method) return unsupported(member)
-          return call(memberExpression(this.context.expressions.lower(member.expression, scope), method), this.arguments(node, scope))
-        }
         if (receiver === 'data-view') return this.dataViewCall(node, member.name.text, member.expression, scope)
         if (receiver === 'byte-array') {
           return this.byteArrayCall(node, member.name.text, this.context.expressions.lower(member.expression, scope), scope)
@@ -412,12 +378,6 @@ export class CallLowering {
       return native?.integerParameters.has(index) && this.context.values.kind(argument) === 'number'
         ? call(name('Integer'), [value]) : value
     })
-  }
-
-  intlConstructor(node: ts.Expression): keyof typeof intlConstructors | undefined {
-    if (!ts.isPropertyAccessExpression(node) || !ts.isIdentifier(node.expression) ||
-        !this.context.bindings.isStandard(node.expression, 'Intl')) return
-    if (Object.hasOwn(intlConstructors, node.name.text)) return node.name.text as keyof typeof intlConstructors
   }
 
   arrayElements(nodes: readonly ts.Expression[], scope: Scope): Expression {
