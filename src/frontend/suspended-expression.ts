@@ -1,5 +1,5 @@
 import { name } from '../ahk.js'
-import type { Expression, IndexedValue, MemberValue, Statement } from '../ahk.js'
+import type { Expression, Statement } from '../ahk.js'
 import type { SourcePosition } from '../diagnostic.js'
 import type { SuspensionExpression } from './suspension.js'
 
