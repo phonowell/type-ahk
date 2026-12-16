@@ -180,6 +180,7 @@ jobs:
 
   compiler:
     name: Compiler and CLI
+    if: inputs.test262 != 'targeted'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -197,6 +198,7 @@ jobs:
 
   runtime:
     name: AutoHotkey v2 acceptance
+    if: inputs.test262 != 'targeted'
     runs-on: windows-2022
     env:
       AHK_VERSION: '2.0.33'

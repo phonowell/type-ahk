@@ -43,7 +43,7 @@ Test262 固定到 `44cb9212bee64bec2775f53af2c988662818eb66`。候选用例来�
 
 用 `pnpm run build` 构建编译器后，运行 `node test/runtime-api-probe.js` 可以复跑 678 个公开 API 编译探针。基线通过 307 个（45.3%），修订 `729046f` 通过 585 个（86.3%）。编译探针只记录 API 调用或属性读取是否生成 AHK。
 
-运行 `node test/test262.js <固定版本的 Test262 检出目录> --inventory` 可导出候选用例及其适用性。当前清单有 52,507 个文件，纳入 39,977 个用例，另外记录 286 个夹具。`pnpm test262:fetch` 可将固定语料取到 `.cache/test262`。GitHub Actions 的 CI 工作流选择 `test262=full` 可在 Windows 分片运行；全量默认使用 16 个分片，每个分片同时运行 4 个用例，并保留逐条进度记录。选择 `test262=targeted` 并在 `test262_filter` 填入一个或多个路径片段，可只跑单个分片；只要匹配的用例有失败，这个任务就会失败。工作流还可覆盖 `test262_shards` 和 `test262_workers`。汇总产物包含未通过用例的路径和简短失败信息，`node test/test262-compare.js <previous> <current>` 可比较两个汇总或分片结果目录。本地使用 `--parse-only` 可在没有 AutoHotkey 的环境中验证语法负例。报告保留编译器匹配的语法诊断及其原始源码位置。执行器暂无法验证的宿主接口、语法和模块解析用例仍计入分母。 [执行器](../test/test262.js) · [比较工具](../test/test262-compare.js) · [早期错误验证](../specs/125-test262-early-errors.md) · [CI](../.github/workflows/ci.yml)
+运行 `node test/test262.js <固定版本的 Test262 检出目录> --inventory` 可导出候选用例及其适用性。当前清单有 52,507 个文件，纳入 39,977 个用例，另外记录 286 个夹具。`pnpm test262:fetch` 可将固定语料取到 `.cache/test262`。GitHub Actions 的 CI 工作流选择 `test262=full` 可在 Windows 分片运行；全量默认使用 16 个分片，每个分片同时运行 4 个用例，并保留逐条进度记录。选择 `test262=targeted` 并在 `test262_filter` 填入一个或多个路径片段，可只跑单个分片；定向运行会跳过编译器和 Windows 验收任务，只要匹配的用例有失败，这个任务就会失败。工作流还可覆盖 `test262_shards` 和 `test262_workers`。汇总产物包含未通过用例的路径和简短失败信息，`node test/test262-compare.js <previous> <current>` 可比较两个汇总或分片结果目录。本地使用 `--parse-only` 可在没有 AutoHotkey 的环境中验证语法负例。报告保留编译器匹配的语法诊断及其原始源码位置。执行器暂无法验证的宿主接口、语法和模块解析用例仍计入分母。 [执行器](../test/test262.js) · [比较工具](../test/test262-compare.js) · [早期错误验证](../specs/125-test262-early-errors.md) · [CI](../.github/workflows/ci.yml)
 
 执行器记录每条用例的 AutoHotkey 耗时。为构造完整 Unicode 输入的生成用例提供 30 秒预算，其他运行时用例为 5 秒。
 
