@@ -8,13 +8,13 @@
 | --- | --- | --- |
 | Array | 稀疏索引读写、从原型读取空槽、类数组对象的回调与迭代方法，以及搜索、切片、稳定排序、索引和名称属性描述符、长度锁定、完整性操作及构造器与方法身份 | 种属分配及其余内置行为 |
 | Map 和 Set | 查找、修改、SameValueZero 键比较、迭代、`forEach`、可作为函数值调用的 `Map.groupBy`、构造器与方法身份及原型反射 | 迭代器原型反射和子类构造 |
-| String 和 RegExp | UTF-16 索引和切片、字符串构造、搜索、首尾空白处理、大小写转换、分隔、替换、Unicode 规范化、字符串迭代、正则构造与反射、五种正则符号方法的自定义分派和 `exec`、分割和匹配迭代的种属构造，以及正则实例的属性描述符 | 动态模式的完整 ECMAScript 语法和正则子类的边界情况 |
-| 二进制数据 | 缓冲区的扩缩容、转移和分离，11 种 ES2024 类型化数组的构造、索引、视图、迭代、构造器身份、共享原型的方法和访问器及规范数字索引描述符，`ArrayBuffer`、`SharedArrayBuffer` 和 `DataView` 的构造器、访问器与方法反射，单进程内的原子操作、共享的 `Atomics` 对象和 `isLockFree` 查询 | 跨 agent 的共享内存、二进制存储的种属覆盖及类型化数组原型的其余反射行为 |
+| String 和 RegExp | UTF-16 索引和切片、字符串构造、搜索、首尾空白处理、大小写转换、分隔、替换、Unicode 规范化、字符串迭代、正则构造与反射、五种正则符号方法的自定义分派和 `exec`、分割和匹配迭代的种属构造、正则实例的属性描述符，以及 Unicode 17.0.0 属性成员关系 | 动态模式的完整 ECMAScript 语法和正则子类的边界情况 |
+| 二进制数据 | 缓冲区的扩缩容、转移和分离，11 种 ES2024 类型化数组的构造、索引、视图、迭代、构造器身份、共享原型的方法和访问器及规范数字索引描述符，`ArrayBuffer`、`SharedArrayBuffer` 和 `DataView` 的构造器、访问器与方法反射，DataView 索引与存储值的校验顺序，已分离或越界视图的 byteLength 和 byteOffset 返回零，以及单进程内的原子操作、共享的 `Atomics` 对象和 `isLockFree` 查询 | 跨 agent 的共享内存、二进制存储的种属覆盖及类型化数组原型的其余反射行为 |
 | Object、Reflect 和 JSON | `Object` 构造器、静态方法和原型方法的身份，普通对象和支持索引的内置对象的描述符查询，原型、普通对象完整性和带接收者的反射读写、自有属性枚举和分组、对象解构和剩余属性、共享 JSON 对象和独立调用解析与序列化方法 | 其余特异对象的描述符修改、Proxy 和运行时创建的 NUL 属性键 |
 | WeakMap 和 WeakSet | 构造器身份、对象和未注册符号键、接收者类型校验，以及插入失败时关闭输入迭代器 | Ephemeron 垃圾回收和子类构造 |
 | Function | `Function.prototype` 上的 `call`、`apply`、`bind` 和 `toString` 可作为函数值使用，支持函数与类的名称推断、`name` 和 `length` 反射、普通函数构造、`Reflect.construct`、`new.target`、严格模式的 `arguments` 对象和提取类方法后调用 | 运行时编译函数源码、跨对象表示的构造分配、重新定义源码函数属性描述符 |
 | 原始值构造器 | `Number` 和 `Boolean` 转换与装箱，数值常量和判断方法，`Number.prototype` 格式化方法及 2 到 36 进制转换，以及 `Symbol` 函数身份、注册表和原型属性 | 数值派生类的原型身份及自定义 `newTarget` 的反射构造 |
-| 数值、日期和 Intl | 数值格式化、ES2024 Math 函数、可直接调用的 BigInt 内置函数、位宽转换、支持 2 到 36 进制的原型方法、Date 本地和 UTC 字段及修改、Date 构造器和方法反射、部分 Intl API | 完整的历史时区与夏令时边界、Intl API 和内置函数的反射行为 |
+| 数值、日期和 Intl | 数值格式化、ES2024 Math 函数、可直接调用的 BigInt 内置函数、位宽转换、支持 2 到 36 进制的原型方法、Date 本地和 UTC 字段及修改、日期 setter 在参数转换前读取存储时间、Date 构造器和方法反射、部分 Intl API | 完整的历史时区与夏令时边界、Intl API 和内置函数的反射行为 |
 | Promise | 解析、拒绝、组合、`withResolvers` 及构造器、静态方法和原型反射 | 种属分配、跨构造器操作和完整任务时序 |
 | 生成器 | 同步和异步生成器请求、借用生成器请求方法、委托给动态类型的迭代对象，以及 `for await` | 每个生成器函数的独立原型身份和迭代协议的其余边界 |
 
@@ -68,6 +68,8 @@ Windows 修订 `9106d697b` 通过 36,706／39,977 条（91.82%）。与 `7b9983b
 Windows 修订 `71c3f9f87` 通过 37,158／39,977 条（92.95%）。与 `9106d697b` 相比，472 条转为通过，20 条失去通过状态。与 `7b9983b` 相比累计净增 1,843 条。Windows 差分发现 ICU 保留了 NaN 的符号位，修订 `f9cb83ec1` 修复了输出并通过 Windows 验收。全量数字对应 `71c3f9f87`。 [全量结果](https://github.com/phonowell/type-ahk/actions/runs/48772780582) · [Windows 复验](https://github.com/phonowell/type-ahk/actions/runs/48774307681)
 
 Windows 修订 `c5355c802` 通过 37,430／39,977 条（93.63%）。与 `71c3f9f87` 相比，281 条转为通过，9 条失去通过状态，其中 7 条超时。以 `7b9983b` 为起点，本轮净增 2,115 条。修订 `2a966962e` 修正了 Intl 差分用例的类型声明和 Windows ICU 的 `DisplayNames` 回退行为，并通过 Windows 验收。全量数字对应 `c5355c802`。 [全量结果](https://github.com/phonowell/type-ahk/actions/runs/48969121345) · [Windows 复验](https://github.com/phonowell/type-ahk/actions/runs/48970657905)
+
+Windows 修订 `7fe1127` 通过 38,419／39,977 条（96.10%），比 `c5355c802`（93.63%）净增 989 条。该轮记录 1,196 条实际结果不符、295 条编译器拒绝、14 条辅助代码编译失败、45 条执行失败和 8 条适配失败。同一轮 Windows 验收通过。这批修订将 Unicode 属性数据对齐到 Unicode 17.0.0，修正 DataView 索引与元数据校验、私有成员写入与重复初始化报错、属性键转换时机、算术左操作数转换和日期 setter 顺序，并将生成的 Unicode 属性用例预算提高到 30 秒。 [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/49744193454)
 
 固定语料有 16 条用例要求字符串的 `search`、`replace`、`replaceAll` 和 `split` 跳过原始值的符号方法查找。运行时遵循 ES2024，对除 `null` 和 `undefined` 之外的输入执行查找。这 16 条照常计入失败。 [ES2024 字符串方法](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-string.prototype.replace) · [当前字符串方法](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype.replace)
 

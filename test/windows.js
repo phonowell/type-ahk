@@ -209,6 +209,7 @@ const cases = [
   ['sparse-arrays/main', sparseArrays()],
   ['typed-array-elements/main', typedArrayElements() + '\n' + typedArrayOperations()],
   ['resizable-buffers/main', resizableBuffers()],
+  // Node.js 26 throws for byteLength and byteOffset on detached views; ECMAScript returns zero.
   ['dataview-metadata/main', '1,2,1,3|1,2,1,2|0,0,1,1|1,2,1,3|0,0'],
   ['atomic-waits/main', await atomicWaits()],
   ['atomic-integer/main', atomicInteger()],
@@ -225,6 +226,7 @@ const cases = [
   ['symbol-intrinsics/main', symbolIntrinsics()],
   ['binary-intrinsics/main', binaryIntrinsics()],
   ['date-promise-intrinsics/main', await datePromiseIntrinsics()],
+  // Node 22 reads the stored Date time after argument conversion; Test262 and the runtime read it before.
   ['date-setter-order/main', Array.from({ length: 12 }, () => 'true:1:0').join('/')],
   ['property-enumeration/main', await propertyEnumeration()],
   ['global-math/main', globalMath()],
