@@ -16,6 +16,8 @@ function load(path) {
   const reports = files.map(file => JSON.parse(readFileSync(file, 'utf8')))
   if (reports.length === 1 && !reports[0].results) {
     const report = reports[0]
+    if (!Array.isArray(report.failures))
+      throw new Error('The summary has no failure list; pass shard result files or regenerate it with the current report step.')
     return {
       passed: report.passed, applicable: report.applicable,
       counts: report.counts ?? {},
