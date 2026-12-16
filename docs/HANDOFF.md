@@ -70,7 +70,7 @@ node dist/cli.js examples/workspace/main.ts -o examples/workspace/workspace.ahk
   gh workflow run ci.yml --ref main -f test262=targeted -f test262_filter='built-ins/JSON/parse/,language/expressions/template-literal/'
   ```
 
-  它只启动一个 Windows 分片并跳过编译器和 Windows 验收任务，任一匹配用例失败即失败。全量运行使用 `test262=full`，默认 16 个分片、每分片 2 并发；可用 `test262_shards` 和 `test262_workers` 覆盖。每分片 4 并发会在 5 秒预算下引入额外超时，因此默认保持 2。汇总产物 `test262-summary.json` 已包含失败用例及简短错误，无需下载全部分片产物。 [工作流](../.github/workflows/ci.yml)
+  它只启动一个 Windows 分片并跳过编译器和 Windows 验收任务，任一匹配用例失败即失败。全量运行使用 `test262=full`，默认 16 个分片、每分片 2 并发；可用 `test262_shards` 和 `test262_workers` 覆盖。每分片 4 并发会明显引入额外超时，因此默认保持 2；普通运行时用例默认预算已从 5 秒提高到 10 秒，以稳定临界用例。汇总产物 `test262-summary.json` 已包含失败用例及简短错误，无需下载全部分片产物。 [工作流](../.github/workflows/ci.yml)
 
 - 下载汇总并与上一轮比较：
 
