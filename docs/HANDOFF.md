@@ -59,7 +59,27 @@ node dist/cli.js examples/workspace/main.ts -o examples/workspace/workspace.ahk
    node test/syntax-conformance.js "$corpus/esDecorators" > /tmp/type-ahk-es-decorators.json
    ```
 
-3. 尽早在 Windows 上比对实际 AHK 输出。构建后可在配置了 `AHK_EXE` 的 Windows 环境直接运行 `node test/windows.js`，先跑运行时差分用例。整批修复完成后，跑完整合规语料、`pnpm test` 和 Windows 验收。已有一次 Windows 验收用时 3 分 11 秒，其中前置的 `pnpm test` 占 1 分 45 秒。测试工具后续可优先支持按用例名称运行 Windows 差分测试，缩短定位失败的反馈时间。 [Windows 差分脚本](../test/windows.js) · [CI 耗时样本](https://github.com/phonowell/type-ahk/actions/runs/47252615947/job/144771902898)
+3. 尽早在 Windows 上比对实际 AHK 输出。构建后可在配置了 `AHK_EXE` 的 Windows 环境直接运行 `node test/windows.js`，先跑运行时差分用例。整批修复完成后，跑完整合规语料、`pnpm test` 和 Windows 验收。 [Windows 差分脚本](../test/windows.js)
+
+### 快速 Test262 反馈
+
+- `pnpm test262:fetch` 取回固定版本的 Test262 到 `.cache/test262`，然后可本地运行 `node test/test262.js .cache/test262 --parse-only` 或带过滤器的编译检查。
+- 只验证一小批用例时，在 GitHub Actions 手动触发 `test262=targeted`，用逗号或换行分隔 `test262_filter` 路径片段。例如：
+
+  ```sh
+  gh workflow run ci.yml --ref main -f test262=targeted -f test262_filter='built-ins/JSON/parse/,language/expressions/template-literal/'
+  ```
+
+  它只启动一个 Windows 分片，任一匹配用例失败即失败。全量运行使用 `test262=full`，默认 16 个分片、每分片 4 并发；可用 `test262_shards` 和 `test262_workers` 覆盖。汇总产物 `test262-summary.json` 已包含失败用例及简短错误，无需下载全部分片产物。 [工作流](../.github/workflows/ci.yml)
+
+- 下载汇总并与上一轮比较：
+
+  ```sh
+  gh run download <run-id> -n test262-summary -D /tmp/type-ahk-test262
+  node test/test262-compare.js old-summary.json /tmp/type-ahk-test262/test262-summary.json --fixed
+  ```
+
+  比较脚本也接受 `test262-shard-*` 结果目录，并列出新增通过与回归的用例。[比较工具](../test/test262-compare.js)
 
 ## 修改入口
 
