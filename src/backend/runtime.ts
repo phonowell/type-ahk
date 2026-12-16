@@ -478,7 +478,10 @@ ts_runtime_trackClassField(receiver, key) {
   template: `ts_runtime_template(site, cooked, raw) {
     static sites := Map()
     if !sites.Has(site) {
-        cooked.DefineProp("Raw", {Value: raw})
+        ts_runtime_defineOwnDescriptor(cooked, "raw",
+            Map("value", raw, "writable", false, "enumerable", false, "configurable", false))
+        ts_runtime_recordIntegrity("freeze", cooked)
+        ts_runtime_recordIntegrity("freeze", raw)
         sites[site] := cooked
     }
     return sites[site]
@@ -486,6 +489,7 @@ ts_runtime_trackClassField(receiver, key) {
 }
 
 const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
+  template: ['arrayProperties', 'propertyDescriptors', 'recordIntegrity'],
   objectPatternSource: ['isNullish'],
   objectRest: ['objectEntries'],
   functionArity: ['receiverFunction'],

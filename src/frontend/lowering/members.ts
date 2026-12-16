@@ -202,7 +202,6 @@ export class MemberLowering {
         }
         return this.context.runtimeCall('arrayGet', [receiver, this.context.expressions.lower(node.argumentExpression, scope)])
       }
-      if (node.name.text === 'raw' && this.context.values.isTemplateStrings(node.expression)) return member(receiver, 'Raw')
       return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     if (kind === 'string' || kind === 'boxed-string') {

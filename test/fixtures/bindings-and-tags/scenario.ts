@@ -27,7 +27,30 @@ export function bindingsAndTags(): string {
     return callbacks[0]() + callbacks[1]()
   }
   return repeated() + repeated() + '/' + trace + '/' + String.raw`\t${input('c')}` +
-    '/' + value(true) + '/' + value(false) + '/' + capture() + '/' + objectPatterns()
+    '/' + value(true) + '/' + value(false) + '/' + capture() + '/' + objectPatterns() + '/' + templateObjects()
+}
+
+function templateObjects(): string {
+  let strings: any
+  function tag(value: any, ...substitutions: any[]): number {
+    strings = value
+    return substitutions.length
+  }
+  const count = tag`a\n${1}b`
+  const raw = strings.raw
+  const flags = (descriptor: PropertyDescriptor | undefined) => descriptor
+    ? `${descriptor.writable}/${descriptor.enumerable}/${descriptor.configurable}` : 'missing'
+  let rawWrite = false
+  try { strings.raw = [] } catch (error) { rawWrite = error instanceof TypeError }
+  let elementWrite = false
+  try { strings[0] = 'x' } catch (error) { elementWrite = error instanceof TypeError }
+  return [count, JSON.stringify(strings[0]), JSON.stringify(raw[0]), JSON.stringify(raw[1]),
+    Array.isArray(raw), Object.isFrozen(strings), Object.isFrozen(raw),
+    flags(Object.getOwnPropertyDescriptor(strings, 'raw')),
+    flags(Object.getOwnPropertyDescriptor(strings, '0')),
+    flags(Object.getOwnPropertyDescriptor(strings, 'length')),
+    flags(Object.getOwnPropertyDescriptor(raw, '0')),
+    rawWrite, elementWrite].join('/')
 }
 
 function objectPatterns(): string {
