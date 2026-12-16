@@ -12,6 +12,9 @@ export function unicodeRegex(): string {
   const state = pattern.lastIndex
   const reset = !pattern.test('😀') && pattern.lastIndex === 0
   const letter = /^\p{Letter}+$/u.test('Å文')
+  const unicode17 = !/^\p{Bidi_Mirrored}$/u.test('\u2E62') && /^\P{Bidi_Mirrored}$/u.test('\u2E62') &&
+    !/^\p{ID_Start}$/u.test('\u0558') && /^\P{ID_Start}$/u.test('\u0558') &&
+    /^\p{General_Category=Unassigned}$/u.test('\u208F')
   const set = /[\p{ASCII}&&\p{Letter}]+/v
   const intersection = set.exec('文AB')![0]!
   const stringSet = /[\q{ab|a}&&\q{ab|c}]/v.test('ab')
@@ -33,7 +36,7 @@ export function unicodeRegex(): string {
   const lowReset = !loneLow.test(subject) && loneLow.lastIndex === 0
   loneLow.lastIndex = 5
   const lowMatch = loneLow.exec(subject)!
-  return `${paired.indices![0]!.join(",")}/${pair.lastIndex}/${match[0]}/${full[0]}:${full[1]}/${emoji[0]}:${emoji[1]}/${empty[0]}:${empty[1]}/${indices[2] === undefined}/${samePair}/${state}/${reset}/${letter}/${intersection}/${stringSet}/${noIndices}/${separator}/${nonSeparator}/${space}/${word}/${line}/${pattern.unicode}/${pattern.hasIndices}/${set.unicodeSets}/${pattern.flags}/` +
+  return `${paired.indices![0]!.join(",")}/${pair.lastIndex}/${match[0]}/${full[0]}:${full[1]}/${emoji[0]}:${emoji[1]}/${empty[0]}:${empty[1]}/${indices[2] === undefined}/${samePair}/${state}/${reset}/${letter}/${unicode17}/${intersection}/${stringSet}/${noIndices}/${separator}/${nonSeparator}/${space}/${word}/${line}/${pattern.unicode}/${pattern.hasIndices}/${set.unicodeSets}/${pattern.flags}/` +
     `${highMatch[0].charCodeAt(0)}:${highOffset[0]}:${highOffset[1]}:${highState}/${highReset}/${lowReset}/${lowMatch[0].charCodeAt(0)}:${lowMatch.index}:${loneLow.lastIndex}/${wideCharacterSets()}`
 }
 

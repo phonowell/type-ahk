@@ -181,6 +181,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  regenerate-unicode-properties: 10.2.2
+
 importers:
 
   .:
@@ -477,8 +480,8 @@ packages:
   path-browserify@1.0.1:
     resolution: {integrity: sha512-b7uo2UCUOYZcnF/3ID0lulOJi/bafxa1xPe7ZPsammBSpjSWQkjNxlt635YGS2MiR9GjvuXCtz2emr3jbsz98g==}
 
-  regenerate-unicode-properties@10.3.0:
-    resolution: {integrity: sha512-9ns8odR8e9q3otKeHj3DE80jZYKg6zVeZKE+zQmRKXFoVUcuiTGeO6iusDhPRoIQQPVPRvH+SfBhrTud4eczuw==}
+  regenerate-unicode-properties@10.2.2:
+    resolution: {integrity: sha512-m03P+zhBeQd1RGnYxrGyDAPpWX/epKirLrp8e3qevZdVkKtnCrjjWczIbYc8+xd6vcTStVlqfycTx1KR4LOr0g==}
     engines: {node: '>=4'}
 
   regenerate@1.5.0:
@@ -758,7 +761,7 @@ snapshots:
 
   path-browserify@1.0.1: {}
 
-  regenerate-unicode-properties@10.3.0:
+  regenerate-unicode-properties@10.2.2:
     dependencies:
       regenerate: 1.5.0
 
@@ -767,7 +770,7 @@ snapshots:
   regexpu-core@6.5.5:
     dependencies:
       regenerate: 1.5.0
-      regenerate-unicode-properties: 10.3.0
+      regenerate-unicode-properties: 10.2.2
       regjsgen: 0.8.0
       regjsparser: 1.0.1
       unicode-match-property-ecmascript: 2.0.0

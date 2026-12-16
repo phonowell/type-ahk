@@ -1,6 +1,6 @@
 # 068 · Unicode regular expressions and match indices
 
-Regular expression literals accept the `u`, `v`, and `d` flags. Unicode patterns match supplementary characters as code points and use UTF-16 offsets for `index`, `lastIndex`, and `indices`. The compiler expands Unicode properties and sets and preserves JavaScript whitespace and line terminators in Unicode patterns. Literal `source` and flags reflect the TypeScript pattern.
+Regular expression literals accept the `u`, `v`, and `d` flags. Unicode patterns match supplementary characters as code points and use UTF-16 offsets for `index`, `lastIndex`, and `indices`. The compiler expands Unicode properties and sets and preserves JavaScript whitespace and line terminators in Unicode patterns. Property names and values use Unicode 17.0.0 data, matching the pinned Test262 corpus and Node.js; code points assigned in later Unicode versions retain their earlier property membership. Literal `source` and flags reflect the TypeScript pattern.
 
 With `d`, every participating capture has a half-open index pair. Named captures share the same pair as their numbered entries. Missing captures and the `indices` property of a match without `d` supply undefined.
 
@@ -20,5 +20,6 @@ Character sets without a Unicode flag consume individual UTF-16 code units, incl
 | UR6 | Annex B `RegExp.prototype.compile` updates any receiver with regular expression internal slots, copies patterns from internal state, and resets `lastIndex`. When `lastIndex` is non-writable it throws after updating the pattern. |
 | UR7 | Construction through a RegExp subclass uses the ordinary RegExp pattern and flag conversion rules. |
 | UR8 | Non-Unicode patterns match adjacent high and low surrogate literals or positive classes as supplementary characters. Capture offsets and lastIndex count UTF-16 units. |
+| UR9 | The differential fixture checks Unicode 17 property membership for code points whose properties changed in later Unicode versions. |
 
 [ECMAScript 2024 RegExp.prototype.compile](https://tc39.es/ecma262/2024/multipage/additional-ecmascript-features-for-web-browsers.html#sec-regexp.prototype.compile)

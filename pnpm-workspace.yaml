@@ -2,3 +2,5 @@
 packageImportMethod: copy
 allowBuilds:
   esbuild: true
+overrides:
+  regenerate-unicode-properties: 10.2.2

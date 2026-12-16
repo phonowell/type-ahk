@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
@@ -383,6 +384,11 @@ test('UR1–UR5 compile Unicode patterns, character sets and capture indices', (
   assert.match(code, /properties\.StoreDescriptor\("indices"/)
   assert.match(code, /this\.FindCharacterSet\(/)
   assert.match(code, /\\x\{1F600\}/)
+})
+
+test('UR9 pins Unicode property data to the Test262 Unicode version', () => {
+  const regexpRequire = createRequire(createRequire(import.meta.url).resolve('regexpu-core'))
+  assert.equal(regexpRequire('regenerate-unicode-properties/unicode-version.js'), '17.0.0')
 })
 
 test('FC1–FC3 and LE1–LE5 compile literal Function construction and eval', () => {
