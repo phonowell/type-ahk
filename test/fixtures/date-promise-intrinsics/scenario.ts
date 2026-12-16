@@ -41,8 +41,23 @@ export async function datePromiseIntrinsics(): Promise<string> {
     date.getTime === description.value, description.enumerable, getTime.call(date), dateParse('1970-01-01T00:00:00Z'),
     (DateConstructor.prototype as any).toGMTString === Date.prototype.toUTCString, typeof DateConstructor(), toJSON.call(requested),
     Object.is(Promise.prototype.catch.call(thenable, rejected), rejected), then === future.then, borrowed, passThrough,
-    rejectedDate, rejectedPromise, rejectedExecutor, await promiseCapabilities(),
+    rejectedDate, rejectedPromise, rejectedExecutor, dateSetterOrder(), await promiseCapabilities(),
   ].join('|')
+}
+
+function dateSetterOrder(): string {
+  const setters = ['setDate', 'setMonth', 'setHours', 'setMinutes', 'setSeconds', 'setMilliseconds',
+    'setUTCDate', 'setUTCMonth', 'setUTCHours', 'setUTCMinutes', 'setUTCSeconds', 'setUTCMilliseconds'] as const
+  const results: string[] = []
+  for (const name of setters) {
+    const date = new Date(NaN)
+    let converted = 0
+    const value = { valueOf() { converted++; date.setTime(0); return 1 } }
+    let result = NaN
+    try { result = (date as any)[name](value) } catch (error) { results.push(name + ':throw:' + (error as Error).name); continue }
+    results.push([Number.isNaN(result), converted, date.getTime()].join(':'))
+  }
+  return results.join('/')
 }
 
 async function promiseCapabilities(): Promise<string> {

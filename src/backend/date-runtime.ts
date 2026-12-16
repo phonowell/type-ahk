@@ -58,6 +58,7 @@ export const dateRuntime = String.raw`class ts_runtime_Date {
 
     SetFields(field, count, useLocalTime, values*) {
         time := this.Time
+        invalid := !ts_runtime_numberIsFinite(time)
         changes := []
         finite := true
         Loop Max(1, Min(count, values.Length)) {
@@ -65,6 +66,8 @@ export const dateRuntime = String.raw`class ts_runtime_Date {
             finite := finite && ts_runtime_numberIsFinite(number)
             changes.Push(number)
         }
+        if invalid && field != 1
+            return ts_runtime_numberConstant("nan")
         if finite && ts_runtime_numberIsFinite(time)
             time := useLocalTime ? ts_runtime_dateUTCToLocal(time) : time
         else if finite && field == 1

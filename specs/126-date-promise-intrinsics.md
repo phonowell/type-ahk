@@ -10,5 +10,6 @@
 | DP5 | Promise subclasses inherit the static methods and preserve their prototype and constructor identities. Static methods and `then` allocate via constructor-provided promise capabilities. |
 | DP6 | `then` and `finally` consult the receiver's species. `catch` and `finally` invoke the observable `then` property. Promise resolution reads a thenable's `then` before queuing its invocation. |
 | DP7 | Combinators obtain the receiver's `resolve` once before iteration. They preserve result and rejection order, ignore duplicate element callbacks as required by the operation, and close the iterator when resolution or callback registration throws. |
+| DP8 | Date prototype setters for non-year fields read the stored time value before converting arguments. An invalid stored value returns NaN without replacing a consecutive mutation made during argument conversion. |
 
 Promise reactions execute through the AutoHotkey timer queue. Its interaction with host events can differ from ECMAScript jobs.
