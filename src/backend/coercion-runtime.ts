@@ -132,6 +132,13 @@ ts_runtime_toInteger(value) {
     return number < 0 ? Ceil(number) : Floor(number)
 }
 
+ts_runtime_toIndex(value) {
+    index := ts_runtime_toInteger(value)
+    if index < 0 || index > 9007199254740991
+        throw ts_runtime_RangeError("Invalid index")
+    return index
+}
+
 ts_runtime_relativeIndex(index, length) {
     return index < 0 ? Max(length + index, 0) : Min(index, length)
 }

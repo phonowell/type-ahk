@@ -40,7 +40,7 @@ export function binaryIntrinsics(): string {
     get === ViewType.prototype.getUint8, get.call(view, 0), getLength.call(buffer),
     ArrayBuffer.prototype.slice.call(buffer, 1, 2).byteLength, shared.byteLength,
     isView(view), isView(new Uint8Array(2)), isView(buffer), wrongBrand, needsNew, skipped === undefined, checkedArgs, missingMethod,
-    customBufferAllocation(),
+    customBufferAllocation(), dataViewValidation(),
   ].join('|')
 }
 
@@ -62,4 +62,31 @@ function customBufferAllocation(): string {
   try { shared.slice() } catch (error) { rejected = error instanceof TypeError }
   const transferred = buffer.transfer(3)
   return [result.byteLength, copy[0], copy[1], buffer.detached, transferred.byteLength, rejected].join('/')
+}
+
+function dataViewValidation(): string {
+  const buffer = new ArrayBuffer(8)
+  const view = new DataView(buffer)
+  let conversions = 0
+  const poisoned = { valueOf() { conversions++; return 1 } } as unknown as number
+  const errors: string[] = []
+  for (const index of [-1.5, -1, -Infinity, Infinity]) {
+    try { view.setInt32(index, poisoned) } catch (error) { errors.push((error as Error).name) }
+  }
+  const afterInvalid = conversions
+  let range = ''
+  try { view.setInt32(8, poisoned) } catch (error) { range = (error as Error).name }
+  const afterBounds = conversions
+  view.setInt32(0, 7)
+  const afterValid = conversions
+  const detached = new ArrayBuffer(8)
+  const detachedView = new DataView(detached)
+  detached.transfer(8)
+  const detachedErrors: string[] = []
+  for (const index of [Infinity, 0]) {
+    try { detachedView.setInt32(index, poisoned) } catch (error) { detachedErrors.push((error as Error).name) }
+  }
+  const afterDetached = conversions
+  return [errors.join(','), afterInvalid, range, afterBounds, afterValid, view.getInt32(0),
+    detachedErrors.join(','), afterDetached].join('/')
 }

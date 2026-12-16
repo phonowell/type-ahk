@@ -47,7 +47,7 @@ class ts_runtime_DataView {
     }
 
     Read(type, width, position := unset, littleEndian := false, extra*) {
-        offset := IsSet(position) ? ts_runtime_toInteger(position) : 0
+        offset := IsSet(position) ? ts_runtime_toIndex(position) : 0
         index := this.CheckBounds(offset, width)
         source := this.Buffer.Storage
         if width > 1 && !ts_runtime_truthy(littleEndian) {
@@ -63,7 +63,7 @@ class ts_runtime_DataView {
     }
 
     Write(type, width, position := unset, value := unset, littleEndian := false, extra*) {
-        offset := IsSet(position) ? ts_runtime_toInteger(position) : 0
+        offset := IsSet(position) ? ts_runtime_toIndex(position) : 0
         big := type == "Int64" || type == "UInt64"
         input := value ?? ts_runtime_undefined()
         if big
