@@ -33,12 +33,27 @@ class ts_runtime_DataView {
         }
     }
 
+    InBounds() {
+        if this.Buffer.Detached
+            return false
+        available := this.Buffer.Storage.Size - this.Offset
+        return available >= 0 && this.FixedCount <= available
+    }
+
     ByteOffset {
         get {
-            return Float(this.CheckBounds(0, 0))
+            return Float(this.InBounds() ? this.Offset : 0)
         }
     }
-    ByteLength => Float(this.Count)
+
+    ByteLength {
+        get {
+            if !this.InBounds()
+                return 0.0
+            available := this.Buffer.Storage.Size - this.Offset
+            return Float(this.FixedCount < 0 ? available : this.FixedCount)
+        }
+    }
 
     CheckBounds(offset, width) {
         if offset < 0 || offset > this.Count - width

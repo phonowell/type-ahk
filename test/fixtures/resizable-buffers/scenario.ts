@@ -20,9 +20,9 @@ export function resizableBuffers(): string {
     subTracking.length, view.getUint8(0), view.byteOffset].join('/')
   const copied = source.slice(1, 5)
   const transferred = source.transfer(9)
-  let detachView = false
-  try { trackingView.byteOffset } catch (error) { detachView = error instanceof TypeError }
-  const detached = [source.detached, source.byteLength, source.maxByteLength, fixed.length, whole.length, detachView].join(',')
+  let detachedAccess = false
+  try { trackingView.getUint8(0) } catch (error) { detachedAccess = error instanceof TypeError }
+  const detached = [source.detached, source.byteLength, source.maxByteLength, fixed.length, whole.length, detachedAccess].join(',')
   const fixedCopy = transferred.transferToFixedLength(13)
   let rejected = false
   try { fixedCopy.resize(8) } catch (error) { rejected = error instanceof TypeError }

@@ -1,0 +1,18 @@
+export function dataViewMetadata(): string {
+  const buffer = new ArrayBuffer(4, { maxByteLength: 8 })
+  const view = new DataView(buffer, 1, 2)
+  const auto = new DataView(buffer, 1)
+  new Uint8Array(buffer).set([1, 2, 3, 4])
+  const initial = [view.byteOffset, view.byteLength, auto.byteOffset, auto.byteLength].join(',')
+  buffer.resize(3)
+  const within = [view.byteOffset, view.byteLength, auto.byteOffset, auto.byteLength].join(',')
+  buffer.resize(2)
+  const fixedOutOfBounds = [view.byteOffset, view.byteLength, auto.byteOffset, auto.byteLength].join(',')
+  buffer.resize(4)
+  const restored = [view.byteOffset, view.byteLength, auto.byteOffset, auto.byteLength].join(',')
+  const source = new ArrayBuffer(2)
+  const detachedView = new DataView(source, 1)
+  source.transfer(2)
+  const detached = [detachedView.byteOffset, detachedView.byteLength].join(',')
+  return [initial, within, fixedOutOfBounds, restored, detached].join('|')
+}

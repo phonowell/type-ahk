@@ -209,6 +209,7 @@ const cases = [
   ['sparse-arrays/main', sparseArrays()],
   ['typed-array-elements/main', typedArrayElements() + '\n' + typedArrayOperations()],
   ['resizable-buffers/main', resizableBuffers()],
+  ['dataview-metadata/main', '1,2,1,3|1,2,1,2|0,0,1,1|1,2,1,3|0,0'],
   ['atomic-waits/main', await atomicWaits()],
   ['atomic-integer/main', atomicInteger()],
   ['math-intrinsics/main', mathIntrinsics()],
