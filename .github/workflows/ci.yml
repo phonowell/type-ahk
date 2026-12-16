@@ -42,7 +42,7 @@ on:
       test262_workers:
         description: Concurrent Test262 cases per shard
         type: number
-        default: 4
+        default: 2
   workflow_call:
 
 permissions:
@@ -81,7 +81,7 @@ jobs:
           TEST262_SHARD: ${{ matrix.shard }}
           TEST262_SHARDS: ${{ inputs.test262_shards || '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16' }}
           TEST262_FILTER: ${{ inputs.test262_filter }}
-          TEST262_WORKERS: ${{ inputs.test262_workers || 4 }}
+          TEST262_WORKERS: ${{ inputs.test262_workers || 2 }}
         run: |
           $archive = Join-Path $env:RUNNER_TEMP 'autohotkey.zip'
           $directory = Join-Path $env:RUNNER_TEMP 'autohotkey'
@@ -91,7 +91,7 @@ jobs:
           }
           Expand-Archive -Path $archive -DestinationPath $directory
           $env:AHK_EXE = Join-Path $directory 'AutoHotkey64.exe'
-          $workers = if ($env:TEST262_WORKERS) { $env:TEST262_WORKERS } else { '4' }
+          $workers = if ($env:TEST262_WORKERS) { $env:TEST262_WORKERS } else { '2' }
           if ($env:TEST262_MODE -eq 'full') {
             $shards = @($env:TEST262_SHARDS -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
             if ($shards.Count -eq 0) { throw 'test262_shards must list at least one shard' }
