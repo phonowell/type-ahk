@@ -68,5 +68,43 @@ export function privateMembers(): string {
   } catch {
     log('primitive rejected')
   }
+  log(privateErrors())
   return trace
+}
+
+function privateErrors(): string {
+  const trace: string[] = []
+  class Brand {
+    #method(): string { return 'method' }
+    get #accessor(): string { return 'accessor' }
+    writeMethod(): void {
+      // @ts-expect-error TypeScript reports the private method as read-only.
+      this.#method = 'value'
+    }
+    writeAccessor(): void {
+      // @ts-expect-error TypeScript reports the getter-only accessor as read-only.
+      this.#accessor = 'value'
+    }
+  }
+  const brand = new Brand()
+  for (const write of [brand.writeMethod, brand.writeAccessor]) {
+    try {
+      write.call(brand)
+    } catch (error) {
+      trace.push(error instanceof TypeError ? 'type' : 'other')
+    }
+  }
+  class ReusedBase {
+    constructor(value?: any) { return value }
+  }
+  class Reused extends ReusedBase {
+    #slot = 1
+  }
+  const reused = new Reused()
+  try {
+    new (Reused as any)(reused)
+  } catch (error) {
+    trace.push(error instanceof TypeError ? 'duplicate' : 'other')
+  }
+  return trace.join(',')
 }

@@ -598,12 +598,14 @@ ts_runtime_classDelete(receiver, member) {
 export const privateMemberRuntime = `ts_runtime_privateInstall(receiver, owner, key) {
     if !receiver.HasOwnProp("ts_runtime_privateElements")
         receiver.DefineProp("ts_runtime_privateElements", {Value: Map()})
+    else if receiver.ts_runtime_privateElements.Has(key)
+        throw TypeError("Private member already installed")
     receiver.ts_runtime_privateElements[key] := owner
 }
 
 ts_runtime_privateField(receiver, owner, key, value) {
-    receiver.DefineProp(key, {Value: value})
     ts_runtime_privateInstall(receiver, owner, key)
+    receiver.DefineProp(key, {Value: value})
 }
 
 ts_runtime_privateHas(receiver, owner, key) {
@@ -623,6 +625,10 @@ ts_runtime_privateReceiver(receiver, owner, key) {
 
 ts_runtime_privateWrite(receiver, owner, key, value) {
     target := ts_runtime_privateReceiver(receiver, owner, key)
+    descriptor := ts_runtime_classDescriptor(target, key)
+    if !descriptor || descriptor.HasOwnProp("Call") ||
+        descriptor.HasOwnProp("Get") && !descriptor.HasOwnProp("Set")
+        throw TypeError("Cannot assign to this private member")
     target.%key% := value
     return value
 }`
