@@ -85,9 +85,17 @@ function privateErrors(): string {
       // @ts-expect-error TypeScript reports the getter-only accessor as read-only.
       this.#accessor = 'value'
     }
+    addMethod(): void {
+      // @ts-expect-error TypeScript reports the private method as read-only.
+      this.#method += 1
+    }
+    subtractAccessor(): void {
+      // @ts-expect-error TypeScript reports the getter-only accessor as read-only.
+      this.#accessor -= 1
+    }
   }
   const brand = new Brand()
-  for (const write of [brand.writeMethod, brand.writeAccessor]) {
+  for (const write of [brand.writeMethod, brand.writeAccessor, brand.addMethod, brand.subtractAccessor]) {
     try {
       write.call(brand)
     } catch (error) {
@@ -106,5 +114,15 @@ function privateErrors(): string {
   } catch (error) {
     trace.push(error instanceof TypeError ? 'duplicate' : 'other')
   }
+  class Stable {
+    #method(): string { return 'method' }
+    read(): unknown { return this.#method }
+    shortCircuit(): unknown {
+      // @ts-expect-error TypeScript reports the private method as read-only.
+      return this.#method ||= () => { throw new Error('unused') }
+    }
+  }
+  const stable = new Stable()
+  trace.push(stable.shortCircuit() === stable.read() ? 'stable' : 'unstable')
   return trace.join(',')
 }

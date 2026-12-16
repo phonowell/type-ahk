@@ -220,7 +220,7 @@ export class MemberLowering {
     return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
   }
 
-  private readClassMethod(target: MemberValue): Expression {
+  readClassMethod(target: MemberValue): Expression {
     this.context.runtime.add('runtimeClass')
     return call(name('ts_runtime_classRead'), [target.object, { kind: 'string', value: target.property }])
   }

@@ -9,5 +9,6 @@ Private instance methods and accessors are available before the field initialize
 | PM1 | A differential fixture compares private fields, methods and accessors during construction, including inherited instance elements and static membership. |
 | PM2 | Repeated class evaluations have distinct private elements. Cross-class membership, reads and writes are checked, and rejected writes preserve the evaluation order of the right-hand side. |
 | PM3 | The differential fixture checks that assigning to a private method or getter-only accessor rejects with TypeError, and that reinitializing a private element on the same object rejects with TypeError. |
+| PM4 | Compound and logical writes to private methods and getter-only accessors reject with TypeError after the right-hand side is evaluated, while a short-circuited logical assignment returns the same method function object as a plain read. |
 
 [ECMAScript private element operations](https://tc39.es/ecma262/multipage/abstract-operations.html#sec-privateelementfind)

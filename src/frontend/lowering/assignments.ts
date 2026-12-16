@@ -200,11 +200,16 @@ export class AssignmentLowering {
           update = (value) => call(name('ts_runtime_classWrite'), [receiver, key, value])
         } else {
           const access = this.context.classes.classAccess(left, receiver)
-          const member = ts.isPropertyAccessExpression(left) && ts.isPrivateIdentifier(left.name)
-            ? memberExpression(cache(access.object), access.property) : access
-          if (member !== access || receiver.kind === 'name' && receiver.text === 'super') {
-            target = member
-            update = (value) => ({ kind: 'member-write', target: member, value })
+          const privateName = ts.isPropertyAccessExpression(left) && ts.isPrivateIdentifier(left.name)
+            ? left.name : undefined
+          if (privateName) {
+            const member = memberExpression(cache(access.object), access.property)
+            target = this.context.bindings.isMethod(privateName)
+              ? this.context.members.readClassMethod(member) : member
+            update = (value) => this.context.classes.privateOperation('Write', privateName, receiver, [value])
+          } else if (receiver.kind === 'name' && receiver.text === 'super') {
+            target = access
+            update = (value) => ({ kind: 'member-write', target: access, value })
           } else {
             this.context.runtime.add('classKey')
             const key: Expression = { kind: 'string', value: access.property }
