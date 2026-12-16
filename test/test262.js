@@ -15,7 +15,7 @@ const args = isMainThread ? parseArgs({
   options: {
     inventory: { type: 'boolean' }, 'parse-only': { type: 'boolean' }, filter: { type: 'string', multiple: true }, shard: { type: 'string', default: '1/1' },
     revision: { type: 'string' }, 'progress-file': { type: 'string' },
-    workers: { type: 'string', default: String(Math.min(2, availableParallelism())) },
+    workers: { type: 'string', default: String(Math.min(4, availableParallelism())) },
   },
 }) : workerData.args
 const { positionals: [directory], values } = args

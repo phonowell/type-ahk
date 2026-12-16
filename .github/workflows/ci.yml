@@ -29,8 +29,20 @@ on:
       test262:
         description: Run the pinned ECMAScript Test262 corpus on Windows
         type: choice
-        options: [off, smoke, full]
+        options: [off, smoke, targeted, full]
         default: off
+      test262_filter:
+        description: Path fragments for a targeted Test262 run, separated by commas or newlines
+        type: string
+        default: ''
+      test262_shards:
+        description: Comma-separated shard numbers for a full Test262 run
+        type: string
+        default: '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16'
+      test262_workers:
+        description: Concurrent Test262 cases per shard
+        type: number
+        default: 4
   workflow_call:
 
 permissions:
@@ -39,13 +51,13 @@ permissions:
 jobs:
   test262:
     name: Test262 shard ${{ matrix.shard }}
-    if: inputs.test262 == 'smoke' || inputs.test262 == 'full'
+    if: inputs.test262 == 'smoke' || inputs.test262 == 'full' || inputs.test262 == 'targeted'
     runs-on: windows-2022
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(inputs.test262 == 'full' && '[1,2,3,4,5,6,7,8]' || '[1]') }}
+        shard: ${{ fromJSON(inputs.test262 == 'full' && format('[{0}]', inputs.test262_shards) || '[1]') }}
     steps:
       - uses: actions/checkout@v4
       - run: git config --global core.autocrlf false
@@ -67,6 +79,9 @@ jobs:
         env:
           TEST262_MODE: ${{ inputs.test262 }}
           TEST262_SHARD: ${{ matrix.shard }}
+          TEST262_SHARDS: ${{ inputs.test262_shards || '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16' }}
+          TEST262_FILTER: ${{ inputs.test262_filter }}
+          TEST262_WORKERS: ${{ inputs.test262_workers || 4 }}
         run: |
           $archive = Join-Path $env:RUNNER_TEMP 'autohotkey.zip'
           $directory = Join-Path $env:RUNNER_TEMP 'autohotkey'
@@ -76,16 +91,41 @@ jobs:
           }
           Expand-Archive -Path $archive -DestinationPath $directory
           $env:AHK_EXE = Join-Path $directory 'AutoHotkey64.exe'
-          $options = if ($env:TEST262_MODE -eq 'full') {
-            @('--shard', "$env:TEST262_SHARD/8")
+          $workers = if ($env:TEST262_WORKERS) { $env:TEST262_WORKERS } else { '4' }
+          if ($env:TEST262_MODE -eq 'full') {
+            $shards = @($env:TEST262_SHARDS -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+            if ($shards.Count -eq 0) { throw 'test262_shards must list at least one shard' }
+            if ($env:TEST262_SHARD -notin $shards) { throw "Shard $env:TEST262_SHARD is not listed in test262_shards" }
+            $options = @('--shard', "$env:TEST262_SHARD/$($shards.Count)", '--workers', $workers)
+          } elseif ($env:TEST262_MODE -eq 'targeted') {
+            $filters = @($env:TEST262_FILTER -split '[\r\n,]+' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+            if ($filters.Count -eq 0) { throw 'test262_filter is required when test262=targeted' }
+            $options = @('--workers', $workers)
+            foreach ($filter in $filters) { $options += @('--filter', $filter) }
           } else {
-            @('--filter', 'built-ins/Math/abs/', '--filter', 'language/statements/async-function/evaluation-body-that-returns.js',
+            $options = @('--workers', $workers, '--filter', 'built-ins/Math/abs/', '--filter',
+              'language/statements/async-function/evaluation-body-that-returns.js',
               '--filter', 'built-ins/Object/hasOwn/toobject_null.js')
           }
           node test/test262.js test262 @options --progress-file test262-progress.ndjson > test262-result.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $summary = Get-Content test262-result.json -Raw | ConvertFrom-Json
-          $summary | Select-Object revision, attempted, passed, percentage | ConvertTo-Json
+          $summary | Select-Object revision, attempted, passed, percentage, counts | ConvertTo-Json -Depth 4
+          if ($env:TEST262_MODE -eq 'targeted' -and $summary.attempted -eq 0) {
+            throw 'No Test262 cases matched test262_filter'
+          }
+          if ($env:GITHUB_STEP_SUMMARY) {
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### Test262 $env:TEST262_MODE shard $env:TEST262_SHARD"
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- attempted $($summary.attempted), passed $($summary.passed), percentage $([math]::Round([double]$summary.percentage, 2))"
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- counts $($summary.counts | ConvertTo-Json -Compress)"
+            if ($env:TEST262_MODE -eq 'targeted') {
+              $failed = @($summary.results | Where-Object { $_.status -notin @('passed', 'excluded', 'fixture') })
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- failures $($failed.Count)"
+              foreach ($item in ($failed | Select-Object -First 30)) {
+                Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- $($item.path): $($item.status)"
+              }
+            }
+          }
           if ($env:TEST262_MODE -eq 'smoke') {
             $required = @(
               'built-ins/Math/abs/S15.8.2.1_A1.js',
@@ -100,6 +140,10 @@ jobs:
             foreach ($path in $required) {
               if ($path -notin $passedPaths) { throw "Test262 smoke regression: $path" }
             }
+          }
+          if ($env:TEST262_MODE -eq 'targeted') {
+            $failed = @($summary.results | Where-Object { $_.scope -in @('included', 'review') -and $_.status -ne 'passed' })
+            if ($failed.Count -gt 0) { throw "Targeted Test262 run has $($failed.Count) failing cases" }
           }
       - uses: actions/upload-artifact@v4
         if: always()
