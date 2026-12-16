@@ -216,7 +216,8 @@ export class AssignmentLowering {
         target = this.context.calls.errorOperation('errorProperty', [receiver, errorKey])
         update = (value) => this.context.calls.errorOperation('errorSet', [receiver, errorKey, value])
       } else if (usesDynamicProperties(kind)) {
-        const key = cache(this.context.members.dynamicKey(left, scope))
+        const rawKey = cache(this.context.members.dynamicKey(left, scope))
+        const key = cache(this.context.members.checkedDynamicKey(receiver, rawKey))
         target = this.context.members.dynamicOperation('Read', [receiver, key])
         update = (value) => this.context.members.dynamicOperation('Write', [receiver, key, value])
       } else if (kind === 'record') {
@@ -240,7 +241,8 @@ export class AssignmentLowering {
         target = call(memberExpression(receiver, 'Read'), [index])
         update = (value) => call(memberExpression(receiver, 'Write'), [index, value])
       } else {
-        const key = cache(this.context.members.dynamicKey(left, scope))
+        const rawKey = cache(this.context.members.dynamicKey(left, scope))
+        const key = cache(this.context.members.checkedDynamicKey(receiver, rawKey))
         target = this.context.members.dynamicOperation('Read', [receiver, key])
         update = (value) => this.context.members.dynamicOperation('Write', [receiver, key, value])
       }

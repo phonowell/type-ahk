@@ -86,5 +86,32 @@ export async function memberUpdates(): Promise<string> {
     Number.isNaN(oldHole) && Number.isNaN(fromHole)
   const numberCorrect = Object.is(oldZero, -0) && negativeZero === 1 && large === 9007199254740992
   return `${counter}/${inherited}/${trace}${post},${pre},${keep},${changed},${afterAwait},${stored},${target.value}/` +
-    `${sparseCorrect},${numberCorrect},${indexed},${position},${moved},${oldBig},${big}`
+    `${sparseCorrect},${numberCorrect},${indexed},${position},${moved},${oldBig},${big}/${propertyKeyOrder()}`
+}
+
+function propertyKeyOrder(): string {
+  let trace = ''
+  const base: any = null
+  const prop: any = { toString() { trace += 'key/'; return 'value' } }
+  let assigned = ''
+  try { base[prop] = (() => { trace += 'rhs/'; return 1 })() } catch (error) { assigned = (error as Error).name }
+  const simple = trace + ':' + assigned
+  trace = ''
+  let read = ''
+  try { base[prop] } catch (error) { read = (error as Error).name }
+  const readResult = trace + ':' + read
+  trace = ''
+  let compound = ''
+  try { base[prop] += (() => { trace += 'rhs/'; return 1 })() } catch (error) { compound = (error as Error).name }
+  const compoundResult = trace + ':' + compound
+  trace = ''
+  let keyed = ''
+  class KeyError extends Error {}
+  try { base[(() => { trace += 'key/'; throw new KeyError() })()] += 1 } catch (error) { keyed = (error as Error).constructor.name }
+  const thrown = trace + ':' + keyed
+  trace = ''
+  let deleted = ''
+  try { delete base[prop] } catch (error) { deleted = (error as Error).name }
+  const deleteResult = trace + ':' + deleted
+  return [simple, readResult, compoundResult, thrown, deleteResult].join('|')
 }

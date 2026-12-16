@@ -2,6 +2,7 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
     static classKeys := ts_runtime_classStringKeys()
     if ts_runtime_isNullish(receiver)
         throw TypeError("Cannot read a property of null or undefined")
+    key := ts_runtime_propertyKey(key)
     if receiver is ts_runtime_RecordMap
         return receiver[key]
     if IsObject(receiver) && ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride") {
@@ -115,6 +116,9 @@ ts_runtime_overriddenProperty(object, key, receiver) {
 }
 
 ts_runtime_dynamicWrite(receiver, key, value) {
+    if ts_runtime_isNullish(receiver)
+        throw TypeError("Cannot assign to a property of this value")
+    key := ts_runtime_propertyKey(key)
     if receiver is ts_runtime_RegExp {
         if key == "lastIndex"
             return receiver.LastIndex := value
@@ -154,6 +158,12 @@ ts_runtime_dynamicWrite(receiver, key, value) {
     if !ObjHasOwnProp(receiver, member) && !(ts_runtime_sourceFunctionProperty(receiver, key) is Integer)
         throw TypeError("Cannot assign to a read-only function property")
     return ts_runtime_classWrite(receiver, member, value)
+}
+
+ts_runtime_dynamicKey(receiver, key) {
+    if ts_runtime_isNullish(receiver)
+        throw TypeError("Cannot read a property of null or undefined")
+    return ts_runtime_propertyKey(key)
 }
 
 ts_runtime_dynamicHas(key, receiver) {
@@ -238,6 +248,7 @@ ts_runtime_ordinaryHasInstance(target, value := unset, *) {
 export const dynamicDeleteRuntime = `ts_runtime_dynamicDelete(receiver, key) {
     if ts_runtime_isNullish(receiver)
         throw TypeError("Cannot delete a property of null or undefined")
+    key := ts_runtime_propertyKey(key)
     if receiver is Map
         return ts_runtime_recordDelete(receiver, key)
     if receiver is Array

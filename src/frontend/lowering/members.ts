@@ -251,7 +251,12 @@ export class MemberLowering {
     member: ts.PropertyAccessExpression | ts.ElementAccessExpression, scope: Scope,
   ): Expression {
     return ts.isPropertyAccessExpression(member) ? this.context.records.recordKey(member.name)
-      : this.context.runtimeCall('propertyKey', [this.context.expressions.lower(member.argumentExpression, scope)])
+      : this.context.expressions.lower(member.argumentExpression, scope)
+  }
+
+  checkedDynamicKey(receiver: Expression, key: Expression): Expression {
+    this.context.runtime.add('dynamicDispatch')
+    return call(name('ts_runtime_dynamicKey'), [receiver, key])
   }
 
   callDynamicMember(
