@@ -225,6 +225,7 @@ const cases = [
   ['symbol-intrinsics/main', symbolIntrinsics()],
   ['binary-intrinsics/main', binaryIntrinsics()],
   ['date-promise-intrinsics/main', await datePromiseIntrinsics()],
+  ['date-setter-order/main', Array.from({ length: 12 }, () => 'true:1:0').join('/')],
   ['property-enumeration/main', await propertyEnumeration()],
   ['global-math/main', globalMath()],
   ['script-globals/main', 'true/true/true/4/6/true/true/undefined/true'],

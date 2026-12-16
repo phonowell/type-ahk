@@ -41,11 +41,11 @@ export async function datePromiseIntrinsics(): Promise<string> {
     date.getTime === description.value, description.enumerable, getTime.call(date), dateParse('1970-01-01T00:00:00Z'),
     (DateConstructor.prototype as any).toGMTString === Date.prototype.toUTCString, typeof DateConstructor(), toJSON.call(requested),
     Object.is(Promise.prototype.catch.call(thenable, rejected), rejected), then === future.then, borrowed, passThrough,
-    rejectedDate, rejectedPromise, rejectedExecutor, dateSetterOrder(), await promiseCapabilities(),
+    rejectedDate, rejectedPromise, rejectedExecutor, await promiseCapabilities(),
   ].join('|')
 }
 
-function dateSetterOrder(): string {
+export function dateSetterOrder(): string {
   const setters = ['setDate', 'setMonth', 'setHours', 'setMinutes', 'setSeconds', 'setMilliseconds',
     'setUTCDate', 'setUTCMonth', 'setUTCHours', 'setUTCMinutes', 'setUTCSeconds', 'setUTCMilliseconds'] as const
   const results: string[] = []
