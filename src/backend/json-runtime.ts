@@ -153,32 +153,71 @@ ts_runtime_jsonStringStops() {
 }
 
 ts_runtime_jsonRevive(holder, key, reviver) {
-    value := ts_runtime_jsonGet(holder, key)
-    if value is Array {
-        Loop value.Length {
-            index := A_Index
-            revived := ts_runtime_jsonRevive(value, String(index - 1), reviver)
-            if revived == ts_runtime_undefined() {
-                if value.Has(index)
-                    value.Delete(index)
-            } else {
-                if index > value.Length
-                    value.Length := index
-                value[index] := revived
+    value := ts_runtime_dynamicRead(holder, key)
+    if ts_runtime_isObjectValue(value) {
+        if ts_runtime_jsonIsArray(value) {
+            length := ts_runtime_jsonLength(ts_runtime_dynamicRead(value, "length"))
+            index := 0.0
+            while index < length {
+                property := ts_runtime_jsonIndexKey(index)
+                revived := ts_runtime_jsonRevive(value, property, reviver)
+                if revived == ts_runtime_undefined()
+                    ts_runtime_jsonDelete(value, property)
+                else
+                    ts_runtime_tryDefineDescriptor(value, property, ts_runtime_dataDescriptor(revived))
+                index += 1
             }
-        }
-    } else if value is ts_runtime_RecordMap {
-        for property in ts_runtime_recordKeys(value) {
-            revived := ts_runtime_jsonRevive(value, property, reviver)
-            if revived == ts_runtime_undefined() {
-                if value.HasOwnKey(property)
-                    try value.Delete(property)
-            } else if !value.Attributes.Has(property) || value.Attributes[property].Configurable {
-                value.StoreDescriptor(property, Map("value", revived, "enumerable", true, "configurable", true, "writable", true))
+        } else {
+            keys := []
+            for property in ts_runtime_objectOwnKeys(value, false)
+                if ts_runtime_ownEnumerable(value, property)
+                    keys.Push(property)
+            for property in keys {
+                revived := ts_runtime_jsonRevive(value, property, reviver)
+                if revived == ts_runtime_undefined()
+                    ts_runtime_jsonDelete(value, property)
+                else
+                    ts_runtime_tryDefineDescriptor(value, property, ts_runtime_dataDescriptor(revived))
             }
         }
     }
     return ts_runtime_callWithReceiver(reviver, holder, key, value)
+}
+
+ts_runtime_jsonIsArray(value) {
+    while Type(value) == "ts_runtime_Proxy" {
+        if !value.Handler
+            throw TypeError("Proxy has been revoked")
+        value := value.Target
+    }
+    return value is Array
+}
+
+ts_runtime_jsonLength(value) {
+    number := ts_runtime_toInteger(value)
+    if number <= 0
+        return 0.0
+    if number > 9007199254740991
+        return 9007199254740991.0
+    return Float(number)
+}
+
+ts_runtime_jsonIndexKey(index) {
+    return String(Integer(index))
+}
+
+ts_runtime_jsonDelete(holder, key) {
+    if Type(holder) == "ts_runtime_Proxy"
+        return holder.Operation("deleteProperty", key)
+    if holder is Array
+        return ts_runtime_arrayDeleteProperty(holder, key)
+    descriptor := ts_runtime_ownPropertyDescriptor(holder, key)
+    if !descriptor
+        return true
+    if !descriptor["configurable"]
+        return false
+    ts_runtime_dynamicDelete(holder, key)
+    return true
 }
 
 ts_runtime_jsonGet(holder, key) {

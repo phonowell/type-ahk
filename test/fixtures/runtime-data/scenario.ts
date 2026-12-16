@@ -31,7 +31,77 @@ function jsonCases(): string {
   }
   return [compact, pretty, filtered, order.join('|'), hooks.join('|'), hooked, cyclic, syntax,
     Object.is(JSON.parse('-0'), -0), JSON.parse('1e400') === Infinity,
-    JSON.stringify({ date: new Date(0) }), JSON.stringify('🌍'), JSON.stringify(undefined) === undefined, jsonStringSpans()].join('/')
+    JSON.stringify({ date: new Date(0) }), JSON.stringify('🌍'), JSON.stringify(undefined) === undefined,
+    jsonStringSpans(), jsonReviverSemantics()].join('/')
+}
+
+function jsonReviverSemantics(): string {
+  const fixed = JSON.parse('[1, 2]', function (key, value: number) {
+    if (key === '0') Object.defineProperty(this, '1', { configurable: false })
+    if (key === '1') return 22
+    return value
+  }) as number[]
+  const arrayEvents: string[] = []
+  const proxyArray: any = new Proxy([1, 2], {
+    get(target, key, receiver) {
+      if (String(key) === 'length' || String(key) === '0' || String(key) === '1')
+        arrayEvents.push('get-' + String(key))
+      return Reflect.get(target, key, receiver)
+    },
+    defineProperty(target, key, descriptor) {
+      arrayEvents.push('define-' + String(key))
+      return Reflect.defineProperty(target, key, descriptor)
+    },
+    deleteProperty(target, key) {
+      arrayEvents.push('delete-' + String(key))
+      return Reflect.deleteProperty(target, key)
+    },
+  })
+  const arrayResult = JSON.parse('[0, 0]', function (key, value) {
+    if (this === proxyArray) return key === '0' ? undefined : 5
+    if (key === '0') this[1] = proxyArray
+    return value
+  }) as any[]
+  const objectEvents: string[] = []
+  const proxyObject: any = new Proxy({ a: 1, b: 2 }, {
+    ownKeys(target) {
+      objectEvents.push('keys')
+      return Reflect.ownKeys(target)
+    },
+    getOwnPropertyDescriptor(target, key) {
+      objectEvents.push('desc-' + String(key))
+      return Reflect.getOwnPropertyDescriptor(target, key)
+    },
+    get(target, key, receiver) {
+      objectEvents.push('get-' + String(key))
+      return Reflect.get(target, key, receiver)
+    },
+    defineProperty(target, key, descriptor) {
+      objectEvents.push('define-' + String(key))
+      return Reflect.defineProperty(target, key, descriptor)
+    },
+  })
+  const objectResult = JSON.parse('{"a":0,"b":0}', function (key, value) {
+    if (this === proxyObject && key === 'a') return 7
+    if (key === 'a' && this.b === 0) this.b = proxyObject
+    return value
+  }) as { a: number; b: any }
+  Array.prototype[1] = 3
+  let fallback: any
+  try {
+    fallback = JSON.parse('[1, 2]', function (key, value) {
+      if (key === '0') delete this[1]
+      return value
+    })
+  } finally {
+    delete (Array.prototype as any)[1]
+  }
+  const objectTrace = objectEvents.join(',')
+  const proxyA = proxyObject.a
+  const proxyB = proxyObject.b
+  return [fixed[0], fixed[1], arrayResult[0], arrayResult[1] === proxyArray,
+    arrayEvents.join(','), objectResult.a, objectResult.b === proxyObject, proxyA, proxyB,
+    objectTrace, fallback[0], fallback[1], fallback.hasOwnProperty('1')].join('/')
 }
 
 function jsonStringSpans(): string {
