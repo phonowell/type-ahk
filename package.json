@@ -37,6 +37,8 @@
     "preview:build": "pnpm run build && node preview/build.js",
     "test": "pnpm run build && node --test test/*.test.js",
     "test:windows": "pnpm run preview:build && node test/windows.js && node test/preview-windows.js && node test/workspace.js",
+    "test262:fetch": "node tools/fetch-test262.mjs",
+    "test262:compare": "node test/test262-compare.js",
     "prepack": "pnpm run build",
     "benchmark": "pnpm run preview:build && node benchmark/run.js"
   },
