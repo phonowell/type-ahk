@@ -81,7 +81,30 @@ export function arithmeticCoercion(): string {
   } catch {
     trace += 'unsigned-error/'
   }
-  return `${trace}${joined}/${product}/${numeric}/${big}/${shifted}/${scalar}/${absent}/${unary}/${target as string}/${failed.value}/${numericUpdates()}/${numericConstants()}`
+  return `${trace}${joined}/${product}/${numeric}/${big}/${shifted}/${scalar}/${absent}/${unary}/${target as string}/${failed.value}/${numericUpdates()}/${numericConstants()}/${conversionOrder()}`
+}
+
+function conversionOrder(): string {
+  trace = ''
+  const left = {
+    valueOf(): symbol {
+      trace += 'left/'
+      return Symbol('left')
+    },
+  }
+  const right = {
+    valueOf(): number {
+      trace += 'right/'
+      throw new Error('The right conversion must not run')
+    },
+  }
+  let error = ''
+  try {
+    multiply(left, right)
+  } catch (caught) {
+    error = (caught as Error).name
+  }
+  return trace + ':' + error
 }
 
 function numericConstants(): string {
