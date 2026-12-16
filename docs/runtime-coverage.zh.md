@@ -45,7 +45,7 @@ Test262 固定到 `44cb9212bee64bec2775f53af2c988662818eb66`。候选用例来�
 
 运行 `node test/test262.js <固定版本的 Test262 检出目录> --inventory` 可导出候选用例及其适用性。当前清单有 52,507 个文件，纳入 39,977 个用例，另外记录 286 个夹具。GitHub Actions 的 CI 工作流选择 `test262=full` 可在 Windows 分片运行并生成汇总。每个分片默认同时运行最多两个用例，保留逐条进度记录。本地使用 `--parse-only` 可在没有 AutoHotkey 的环境中验证语法负例。报告保留编译器匹配的语法诊断及其原始源码位置。执行器暂无法验证的宿主接口、语法和模块解析用例仍计入分母。 [执行器](../test/test262.js) · [早期错误验证](../specs/125-test262-early-errors.md) · [CI](../.github/workflows/ci.yml)
 
-执行器记录每条用例的 AutoHotkey 耗时。为构造完整 Unicode 输入的生成用例提供 20 秒预算，其他运行时用例为 5 秒。
+执行器记录每条用例的 AutoHotkey 耗时。为构造完整 Unicode 输入的生成用例提供 30 秒预算，其他运行时用例为 5 秒。
 
 Windows 基线 `27da388` 在 39,977 条适用用例中通过 3,995 条（10.0%）。`5eadf2a` 全量通过 28,532 条（71.37%），较 `729046f` 的 28,474 条（71.23%）增加 58 条。该轮有 3,602 个编译器拒绝、579 个辅助代码编译失败、6,207 个实际结果不符、613 个适配失败和 444 个执行失败。单条五秒的执行限制仍影响 Unicode 正则用例。部分 Promise 竞速和 await 用例在已测修订之间也出现了通过与失败交替。`5eadf2a` 已通过 Windows 验收。 [首次全量](https://github.com/phonowell/type-ahk/actions/runs/47311374826) · [上次全量](https://github.com/phonowell/type-ahk/actions/runs/47548570267) · [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/47608072227)
 

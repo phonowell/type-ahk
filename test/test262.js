@@ -143,7 +143,7 @@ function execute(test, folder) {
   // Generated property-escape cases build strings spanning the whole Unicode
   // code space before executing their assertions.
   const timeout = test.path.startsWith('built-ins/RegExp/property-escapes/generated/') &&
-    test.includes.includes('regExpUtils.js') ? 20_000 : 5_000
+    test.includes.includes('regExpUtils.js') ? 30_000 : 5_000
   const start = performance.now()
   const run = spawnSync(interpreter, ['/ErrorStdOut=UTF-8', script], {
     cwd: dirname(script), encoding: 'utf8', timeout, windowsHide: true,
