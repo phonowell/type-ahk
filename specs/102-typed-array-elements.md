@@ -8,3 +8,5 @@
 | TA4 | Fixed typed arrays support callback traversal, searches, reductions, joining, filling, overlapping copyWithin, reversal, replacement and stable sorting. Callbacks receive the original view. Copies preserve the element format. Default sorting orders numerically, distinguishes signed zero, and places NaN last. |
 
 Resizable and detached buffer semantics are tracked in the compatibility inventory. This spec uses fixed buffers.
+
+A canonical numeric key stops prototype lookup at a typed array even for an invalid index. An invalid index write converts the value only when the typed array is itself the receiver.

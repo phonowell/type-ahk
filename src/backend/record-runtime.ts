@@ -35,7 +35,7 @@ export const recordRuntime = {
         return ts_runtime_readPropertyFrom(owner, key, receiver)
     }
 
-    FindOwner(key) {
+    FindOwner(key, writing := false) {
         owner := this
         while ts_runtime_isObjectValue(owner) {
             if Type(owner) == "ts_runtime_Proxy"
@@ -45,6 +45,8 @@ export const recordRuntime = {
                     return owner
                 owner := owner.GetPrototype()
             } else {
+                if HasProp(owner, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
+                    return writing || ts_runtime_validTypedIndex(owner, index) ? owner : false
                 if ts_runtime_ownPropertyDescriptor(owner, key)
                     return owner
                 owner := ts_runtime_objectGetPrototype(owner)
@@ -62,8 +64,10 @@ export const recordRuntime = {
     }
 
     TrySet(key, value, receiver) {
-        owner := this.FindOwner(key)
+        owner := this.FindOwner(key, true)
         if owner {
+            if HasProp(owner, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
+                return ts_runtime_typedIndexSet(owner, index, value, receiver)
             if Type(owner) == "ts_runtime_Proxy"
                 return owner.TrySet(key, value, receiver)
             setter := ts_runtime_inheritedSetter(owner, key)

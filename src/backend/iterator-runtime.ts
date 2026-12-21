@@ -99,17 +99,17 @@ class ts_runtime_ArrayIterator {
     Next(*) {
         if this.Finished
             return this.Close()
+        index := this.Index
         if IsObject(this.Source) && HasProp(this.Source, "ts_runtime_jsTypedArrayName") {
             this.Source.RequireValid()
             length := this.Source.Count
         } else
             length := ts_runtime_arrayLikeLength(this.Source)
-        if this.Index >= length {
+        if index >= length {
             this.Finished := true
             return this.Close()
         }
-        index := this.Index
-        this.Index += 1
+        this.Index := index + 1
         if this.Mode == "keys"
             value := Float(index)
         else {

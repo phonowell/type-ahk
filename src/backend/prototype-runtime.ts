@@ -174,6 +174,8 @@ ts_runtime_prototypeProperty(prototype, key, receiver) {
     while ts_runtime_isObjectValue(prototype) {
         if prototype is ts_runtime_RecordMap
             return prototype.ReadProperty(key, receiver)
+        if HasProp(prototype, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
+            return ts_runtime_validTypedIndex(prototype, index) ? prototype.Read(index) : ts_runtime_undefined()
         descriptor := ts_runtime_ownPropertyDescriptor(prototype, key)
         if descriptor
             return ts_runtime_readDescriptor(descriptor, receiver)
@@ -216,6 +218,8 @@ ts_runtime_setOverriddenProperty(object, key, value, receiver) {
     while ts_runtime_isObjectValue(cursor) {
         if Type(cursor) == "ts_runtime_Proxy"
             return cursor.TrySet(key, value, receiver)
+        if HasProp(cursor, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
+            return ts_runtime_typedIndexSet(cursor, index, value, receiver)
         descriptor := ts_runtime_ownPropertyDescriptor(cursor, key)
         if descriptor {
             if descriptor.Has("set") {

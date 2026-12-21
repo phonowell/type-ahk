@@ -1,4 +1,11 @@
 export function arrayPropertyMethods(): string {
+  let nested = false
+  let nestedKey = -1
+  const keys: ArrayIterator<number> = Array.prototype.keys.call({ get length() {
+    if (!nested) { nested = true; nestedKey = keys.next().value! }
+    return 2
+  } })
+  if (keys.next().value !== 0 || nestedKey !== 0 || keys.next().value !== 1) throw new Error('reentrant iterator')
   const localized = [{ toLocaleString() { return "custom" } }, null, undefined].toLocaleString()
   if (localized !== "custom,," || Array.prototype.flat.length !== 0) throw new Error("array method contract")
   const source = { 0: 'a', 2: 'b', length: 3 }

@@ -15,3 +15,5 @@
 | IP4 | Array literals and argument lists with spread observe the current iterator even when the spread operand has an array type. A throwing `value` getter ends a synchronous for-of without invoking the iterator's `return` method. |
 
 [ECMAScript iteration operations](https://tc39.es/ecma262/2026/multipage/abstract-operations.html#sec-operations-on-iterator-objects)
+
+Array iterator next snapshots its index before reading length. Reentrant calls from a length accessor see the same index and each advance from that snapshot.

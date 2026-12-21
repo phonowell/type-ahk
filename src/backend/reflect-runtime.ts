@@ -128,11 +128,7 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
         if target is ts_runtime_RegExp
             return target.TrySet(key, second, receiver ?? target)
         if HasProp(target, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index) {
-            if !IsSet(receiver) || receiver == target {
-                target.Write(index, second)
-                return true
-            }
-            return ts_runtime_validTypedIndex(target, index) ? ts_runtime_reflectSetOther(receiver, key, second) : true
+            return ts_runtime_typedIndexSet(target, index, second, receiver ?? target)
         }
         return ts_runtime_setOverriddenProperty(target, key, second, receiver ?? target)
     case "has": return ts_runtime_dynamicHas(key, target)

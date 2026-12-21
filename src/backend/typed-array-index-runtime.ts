@@ -21,6 +21,14 @@ ts_runtime_validTypedIndex(view, index) {
     return ts_runtime_numberIsFinite(index) && index >= 0 && index < view.Count && index == Floor(index)
 }
 
+ts_runtime_typedIndexSet(view, index, value, receiver) {
+    if receiver == view {
+        view.Write(index, value)
+        return true
+    }
+    return !ts_runtime_validTypedIndex(view, index) || ts_runtime_reflectSetOther(receiver, String(Integer(index)), value)
+}
+
 ts_runtime_defineTypedArrayIndex(view, key, changes) {
     if !ts_runtime_canonicalTypedIndex(key, &index) || !ts_runtime_validTypedIndex(view, index)
         return false
