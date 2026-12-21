@@ -61,3 +61,7 @@ Repeated character sets share bounded immutable bitmaps. Dense array searches
 resume ordinary lookup at a hole. Forward integer view copies over distinct buffers
 can copy bytes in bulk, retaining the final counter and clipping short destinations.
 Overlapping views still copy in ascending index order.
+
+Generated script-global programs disable AutoHotkey line history to reduce
+interpreter overhead. Primitive string concatenation, in-range numeric indexing
+and percent-encoded bytes avoid intermediate conversions.

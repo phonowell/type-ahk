@@ -117,10 +117,20 @@ ts_runtime_uriDecode(text, reserved) {
     return result
 }
 
+ts_runtime_uriPairs() {
+    pairs := Map()
+    Loop 256
+        pairs[Format("{:02X}", A_Index - 1)] := A_Index - 1
+    return pairs
+}
+
 ts_runtime_uriByte(text, index) {
     ; Read ASCII digits directly so an isolated surrogate cannot cause a PCRE error.
     if index + 2 > StrLen(text) || NumGet(StrPtr(text), (index - 1) * 2, "UShort") != 37
         throw ts_runtime_URIError("Malformed URI escape")
+    static pairs := ts_runtime_uriPairs()
+    if pairs.Has(pair := SubStr(text, index + 1, 2))
+        return pairs[pair]
     byte := 0
     Loop 2 {
         unit := NumGet(StrPtr(text), (index + A_Index - 1) * 2, "UShort")

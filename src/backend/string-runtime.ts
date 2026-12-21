@@ -33,6 +33,8 @@ ts_runtime_stringSource(value) {
 }
 
 ts_runtime_stringGet(value, key) {
+    if value is String && key is Float && key >= 0 && key < StrLen(value) && key == Integer(key)
+        return SubStr(value, Integer(key) + 1, 1)
     if value is Map
         return ts_runtime_dynamicRead(value, key)
     text := ts_runtime_stringSource(value)

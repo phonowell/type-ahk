@@ -283,6 +283,8 @@ export const utf16OrderRuntime = `ts_runtime_utf16Order(left, right) {
 }`
 
 export const arithmeticRuntime = `ts_runtime_arithmetic(operator, left, right) {
+    if operator == "+" && left is String && right is String
+        return left . right
     if !(left is Float && right is Float) {
         hint := operator == "+" ? "default" : "number"
         left := ts_runtime_toPrimitive(left, hint)

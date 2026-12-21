@@ -19,7 +19,8 @@ export const stringConstructionRuntime = `ts_runtime_stringConstruct(method, val
         if !(number is Float)
             throw TypeError("String character arguments must convert to Numbers")
         if method == "fromCharCode" {
-            code := ts_runtime_numberIsFinite(number) ? Integer(Mod(ts_runtime_toInteger(number), 65536)) & 65535 : 0
+            code := number >= 0 && number <= 65535 ? Integer(number)
+                : ts_runtime_numberIsFinite(number) ? Integer(Mod(ts_runtime_toInteger(number), 65536)) & 65535 : 0
         } else {
             if !(number >= 0 && number <= 0x10FFFF) || number != Floor(number)
                 throw ts_runtime_RangeError("Invalid Unicode code point")

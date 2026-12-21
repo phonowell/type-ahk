@@ -83,7 +83,7 @@ ts_runtime_scriptRead(key) {
         return cell.Value
     }
     static missing := {}
-    globalObject := ts_runtime_globalObject()
+    static globalObject := ts_runtime_globalObject()
     value := globalObject.Get(key, missing)
     if value != missing
         return value
@@ -125,7 +125,7 @@ ts_runtime_scriptWrite(key, strict, value) {
             throw TypeError("Cannot assign to constant " . key)
         return cell.Value := value
     }
-    globalObject := ts_runtime_globalObject()
+    static globalObject := ts_runtime_globalObject()
     if strict && !globalObject.Has(key)
         throw UnsetError(key . " is not defined", -1)
     if !globalObject.TrySet(key, value, globalObject) && strict

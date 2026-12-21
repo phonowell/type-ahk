@@ -112,6 +112,8 @@ ts_runtime_zeroes(count) {
 }
 
 ts_runtime_int32(value) {
+    if value >= -2147483648 && value <= 2147483647
+        return Integer(value)
     if Type(value) == "Float" && !ts_runtime_numberIsFinite(value)
         return 0
     whole := value < 0 ? Ceil(value) : Floor(value)

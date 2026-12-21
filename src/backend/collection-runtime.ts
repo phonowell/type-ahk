@@ -266,8 +266,10 @@ ts_runtime_arraySearch(items, reverse, includes, searched := unset, start := uns
         && !ObjHasOwnProp(items, "ts_runtime_prototypeOverride") && ObjGetBase(items) == Array.Prototype {
         while position >= 0 && position < length && items.Has(Integer(position) + 1) {
             value := items[Integer(position) + 1]
-            if (searched is Float && value is Float && searched == value) || ts_runtime_strictEqual(value, searched)
-                || (includes && ts_runtime_numberIsNaN(value) && ts_runtime_numberIsNaN(searched))
+            if searched is Float && value is Float {
+                if searched == value || (includes && searched != searched && value != value)
+                    return includes ? true : Float(position)
+            } else if ts_runtime_strictEqual(value, searched)
                 return includes ? true : Float(position)
             position += reverse ? -1 : 1
         }

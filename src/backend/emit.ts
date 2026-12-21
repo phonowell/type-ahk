@@ -244,7 +244,7 @@ export function emit(script: Script, includeMap: boolean): { code: string; sourc
     '    return ' + collection('Map(', classKeys, ')', 1) + '\n}'
   const runtime = resolveRuntime(script.runtime)
   const helpers = runtimeHelpers(runtime, classKeyTable).flatMap((helper) => helper.split('\n'))
-  const lines = ['#Requires AutoHotkey v2.0', ...includes, '', ...helpers]
+  const lines = ['#Requires AutoHotkey v2.0', ...includes, ...(script.runtime.has('scriptGlobal') ? ['ListLines false'] : []), '', ...helpers]
   const sourceMap: SourceMapping[] = []
   const write = (text: string, source?: SourcePosition) => {
     for (const line of text.split('\n')) {
