@@ -48,12 +48,21 @@ export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols :=
     }
     if ts_runtime_isObjectValue(source) {
         own := ts_runtime_classOwnKeys(source, true)
+        if ts_runtime_classPropertyTarget(source) && ObjHasOwnProp(source, "Prototype") {
+            ordered := ts_runtime_RecordMap()
+            for key in ["length", "name"] {
+                if own.HasOwnKey(key) || !(ts_runtime_sourceFunctionProperty(source, key) is Integer)
+                    ordered.SetData(key, 0)
+            }
+            ordered.SetData("prototype", 0)
+            for key in own.Order
+                ordered.SetData(key, 0)
+            return ts_runtime_ownRecordKeys(ordered, symbols)
+        }
         for key in ["length", "name"] {
             if !(ts_runtime_sourceFunctionProperty(source, key) is Integer) && !own.HasOwnKey(key)
                 keys.Push(key)
         }
-        if ts_runtime_classPropertyTarget(source) && ObjHasOwnProp(source, "Prototype")
-            keys.Push("prototype")
         keys.Push(ts_runtime_ownRecordKeys(own, symbols)*)
     }
     return keys

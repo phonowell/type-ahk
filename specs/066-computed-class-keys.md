@@ -15,3 +15,5 @@ See [067 Suspension during class definition](067-suspended-class-definitions.md)
 Computed method and accessor names preserve their source spelling when the same key is used in a statically named member elsewhere. For example, a getter with a computed key `read` has the function name `get read`.
 
 Computed static methods, accessors and fields cannot redefine the nonconfigurable prototype. Private names in computed keys resolve against the class under construction. Reading a setter-only private property throws TypeError. JavaScript static methods named constructor remain distinct from the instance constructor.
+
+Duplicate methods replace earlier methods of the same name. Numeric static keys precede length, name and prototype, and redefining an existing static key retains its position.

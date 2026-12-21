@@ -76,6 +76,17 @@ export class ClassLowering {
     if (node.members.some((member) => member.name && ts.isComputedPropertyName(member.name) &&
         (this.isDynamicClassKey(member.name.expression) || hasModifier(member, ts.SyntaxKind.StaticKeyword) &&
           ts.isStringLiteralLike(member.name.expression) && member.name.expression.text === 'prototype'))) return false
+    // AHK rejects duplicate method declarations. Runtime installation lets a
+    // later JavaScript method replace an earlier one with the same key.
+    const methods = new Set<string>()
+    for (const member of node.members) {
+      if (!ts.isMethodDeclaration(member) || !member.body || ts.isPrivateIdentifier(member.name)) continue
+      const key = member.name
+      if (ts.isComputedPropertyName(key) && !ts.isStringLiteralLike(key.expression) && !ts.isNumericLiteral(key.expression)) continue
+      const id = String(hasModifier(member, ts.SyntaxKind.StaticKeyword)) + ':' + classKey(key).text
+      if (methods.has(id)) return false
+      methods.add(id)
+    }
     const computedSuper = (child: ts.Node): true | undefined => {
       if (ts.isClassLike(child) || ts.isTypeNode(child)) return undefined
       if (ts.isElementAccessExpression(child) && child.expression.kind === ts.SyntaxKind.SuperKeyword &&

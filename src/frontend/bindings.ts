@@ -435,14 +435,17 @@ export class Bindings {
       if (ts.isIdentifier(node)) {
         const symbol = this.checker.getSymbolAtLocation(node)
         const declaration = symbol && aliasTarget(this.checker, symbol).valueDeclaration
+        const parent = node.parent
+        const write = ts.isBinaryExpression(parent) && node === parent.left &&
+          parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment ||
+          (ts.isPostfixUnaryExpression(parent) || ts.isPrefixUnaryExpression(parent)) &&
+          (parent.operator === ts.SyntaxKind.PlusPlusToken || parent.operator === ts.SyntaxKind.MinusMinusToken)
+        if (write && file === this.scriptFile && symbol && (this.isStandard(node, node.text) || this.isGlobalThis(node)))
+          this.scriptBindings.add(symbol)
         if (declaration && (ts.isFunctionDeclaration(declaration) || ts.isClassDeclaration(declaration)) &&
             declaration.getSourceFile() === file && ts.isSourceFile(declaration.parent)) {
           if (ts.isClassDeclaration(declaration) && node.pos < declaration.pos) this.runtimeClasses.add(declaration)
-          const parent = node.parent
-          if (ts.isBinaryExpression(parent) && node === parent.left &&
-              parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment ||
-              (ts.isPostfixUnaryExpression(parent) || ts.isPrefixUnaryExpression(parent)) &&
-              (parent.operator === ts.SyntaxKind.PlusPlusToken || parent.operator === ts.SyntaxKind.MinusMinusToken)) {
+          if (write) {
             if (ts.isClassDeclaration(declaration)) this.runtimeClasses.add(declaration)
             else if (file !== this.scriptFile) this.mutableFunctions.add(declaration)
           }
