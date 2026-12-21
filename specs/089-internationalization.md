@@ -47,3 +47,5 @@ Time zone enumeration includes canonical fixed offsets and shares DateTimeFormat
 Collator resolves supported co, kf and kn extensions with explicit option precedence and canonical normalization. The reported regional language tag does not acquire a script merely because ICU needs one for data lookup. Thai defaults to ignoring punctuation.
 
 Segments share branded containing and iterator methods. Borrowing containing reads the supplied Segments receiver. ListFormat rejects primitive options other than undefined. DisplayNames has length 2. The Unicode extension value yes is a true alias only for kb, kc, kh, kk and kn.
+
+Gregorian dates use a proleptic calendar. Equal formatted endpoints collapse to a single date with shared parts. Short styles preserve the locale year width. On older ICU hosts relative times use the locale NumberFormat grouping defaults.

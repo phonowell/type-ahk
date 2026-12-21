@@ -436,6 +436,13 @@ export const intlRelativeTimeRuntime = String.raw`class ts_runtime_IntlRelativeT
         static formattedResult := DllCall("GetProcAddress", "Ptr", ts_runtime_loadIcu(), "AStr", "ureldatefmt_openResult", "Ptr")
         if !formattedResult {
             text := this.LegacyFormat(amount, units[name])
+            ; The older relative date API uses legacy grouping defaults. Keep
+            ; its localized affixes, but format the digits with NumberFormat.
+            if RegExMatch(text, "\p{Nd}(?:[\p{Nd}\p{Zs}.,'’\x{066B}\x{066C}]*\p{Nd})?", &digits) {
+                if !this.HasOwnProp("NumberFormat")
+                    this.NumberFormat := ts_runtime_IntlNumberFormat(this.Locale, ts_runtime_RecordMap("numberingSystem", this.NumberingSystem))
+                text := SubStr(text, 1, digits.Pos - 1) . this.NumberFormat.Format(Abs(amount)) . SubStr(text, digits.Pos + digits.Len)
+            }
             return parts ? this.LegacyParts(text, amount, name) : text
         }
         entry := this.Numeric == "always" ? "icu\ureldatefmt_formatNumericToResult" : "icu\ureldatefmt_formatToResult"

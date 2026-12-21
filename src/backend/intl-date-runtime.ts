@@ -50,10 +50,25 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
         this.Skeleton := ts_runtime_intlDateSkeleton(settings, this.Options, defaults, cycle, &style)
         pattern := style ? ts_runtime_intlStylePattern(this.LocaleId, style, zone, cycle)
             : ts_runtime_intlDatePattern(this.LocaleId, this.Skeleton)
+        if style && RegExMatch(pattern, "(?<!y)yy(?!y)")
+            this.Skeleton := RegExReplace(this.Skeleton, "y+", "yy")
         status := 0
         this.Handle := DllCall("icu\udat_open", "Int", -2, "Int", -2, "AStr", this.LocaleId,
             "WStr", this.Zone, "Int", -1, "WStr", pattern, "Int", StrLen(pattern), "Int*", &status, "CDecl Ptr")
         ts_runtime_intlCheck(status, "open a date formatter")
+        if calendar == "gregory" || calendar == "iso8601" {
+            current := DllCall("icu\udat_getCalendar", "Ptr", this.Handle, "CDecl Ptr")
+            copy := DllCall("icu\ucal_clone", "Ptr", current, "Int*", &status, "CDecl Ptr")
+            try {
+                ts_runtime_intlCheck(status, "clone the date calendar")
+                DllCall("icu\ucal_setGregorianChange", "Ptr", copy, "Double", -8640000000000000.0, "Int*", &status, "CDecl")
+                ts_runtime_intlCheck(status, "configure the proleptic Gregorian calendar")
+                DllCall("icu\udat_setCalendar", "Ptr", this.Handle, "Ptr", copy, "CDecl")
+            } finally {
+                if copy
+                    DllCall("icu\ucal_close", "Ptr", copy, "CDecl")
+            }
+        }
     }
 
     __Delete() {
@@ -136,6 +151,9 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
     }
 
     RangeText(first, last) {
+        single := this.Read(first, 0)
+        if single == this.Read(last, 0)
+            return single
         if !this.HasOwnProp("Interval") {
             status := 0
             this.Interval := DllCall("icu\udtitvfmt_open", "AStr", this.LocaleId, "WStr", this.Skeleton, "Int", -1,

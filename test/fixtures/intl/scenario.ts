@@ -148,6 +148,12 @@ function dates(locale: Intl.Locale): string {
   const zone = new Intl.DateTimeFormat(locale, {
     timeZone: 'America/Los_Angeles', timeZoneName: 'shortOffset', hour: 'numeric',
   })
+  const minute = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' })
+  if (minute.formatRange(1, 2) !== minute.format(1)) throw new Error('same visible endpoint')
+  const polish = new Intl.RelativeTimeFormat('pl')
+  const polishText = polish.format(1000, 'second')
+  if (!polishText.includes(new Intl.NumberFormat('pl').format(1000)) ||
+      polish.formatToParts(1000, 'second').map(part => part.value).join('') !== polishText) throw new Error('relative grouping')
   const styled = new Intl.DateTimeFormat('en-US', { dateStyle: 'short', timeZone: 'UTC' })
   const hour = new Intl.DateTimeFormat('en-US', { hour: '2-digit', hourCycle: 'h23', timeZone: '+02:00' })
   const zoneOptions = zone.resolvedOptions()
