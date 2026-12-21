@@ -533,7 +533,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   objectEnumerable: ['objectEntries', 'ownProperty'],
   keyedCollections: ['iterator', 'optionalField', 'callWithReceiver', 'keyedIntrinsic'],
   keyedIntrinsic: ['keyedCollections', 'weakCollections', 'intrinsicFunction', 'objectEntries', 'wellKnownSymbol'],
-  weakCollections: ['iterator', 'dynamicDispatch', 'typeOf'],
+  weakCollections: ['keyedCollections', 'iterator', 'dynamicDispatch', 'typeOf'],
   weakReferences: ['weakCollections', 'intrinsicFunction', 'wellKnownSymbol', 'async'],
   errors: ['looseEqual', 'optionalField', 'dynamicDispatch', 'stringCoerce', 'iterator'],
   nativeCallback: ['undefined'],

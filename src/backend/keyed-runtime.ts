@@ -22,7 +22,7 @@ class ts_runtime_KeyedCollection {
         this.Slots := []
         this.Generation := 0
         if IsSet(source) && !ts_runtime_isNullish(source)
-            ts_runtime_fillKeyedCollection(source, ObjBindMethod(this, this is ts_runtime_JSMap ? "LoadEntry" : "Add"))
+            ts_runtime_fillKeyedCollection(this, source, this is ts_runtime_JSMap ? "set" : "add")
     }
 
     Size => Float(this.Lookup.Count)
@@ -92,16 +92,6 @@ class ts_runtime_JSMap extends ts_runtime_KeyedCollection {
         return prototype
     }
 
-    LoadEntry(entry) {
-        if entry is Array {
-            missing := ts_runtime_undefined()
-            this.Set(entry.Has(1) ? entry[1] : missing, entry.Has(2) ? entry[2] : missing)
-        } else if entry is Map
-            this.Set(ts_runtime_optionalField(entry, "0"), ts_runtime_optionalField(entry, "1"))
-        else
-            throw TypeError("Map entries must be arrays or records")
-    }
-
     Get(key) {
         slot := this.Lookup.Get(ts_runtime_collectionKey(key), false)
         return slot ? slot[2] : ts_runtime_undefined()
@@ -121,21 +111,26 @@ class ts_runtime_JSSet extends ts_runtime_KeyedCollection {
     ts_runtime_symbol_iterator() => this.Values()
 }
 
-ts_runtime_fillKeyedCollection(source, append) {
-    if Type(source) == "Array" && !HasMethod(source, "Next") {
-        index := 0
-        while index < source.Length
-            append.Call(ts_runtime_arrayLikeGet(source, index++))
+ts_runtime_fillKeyedCollection(collection, source, method) {
+    if ts_runtime_isNullish(source)
         return
-    }
+    append := ts_runtime_dynamicRead(collection, method)
+    if ts_runtime_typeOf(append) != "function"
+        throw TypeError("The collection adder must be callable")
     iterator := ts_runtime_syncIterator(source)
     Loop {
         result := iterator.Next()
         if ts_runtime_iteratorDone(result)
             return
-        item := ts_runtime_iteratorValue(result)
-        try append.Call(item)
-        catch Any as error {
+        value := ts_runtime_iteratorValue(result)
+        try {
+            if method == "set" {
+                if !ts_runtime_isObjectValue(value)
+                    throw TypeError("A Map entry must be an object")
+                ts_runtime_dynamicInvoke(append, collection, ts_runtime_dynamicRead(value, "0"), ts_runtime_dynamicRead(value, "1"))
+            } else
+                ts_runtime_dynamicInvoke(append, collection, value)
+        } catch Any as error {
             try iterator.Close()
             throw error
         }

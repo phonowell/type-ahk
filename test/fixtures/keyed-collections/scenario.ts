@@ -27,7 +27,7 @@ export function keyedCollections(): string {
   }, { prefix: 'x' })
   const [[key, value]] = [...set.entries()]
   const [defaultKey] = [...map[Symbol.iterator]()]
-  return `${normalizedZero}/${caseOrder}/${iteratorIdentity}/${dynamicEntry}/${map.get(0)}/${map.get(NaN)}/${map.size}/${removed}/${tail}` +
+  return `${abruptEntry()}/${normalizedZero}/${caseOrder}/${iteratorIdentity}/${dynamicEntry}/${map.get(0)}/${map.get(NaN)}/${map.size}/${removed}/${tail}` +
     `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}|${sharedSlots()}|${collectionIntrinsics()}|${arraySources()}|${overriddenMethods()}`
 }
 
@@ -152,4 +152,17 @@ function sharedSlots(): string {
     }
   })
   return `${first}:${tail}:${map.get(1)}:${map.get(object)}:${map.size}:${seen.join(',')}`
+}
+
+function abruptEntry(): string {
+  let trace = ''
+  const entry = [0, 1]
+  Object.defineProperty(entry, 0, { get() { trace += 'get'; throw new RangeError() } })
+  function* pairs(): Generator<[number, number]> {
+    try { yield entry as [number, number] }
+    finally { trace += '/close' }
+  }
+  try { new Map(pairs()) }
+  catch (error) { if (error instanceof RangeError) trace += '/caught' }
+  return trace
 }

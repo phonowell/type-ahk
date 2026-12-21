@@ -12,3 +12,5 @@
 | KC4 | Collection iterators return themselves from their well-known iterator method and remain consumable through a structurally typed iterator reference. |
 
 [ECMAScript keyed collections](https://tc39.es/ecma262/multipage/keyed-collections.html)
+
+Constructors capture the receiver's adder before acquiring the iterator. Map entries use ordinary Get for 0 then 1. Abrupt entry reads and adder calls close the iterator once and preserve the original exception, including for weak collections.
