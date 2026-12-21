@@ -17,6 +17,12 @@ export function internationalization(): string {
   let parts = ''
   for (const part of segments) parts += `/${part.segment}:${part.index}:${part.isWordLike}`
   const cluster = grapheme.segment('a\u0301😀')
+  const containing = segments.containing
+  let errors = 0
+  try { containing.call({}, 0) } catch (error) { if (error instanceof TypeError) errors++ }
+  try { new Intl.ListFormat([], 0 as any) } catch (error) { if (error instanceof TypeError) errors++ }
+  if (errors !== 2 || containing.length !== 1 || containing.name !== 'containing' || Intl.DisplayNames.length !== 2 ||
+      containing.call(cluster, 1)?.segment !== 'a\u0301') throw new Error('Intl method contracts')
   const options = word.resolvedOptions()
   const list = new Intl.ListFormat([english], { type: 'disjunction' })
   const listParts = list.formatToParts(['A', 'B'])

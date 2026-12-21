@@ -45,3 +45,5 @@ PluralRules reads notation and compactDisplay before digit options, exposing com
 Time zone enumeration includes canonical fixed offsets and shares DateTimeFormat's UTC normalization for Etc/GMT and Etc/UTC.
 
 Collator resolves supported co, kf and kn extensions with explicit option precedence and canonical normalization. The reported regional language tag does not acquire a script merely because ICU needs one for data lookup. Thai defaults to ignoring punctuation.
+
+Segments share branded containing and iterator methods. Borrowing containing reads the supplied Segments receiver. ListFormat rejects primitive options other than undefined. DisplayNames has length 2. The Unicode extension value yes is a true alias only for kb, kc, kh, kk and kn.

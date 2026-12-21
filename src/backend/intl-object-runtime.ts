@@ -49,7 +49,7 @@ ts_runtime_installIntlConstructor(namespace, label, native, supported, callable,
     construct := ts_runtime_constructIntl.Bind(native, prototype)
     legacy := label == "NumberFormat" || label == "DateTimeFormat"
     invoke := legacy ? ts_runtime_chainIntl.Bind(native, prototype) : callable ? construct : ts_runtime_intlRequiresNew
-    constructor := ts_runtime_IntrinsicFunction(label, label == "Locale" ? 1.0 : 0.0,
+    constructor := ts_runtime_IntrinsicFunction(label, label == "DisplayNames" ? 2.0 : label == "Locale" ? 1.0 : 0.0,
         invoke, construct, legacy)
     ts_runtime_intrinsicProperty(namespace, label, constructor, true, true)
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)

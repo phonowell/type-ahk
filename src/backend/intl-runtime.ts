@@ -145,7 +145,8 @@ ts_runtime_intlLanguageTag(id) {
     tag := StrGet(output, size, "UTF-8")
     ; ICU versions differ in whether they elide true-valued Unicode keys.
     if RegExMatch(tag, "\A((?:(?!-x-).)*?-u-)((?:[a-z0-9]{2,8}-)*[a-z0-9]{2,8})(?=-[a-z0-9]-|$)", &extension) {
-        keywords := RegExReplace(extension[2], "(^|-)([a-z0-9]{2})-(?:true|yes)(?=-[a-z0-9]{2}-|-[a-z0-9]{2}$|$)", "$1$2")
+        keywords := RegExReplace(extension[2], "(^|-)(k[bchkn])-yes(?=-[a-z0-9]{2}-|-[a-z0-9]{2}$|$)", "$1$2")
+        keywords := RegExReplace(keywords, "(^|-)([a-z0-9]{2})-true(?=-[a-z0-9]{2}-|-[a-z0-9]{2}$|$)", "$1$2")
         tag := extension[1] . keywords . SubStr(tag, extension.Len + 1)
     }
     if RegExMatch(tag, "\A([a-z]+(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?)((?:-[a-z0-9]{4,8}){2,})(.*)$", &parts)
@@ -350,9 +351,11 @@ export const intlSegmenterRuntime = String.raw`class ts_runtime_IntlSegmenter {
                 DllCall("icu\ubrk_close", "Ptr", iterator, "CDecl")
         }
         word := this.BreakType == 1
-        iterable := ts_runtime_receiverFunction(ts_runtime_iterateSegments.Bind(input, boundaries, word))
-        containing := ts_runtime_receiverFunction(ts_runtime_segmentContaining.Bind(input, boundaries, word))
-        return ts_runtime_RecordMap(ts_runtime_wellKnownSymbol("iterator"), iterable, "containing", containing)
+        static prototype := ts_runtime_segmentsPrototype()
+        segments := ts_runtime_RecordMap()
+        segments.PrototypeLink := prototype
+        segments.ts_runtime_segments := {Input: input, Boundaries: boundaries, Word: word}
+        return segments
     }
 }
 
@@ -369,8 +372,24 @@ ts_runtime_segmentRecord(input, span, word) {
     return result
 }
 
-ts_runtime_iterateSegments(input, boundaries, word, receiver, *) {
-    return ts_runtime_SegmentIterator(input, boundaries, word)
+ts_runtime_segmentsPrototype() {
+    prototype := ts_runtime_RecordMap()
+    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("iterator"),
+        ts_runtime_IntrinsicFunction("[Symbol.iterator]", 0.0, ts_runtime_iterateSegments, false, true), true, true)
+    ts_runtime_intrinsicProperty(prototype, "containing",
+        ts_runtime_IntrinsicFunction("containing", 1.0, ts_runtime_segmentContaining, false, true), true, true)
+    return prototype
+}
+
+ts_runtime_segmentState(receiver) {
+    if !IsObject(receiver) || !ObjHasOwnProp(receiver, "ts_runtime_segments")
+        throw TypeError("Invalid Segments receiver")
+    return receiver.ts_runtime_segments
+}
+
+ts_runtime_iterateSegments(receiver, *) {
+    state := ts_runtime_segmentState(receiver)
+    return ts_runtime_SegmentIterator(state.Input, state.Boundaries, state.Word)
 }
 
 class ts_runtime_SegmentIterator {
@@ -390,11 +409,12 @@ class ts_runtime_SegmentIterator {
     }
 }
 
-ts_runtime_segmentContaining(input, boundaries, word, receiver, value := unset, extra*) {
+ts_runtime_segmentContaining(receiver, value := unset, extra*) {
+    state := ts_runtime_segmentState(receiver)
     index := ts_runtime_toInteger(value ?? ts_runtime_undefined())
-    for span in boundaries {
+    for span in state.Boundaries {
         if index >= span[1] && index < span[2]
-            return ts_runtime_segmentRecord(input, span, word)
+            return ts_runtime_segmentRecord(state.Input, span, state.Word)
     }
     return ts_runtime_undefined()
 }`
@@ -402,6 +422,8 @@ ts_runtime_segmentContaining(input, boundaries, word, receiver, value := unset, 
 export const intlListFormatRuntime = String.raw`class ts_runtime_IntlListFormat {
     __New(locales := unset, options := unset, extra*) {
         requested := ts_runtime_intlLocaleList(locales ?? ts_runtime_undefined())
+        if IsSet(options) && options != ts_runtime_undefined() && !ts_runtime_isObjectValue(options)
+            throw TypeError("Intl.ListFormat requires an options object")
         settings := ts_runtime_intlOptions(options?)
         ts_runtime_intlLocaleMatcher(settings)
         this.LocaleId := ts_runtime_intlResolveList(requested, ts_runtime_intlAvailable("uloc"))
