@@ -1,5 +1,9 @@
 export function internationalization(): string {
   const locale = new Intl.Locale('zH-hAnt-tw')
+  const changed = new Intl.Locale('en-u-ca-gregory', { region: 'GB', numeric: true, hourCycle: 'h23' })
+  const expanded = new Intl.Locale('en').maximize()
+  const identity = [changed.toString(), changed.calendar, changed.numeric, changed.hourCycle,
+    expanded.baseName, expanded.minimize().baseName].join('/')
   const english = new Intl.Locale('en-US')
   const supported = Intl.Segmenter.supportedLocalesOf([english, 'xx-YY', 'en-US', 'de-DE'])
   let invalid = false
@@ -14,7 +18,7 @@ export function internationalization(): string {
   const list = new Intl.ListFormat([english], { type: 'disjunction' })
   const listParts = list.formatToParts(['A', 'B'])
   const accepted = Intl.ListFormat.supportedLocalesOf([english, 'xx-YY', 'ja-JP'])
-  return `${new Intl.Locale(locale).toString()}|${locale.language}|${locale.script}|${locale.region}|${locale.baseName}|${supported}|${invalid}|` +
+  return `${identity}|${new Intl.Locale(locale).toString()}|${locale.language}|${locale.script}|${locale.region}|${locale.baseName}|${supported}|${invalid}|` +
     `${options.granularity}|${parts}|${segments.containing(4)?.segment}|${cluster.containing(1)?.segment}|${cluster.containing(4)}|` +
     `${list.format(['A', 'B', 'C'])}|${listParts[1].type}|${listParts[1].value}|${list.format([])}|${list.resolvedOptions().type}|${accepted}|${numbers(english)}|${dates(english)}|${intlValues()}|${localeMethods(english)}|${intlReflection()}|${numberParts()}|${numberOptions()}|${displayNames()}|${relativeAndPlural()}`
 }

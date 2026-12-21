@@ -1,7 +1,7 @@
 import { intlConstructors } from '../intl-intrinsics.js'
 
 const members = {
-  Locale: ['"toString", ["ToString", 0]', '"language", "Language", "script", "Script", "region", "Region", "baseName", "BaseName"'],
+  Locale: ['"toString", ["ToString", 0], "maximize", ["Maximize", 0], "minimize", ["Minimize", 0]', '"language", "Language", "script", "Script", "region", "Region", "baseName", "BaseName", "variants", "Variants", "calendar", "Calendar", "collation", "Collation", "hourCycle", "HourCycle", "caseFirst", "CaseFirst", "numeric", "Numeric", "numberingSystem", "NumberingSystem"'],
   Segmenter: ['"segment", ["Segment", 1], "resolvedOptions", ["ResolvedOptions", 0]'],
   ListFormat: ['"format", ["Format", 1], "formatToParts", ["FormatToParts", 1], "resolvedOptions", ["ResolvedOptions", 0]'],
   NumberFormat: ['"formatToParts", ["FormatToParts", 1], "resolvedOptions", ["ResolvedOptions", 0]', '', '"format", ["Format", 1]'],
@@ -57,7 +57,7 @@ ts_runtime_installIntlConstructor(namespace, label, native, supported, callable,
         ts_runtime_intrinsicProperty(constructor, "supportedLocalesOf",
             ts_runtime_IntrinsicFunction("supportedLocalesOf", 1.0, supported), true, true)
     for key, method in methods {
-        invoke := ts_runtime_invokeIntl.Bind(native, method[1])
+        invoke := ts_runtime_invokeIntl.Bind(native, prototype, method[1])
         ts_runtime_intrinsicProperty(prototype, key, ts_runtime_IntrinsicFunction(key, Float(method[2]), invoke, false, true), true, true)
     }
     for key, member in properties
@@ -85,9 +85,10 @@ ts_runtime_intlReceiver(native, receiver) {
     return receiver.ts_runtime_intlNative
 }
 
-ts_runtime_invokeIntl(native, member, receiver, args*) {
+ts_runtime_invokeIntl(native, prototype, member, receiver, args*) {
     instance := ts_runtime_intlReceiver(native, receiver)
-    return instance.%member%(args*)
+    result := instance.%member%(args*)
+    return result is ts_runtime_IntlLocale ? ts_runtime_IntlInstance(result, prototype) : result
 }
 
 ts_runtime_getIntlProperty(native, member, receiver, *) {

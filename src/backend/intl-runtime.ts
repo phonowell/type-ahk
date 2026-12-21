@@ -1,24 +1,114 @@
 export const intlLocaleRuntime = String.raw`class ts_runtime_IntlLocale {
-    __New(tag := unset, extra*) {
+    __New(tag := unset, options := unset, extra*) {
         tag := ts_runtime_intlUnwrap(tag ?? ts_runtime_undefined())
-        if tag is ts_runtime_IntlLocale {
-            this.Id := tag.Id
-            this.Tag := tag.Tag
-            return
-        }
+        if tag is ts_runtime_IntlLocale
+            tag := tag.Tag
+        else if ts_runtime_isObjectValue(tag)
+            tag := ts_runtime_stringCoerce(tag)
         if Type(tag) != "String"
             throw TypeError("Intl.Locale requires a language tag")
+        settings := ts_runtime_intlOptions(options?)
         this.Id := ts_runtime_intlLocaleId(tag)
+        if settings != ts_runtime_undefined()
+            this.Id := ts_runtime_intlApplyLocaleOptions(ts_runtime_intlLanguageTag(this.Id), settings)
         this.Tag := ts_runtime_intlLanguageTag(this.Id)
+        this.Keywords := ts_runtime_intlKeywords(this.Tag)
     }
 
     ToString(*) => this.Tag
     ts_runtime_toStringMember(*) => this.Tag
+    Maximize(*) => ts_runtime_IntlLocale(ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(this.Id, "addLikelySubtags")))
+    Minimize(*) => ts_runtime_IntlLocale(ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(this.Id, "minimizeSubtags")))
 
     Language => ts_runtime_intlLocalePart(this.Id, "getLanguage")
     Script => ts_runtime_intlLocalePart(this.Id, "getScript")
     Region => ts_runtime_intlLocalePart(this.Id, "getCountry")
     BaseName => ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(this.Id, "getBaseName"))
+    Variants => ts_runtime_intlLocalePart(this.Id, "getVariant") == ts_runtime_undefined() ? ts_runtime_undefined()
+        : StrLower(StrReplace(ts_runtime_intlLocalePart(this.Id, "getVariant"), "_", "-"))
+    Calendar => this.Keywords.Get("ca", ts_runtime_undefined())
+    Collation => this.Keywords.Get("co", ts_runtime_undefined())
+    HourCycle => this.Keywords.Get("hc", ts_runtime_undefined())
+    CaseFirst => this.Keywords.Get("kf", ts_runtime_undefined())
+    Numeric => this.Keywords.Get("kn", "false") == ""
+    NumberingSystem => this.Keywords.Get("nu", ts_runtime_undefined())
+}
+
+ts_runtime_intlKeywords(tag, &other := unset, &attributes := unset) {
+    keys := Map()
+    other := ""
+    attributes := ""
+    active := false
+    key := ""
+    for part in StrSplit(tag, "-") {
+        if StrLen(part) == 1 {
+            if part == "x" {
+                other .= "-" . SubStr(tag, InStr(tag, "-x-") + 1)
+                break
+            }
+            active := part == "u"
+            if active
+                continue
+        }
+        if !active
+            other .= "-" . part
+        else if StrLen(part) == 2 {
+            key := part
+            keys[key] := ""
+        } else if key == ""
+            attributes .= "-" . part
+        else
+            keys[key] .= (keys[key] == "" ? "" : "-") . part
+    }
+    other := SubStr(other, 2)
+    return keys
+}
+
+ts_runtime_intlApplyLocaleOptions(tag, options) {
+    keys := ts_runtime_intlKeywords(tag, &rest, &attributes)
+    RegExMatch(rest, "^([a-zA-Z]+)(?:-([a-zA-Z]{4}))?(?:-([a-zA-Z]{2}|[0-9]{3}))?((?:-[a-zA-Z0-9]{4,8})*)(.*)$", &parts)
+    base := ""
+    for i, key in ["language", "script", "region", "variants"] {
+        value := ts_runtime_intlOption(options, key, ts_runtime_undefined())
+        if value == ts_runtime_undefined() {
+            value := i == 4 ? SubStr(parts[i], 2) : parts[i]
+            if value == ""
+                continue
+        } else {
+            value := ts_runtime_stringCoerce(value)
+            static patterns := ["[a-zA-Z]{2,3}|[a-zA-Z]{5,8}", "[a-zA-Z]{4}", "[a-zA-Z]{2}|[0-9]{3}",
+                "(?:[a-zA-Z0-9]{5,8}|[0-9][a-zA-Z0-9]{3})(?:-(?:[a-zA-Z0-9]{5,8}|[0-9][a-zA-Z0-9]{3}))*"]
+            if !RegExMatch(value, "\A(?:" . patterns[i] . ")\z")
+                throw ts_runtime_RangeError("Invalid locale " . key)
+        }
+        base .= (i == 1 ? "" : "-") . value
+    }
+    static codes := ["ca", "co", "hc", "kf", "kn", "nu"]
+    for i, key in ["calendar", "collation", "hourCycle", "caseFirst", "numeric", "numberingSystem"] {
+        if i == 3 || i == 4 || i == 5 {
+            value := ts_runtime_intlOption(options, key, ts_runtime_undefined())
+            if value == ts_runtime_undefined()
+                continue
+            if i == 5
+                value := ts_runtime_truthy(value) ? "" : "false"
+            else {
+                value := ts_runtime_stringCoerce(value)
+                if !RegExMatch(value, i == 3 ? "\Ah(?:11|12|23|24)\z" : "\A(?:upper|lower|false)\z")
+                    throw ts_runtime_RangeError("Invalid locale " . key)
+            }
+        } else {
+            value := ts_runtime_intlUnicodeOption(options, key)
+            if value == ts_runtime_undefined()
+                continue
+        }
+        keys[codes[i]] := StrLower(value)
+    }
+    if keys.Count || attributes != "" {
+        base .= "-u" . attributes
+        for key, value in keys
+            base .= "-" . key . (value == "" ? "" : "-" . value)
+    }
+    return ts_runtime_intlLocaleId(base . parts[5])
 }
 
 ts_runtime_intlUnwrap(value) {
@@ -27,7 +117,7 @@ ts_runtime_intlUnwrap(value) {
 
 ts_runtime_intlLocaleId(tag) {
     ts_runtime_loadIcu()
-    if !RegExMatch(tag, "\A[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\z")
+    if !RegExMatch(tag, "\A(?:[a-zA-Z]{2,3}|[a-zA-Z]{5,8})(?:-[a-zA-Z]{4})?(?:-[a-zA-Z]{2}|-[0-9]{3})?(?:-(?:[a-zA-Z0-9]{5,8}|[0-9][a-zA-Z0-9]{3}))*(?:-[a-zA-Z0-9](?:-[a-zA-Z0-9]{1,8})+)?\z")
         throw ts_runtime_RangeError("Invalid language tag")
     capacity := Max(256, StrLen(tag) * 2 + 1)
     output := Buffer(capacity)
