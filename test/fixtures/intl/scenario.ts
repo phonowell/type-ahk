@@ -135,8 +135,10 @@ function dates(locale: Intl.Locale): string {
   const zone = new Intl.DateTimeFormat(locale, {
     timeZone: 'America/Los_Angeles', timeZoneName: 'shortOffset', hour: 'numeric',
   })
+  const styled = new Intl.DateTimeFormat('en-US', { dateStyle: 'short', timeZone: 'UTC' })
+  const hour = new Intl.DateTimeFormat('en-US', { hour: '2-digit', hourCycle: 'h23', timeZone: '+02:00' })
   const zoneOptions = zone.resolvedOptions()
-  return `${formatter.format(start)}|${replay === formatter.formatRange(start, finish)}|${fields}|${zoneOptions.timeZone}|${zoneOptions.timeZoneName}`
+  return `${styled.format(start)}|${hour.resolvedOptions().hourCycle}|${formatter.format(start)}|${replay === formatter.formatRange(start, finish)}|${fields}|${zoneOptions.timeZone}|${zoneOptions.timeZoneName}`
 }
 
 function intlValues(): string {

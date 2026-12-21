@@ -3,14 +3,56 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
         requested := ts_runtime_intlLocaleList(locales ?? ts_runtime_undefined())
         settings := ts_runtime_intlOptions(options?)
         ts_runtime_intlLocaleMatcher(settings)
-        this.LocaleId := ts_runtime_intlResolveList(requested, ts_runtime_intlAvailable("udat"))
-        this.TimeZone := ts_runtime_intlTimeZone(ts_runtime_intlOption(settings, "timeZone", ts_runtime_undefined()))
-        this.Options := ts_runtime_RecordMap("locale", ts_runtime_intlLanguageTag(this.LocaleId), "timeZone", this.TimeZone)
-        this.Skeleton := ts_runtime_intlDateSkeleton(settings, this.Options, defaults)
-        pattern := ts_runtime_intlDatePattern(this.LocaleId, this.Skeleton)
+        undefined := ts_runtime_undefined()
+        calendar := ts_runtime_intlUnicodeOption(settings, "calendar")
+        system := ts_runtime_intlUnicodeOption(settings, "numberingSystem")
+        hour12 := ts_runtime_intlOption(settings, "hour12", undefined)
+        cycle := ts_runtime_intlOption(settings, "hourCycle", undefined)
+        if cycle != undefined {
+            cycle := ts_runtime_stringCoerce(cycle)
+            if !RegExMatch(cycle, "\Ah(?:11|12|23|24)\z")
+                throw ts_runtime_RangeError("Invalid hour cycle")
+        }
+        base := ts_runtime_intlResolveList(requested, ts_runtime_intlAvailable("udat"), &matched)
+        tag := ts_runtime_intlLanguageTag(base)
+        keywords := matched ? matched.Keywords : Map()
+        extension := ""
+        ca := keywords.Get("ca", "")
+        if calendar == undefined
+            calendar := ca
+        calendar := ts_runtime_intlDateCalendar(base, calendar)
+        if ca == calendar
+            extension .= "-ca-" . calendar
+        hc := keywords.Get("hc", "")
+        if hour12 != undefined
+            cycle := ts_runtime_truthy(hour12) ? (RegExMatch(tag, "^ja(-|$)") ? "h11" : "h12") : "h23"
+        else if cycle == undefined && RegExMatch(hc, "\Ah(?:11|12|23|24)\z")
+            cycle := hc
+        if cycle == hc && hour12 == undefined
+            extension .= "-hc-" . cycle
+        nu := keywords.Get("nu", "")
+        if system == undefined
+            system := nu
+        if !ts_runtime_intlSupportsNumberingSystem(system)
+            system := ts_runtime_intlNumberingSystem(base)
+        else if system == nu
+            extension .= "-nu-" . system
+        this.LocaleId := ts_runtime_intlLocaleId(tag . "-u-ca-" . calendar . "-nu-" . system)
+        this.TimeZone := ts_runtime_intlTimeZone(ts_runtime_intlOption(settings, "timeZone", undefined))
+        zone := RegExMatch(this.TimeZone, "^[+-]") ? "GMT" . this.TimeZone : this.TimeZone
+        this.Zone := zone
+        this.Options := ts_runtime_RecordMap("locale", tag . (extension == "" ? "" : "-u" . extension),
+            "calendar", calendar, "numberingSystem", system, "timeZone", this.TimeZone)
+        if cycle == undefined {
+            sample := ts_runtime_intlDatePattern(this.LocaleId, "j")
+            cycle := InStr(sample, "h", true) ? "h12" : InStr(sample, "K", true) ? "h11" : "h23"
+        }
+        this.Skeleton := ts_runtime_intlDateSkeleton(settings, this.Options, defaults, cycle, &style)
+        pattern := style ? ts_runtime_intlStylePattern(this.LocaleId, style, zone, cycle)
+            : ts_runtime_intlDatePattern(this.LocaleId, this.Skeleton)
         status := 0
         this.Handle := DllCall("icu\udat_open", "Int", -2, "Int", -2, "AStr", this.LocaleId,
-            "WStr", this.TimeZone, "Int", -1, "WStr", pattern, "Int", StrLen(pattern), "Int*", &status, "CDecl Ptr")
+            "WStr", this.Zone, "Int", -1, "WStr", pattern, "Int", StrLen(pattern), "Int*", &status, "CDecl Ptr")
         ts_runtime_intlCheck(status, "open a date formatter")
     }
 
@@ -28,16 +70,20 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
         return this.Parts(ts_runtime_intlDateTime(value?))
     }
 
-    FormatRange(first, last, extra*) {
+    FormatRange(first := unset, last := unset, extra*) {
+        if !IsSet(first) || !IsSet(last) || first == ts_runtime_undefined() || last == ts_runtime_undefined()
+            throw TypeError("Date interval endpoints are required")
         start := ts_runtime_intlDateTime(first, true)
         finish := ts_runtime_intlDateTime(last, true)
-        return this.RangeText(start, finish)
+        return start == finish ? this.Read(start, 0) : this.RangeText(start, finish)
     }
 
-    FormatRangeToParts(first, last, extra*) {
+    FormatRangeToParts(first := unset, last := unset, extra*) {
+        if !IsSet(first) || !IsSet(last) || first == ts_runtime_undefined() || last == ts_runtime_undefined()
+            throw TypeError("Date interval endpoints are required")
         start := ts_runtime_intlDateTime(first, true)
         finish := ts_runtime_intlDateTime(last, true)
-        text := this.RangeText(start, finish)
+        text := start == finish ? this.Read(start, 0) : this.RangeText(start, finish)
         return ts_runtime_intlDateRangeParts(text, this.Parts(start), this.Parts(finish))
     }
 
@@ -93,7 +139,7 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
         if !this.HasOwnProp("Interval") {
             status := 0
             this.Interval := DllCall("icu\udtitvfmt_open", "AStr", this.LocaleId, "WStr", this.Skeleton, "Int", -1,
-                "WStr", this.TimeZone, "Int", -1, "Int*", &status, "CDecl Ptr")
+                "WStr", this.Zone, "Int", -1, "Int*", &status, "CDecl Ptr")
             ts_runtime_intlCheck(status, "open a date interval formatter")
         }
         status := 0
@@ -142,6 +188,11 @@ ts_runtime_intlTimeZone(value) {
         size := DllCall("icu\ucal_getDefaultTimeZone", "Ptr", output, "Int", 128, "Int*", &status, "CDecl Int")
     else {
         zone := ts_runtime_stringCoerce(value)
+        if RegExMatch(zone, "^([+-])([01][0-9]|2[0-3])(?::?([0-5][0-9]))?$", &offset) {
+            minutes := offset[3] == "" ? "00" : offset[3]
+            sign := offset[2] == "00" && minutes == "00" ? "+" : offset[1]
+            return sign . offset[2] . ":" . minutes
+        }
         system := 0
         size := DllCall("icu\ucal_getCanonicalTimeZoneID", "WStr", zone, "Int", StrLen(zone),
             "Ptr", output, "Int", 128, "Char*", &system, "Int*", &status, "CDecl Int")
@@ -153,65 +204,134 @@ ts_runtime_intlTimeZone(value) {
     return zone == "Etc/UTC" || zone == "Etc/GMT" ? "UTC" : zone
 }
 
-ts_runtime_intlDateSkeleton(options, fields, defaults) {
+ts_runtime_intlDateCalendar(locale, calendar) {
+    static available := Map()
+    if !available.Count {
+        for value in ts_runtime_intlSupportedValues("calendar")
+            available[value] := true
+    }
+    if calendar != "" {
+        canonical := ts_runtime_intlCanonicalValue("calendar", StrLower(calendar))
+        if available.Has(canonical)
+            return canonical
+    }
+    status := 0
+    list := DllCall("icu\ucal_getKeywordValuesForLocale", "AStr", "calendar", "AStr", locale,
+        "Char", 1, "Int*", &status, "CDecl Ptr")
+    try {
+        ts_runtime_intlCheck(status, "resolve calendar")
+        item := DllCall("icu\uenum_next", "Ptr", list, "Ptr", 0, "Int*", &status, "CDecl Ptr")
+        ts_runtime_intlCheck(status, "read default calendar")
+        return item ? ts_runtime_intlCanonicalValue("calendar", StrGet(item, "UTF-8")) : "gregory"
+    } finally {
+        if list
+            DllCall("icu\uenum_close", "Ptr", list, "CDecl")
+    }
+}
+
+ts_runtime_intlStylePattern(locale, style, zone, cycle) {
+    status := 0
+    handle := DllCall("icu\udat_open", "Int", style[2], "Int", style[1], "AStr", locale,
+        "WStr", zone, "Int", -1, "Ptr", 0, "Int", 0, "Int*", &status, "CDecl Ptr")
+    try {
+        ts_runtime_intlCheck(status, "open date style")
+        output := Buffer(1024)
+        size := DllCall("icu\udat_toPattern", "Ptr", handle, "Char", 0, "Ptr", output,
+            "Int", 512, "Int*", &status, "CDecl Int")
+        ts_runtime_intlCheck(status, "read date style")
+        pattern := StrGet(output, size, "UTF-16")
+        if style[2] != -1 && (cycle == "h11" || cycle == "h12") != !!RegExMatch(pattern, "[hK]")
+            return ts_runtime_intlDatePattern(locale, style[3])
+        return pattern
+    } finally {
+        if handle
+            DllCall("icu\udat_close", "Ptr", handle, "CDecl")
+    }
+}
+
+ts_runtime_intlDateSkeleton(options, fields, defaults, cycle, &style) {
     static widths := Map("narrow", 5, "long", 4, "short", 3, "2-digit", 2, "numeric", 1)
     static timeZoneNames := Map("short", "z", "long", "zzzz", "shortOffset", "O", "longOffset", "OOOO",
         "shortGeneric", "v", "longGeneric", "vvvv")
+    static cycles := Map("h11", "K", "h12", "h", "h23", "H", "h24", "k")
+    static styles := Map("full", 0, "long", 1, "medium", 2, "short", 3)
     undefined := ts_runtime_undefined()
+    components := ts_runtime_RecordMap()
     skeleton := ""
-    hasComponent := false
+    style := false
     for key, symbol in Map("weekday", "E", "era", "G", "year", "y", "month", "M", "day", "d",
-        "hour", "j", "minute", "m", "second", "s", "dayPeriod", "B") {
+        "dayPeriod", "B", "hour", cycles[cycle], "minute", "m", "second", "s") {
         value := ts_runtime_intlOption(options, key, undefined)
         if value == undefined
             continue
-        if !widths.Has(value)
+        value := ts_runtime_stringCoerce(value)
+        text := key == "weekday" || key == "era" || key == "dayPeriod"
+        if !widths.Has(value) || key != "month" && text != (widths[value] > 2)
             throw ts_runtime_RangeError("Invalid Intl " . key)
-        if key == "hour" {
-            hour12 := ts_runtime_intlOption(options, "hour12", undefined)
-            cycle := ts_runtime_intlOption(options, "hourCycle", undefined)
-            cycles := Map("h11", "K", "h12", "h", "h23", "H", "h24", "k")
-            if hour12 != undefined
-                symbol := ts_runtime_truthy(hour12) ? "h" : "H"
-            else if cycles.Has(cycle)
-                symbol := cycles[cycle]
-        }
         Loop widths[value]
             skeleton .= symbol
-        fields.SetData(key, value)
-        hasComponent := true
+        components.SetData(key, value)
     }
     fraction := ts_runtime_intlOption(options, "fractionalSecondDigits", undefined)
     if fraction != undefined {
-        if !IsNumber(fraction) || fraction < 1 || fraction > 3
-            throw ts_runtime_RangeError("Invalid fractionalSecondDigits")
-        Loop Floor(fraction)
+        fraction := ts_runtime_intlNumberDigits(fraction, "fractionalSecondDigits", 1, 1, 3)
+        Loop fraction
             skeleton .= "S"
-        fields.SetData("fractionalSecondDigits", Float(Floor(fraction)))
-        hasComponent := true
+        components.SetData("fractionalSecondDigits", Float(fraction))
     }
     zoneName := ts_runtime_intlOption(options, "timeZoneName", undefined)
-    if !hasComponent {
+    if zoneName != undefined {
+        zoneName := ts_runtime_stringCoerce(zoneName)
+        if !timeZoneNames.Has(zoneName)
+            throw ts_runtime_RangeError("Invalid timeZoneName")
+    }
+    ts_runtime_intlChoice(options, "formatMatcher", "best fit", Map("basic", true, "best fit", true))
+    date := ts_runtime_intlOption(options, "dateStyle", undefined)
+    if date != undefined {
+        date := ts_runtime_stringCoerce(date)
+        if !styles.Has(date)
+            throw ts_runtime_RangeError("Invalid date style")
+    }
+    time := ts_runtime_intlOption(options, "timeStyle", undefined)
+    if time != undefined {
+        time := ts_runtime_stringCoerce(time)
+        if !styles.Has(time)
+            throw ts_runtime_RangeError("Invalid time style")
+    }
+    if date != undefined || time != undefined {
+        if skeleton != "" || zoneName != undefined
+            throw TypeError("Styles and date components cannot be combined")
+        if date != undefined {
+            components.SetData("dateStyle", date)
+            skeleton := ["yMMMMEEEEd", "yMMMMd", "yMMMd", "yMd"][styles[date] + 1]
+        }
+        if time != undefined {
+            components.SetData("timeStyle", time)
+            skeleton .= cycles[cycle] . ["mszzzz", "msz", "ms", "m"][styles[time] + 1]
+        }
+        style := [date == undefined ? -1 : styles[date], time == undefined ? -1 : styles[time], skeleton]
+    } else if skeleton == "" {
         if defaults != "time" {
             skeleton .= "yMd"
             for key in ["year", "month", "day"]
-                fields.SetData(key, "numeric")
+                components.SetData(key, "numeric")
         }
         if defaults != "date" {
-            skeleton .= "jms"
+            skeleton .= cycles[cycle] . "ms"
             for key in ["hour", "minute", "second"]
-                fields.SetData(key, "numeric")
+                components.SetData(key, "numeric")
         }
     }
+    if time != undefined || components.HasOwnKey("hour") {
+        fields.SetData("hourCycle", cycle)
+        fields.SetData("hour12", cycle == "h11" || cycle == "h12")
+    }
+    for key in components.Order
+        fields.SetData(key, components[key])
     if zoneName != undefined {
-        if !timeZoneNames.Has(zoneName)
-            throw ts_runtime_RangeError("Invalid timeZoneName")
         fields.SetData("timeZoneName", zoneName)
         skeleton .= timeZoneNames[zoneName]
     }
-    if ts_runtime_intlOption(options, "dateStyle", undefined) != undefined
-        || ts_runtime_intlOption(options, "timeStyle", undefined) != undefined
-        throw ts_runtime_RangeError("DateTimeFormat style options are unavailable")
     return skeleton
 }
 

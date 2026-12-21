@@ -26,5 +26,8 @@
 | IL13 | Relative time resolves the requested numbering system, preserves the numeric fields and unit names in parts, and returns one literal for an idiomatic offset. Plural rules expose the selected locale's categories and honor digit options and rounded range endpoints. Intl services validate `supportedLocalesOf` options after canonicalizing the input locales. |
 | IL14 | Locale accepts language, script, region, variants and Unicode keyword options in observable order. Preserve unrelated extensions. Expose locale getters and return branded Locale instances from maximize and minimize using Windows ICU likely subtags. |
 | IL15 | Number ranges validate both endpoints, retain decimal input precision and expose ICU startRange, endRange and shared spans. Scientific non-finite values omit the exponent. exceptZero uses the rounded result. |
+| IL16 | Date formatting reads options in ECMA-402 order, validates component widths and style conflicts, supports offset zones, and exposes resolved calendar, numbering system and hour cycle. Date ranges reject missing endpoints before coercion. |
+
+On Windows ICU releases without number range functions the runtime combines individually formatted parts using locale resources. Affix collapsing and approximate signs can differ from newer ICU.
 
 Explicit combined rounding priorities `morePrecision` and `lessPrecision` still use automatic precision. [ECMA-402 NumberFormat initialization](https://402.ecma-international.org/11.0/index.html#sec-initializenumberformat)

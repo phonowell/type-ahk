@@ -42,6 +42,10 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
         if ts_runtime_numberIsNaN(first) || ts_runtime_numberIsNaN(last)
             throw ts_runtime_RangeError("Invalid number range")
         status := 0
+        static rangeApi := DllCall("GetProcAddress", "Ptr", ts_runtime_loadIcu(),
+            "AStr", "unumrf_openForSkeletonWithCollapseAndIdentityFallback", "Ptr")
+        if !rangeApi
+            return this.RangeFromParts(parts, first, last)
         skeleton := this.Skeleton . ts_runtime_intlRoundingToken(this.Options["roundingMode"], ts_runtime_intlNumberNegative(first))
         formatter := DllCall("icu\unumrf_openForSkeletonWithCollapseAndIdentityFallback", "WStr", skeleton, "Int", StrLen(skeleton),
             "Int", 0, "Int", 2, "AStr", this.LocaleId, "Ptr", 0, "Int*", &status, "CDecl Ptr")
@@ -71,6 +75,67 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
             if formatter
                 DllCall("icu\unumrf_close", "Ptr", formatter, "CDecl")
         }
+    }
+
+    ; Earlier Windows ICU releases provide single-value formatting but no unumrf.
+    RangeFromParts(parts, first, last) {
+        a := this.FormatValue(first, true)
+        b := this.FormatValue(last, true)
+        equal := a.Length == b.Length
+        for i, part in a {
+            if !equal || part["type"] != b[i]["type"] || part["value"] != b[i]["value"] {
+                equal := false
+                break
+            }
+        }
+        output := []
+        if equal {
+            output.Push(ts_runtime_RecordMap("type", "approximatelySign", "value",
+                ts_runtime_intlNumberSymbol(this.LocaleId, "symbols", "approximatelySign", "~"), "source", "shared"))
+            for part in a {
+                part.SetData("source", "shared")
+                output.Push(part)
+            }
+        } else {
+            pattern := ts_runtime_intlNumberSymbol(this.LocaleId, "miscPatterns", "range", "{0}–{1}")
+            separator := StrReplace(StrReplace(pattern, "{0}"), "{1}")
+            suffix := []
+            while a.Length && b.Length && a[-1]["type"] == b[-1]["type"] && a[-1]["value"] == b[-1]["value"]
+                && RegExMatch(a[-1]["type"], "^(currency|unit|literal|percentSign)$") {
+                shared := a.Pop()
+                b.Pop()
+                shared.SetData("source", "shared")
+                suffix.InsertAt(1, shared)
+            }
+            if a.Length > 1 && b.Length > 1 && a[1]["type"] == "plusSign" && b[1]["type"] == "plusSign" {
+                while a.Length && b.Length && a[1]["type"] == b[1]["type"] && a[1]["value"] == b[1]["value"]
+                    && RegExMatch(a[1]["type"], "^(plusSign|currency|literal)$") {
+                    shared := a.RemoveAt(1)
+                    b.RemoveAt(1)
+                    shared.SetData("source", "shared")
+                    output.Push(shared)
+                }
+            }
+            if b.Length && RegExMatch(b[1]["type"], "^(minusSign|plusSign|currency)$") && Trim(separator) == separator
+                separator := " " . separator . " "
+            for part in a {
+                part.SetData("source", "startRange")
+                output.Push(part)
+            }
+            output.Push(ts_runtime_RecordMap("type", "literal", "value", separator, "source", "shared"))
+            for part in b {
+                part.SetData("source", "endRange")
+                output.Push(part)
+            }
+            for part in suffix
+                output.Push(part)
+        }
+        if parts
+            return output
+        text := ""
+        for part in output
+            text .= part["value"]
+        return text
     }
 
     FormatValue(value, parts) {
@@ -227,6 +292,28 @@ ts_runtime_intlFormattedNumberFields(formatted, length) {
     } finally {
         if iterator
             DllCall("icu\ucfpos_close", "Ptr", iterator, "CDecl")
+    }
+}
+
+ts_runtime_intlNumberSymbol(locale, section, key, fallback) {
+    status := 0
+    bundle := DllCall("icu\ures_open", "Ptr", 0, "AStr", locale, "Int*", &status, "CDecl Ptr")
+    try {
+        for field in ["NumberElements", "latn", section] {
+            if !bundle || status > 0
+                return fallback
+            child := DllCall("icu\ures_getByKey", "Ptr", bundle, "AStr", field, "Ptr", 0, "Int*", &status, "CDecl Ptr")
+            DllCall("icu\ures_close", "Ptr", bundle, "CDecl")
+            bundle := child
+        }
+        if !bundle || status > 0
+            return fallback
+        address := DllCall("icu\ures_getStringByKey", "Ptr", bundle, "AStr", key, "Int*", &size := 0,
+            "Int*", &status, "CDecl Ptr")
+        return address && status <= 0 ? StrGet(address, size, "UTF-16") : fallback
+    } finally {
+        if bundle
+            DllCall("icu\ures_close", "Ptr", bundle, "CDecl")
     }
 }
 
