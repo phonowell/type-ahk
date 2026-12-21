@@ -46,6 +46,12 @@ function needsLexicalSuper(member: ts.ClassElement): boolean {
   return !!findInElementScope(member, (child) => {
     if (child.kind !== ts.SyntaxKind.SuperKeyword) return false
     if (outsideMethod || directEvalOrigin(child.getSourceFile())) return true
+    const reference = child.parent
+    if (ts.isPropertyAccessExpression(reference) || ts.isElementAccessExpression(reference)) {
+      const use = reference.parent
+      if (ts.isBinaryExpression(use) && use.left === reference || ts.isCallExpression(use) && use.questionDotToken ||
+          ts.isPrefixUnaryExpression(use) || ts.isPostfixUnaryExpression(use)) return true
+    }
     for (let owner = child.parent; owner !== member; owner = owner.parent) {
       if (ts.isArrowFunction(owner)) return true
     }

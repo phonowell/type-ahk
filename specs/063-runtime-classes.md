@@ -13,3 +13,5 @@ Classes may extend intrinsic constructors such as `TypeError` and the `Intl` for
 | RC3 | A local class and a class expression returned from a callback run through the CLI and offline compiler. |
 | RC4 | A top-level derived class preserves the defining class and current receiver for `super` in async methods, generators, arrows, static fields, and static blocks. |
 | RC5 | The built-in-prototypes fixture covers native error properties, Intl internal state, inherited methods, and observable constructor proxy traps. |
+
+Optional super calls preserve the derived receiver and skip argument evaluation for nullish methods. Super writes respect prototype overrides and nonextensible receivers. A missing base throws only after evaluating the assignment value.

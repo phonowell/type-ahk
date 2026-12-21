@@ -19,6 +19,13 @@ export class MemberLowering {
         while (ts.isParenthesizedExpression(member) || ts.isNonNullExpression(member)) member = member.expression
       }
       if (ts.isPropertyAccessExpression(member) || ts.isElementAccessExpression(member)) {
+        if (member.expression.kind === ts.SyntaxKind.SuperKeyword && scope.receiver) {
+          const value = this.context.expressions.lower(member, scope)
+          const invoke = (callback: Expression) => use(this.dynamicOperation('Invoke', [
+            callback, scope.receiver!, ...this.context.calls.arguments(node, scope),
+          ]))
+          return node.questionDotToken ? this.context.expressions.guard(value, this.context.runtimeCall('undefined', []), invoke) : invoke(value)
+        }
         const kind = ts.isPropertyAccessExpression(member) && ts.isPrivateIdentifier(member.name)
           ? 'instance' : this.context.values.kind(member.expression, true)
         if (usesDynamicProperties(kind)) {

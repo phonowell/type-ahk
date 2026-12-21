@@ -283,6 +283,10 @@ ts_runtime_superMethod(home, receiver, key) {
     if key == "__New" && ObjGetBase(home) == Object.Prototype
         return ObjHasOwnProp(home, "ts_runtime_nullClassPrototype") ? ts_runtime_nullSuper : ts_runtime_objectSuper
     base := ObjGetBase(home)
+    if key != "__New" && (base == Object.Prototype || ObjHasOwnProp(home, "ts_runtime_prototypeOverride")) {
+        property := ts_runtime_classNameTable().Get(key, key)
+        return ts_runtime_bindReceiver(ts_runtime_objectSuperRead(home, receiver, property), receiver)
+    }
     if !ObjHasOwnProp(base, key) {
         property := ts_runtime_superFunctionProperty(base, key)
         if !(property is Integer)
@@ -356,6 +360,8 @@ ts_runtime_initializeFunctionBase(callback, receiver, args*) {
 
 ts_runtime_superWrite(home, receiver, key, value) {
     base := ObjGetBase(home)
+    if base == Object.Prototype || ObjHasOwnProp(home, "ts_runtime_prototypeOverride") || ts_runtime_classPropertyState(receiver)
+        return ts_runtime_objectSuperWrite(ts_runtime_objectGetPrototype(home), receiver, ts_runtime_classNameTable().Get(key, key), value)
     if !ObjHasOwnProp(base, key) && !(ts_runtime_superFunctionProperty(base, key) is Integer)
         throw TypeError("Cannot assign to a read-only function property")
     descriptor := ts_runtime_classDescriptor(base, key)

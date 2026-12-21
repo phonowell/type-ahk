@@ -204,3 +204,14 @@ class C { ['constructor']() {} ['constructor']() {} }`)
   assert.match(result.code, /ts_after := ts_runtime_scriptRead\("Object"\)/)
   assert.equal(result.code.match(/ts_runtime_defineClassMethod\(ts_C.Prototype, "ts_runtime_constructorMember"/g)?.length, 2)
 })
+
+test('super property writes and optional calls preserve the home object', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/entry.ts'
+  writeFileSync(entry, '// @ts-nocheck\nclass A { m() {} } class B extends A { f() { super.m?.(); super.x = 1 } }')
+  const result = compile({ entry, javaScriptSourceType: 'script' })
+  assert.ok(result.ok, JSON.stringify(result.diagnostics))
+  assert.match(result.code, /ts_runtime_superMethod\(ts_B.Prototype, ts_receiver/)
+  assert.match(result.code, /ts_runtime_superWrite\(ts_B.Prototype, ts_receiver/)
+})
