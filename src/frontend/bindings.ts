@@ -143,7 +143,8 @@ export class Bindings {
 
   isScriptReference(node: ts.Identifier): boolean {
     const file = node.getSourceFile()
-    return this.isScriptBinding(node) || (this.scriptFile === file || isFunctionConstructorBody(file)) && this.isRuntimeUnbound(node)
+    return this.isScriptBinding(node) || (this.scriptFile === file || isFunctionConstructorBody(file) ||
+      !!this.scriptFile && this.scriptFunctions.has(node.text)) && this.isRuntimeUnbound(node)
   }
 
   scriptFunction(node: ts.FunctionDeclaration): boolean {

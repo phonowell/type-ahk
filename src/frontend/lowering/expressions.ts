@@ -641,6 +641,7 @@ export class ExpressionLowering {
           { kind: 'number', value: set.minimum }, { kind: 'number', value: set.maximum },
           { kind: 'boolean', value: set.greedy }, { kind: 'boolean', value: set.start }, { kind: 'boolean', value: set.end },
           { kind: 'boolean', value: set.emptyStart }, { kind: 'string', value: set.scanUnits },
+          ...set.sequences ? [{ kind: 'array' as const, elements: set.sequences.map(value => ({ kind: 'string' as const, value })) }] : [],
         ],
       })
     }

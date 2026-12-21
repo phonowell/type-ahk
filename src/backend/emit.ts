@@ -62,7 +62,7 @@ function expression(node: Expression, depth: number, recordConstructor: string):
     case 'spread': return `${render(node.value)}*`
     case 'array': return collection('[', node.elements.map(nested), ']', depth)
     case 'record': return collection(recordConstructor + '(', node.fields.map(({ key, value }) =>
-      `${quote(key)}, ${nested(value)}`), ')', depth)
+      `${stringExpression(key)}, ${nested(value)}`), ')', depth)
     case 'member': {
       const object = node.object.kind === 'name' ? node.object.text : `(${render(node.object)})`
       return `${object}.${node.property}`

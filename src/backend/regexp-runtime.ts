@@ -213,8 +213,45 @@ class ts_runtime_RegExp {
         return this.Result(captures, input, position, groups, indices, namedIndices)
     }
 
+    FindSequences(input, start, length, &width) {
+        width := 0
+        if start != 1 || !length
+            return 0
+        plan := this.CharacterSet
+        if plan.Length == 9 {
+            words := Map(), sizes := Map()
+            for chunk in plan[9] {
+                for word in StrSplit(chunk, "|") {
+                    words[word] := true
+                    sizes[StrLen(word)] := true
+                }
+            }
+            plan.Push(words, sizes)
+        }
+        if !this.CharacterTable
+            this.CharacterTable := ts_runtime_regexpCharacterTable(plan[1], true)
+        reachable := Buffer(length + 1, 0)
+        NumPut("UChar", 1, reachable)
+        Loop length {
+            offset := A_Index - 1
+            if !NumGet(reachable, offset, "UChar")
+                continue
+            point := Ord(SubStr(input, offset + 1, 2))
+            if NumGet(this.CharacterTable, point >> 3, "UChar") & (1 << (point & 7))
+                NumPut("UChar", 1, reachable, offset + (point > 65535 ? 2 : 1))
+            for size in plan[11] {
+                if offset + size <= length && plan[10].Has(SubStr(input, offset + 1, size))
+                    NumPut("UChar", 1, reachable, offset + size)
+            }
+        }
+        width := NumGet(reachable, length, "UChar") ? length : 0
+        return width ? 1 : 0
+    }
+
     FindCharacterSet(input, start, length, &width) {
         plan := this.CharacterSet
+        if plan.Length >= 9 && plan[9] is Array
+            return this.FindSequences(input, start, length, &width)
         minimum := plan[2], maximum := plan[3]
         greedy := plan[4], atStart := plan[5], atEnd := plan[6]
         unicode := this.Unicode || this.UnicodeSets

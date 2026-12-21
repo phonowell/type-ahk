@@ -22,6 +22,7 @@ export interface CharacterSetPattern {
   readonly end: boolean
   readonly emptyStart: boolean
   readonly scanUnits: string
+  readonly sequences?: readonly string[]
 }
 
 const whitespaceRanges: readonly Range[] = [
@@ -337,6 +338,23 @@ export function prepareRegExpPattern(source: string, flagText: string) {
       unicodePropertyEscapes: 'transform',
       unicodeSetsFlag: 'transform',
     }) : source, flags.replace('v', 'u'))
+  // regexpu expands properties of strings to literal alternatives and a
+  // final character class. Avoid recursive PCRE repetition over long inputs.
+  if (flags.includes('v') && !/[im]/.test(flags) && /^\^\\p\{\w+\}\+\$$/.test(source) &&
+      rewritten.startsWith('^(?:') && rewritten.endsWith(')+$')) {
+    const alternatives = rewritten.slice(4, -3).split('|')
+    const singles = alternatives.pop()!
+    if (singles.startsWith('[') && alternatives.length &&
+        alternatives.every(part => part && !/[\\|[\](){}^$+?.*]/.test(part.replaceAll('\\*', '')))) {
+      const set = prepareCharacterSet(singles, flags, true)
+      if (set) {
+        const sequences: string[] = []
+        for (let i = 0; i < alternatives.length; i += 100)
+          sequences.push(alternatives.slice(i, i + 100).join('|').replaceAll('\\*', '*'))
+        return { source, flags, set: { ...set, sequences } }
+      }
+    }
+  }
   // Backreference translation can introduce PCRE-only syntax. Use the set matcher
   // only if the translated pattern is still a valid ECMAScript expression.
   if (!rewritten.includes("\\x{") && !/\\(?:[1-9]|k<)/.test(source)) {
