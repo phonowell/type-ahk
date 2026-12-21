@@ -125,6 +125,18 @@ ts_runtime_stringReplaceAll(receiver, search := unset, replacement := unset, ext
 ts_runtime_replaceMatches(all, receiver, search := unset, replacement := unset) {
     search := search ?? ts_runtime_undefined()
     replacement := replacement ?? ts_runtime_undefined()
+    if !all && receiver is String && StrLen(receiver) == 1 && replacement is String
+        && !InStr(replacement, "$") && !ts_runtime_stringHasNul(&replacement)
+        && Type(search) == "ts_runtime_RegExp" && search.Global && search.CharacterSet
+        && search.CharacterSet[2] == 1 && search.CharacterSet.Length == 8
+        && !search.CharacterSet[7] && !search.HasOwnProp("IndexLocked") && ts_runtime_regexpStandardFlags(search) {
+        prototype := search.ts_runtime_intrinsicPrototype()
+        if prototype.Get(ts_runtime_wellKnownSymbol("replace"), false) == prototype.OriginalReplace
+            && prototype.Get("exec", false) == ts_runtime_regexpBuiltinExec() {
+            search.LastIndex := 0.0
+            return search.FindCharacterSet(receiver, 1, 1, &width) ? replacement : receiver
+        }
+    }
     method := ts_runtime_stringPatternMethod(receiver, search, "replace", all)
     if !ts_runtime_isNullish(method)
         return ts_runtime_dynamicInvoke(method, search, receiver, replacement)

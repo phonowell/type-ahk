@@ -46,6 +46,11 @@ export const intlDisplayNamesRuntime = String.raw`class ts_runtime_IntlDisplayNa
     Of(value := unset, *) {
         category := this.Options["type"]
         code := ts_runtime_displayNameCode(category, ts_runtime_stringCoerce(value ?? ts_runtime_undefined()))
+        if category == "currency" {
+            names := ts_runtime_intlCurrencies(false)
+            text := this.Locale == "en" && names.Count ? names.Get(code, "") : ts_runtime_currencyName(this.Locale, code)
+            return text != "" ? text : this.Options["fallback"] == "code" ? code : ts_runtime_undefined()
+        }
         operation := this.GetOperation(category, code)
         if operation {
             status := 0
@@ -63,8 +68,6 @@ export const intlDisplayNamesRuntime = String.raw`class ts_runtime_IntlDisplayNa
     }
 
     GetOperation(category, code) {
-        if category == "currency"
-            return ts_runtime_displayCurrency.Bind(this.Locale, code)
         if category == "dateTimeField" {
             style := this.Options["style"]
             width := style == "long" ? 0 : style == "short" ? 1 : 2

@@ -19,14 +19,16 @@ export const regexpPrototypeRuntime = `ts_runtime_installRegExpPrototype(prototy
         ts_runtime_intrinsicProperty(prototype, key, ts_runtime_IntrinsicFunction(key, key == "toString" ? 0.0 : 1.0,
             implementation, false, true), true, true)
 ${flagGetters}
-    prototype.OriginalFlags := prototype.Accessors.Clone()
     ts_runtime_installRegExpGetter(prototype, "source", ts_runtime_regexpSource.Bind(prototype))
     ts_runtime_installRegExpGetter(prototype, "flags", ts_runtime_regexpFlags)
+    prototype.OriginalFlags := prototype.Accessors.Clone()
     for key, implementation in Map("match", ts_runtime_regexpMatch, "matchAll", ts_runtime_regexpMatchAll,
         "replace", ts_runtime_regexpReplace, "search", ts_runtime_regexpSearch, "split", ts_runtime_regexpSplit) {
         method := ts_runtime_IntrinsicFunction("[Symbol." . key . "]", key == "replace" || key == "split" ? 2.0 : 1.0,
             implementation, false, true)
         ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol(key), method, true, true)
+        if key == "replace"
+            prototype.OriginalReplace := method
     }
 }
 
@@ -109,21 +111,22 @@ ts_runtime_regexpFlag(prototype, field, receiver, *) {
     return receiver.%field%
 }
 
+ts_runtime_regexpStandardFlags(receiver) {
+    if Type(receiver) != "ts_runtime_RegExp" || receiver.OwnProperties() || ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride")
+        return false
+    prototype := receiver.ts_runtime_intrinsicPrototype()
+    for key, descriptor in prototype.OriginalFlags {
+        if prototype.Accessors.Get(key, false) != descriptor
+            return false
+    }
+    return true
+}
+
 ts_runtime_regexpFlags(receiver, *) {
     if !ts_runtime_isObjectValue(receiver)
         throw TypeError("RegExp.flags requires an object receiver")
-    if Type(receiver) == "ts_runtime_RegExp" && !receiver.OwnProperties() && !ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride") {
-        prototype := receiver.ts_runtime_intrinsicPrototype()
-        pristine := true
-        for key, descriptor in prototype.OriginalFlags {
-            if prototype.Accessors.Get(key, false) != descriptor {
-                pristine := false
-                break
-            }
-        }
-        if pristine
-            return receiver.Flags
-    }
+    if ts_runtime_regexpStandardFlags(receiver)
+        return receiver.Flags
     result := ""
     for index, key in [${flagKeys}]
         if ts_runtime_truthy(ts_runtime_dynamicRead(receiver, key))

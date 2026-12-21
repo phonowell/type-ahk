@@ -35,26 +35,24 @@ export const intlSupportedValuesRuntime = String.raw`ts_runtime_intlCollations(i
     }
 }
 
-ts_runtime_displayCurrency(locale, code, output, capacity, &status) {
+ts_runtime_currencyName(locale, code) {
+    status := 0
     address := DllCall("icu\ucurr_getName", "WStr", code, "AStr", locale, "Int", 1,
         "Char*", &choiceFormat := 0, "Int*", &length := 0, "Int*", &status, "CDecl Ptr")
-    if !address || StrGet(address, length, "UTF-16") == code
-        return 0
-    if capacity > length
-        StrPut(StrGet(address, length, "UTF-16"), output, "UTF-16")
-    return length
+    text := address ? StrGet(address, length, "UTF-16") : code
+    return text == code ? "" : text
 }
 
-ts_runtime_intlCurrencies() {
+ts_runtime_intlCurrencies(load := true) {
     ; The ICU ISO enumeration omits some historic and non-tender codes.
     ; Query the same names as DisplayNames once over the three-letter domain.
     static names := Map()
-    if !names.Count {
+    if load && !names.Count {
         Loop 17576 {
             n := A_Index - 1
             code := Chr(65 + n // 676) . Chr(65 + Mod(n // 26, 26)) . Chr(65 + Mod(n, 26))
-            if ts_runtime_displayCurrency("en", code, 0, 0, &status := 0)
-                names[code] := true
+            if (text := ts_runtime_currencyName("en", code)) != ""
+                names[code] := text
         }
     }
     return names
