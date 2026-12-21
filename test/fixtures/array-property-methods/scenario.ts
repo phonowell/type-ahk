@@ -1,4 +1,15 @@
 export function arrayPropertyMethods(): string {
+  const input = [1, 2, 3]
+  const cursor = input.values()
+  const wrapped = { [Symbol.iterator]() { return cursor } }
+  const snapshot = Array.from(wrapped)
+  input.push(4)
+  if (!cursor.next().done || snapshot.join() !== '1,2,3' || Array.from(wrapped).length) throw new Error('iterator exhaustion')
+  const partial = input.values()
+  partial.next()
+  if (Array.from(partial).join() !== '2,3,4') throw new Error('partial iterator')
+  const floats = new Float64Array([1, -0, 3.5, 127])
+  if (!Object.is(floats[1], -0) || floats[2] !== 3.5 || floats[3] !== 127) throw new Error('typed conversion')
   let nested = false
   let nestedKey = -1
   const keys: ArrayIterator<number> = Array.prototype.keys.call({ get length() {

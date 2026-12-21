@@ -10,3 +10,5 @@
 | AI6 | `concat` uses `Symbol.isConcatSpreadable` and preserves absent indices in spreadable values. `flat` and `flatMap` use the array brand to decide whether to flatten an element. |
 | AI7 | `Array.from` and `Array.of` construct through a constructible receiver, define own data elements and set the final length. Iterable `Array.from` invokes the iterator after allocating the result and closes it if mapping or defining an element fails. |
 | AI8 | Arrays and typed arrays share the same initial prototype `toString` method. It looks up `join` on the receiver and falls back to the object tag when `join` is noncallable. |
+
+Array.from consumes fresh native values iterators returned by wrappers exactly once. An exhausted iterator remains exhausted after the input grows. Partial iterators, custom next methods, mappers, subclass constructors and holes retain observable iteration.

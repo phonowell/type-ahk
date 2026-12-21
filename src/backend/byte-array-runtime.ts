@@ -47,8 +47,24 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
         this.Buffer := ts_runtime_ArrayBuffer(Float(count * width))
         this.Offset := 0
         this.FixedCount := Integer(count)
-        for index, value in values
-            this.Write(index - 1, value)
+        if values.Length && !this.IsBigInteger() {
+            storage := this.Buffer.Storage
+            format := this.Format
+            kind := this.Kind
+            for index, value in values {
+                ; NumPut truncates integer stores to the selected element width.
+                if value is Float && kind == "float"
+                    NumPut(format, value, storage, (index - 1) * width)
+                else if value is Float && ((kind == "integer" && Abs(value) <= 9007199254740991) ||
+                    (value >= 0 && value <= 255)) && Floor(value) == value
+                    NumPut(format, Integer(value), storage, (index - 1) * width)
+                else
+                    this.Write(index - 1, value)
+            }
+        } else {
+            for index, value in values
+                this.Write(index - 1, value)
+        }
     }
 
     Count {

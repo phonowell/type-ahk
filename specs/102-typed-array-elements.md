@@ -12,3 +12,5 @@ Resizable and detached buffer semantics are tracked in the compatibility invento
 A canonical numeric key stops prototype lookup at a typed array even for an invalid index. An invalid index write converts the value only when the typed array is itself the receiver.
 
 Indexed writes inside typed array subclass constructors use the underlying view and element conversion.
+
+Dense numeric construction preserves negative zero in floating types and retains per-element coercion for non-numeric inputs.
