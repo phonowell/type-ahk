@@ -1,4 +1,9 @@
 export function recordOperations(): string {
+  const state = { first: 1, second: 2 }
+  Object.preventExtensions(state)
+  state.first = 3
+  Object.defineProperty(state, 'second', { writable: false })
+  if (Reflect.set(state, 'second', 4) || Object.values(state).join() !== '3,2') throw new Error('record slot update')
   const context = { value: 17, read() { return this.value } }
   if ((context?.read)() !== 17) throw new Error('grouped optional reference')
   let trace = ''

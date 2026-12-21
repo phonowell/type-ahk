@@ -64,6 +64,14 @@ export const recordRuntime = {
     }
 
     TrySet(key, value, receiver) {
+        ; An existing own data slot needs neither prototype traversal nor
+        ; insertion bookkeeping. Accessors live outside the native Map.
+        if receiver == this && super.Has(key) {
+            if this.Attributes.Has(key) && !this.Attributes[key].Writable
+                return false
+            super[key] := value
+            return true
+        }
         owner := this.FindOwner(key, true)
         if owner {
             if HasProp(owner, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
@@ -91,6 +99,8 @@ export const recordRuntime = {
     }
 
     Has(key) {
+        if super.Has(key)
+            return true
         owner := this.FindOwner(key)
         return Type(owner) == "ts_runtime_Proxy" ? owner.Has(key) : !!owner
     }

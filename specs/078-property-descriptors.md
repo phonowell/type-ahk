@@ -15,3 +15,5 @@ Nonwritable properties reject assignment. Nonconfigurable properties reject effe
 [ECMAScript property descriptors](https://tc39.es/ecma262/multipage/fundamental-objects.html#sec-object.defineproperty)
 
 Boxed strings enumerate all index keys before length. Redefining a function name or length preserves its original order. An indexed write on Array.prototype extends its length.
+
+Repeated writes to an existing own writable data property retain insertion order and attributes even on non-extensible objects. Keep read-only rejection, accessor dispatch, inherited setters and alternate Reflect receivers observable.

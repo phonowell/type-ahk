@@ -70,7 +70,11 @@ export const scriptGlobalRuntime = `ts_runtime_scriptDeclare(key, value := unset
 }
 
 ts_runtime_scriptRead(key) {
+    static missing := {}
     globalObject := ts_runtime_globalObject()
+    value := globalObject.Get(key, missing)
+    if value != missing
+        return value
     if !globalObject.Has(key)
         throw UnsetError(key . " is not defined", -1)
     return globalObject[key]
