@@ -4,6 +4,10 @@
 
 把 TypeScript 编译成可读、可直接运行的 AutoHotkey v2 脚本，让现有 AHK 项目能逐个模块迁移。长期用一个 Windows 工作区启动器验收完整链路。它通过全局热键唤出原生搜索面板，启动并排列指定应用的窗口，最终能分发为 EXE。优先复用 TypeScript、官方 AHK 工具和社区原生库。仓库采用 MIT 许可证。 [GitHub 仓库](https://github.com/phonowell/type-ahk) · [规范索引](../specs/README.zh.md)
 
+## 运行时优先级
+
+暂缓支持运行时生成源码的 `eval` 和 `Function` 构造器、跨 agent 共享内存与原子等待及唤醒、多个独立 Realm 的创建与交互。保留已有字面量求值和函数构造、单进程原子操作及其回归测试。相关失败继续计入固定 Test262 分母，其他宿主接口和普通函数语义照常推进。出现实际 AHK 项目迁移需求时再评估。
+
 ## 里程碑
 
 | 当前交付 | 验收入口 |

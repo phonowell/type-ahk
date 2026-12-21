@@ -4,6 +4,8 @@
 
 The strict TypeScript conformance corpus measures compilation. The Windows runtime suite compares the same scenarios compiled by type-ahk and executed by Node.js, including sparse arrays, callback mutations, UTF-16 strings, binary views and exceptions. [Syntax coverage](syntax-coverage.md) · [Windows differential suite](../test/windows.js)
 
+Deferred work includes evaluating runtime-generated source through `eval` and the `Function` constructor, shared memory and atomic waiting and notification across agents, and creating and interacting with separate realms. Existing literal evaluation, literal function construction, single-process atomic operations and regression tests remain in place. Failures still count toward the fixed Test262 denominator. Other host interfaces and ordinary function semantics remain in scope. Revisit these priorities when an AHK migration needs them.
+
 | Family | Covered behavior | Gaps identified in the audit |
 | --- | --- | --- |
 | Array | Construction, sparse indexed reads and writes, prototype values for holes, callback methods and iteration on array-like objects, search, slicing, stable sorting, indexed and named descriptors, length locking, integrity operations, and constructor and method identity | Species allocation and remaining built-in behavior |
