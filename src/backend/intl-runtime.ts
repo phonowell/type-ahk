@@ -1,3 +1,4 @@
+import { languageGroups } from './locale-data.js'
 import { intlAliasRuntime } from './intl-alias-runtime.js'
 
 export const intlLocaleRuntime = String.raw`class ts_runtime_IntlLocale {
@@ -20,7 +21,18 @@ export const intlLocaleRuntime = String.raw`class ts_runtime_IntlLocale {
     ToString(*) => this.Tag
     ts_runtime_toStringMember(*) => this.Tag
     Maximize(*) => ts_runtime_IntlLocale(ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(this.Id, "addLikelySubtags"), this.Tag))
-    Minimize(*) => ts_runtime_IntlLocale(ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(ts_runtime_intlLocalePart(this.Id, "addLikelySubtags"), "minimizeSubtags"), this.Tag))
+
+    Minimize(*) {
+        maximal := this.Maximize()
+        if !RegExMatch(maximal.Tag, "^([a-z]+)-([A-Z][a-z]{3})-([A-Z]{2}|[0-9]{3})(.*)$", &fields)
+            return maximal
+        for suffix in ["", "-" . fields[3], "-" . fields[2]] {
+            trial := ts_runtime_IntlLocale(fields[1] . suffix . fields[4])
+            if trial.Maximize().Tag == maximal.Tag
+                return trial
+        }
+        return maximal
+    }
 
     Language => ts_runtime_intlLocalePart(this.Id, "getLanguage")
     Script => ts_runtime_intlLocalePart(this.Id, "getScript")
@@ -164,9 +176,21 @@ ts_runtime_intlLanguageTag(id, original := "") {
     return tag
 }
 
+ts_runtime_intlLanguageDefault(language) {
+    static defaults := Map()
+    if !defaults.Count {
+${Object.entries(languageGroups).map(([suffix, codes]) =>
+    `        for code in StrSplit("${codes}", " ")\n            defaults[code] := "${suffix.slice(0, 1).toUpperCase() + suffix.slice(1, 5) + suffix.slice(5).toUpperCase()}"`).join('\n')}
+    }
+    return defaults.Get(language, "")
+}
+
 ts_runtime_intlLocalePart(id, operation) {
-    if operation == "addLikelySubtags" && RegExMatch(id, "^([a-z]*)(?:_([A-Z][a-z]{3}))?(?:_([A-Z]{2}|[0-9]{3}))?(.*)$", &fields) {
+    if operation == "addLikelySubtags" && RegExMatch(id, "^([a-z]*)(?:_([a-zA-Z]{4}))?(?:_([A-Z]{2}|[0-9]{3}))?(.*)$", &fields) {
         language := fields[1] == "" ? "und" : fields[1]
+        if StrLen(language) == 3 && language != "und" && fields[2] == "" && fields[3] == "" &&
+            (suffix := ts_runtime_intlLanguageDefault(language)) != ""
+            return language . "_" . StrReplace(suffix, "-", "_") . RegExReplace(fields[4], "^__", "_")
         if ts_runtime_intlLikelyTag(language) != "" {
             script := fields[2] == "" ? "" : "-" . fields[2]
             region := fields[3] == "" ? "" : "-" . fields[3]
