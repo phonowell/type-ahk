@@ -117,6 +117,11 @@ function jsonStringSpans(): string {
 }
 
 function stringCases(): string {
+  if ("abcdef".substr(-3, 2) !== "de") throw new Error("relative substr")
+  let evaluated = false
+  try { ({} as { absent(): void }).absent() } catch (error) { evaluated = error instanceof TypeError }
+  if (!evaluated) throw new Error("missing method")
+  try { const zero = 0n; void (1n % zero) } catch (error) { if (!(error instanceof RangeError)) throw error }
   const flags = /([,-])|(;)/g
   flags.lastIndex = 3
   const separated = '甲,乙-丙;'.split(flags)

@@ -7,3 +7,5 @@
 | --- | --- |
 | BI1 | A Node and Windows fixture compares arithmetic above the range of a signed 64-bit integer and all literal bases. |
 | BI2 | The same fixture compares negative division, remainder, equality, string conversion and truthiness. |
+
+BigInt division and remainder by zero and negative exponents throw the ECMAScript RangeError.

@@ -96,6 +96,10 @@ ts_runtime_stringMethod(method, value, first := unset, second := unset, extra*) 
                 code := (code - 0xD800) * 1024 + trail - 0xDC00 + 0x10000
         }
         return Float(code)
+    case "substr":
+        start := IsSet(first) ? ts_runtime_relativeIndex(ts_runtime_toInteger(first), length) : 0
+        count := IsSet(second) && second != ts_runtime_undefined() ? ts_runtime_toInteger(second) : length
+        return count <= 0 || start >= length ? "" : SubStr(text, start + 1, Min(length - start, count))
     case "slice", "substring":
         start := IsSet(first) ? ts_runtime_toInteger(first) : 0
         finish := IsSet(second) && second != ts_runtime_undefined() ? ts_runtime_toInteger(second) : length

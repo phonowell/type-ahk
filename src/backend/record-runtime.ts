@@ -359,9 +359,5 @@ ts_runtime_bindRecordCall(receiver, key, optional := false) {
     if optional && Type(receiver) != "ts_runtime_Proxy" && !receiver.Has(key)
         return ts_runtime_undefined()
     return ts_runtime_bindReceiver(receiver[key], receiver)
-}
-
-ts_runtime_recordCall(receiver, key, args*) {
-    return ts_runtime_bindRecordCall(receiver, key).Call(args*)
 }`,
 }

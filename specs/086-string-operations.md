@@ -19,3 +19,5 @@
 | ST3 | The same fixture compares NUL and unpaired surrogates in string and template literals, including equality and substring searches across NUL. |
 | ST4 | The same fixture initializes an augmented Symbol property and calls symbol-keyed methods on a record and a class instance. |
 | ST5 | The same fixture compares repetition, padding, default fill, invalid counts and embedded NUL preservation with Node. |
+
+Annex B substr takes a relative UTF-16 start and an optional count. Negative counts yield an empty string. The generic prototype method coerces its receiver before start and count.

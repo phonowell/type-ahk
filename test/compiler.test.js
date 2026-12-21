@@ -351,7 +351,7 @@ test('M4, M5 compile object literal methods and accessor descriptors', () => {
   const code = assertCode(join(fixtures, 'object-methods/main.ts'))
   assert.match(code, /ts_runtime_RecordMethod/)
   assert.match(code, /SetAccessor\(/)
-  assert.match(code, /ts_runtime_recordCall/)
+  assert.match(code, /ts_runtime_dynamicInvoke\(ts_runtime_dynamicRead\(ts_member_receiver/)
 })
 
 test('A4, A5 compile sparse array holes, membership and traversal', () => {

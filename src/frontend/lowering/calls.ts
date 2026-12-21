@@ -365,17 +365,7 @@ export class CallLowering {
     node: ts.CallExpression, member: ts.PropertyAccessExpression | ts.ElementAccessExpression, scope: Scope,
     receiver = this.context.expressions.lower(member.expression, scope),
   ): Expression {
-    if (this.context.members.isObjectPrototypeAccess(member) ||
-        ts.isElementAccessExpression(member) && this.context.values.kind(member.argumentExpression) === 'symbol') {
-      return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
-    }
-    const { target } = this.context.records.recordField(member, receiver, scope)
-    if (scope.suspensionSites) {
-      this.context.runtime.add('recordCall')
-      const method = call(name('ts_runtime_bindRecordCall'), [target.object, target.index])
-      return call({ kind: 'group', value: method }, this.arguments(node, scope))
-    }
-    return this.context.runtimeCall('recordCall', [target.object, target.index, ...this.arguments(node, scope)])
+    return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
   }
 
   arguments(node: ts.CallExpression | ts.NewExpression, scope: Scope, native?: NativeCall): Expression[] {

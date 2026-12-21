@@ -1,7 +1,7 @@
 const strings = new Map<string, number>([
   ['toString', 0], ['valueOf', 0], ['concat', 1], ['trim', 0], ['repeat', 1],
   ['padStart', 1], ['padEnd', 1], ['at', 1], ['charAt', 1], ['charCodeAt', 1],
-  ['codePointAt', 1], ['slice', 2], ['substring', 2], ['indexOf', 1], ['lastIndexOf', 1],
+  ['codePointAt', 1], ['slice', 2], ['substring', 2], ['substr', 2], ['indexOf', 1], ['lastIndexOf', 1],
   ['includes', 1], ['startsWith', 1], ['endsWith', 1],
 ])
 const lengths = new Map([

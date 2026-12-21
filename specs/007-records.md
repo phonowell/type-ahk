@@ -12,3 +12,5 @@ Object literals with required data fields create case-sensitive AutoHotkey Maps.
 | R2 | Unsupported object operations produce TypeScript source diagnostics. |
 | R3 | The workspace launcher uses an array of typed records for the default catalog. Adding a catalog entry needs only the app and layout data. |
 | R4 | A value typed Object may be a boxed primitive. Use ordinary dynamic reads, writes and calls. A global script array replaced with a record must expose its current indexed properties and length. |
+
+Record calls read the member before evaluating arguments and check callability after the arguments. Missing methods throw TypeError.

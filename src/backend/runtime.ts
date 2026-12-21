@@ -400,7 +400,7 @@ ts_runtime_isNullish(value) {
     return ts_runtime_strictEqual(left, right)
 }`,
   optionalField: `ts_runtime_optionalField(record, key) {
-    return record.Has(key) ? record[key] : ts_runtime_undefined()
+    return Type(record) == "ts_runtime_Proxy" || record.Has(key) ? record[key] : ts_runtime_undefined()
 }`,
   arrayConcat: `ts_runtime_arrayConcat(parts*) {
     result := []
@@ -652,6 +652,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   objectConvert: ['recordMap', 'stringOperations'],
   propertyDescriptors: ['objectEntries', 'typedArrayIndex', 'objectPrototype', 'truthy', 'sameValue'],
   recordCall: ['receiverFunction'],
+  bigint: ['errors'],
   async: ['undefined', 'isNullish', 'continuation', 'recordCall', 'promiseIntrinsic'],
   promiseCombinators: ['async', 'iterator', 'recordMap', 'errors'],
   promiseMethods: ['async', 'iterator', 'recordMap'],

@@ -43,7 +43,7 @@ ts_runtime_bigints(operator, left, right) {
         return ts_runtime_bigSigned(result.quotient, leftNegative != rightNegative)
     case "**":
         if rightNegative
-            throw ValueError("BigInt exponent must be nonnegative")
+            throw ts_runtime_RangeError("BigInt exponent must be nonnegative")
         odd := Mod(Integer(SubStr(b, -1)), 2)
         return ts_runtime_bigSigned(ts_runtime_bigPower(a, b), leftNegative && odd)
     }
@@ -123,7 +123,7 @@ ts_runtime_bigMultiply(a, b) {
 
 ts_runtime_bigDivide(a, b) {
     if b == "0"
-        throw ZeroDivisionError("BigInt division by zero")
+        throw ts_runtime_RangeError("BigInt division by zero")
     quotient := ""
     remainder := "0"
     Loop Parse a {
