@@ -53,7 +53,7 @@ export class AssignmentLowering {
     this.context.runtime.add('numericUpdate')
     if (ts.isIdentifier(target) && !this.context.bindings.isRuntimeUnbound(target) &&
         !this.context.bindings.isScriptReference(target) &&
-        !this.context.bindings.isImmutableExpressionName(target)) {
+        !this.context.bindings.isImmutableBinding(target)) {
       const binding = this.assignmentTarget(target, scope)
       const value = name(binding)
       const operator = increment ? '+' : '-'
@@ -114,7 +114,7 @@ export class AssignmentLowering {
     if ((operation === '+' || operation === '-' || operation === '*') &&
         ts.isIdentifier(left) && !this.context.bindings.isRuntimeUnbound(left) &&
         !this.context.bindings.isScriptReference(left) &&
-        !this.context.bindings.isImmutableExpressionName(left) &&
+        !this.context.bindings.isImmutableBinding(left) &&
         this.context.values.kind(node.left) === 'number' && this.context.values.kind(right) === 'number' &&
         (value.kind === 'number' || value.kind === 'name')) {
       const binding = this.assignmentTarget(left, scope)
@@ -173,7 +173,7 @@ export class AssignmentLowering {
       } else {
         const id = this.assignmentTarget(identifier, scope)
         target = name(id)
-        update = (value) => this.context.bindings.isImmutableExpressionName(identifier)
+        update = (value) => this.context.bindings.isImmutableBinding(identifier)
           ? this.immutableWrite(identifier, value) : { kind: 'assign-value', name: id, value }
       }
     } else if (ts.isPropertyAccessExpression(left) || ts.isElementAccessExpression(left)) {
@@ -280,7 +280,24 @@ export class AssignmentLowering {
     if (ts.isIdentifier(node)) {
       if (this.context.bindings.isScriptReference(node)) return this.context.expressions.scriptAccess(node, 'Write', [value])
       if (this.context.bindings.isRuntimeUnbound(node)) return this.context.expressions.unboundName(node, [value])
-      if (this.context.bindings.isImmutableExpressionName(node)) return this.immutableWrite(node, value)
+      const declaration = this.context.bindings.lexicalDeclaration(node)
+      const immutable = this.context.bindings.isImmutableBinding(node)
+      if (declaration && declaration.getSourceFile() === node.getSourceFile() && node.pos < declaration.end) {
+        // Evaluate the RHS before checking the current activation, including
+        // closures declared before the binding but invoked after initialization.
+        const target = this.assignmentTarget(node, scope)
+        const temporary = this.context.bindings.allocate('assigned')
+        const saved = name(temporary)
+        return {
+          kind: 'sequence', first: { kind: 'assign-value', name: temporary, value },
+          last: {
+            kind: 'conditional', test: call(name('IsSet'), [name(target)]),
+            yes: immutable ? this.immutableWrite(node, saved) : { kind: 'assign-value', name: target, value: saved },
+            no: this.context.expressions.unboundName(node),
+          },
+        }
+      }
+      if (immutable) return this.immutableWrite(node, value)
       return { kind: 'assign-value', name: this.assignmentTarget(node, scope), value }
     }
     if (ts.isElementAccessExpression(node) &&

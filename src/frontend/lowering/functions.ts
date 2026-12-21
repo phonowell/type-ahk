@@ -7,6 +7,7 @@ import { sourcePosition, unsupported } from '../diagnostic.js'
 import type { Scope, FunctionOptions, LoweringContext } from './context.js'
 import { functionLength, inferredFunctionName, isOrdinaryFunction, needsReceiver, usesFunctionNewTarget } from './function-syntax.js'
 import { lowerNativeNumbers } from './native-numbers.js'
+import { tailRecursion } from './tail-calls.js'
 import { literalEvalUses } from '../literal-functions.js'
 
 export class FunctionLowering {
@@ -194,11 +195,15 @@ export class FunctionLowering {
     }
     const nativeNumbers = this.nativeNumbers && ts.isFunctionDeclaration(node) && ts.isBlock(body) && !options.anchor && !options.receiver
       ? lowerNativeNumbers(node, body, this.context.bindings) : undefined
-    return {
+    const lowered: FunctionDeclaration = {
       kind: 'function', name: functionName, parameters, ...(rest && { rest }), ...(nativeNumbers && { nativeNumbers }),
       globals: [...scope.globals], body: [...scope.callbacks, ...capture, ...defaults, ...hoisted, ...statements],
       source: sourcePosition(node),
     }
+    if (!ts.isFunctionExpression(node) || !node.name || options.receiver || functionNewTarget) return lowered
+    const optimized = tailRecursion(lowered, hint => this.context.bindings.allocate(hint))
+    if (optimized !== lowered) this.context.runtime.add('tailLoop')
+    return optimized
   }
 
   private captureArguments(node: FunctionNode, scope: Scope, options: FunctionOptions) {

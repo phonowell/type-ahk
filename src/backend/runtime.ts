@@ -352,6 +352,20 @@ ts_runtime_arrayCanCreateIndex(position) {
   unboundName: `ts_runtime_unboundName(identifier, *) {
     throw UnsetError(identifier . " is not defined", -1)
 }`,
+  tailLoop: `class ts_runtime_TailCall {
+    __New(args*) {
+        this.Args := args
+    }
+}
+
+ts_runtime_tailLoop(step, args) {
+    Loop {
+        value := step.Call(args*)
+        if !(value is ts_runtime_TailCall)
+            return value
+        args := value.Args
+    }
+}`,
   immutableBinding: `ts_runtime_immutableBinding(identifier, *) {
     throw TypeError("Cannot assign to immutable binding " . identifier)
 }`,

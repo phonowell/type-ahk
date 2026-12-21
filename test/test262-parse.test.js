@@ -96,3 +96,21 @@ test('R4 dynamic reads preserve substituted receivers and boxed primitives', asy
   assert.match(result.code, /dynamicRead\(ts_runtime_scriptRead\("x"\), "length"\)/)
   assert.match(result.code, /dynamicWrite\(ts_runtime_scriptRead\("y"\), "m"/)
 })
+
+test('K3 and K4 tail positions and lexical write checks', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/bindings.ts'
+  writeFileSync(entry, `// @ts-nocheck
+    const run = function again(n) { return n ? again(n - 1) : n }
+    const guarded = function guarded(n) { try { return guarded(n - 1) } catch { return n } }
+    const write = () => { value = 2 }
+    let value = 1
+    const fixed = 0
+    fixed = 1`)
+  const result = compile({ entry, javaScriptSourceType: 'script' })
+  assert.ok(result.ok, JSON.stringify(result.diagnostics))
+  assert.equal(result.code.match(/return ts_runtime_tailLoop\(/g)?.length, 1)
+  assert.match(result.code, /IsSet\(ts_value\)/)
+  assert.match(result.code, /ts_runtime_immutableBinding\("fixed", 1\.0\)/)
+})

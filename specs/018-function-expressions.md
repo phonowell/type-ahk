@@ -10,3 +10,5 @@ TypeScript arrow functions can be assigned, returned and passed anywhere the com
 | --- | --- |
 | K1 | Two returned arrows preserve independent state, including when a handwritten library calls them in a different order. |
 | K2 | A typed native callback accepts an inline arrow with arguments and propagates its result. A bad callback argument produces a TypeScript diagnostic. |
+| K3 | Direct self calls in tail position in ordinary named function expressions without a receiver or new.target run without consuming a native stack frame per iteration. Each iteration has fresh locals. Calls protected by a catch and non-tail calls preserve ordinary stack semantics. |
+| K4 | Writes to immutable lexical and import bindings throw TypeError after evaluation of the right side. A closure writing a not-yet-initialized lexical binding throws ReferenceError. A later call sees initialized state. |

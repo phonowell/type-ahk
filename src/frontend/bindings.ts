@@ -330,9 +330,21 @@ export class Bindings {
       !!(file.isDeclarationFile || ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Ambient)
   }
 
-  isImmutableExpressionName(node: ts.Identifier): boolean {
+  lexicalDeclaration(node: ts.Identifier): ts.VariableDeclaration | undefined {
+    const raw = identifierSymbol(this.checker, node)
+    if (!raw) return
+    let declaration: ts.Node | undefined = aliasTarget(this.checker, raw).valueDeclaration
+    while (declaration && ts.isBindingElement(declaration)) declaration = declaration.parent.parent
+    if (declaration && ts.isVariableDeclaration(declaration) && ts.isVariableDeclarationList(declaration.parent) &&
+        declaration.parent.flags & ts.NodeFlags.BlockScoped) return declaration
+  }
+
+  isImmutableBinding(node: ts.Identifier): boolean {
     const raw = identifierSymbol(this.checker, node)
     if (!raw) return false
+    if (raw.flags & ts.SymbolFlags.Alias) return true
+    const variable = this.lexicalDeclaration(node)
+    if (variable && variable.parent.flags & ts.NodeFlags.Const) return true
     const target = aliasTarget(this.checker, raw)
     const declaration = (this.lexicalBindings.get(target) ?? target).valueDeclaration
     return !!declaration && (ts.isFunctionExpression(declaration) || ts.isClassExpression(declaration))
