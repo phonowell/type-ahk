@@ -308,8 +308,8 @@ export class FunctionLowering {
     if (node.modifiers?.some((modifier) => modifier.kind !== ts.SyntaxKind.AsyncKeyword)) return unsupported(node)
     const callback = ts.isFunctionExpression(node) && node.name
       ? this.context.bindings.identifier(node.name) : this.context.bindings.allocate('callback')
-    if (ts.isFunctionExpression(node) && node.asteriskToken) {
-      const factory = this.context.bindings.allocate('generator_factory')
+    if (ts.isFunctionExpression(node) && (node.asteriskToken || node.name)) {
+      const factory = this.context.bindings.allocate(node.asteriskToken ? 'generator_factory' : 'function_factory')
       const anchor = this.context.bindings.allocate('generator_closure')
       const receivesThis = needsReceiver(node)
       const declarations = receivesThis ? this.receiverDeclarations(callback, node, node.body, anchor)
@@ -327,10 +327,6 @@ export class FunctionLowering {
       return this.withFunctionSource(call(name(factory), []), node, node.name ? undefined : bindingName)
     }
     if (ts.isFunctionExpression(node) && needsReceiver(node)) {
-      if (node.name) {
-        scope.callbacks.push(...this.receiverDeclarations(callback, node, node.body))
-        return this.callableReference(this.context.bindings.symbol(node.name), callback)
-      }
       const receiver = this.context.bindings.allocate('receiver')
       scope.callbacks.push(this.lower(callback, node, node.body, { receiver: name(receiver), receiverParameter: receiver }))
       return this.withFunctionSource(this.context.runtimeCall('receiverFunction', [{ kind: 'bind', name: callback }]), node, bindingName)

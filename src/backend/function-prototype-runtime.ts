@@ -238,7 +238,7 @@ ts_runtime_specialFunction(callback, kind) {
     if !ObjHasOwnProp(callback, "ts_runtime_callablePrototype") {
         prototype := ts_runtime_specialFunctionPrototype(kind)
         callback.DefineProp("ts_runtime_callablePrototype", {Value: prototype})
-        if kind != "Async" && Type(callback) != "ts_runtime_RecordMethod"
+        if kind != "Async"
             ts_runtime_initializeGeneratorPrototype(callback, kind)
     }
     return callback

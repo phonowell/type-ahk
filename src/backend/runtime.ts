@@ -504,8 +504,9 @@ ts_runtime_trackClassField(receiver, key) {
   enumKey: `ts_runtime_enumKey(value) {
     return IsNumber(value) && value == Floor(value) ? String(Integer(value)) : String(value)
 }`,
-  template: `ts_runtime_template(site, cooked, raw) {
-    static sites := Map()
+  template: `ts_runtime_template(site, cooked, raw, cache := unset) {
+    static shared := Map()
+    sites := cache ?? shared
     if !sites.Has(site) {
         ts_runtime_defineOwnDescriptor(cooked, "raw",
             Map("value", raw, "writable", false, "enumerable", false, "configurable", false))

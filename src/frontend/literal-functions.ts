@@ -18,6 +18,11 @@ export type LiteralFunction = FunctionSource
   | { readonly evaluation: ts.ArrowFunction; readonly direct: boolean }
   | { readonly alternatives: readonly { readonly arguments: readonly string[]; readonly function: FunctionSource }[] }
 
+const templateCaches = new WeakMap<ts.SourceFile, ts.Identifier>()
+export function evalTemplateCache(file: ts.SourceFile): ts.Identifier | undefined {
+  return templateCaches.get(file)
+}
+
 const constructorBodies = new WeakSet<ts.SourceFile>()
 
 export function isFunctionConstructorBody(file: ts.SourceFile): boolean {
@@ -185,8 +190,7 @@ export function literalFunctions(
     if (callee.text === 'eval' && symbol?.declarations?.some(declaration =>
       program.isSourceFileDefaultLibrary(declaration.getSourceFile()))) return 'direct'
     const declaration = symbol?.valueDeclaration
-    if (aliases && declaration && ts.isVariableDeclaration(declaration) && declaration.parent.flags & ts.NodeFlags.Const &&
-        declaration.initializer && evalKind(declaration.initializer, false)) return 'indirect'
+    if (aliases && declaration && ts.isVariableDeclaration(declaration) && declaration.initializer && evalKind(declaration.initializer, false)) return 'indirect'
   }
 
   function prepareEval(node: ts.CallExpression, source: string, direct: boolean): void {
@@ -200,6 +204,21 @@ export function literalFunctions(
       if (!(error instanceof SyntaxError)) throw error
       sites.set(node, direct ? { syntaxError: error.message } : { syntaxError: error.message, indirect: true })
       return
+    }
+    if (!direct && !hasUseStrict(statements)) {
+      const outer = node.getSourceFile().statements
+      const lexicals = new Set(outer.flatMap(statement => {
+        if (ts.isClassDeclaration(statement) && statement.name) return [statement.name.text]
+        if (!ts.isVariableStatement(statement) || !(statement.declarationList.flags & ts.NodeFlags.BlockScoped)) return []
+        return statement.declarationList.declarations.flatMap(({ name }) => ts.isIdentifier(name) ? [name.text] : [])
+      }))
+      for (const statement of statements) {
+        if (statement.type === 'VariableDeclaration' && statement.kind === 'var' &&
+            statement.declarations.some(({ id }) => id.type === 'Identifier' && lexicals.has(id.name))) {
+          sites.set(node, { syntaxError: 'Conflicting global lexical declaration', indirect: true })
+          return
+        }
+      }
     }
     // Sloppy indirect declarations require a shared global variable environment.
     if (!direct && !hasUseStrict(statements) && /\b(?:var|function|with)\b/.test(source)) return
@@ -222,13 +241,22 @@ export function literalFunctions(
     }
     if (evaluated === undefined) return
     const declarations = [...names.keys()].map(name => `declare let ${name}: any;\n`).join('')
-    const body = `// @ts-nocheck\n${declarations}export default (() => {\nlet ${completion}: any;\n${evaluated.slice(prefix.length)}\nreturn ${completion};\n})`
+    let cache = completion + 'Templates'
+    while (source.includes(cache) || names.has(cache)) cache += '_'
+    const cacheDeclaration = source.includes('`') ? 'const ' + cache + ' = {};\n' : ''
+    const body = `// @ts-nocheck\n${declarations}export default (() => {\nlet ${completion}: any;\n${cacheDeclaration}${evaluated.slice(prefix.length)}\nreturn ${completion};\n})`
     const path = `${node.getSourceFile().fileName}.__eval_${node.getStart()}.ts`
     const generated = ts.createSourceFile(path, body, ts.ScriptTarget.Latest, true)
     setGeneratedOrigin(generated, node)
     const statement = generated.statements.at(-1)
     if (!statement || !ts.isExportAssignment(statement) || !ts.isParenthesizedExpression(statement.expression) ||
         !ts.isArrowFunction(statement.expression.expression)) return
+    const block = statement.expression.expression.body
+    const local = ts.isBlock(block) && block.statements[1]
+    if (cacheDeclaration && local && ts.isVariableStatement(local)) {
+      const identifier = local.declarationList.declarations[0]?.name
+      if (identifier && ts.isIdentifier(identifier)) templateCaches.set(generated, identifier)
+    }
     const context = direct && enclosingEvalContext(node)
     if (context && (ts.isPropertyDeclaration(context) || ts.isClassStaticBlockDeclaration(context)) &&
         containsArguments(statement.expression.expression.body)) {

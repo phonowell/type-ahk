@@ -461,7 +461,7 @@ export class Bindings {
     if (declaration && ts.isClassDeclaration(declaration) && ts.isSourceFile(declaration.parent)) return true
     if (declaration && ts.isFunctionDeclaration(declaration) && this.isMutableFunction(declaration)) return true
     while (declaration && ts.isBindingElement(declaration)) declaration = declaration.parent.parent
-    if (!declaration || !ts.isVariableDeclaration(declaration)) return false
+    if (!declaration || !ts.isVariableDeclaration(declaration) || ts.isCatchClause(declaration.parent)) return false
     if (ts.isVariableDeclarationList(declaration.parent) && declaration.parent.flags & ts.NodeFlags.BlockScoped) {
       const statement = declaration.parent.parent
       if (!ts.isVariableStatement(statement)) return false

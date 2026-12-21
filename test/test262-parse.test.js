@@ -360,3 +360,22 @@ test('namespace star conflicts and cyclic forwarding use the linker result', asy
   const cycle = run()
   assert.ok(cycle.ok, JSON.stringify(cycle.diagnostics))
 })
+
+test('literal evaluation caches, alias guards and function bindings', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/eval.ts'
+  writeFileSync(entry, `// @ts-nocheck
+    var alias = eval
+    alias("'use strict'; var arguments;")
+    function tag(x) { return x }
+    eval("tag\`hello\`")
+    var fn = function self() { return self }
+    Function("arguments = 1")()`)
+  const result = compile({ entry, javaScriptSourceType: 'script' })
+  assert.ok(result.ok, JSON.stringify(result.diagnostics))
+  assert.match(result.code, /ts_indirect_eval/)
+  assert.match(result.code, /ts_function_factory/)
+  assert.match(result.code, /Templates :=/)
+  assert.match(result.code, /ts_arguments := 1\.0/)
+})

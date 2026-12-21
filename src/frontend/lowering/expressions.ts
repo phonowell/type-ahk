@@ -1,3 +1,4 @@
+import { evalTemplateCache } from '../literal-functions.js'
 import ts from 'typescript'
 import { call, name } from '../../ahk.js'
 import type { Expression } from '../../ahk.js'
@@ -574,6 +575,18 @@ export class ExpressionLowering {
           value: call(name('ts_runtime_functionArgumentStrings'), this.context.calls.arguments(node, scope)) }, last,
       }
     }
+    if (('evaluation' in site && !site.direct || 'syntaxError' in site && site.indirect) &&
+        ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      const target = this.context.bindings.allocate('indirect_eval')
+      const evaluation = 'evaluation' in site ? call({ kind: 'group', value: this.context.functions.callback(
+        site.evaluation, { ...scope, receiver: this.context.runtimeCall('globalObject', []) }) }, [])
+        : this.lowerFunctionSource(site, scope)
+      return { kind: 'sequence', first: { kind: 'assign-value', name: target, value: this.lower(node.expression, scope) },
+        last: { kind: 'conditional', test: this.binary('==', name(target), call(name('ts_runtime_evalIntrinsic'), [])),
+          yes: evaluation, no: this.context.members.dynamicOperation('Invoke', [
+            name(target), this.context.runtimeCall('undefined', []), ...this.context.calls.arguments(node, scope),
+          ]) } }
+    }
     if ('evaluation' in site) {
       const environment = site.direct ? scope : { ...scope, receiver: this.context.runtimeCall('globalObject', []) }
       const evaluation = call({ kind: 'group', value: this.context.functions.callback(site.evaluation, environment) }, [])
@@ -760,7 +773,8 @@ export class ExpressionLowering {
     const raw: Expression = { kind: 'array', elements: literals.map((literal) => ({
       kind: 'string', value: (literal.rawText ?? literal.text).replace(/\r\n?/g, '\n'),
     })) }
-    const site = this.context.runtimeCall('template', [{ kind: 'string', value: this.context.bindings.allocate('template') }, cooked, raw])
+    const cache = evalTemplateCache(node.getSourceFile())
+    const site = this.context.runtimeCall('template', [{ kind: 'string', value: this.context.bindings.allocate('template') }, cooked, raw, ...(cache ? [name(this.context.bindings.identifier(cache))] : [])])
     const args = [site, ...spans.map((span) => this.lower(span.expression, scope))]
     if (ts.isPropertyAccessExpression(tag) && ts.isIdentifier(tag.expression) &&
         this.context.bindings.isStandard(tag.expression, 'String') && tag.name.text === 'raw') {
@@ -774,6 +788,9 @@ export class ExpressionLowering {
         return this.context.members.callDynamicMember(tag, args, this.lower(tag.expression, scope), scope)
       }
     }
+    if (ts.isCallExpression(tag)) return this.context.members.dynamicOperation('Invoke', [
+      this.lower(tag, scope), this.context.runtimeCall('undefined', []), ...args,
+    ])
     return call(this.lower(tag, scope), args)
   }
 }

@@ -287,6 +287,8 @@ export class AssignmentLowering {
       if (member) return this.writeTarget(member, value, scope, prepare)
     }
     if (ts.isIdentifier(node)) {
+      if (scope.argumentsObject?.kind === 'name' && this.context.bindings.isImplicitArguments(node))
+        return { kind: 'assign-value', name: scope.argumentsObject.text, value }
       if (this.context.bindings.isScriptReference(node) || this.context.bindings.isStandard(node, node.text) ||
           this.context.bindings.isGlobalThis(node) || this.context.bindings.isUndefined(node)) return this.context.expressions.scriptAccess(node, 'Write', [value])
       if (this.context.bindings.isUnresolvableWrite(node)) return this.context.expressions.unboundName(node, [value])
