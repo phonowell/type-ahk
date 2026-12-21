@@ -81,6 +81,8 @@ Windows 修订 `42added` 通过 39,006／39,977 条（97.57%），比 `811b6c0` 
 
 Windows 修订 `29254df` 通过 39,350／39,977 条（98.43%），比 `811b6c0` 净增 864 条。剩余 627 条包括 584 条实际结果不符、15 条编译器拒绝、4 条辅助代码编译失败、16 条执行失败和 8 条适配失败。暂缓项仍计入分母。该轮工程验收暴露了 ICU 对省略值的处理差异，已在 `4f5ced2` 修复并通过验收。[全量报告](https://github.com/phonowell/type-ahk/actions/runs/50767329603) · [后续 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/50768527675)
 
+Windows 修订 `3e90cc6` 通过 39,434／39,977 条（98.64%），比 `811b6c0` 净增 948 条。剩余 543 条包括 503 条实际结果不符、15 条编译器拒绝、2 条辅助代码编译失败、15 条执行失败和 8 条适配失败。暂缓项仍计入分母。Windows 工程验收通过。[全量报告与工程验收](https://github.com/phonowell/type-ahk/actions/runs/50774393270)
+
 固定语料有 16 条用例要求字符串的 `search`、`replace`、`replaceAll` 和 `split` 跳过原始值的符号方法查找。运行时遵循 ES2024，对除 `null` 和 `undefined` 之外的输入执行查找。这 16 条照常计入失败。 [ES2024 字符串方法](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-string.prototype.replace) · [当前字符串方法](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype.replace)
 
 后续修订 `5a57b61` 修正了 `BigInt.prototype.toString.length` 的描述符，并通过 Windows 差分用例验证了描述符的四个字段。 [修复后的 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/47546481791)
