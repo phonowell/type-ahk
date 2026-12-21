@@ -12,8 +12,8 @@ export const intlLocaleRuntime = String.raw`class ts_runtime_IntlLocale {
         settings := ts_runtime_intlOptions(options?)
         this.Id := ts_runtime_intlLocaleId(tag)
         if settings != ts_runtime_undefined()
-            this.Id := ts_runtime_intlApplyLocaleOptions(ts_runtime_intlLanguageTag(this.Id), settings)
-        this.Tag := ts_runtime_intlLanguageTag(this.Id)
+            this.Id := ts_runtime_intlApplyLocaleOptions(ts_runtime_intlLanguageTag(this.Id, tag), settings)
+        this.Tag := ts_runtime_intlLanguageTag(this.Id, tag)
         this.Keywords := ts_runtime_intlKeywords(this.Tag)
     }
 
@@ -135,7 +135,7 @@ ts_runtime_intlLocaleId(tag) {
     return StrGet(output, "UTF-8")
 }
 
-ts_runtime_intlLanguageTag(id) {
+ts_runtime_intlLanguageTag(id, original := "") {
     capacity := Max(256, StrLen(id) * 2 + 1)
     output := Buffer(capacity)
     status := 0
@@ -146,6 +146,14 @@ ts_runtime_intlLanguageTag(id) {
     ; ICU versions differ in whether they elide true-valued Unicode keys.
     if RegExMatch(tag, "\A((?:(?!-x-).)*?-u-)((?:[a-z0-9]{2,8}-)*[a-z0-9]{2,8})(?=-[a-z0-9]-|$)", &extension) {
         keywords := RegExReplace(extension[2], "(^|-)(k[bchkn])-yes(?=-[a-z0-9]{2}-|-[a-z0-9]{2}$|$)", "$1$2")
+        ; Older ICU emits yes for a bare key. Preserve explicitly supplied yes for non-boolean keys.
+        if InStr(keywords, "-yes") {
+            supplied := ts_runtime_intlKeywords(StrLower(original))
+            for key, value in supplied {
+                if value == "" || value == "true"
+                    keywords := RegExReplace(keywords, "(^|-)" . key . "-yes(?=-[a-z0-9]{2}-|-[a-z0-9]{2}$|$)", "$1" . key)
+            }
+        }
         keywords := RegExReplace(keywords, "(^|-)([a-z0-9]{2})-true(?=-[a-z0-9]{2}-|-[a-z0-9]{2}$|$)", "$1$2")
         tag := extension[1] . keywords . SubStr(tag, extension.Len + 1)
     }

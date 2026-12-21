@@ -25,7 +25,7 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
                 return ts_runtime_dataDescriptor(property, false, false, true)
         }
         index := ts_runtime_arrayKey(key)
-        if Type(receiver) == "String" || Type(receiver) == "ts_runtime_BoxedString" {
+        if Type(receiver) == "String" || (receiver is ts_runtime_BoxedString && ObjHasOwnProp(receiver, "Value")) {
             text := Type(receiver) == "String" ? receiver : receiver.Value
             if key == "length"
                 return ts_runtime_dataDescriptor(Float(StrLen(text)), false, false, false)

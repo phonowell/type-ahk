@@ -49,6 +49,8 @@ function builtInSubclasses(): string {
   const empty = new EmptyFunction()
   const invoke = empty as unknown as () => undefined
   const text = new Text('hello')
+  if (new Text(' a ').trim() !== 'a' || Object.getOwnPropertyDescriptor(text, 'length')?.value !== 5)
+    throw new Error('String subclass properties')
   const flag = new Flag(1)
   const amount = new Amount('4')
   const stamp = new Stamp(100)

@@ -401,7 +401,7 @@ ts_runtime_classRead(receiver, key) {
         return ts_runtime_overriddenProperty(receiver, ts_runtime_classNameTable()[key], receiver)
     descriptor := ts_runtime_classDescriptor(receiver, key)
     if !descriptor {
-        if receiver is ts_runtime_RecordMap || HasProp(receiver, "ts_runtime_staticArrayConstructor") || HasProp(receiver, "ts_runtime_builtinConstructor") ||
+        if receiver is ts_runtime_RecordMap || receiver is ts_runtime_BoxedString || HasProp(receiver, "ts_runtime_staticArrayConstructor") || HasProp(receiver, "ts_runtime_builtinConstructor") ||
             HasProp(receiver, "ts_runtime_nativePrototype") || HasProp(receiver, "ts_runtime_sourceBase") ||
             HasMethod(receiver, "ts_runtime_intrinsicPrototype") || ts_runtime_canStringifyFunction(receiver) {
             keys := ts_runtime_classNameTable()
