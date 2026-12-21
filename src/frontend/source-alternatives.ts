@@ -1,6 +1,6 @@
 import ts from 'typescript'
 
-const limit = 24
+const limit = 32
 
 export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.SourceFile[]) {
   // A repeated coercion can advance a captured counter. Model its initial
@@ -32,6 +32,31 @@ export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.S
     ts.forEachChild(node, collect)
   }
 
+  function recordValues(node: ts.PropertyAccessExpression): ts.Expression[] {
+    if (!ts.isIdentifier(node.expression)) return []
+    const parameter = checker.getSymbolAtLocation(node.expression)?.valueDeclaration
+    if (!parameter || !ts.isParameter(parameter)) return []
+    const callback = parameter.parent
+    if (!(ts.isArrowFunction(callback) || ts.isFunctionExpression(callback)) || callback.parameters[0] !== parameter) return []
+    const site = callback.parent
+    if (!ts.isCallExpression(site) || site.arguments[0] !== callback || !ts.isPropertyAccessExpression(site.expression) ||
+        !['forEach', 'map', 'some', 'every', 'filter', 'find'].includes(site.expression.name.text)) return []
+    const receiver = site.expression.expression
+    const source = ts.isIdentifier(receiver) ? checker.getSymbolAtLocation(receiver)?.valueDeclaration : receiver
+    const array = source && ts.isVariableDeclaration(source) ? source.initializer : source
+    if (!array || !ts.isArrayLiteralExpression(array)) return []
+    const values: ts.Expression[] = []
+    for (const item of array.elements) {
+      if (!ts.isObjectLiteralExpression(item)) continue
+      for (const field of item.properties) {
+        if (ts.isPropertyAssignment(field) && (ts.isIdentifier(field.name) || ts.isStringLiteralLike(field.name)) &&
+            field.name.text === node.name.text) values.push(field.initializer)
+      }
+      if (values.length >= limit) break
+    }
+    return values
+  }
+
   function strings(node: ts.Expression, active = new Set<ts.Node>()): string[] {
     if (active.has(node) || active.size >= limit) return []
     if (ts.isStringLiteralLike(node)) return [node.text]
@@ -55,6 +80,10 @@ export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.S
     active.add(node)
     try {
       if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node)) return strings(node.expression, active)
+      if (ts.isPropertyAccessExpression(node)) {
+        const values = recordValues(node).flatMap(value => strings(value, active))
+        return [...new Set(values)].slice(0, limit)
+      }
       if (ts.isConditionalExpression(node)) {
         return [...new Set([...strings(node.whenTrue, active), ...strings(node.whenFalse, active)])].slice(0, limit)
       }

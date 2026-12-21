@@ -24,3 +24,5 @@ For a repeated argument with a counter-based string conversion, precompile bound
 Empty direct subclasses of Function and special function constructors accept literal arguments. Use the derived prototype and check the original superclass and default constructor at runtime. Reassigned bindings and changed bases follow ordinary construction.
 
 Unresolved names in literal function constructor bodies consult the live global object at invocation, including functions installed after compilation. Parenthesized assignment targets do not confer a function name.
+
+A callback iterating a literal array of records may supply source fragments from their fields. Compile up to 32 candidate argument lists and compare coerced values exactly. Mutating a record must never execute the stale candidate. Unknown runtime strings remain deferred.

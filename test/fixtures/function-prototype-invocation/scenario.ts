@@ -9,6 +9,14 @@ export function functionPrototypeInvocation(): string {
   const derived = new DerivedFunction('x', 'return x + 4')
   if (derived(3) !== 7 || derived.length !== 1 || Object.getPrototypeOf(derived) !== DerivedFunction.prototype)
     throw new Error('derived function')
+  const expressions = [{ value: '2 + 5' }, { value: '8 - 1' }]
+  const answers = expressions.map(item => Function('return ' + item.value)())
+  if (answers.join() !== '7,7') throw new Error('literal record source')
+  expressions[0]!.value = '17'
+  const replaced = expressions.map(item => {
+    try { return Function('return ' + item.value)() } catch { return 'unavailable' }
+  })
+  if (replaced[0] === 7 || replaced[1] !== 7) throw new Error('stale source candidate')
   const globals = globalThis as any
   const read = Function('return liveFixture()')
   globals.liveFixture = () => 17
