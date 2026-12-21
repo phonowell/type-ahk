@@ -1,4 +1,12 @@
 export function regexpProtocols(): string {
+  for (const escaped of ['B', 'k', String.fromCharCode(0)]) {
+    try {
+      new RegExp('[\\' + escaped + ']', 'u')
+      throw new Error('invalid Unicode class escape')
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error
+    }
+  }
   const legacy = new RegExp('[\\c_]')
   const controlPattern = '[\\c7]'
   if (!legacy.test('\x1f') || !new RegExp(controlPattern).test('\x17') ||

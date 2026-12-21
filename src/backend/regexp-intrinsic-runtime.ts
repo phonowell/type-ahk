@@ -114,11 +114,25 @@ ts_runtime_regexpRuntimePattern(source, flags) {
     index := 1
     length := StrLen(source)
     while index <= length {
+        if !NumGet(StrPtr(source), (index - 1) * 2, "UShort") {
+            output .= "\x00"
+            index++
+            continue
+        }
         unit := SubStr(source, index++, 1)
         if unit == "\" {
+            if index <= length && !NumGet(StrPtr(source), (index - 1) * 2, "UShort") {
+                if unicode
+                    return ts_runtime_regexpSyntax("Invalid Unicode identity escape")
+                output .= "\x00"
+                index++
+                continue
+            }
             escape := SubStr(source, index++, 1)
             if escape == ""
                 return ts_runtime_regexpSyntax("Unterminated regular expression escape")
+            if unicode && (inside && escape == "B" || escape == "k" && (inside || SubStr(source, index, 1) != "<"))
+                return ts_runtime_regexpSyntax("Invalid Unicode character escape")
             if escape == "s" || escape == "S" {
                 ranges := escape == "s" ? spaces : other
                 output .= inside ? ranges : "[" . ranges . "]"
