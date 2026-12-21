@@ -1,3 +1,4 @@
+import * as self from './scenario.ts'
 import * as first from './source.ts'
 import * as second from './source.ts'
 import * as bridge from './relay.ts'
@@ -6,6 +7,15 @@ import { live } from './relay.ts'
 function lookup(space: typeof first, key: 'alpha' | 'zeta'): number {
   return space[key]
 }
+
+let failures = 0
+try { Object.keys(self) } catch (error) { if (error instanceof ReferenceError) failures++ }
+try { Object.prototype.propertyIsEnumerable.call(self, 'result') } catch (error) { if (error instanceof ReferenceError) failures++ }
+try {
+  // @ts-expect-error Module imports reject direct writes.
+  first.alpha = 50
+} catch (error) { if (error instanceof TypeError) failures++ }
+if (failures !== 3) throw new Error('namespace initialization or assignment')
 
 const before = lookup(live, 'alpha')
 const snapshot = { ...bridge.live }

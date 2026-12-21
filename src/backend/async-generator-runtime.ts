@@ -115,10 +115,10 @@ ts_runtime_asyncIterator(source) {
 
 ts_runtime_iteratorRequest(iterator, operation, value := unset) {
     if operation == 1
-        return iterator.Close(value?)
+        return IsSet(value) ? iterator.Close(value) : iterator.Close()
     if operation == 2
-        return iterator.Raise(value)
-    return iterator.Next(value?)
+        return IsSet(value) ? iterator.Raise(value) : iterator.Raise()
+    return IsSet(value) ? iterator.Next(value) : iterator.Next()
 }
 
 class ts_runtime_AsyncFromSync {

@@ -18,3 +18,5 @@ NS4. A reassigned top-level function in JavaScript has a mutable binding separat
 NS5. Discover namespace re-exports and nested dynamic imports from the parsed source. Under a JavaScript source goal, imported source is parsed as a module. A syntax failure in a static dependency rejects linking before evaluation. A dynamically loaded invalid module rejects the import promise.
 
 NS5. Top-level classes with forward references or reassignment use runtime bindings. Reads before evaluation, including through a self-import, throw ReferenceError. Later assignments from closures update the module binding.
+
+Namespace descriptor enumeration checks initialization of each binding. Reading an uninitialized export through its descriptor throws ReferenceError. Direct assignments to namespace imports throw TypeError even for mutable exports.

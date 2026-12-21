@@ -93,6 +93,21 @@ export async function asyncGenerators(): Promise<string> {
   const syncFirst = await sync.next()
   const syncLast = await sync.next()
 
+  const iterable = {
+    [Symbol.iterator]() {
+      return {
+        next() {
+          if (arguments.length) throw new Error('unexpected next argument')
+          return { value: 1, done: false }
+        },
+        return() {
+          if (arguments.length) throw new Error('unexpected return argument')
+          return { value: 0, done: true }
+        },
+      }
+    },
+  }
+  for await (const value of iterable) { if (value === 1) break }
   let values = ''
   for await (const value of [Promise.resolve('one'), Promise.resolve('two')]) values += value
   for await (const point of 'a😀') values += point

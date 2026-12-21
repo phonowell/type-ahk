@@ -1,4 +1,4 @@
-import type ts from 'typescript'
+import ts from 'typescript'
 import { call, name } from '../ahk.js'
 import type { Expression, FunctionDeclaration, MemberValue, RuntimeFunction, Statement } from '../ahk.js'
 import type { Bindings } from './bindings.js'
@@ -94,7 +94,15 @@ export class ModuleNamespaces {
     const arguments_: Expression[] = [{ kind: 'string', value: accessor }]
     for (const [key, target] of symbol ? this.bindings.namespaceExports(symbol) : []) {
       const getter = this.bindings.allocate('module_export')
-      const value = this.readExport(target)
+      const binding = this.readExport(target)
+      let value = binding
+      if (binding.kind === 'name' && !(target.valueDeclaration && ts.isFunctionDeclaration(target.valueDeclaration))) {
+        this.runtime.add('unboundName')
+        value = {
+          kind: 'conditional', test: call(name('IsSet'), [binding]), yes: binding,
+          no: call(name('ts_runtime_unboundName'), [{ kind: 'string', value: key }]),
+        }
+      }
       this.functions.push({
         kind: 'function', name: getter, parameters: [], globals: [], body: [{ kind: 'return', value }],
       })

@@ -349,6 +349,12 @@ export const moduleNamespaceRuntime = `class ts_runtime_ModuleNamespace extends 
 
     HasOwnKey(key) => this.Getters.Has(key)
 
+    IsEnumerable(key) {
+        ; Reading the export descriptor also checks lexical initialization.
+        value := this[key]
+        return super.IsEnumerable(key)
+    }
+
     ReadOwn(key, receiver) => this[key]
 
     TrySet(key, value, receiver) => false

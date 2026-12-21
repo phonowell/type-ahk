@@ -156,7 +156,7 @@ export class AssignmentLowering {
     }
     let target: Expression
     let update: (value: Expression) => Expression
-    const namespace = ts.isPropertyAccessExpression(left) && this.context.bindings.namespaceMember(left)
+    const namespace = ts.isPropertyAccessExpression(left) && this.context.bindings.namespaceMember(left, true)
     const property = this.context.classes.runtimeSuperKey(left, scope)
     if (property !== undefined) {
       const key = property.kind === 'string' ? property : cache(property)
@@ -274,7 +274,7 @@ export class AssignmentLowering {
       if (ts.isPrivateIdentifier(node.name)) {
         return this.context.classes.privateOperation('Write', node.name, prepare(this.context.expressions.lower(node.expression, scope)), [value])
       }
-      const member = this.context.bindings.namespaceMember(node)
+      const member = this.context.bindings.namespaceMember(node, true)
       if (member) return this.writeTarget(member, value, scope, prepare)
     }
     if (ts.isIdentifier(node)) {

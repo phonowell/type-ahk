@@ -132,13 +132,13 @@ export class Bindings {
     return false
   }
 
-  namespaceMember(node: ts.PropertyAccessExpression): ts.Identifier | undefined {
+  namespaceMember(node: ts.PropertyAccessExpression, writing = false): ts.Identifier | undefined {
     const receiver = node.expression
     if (!ts.isIdentifier(node.name)) return
     if (ts.isIdentifier(receiver) && receiver.text === 'Intl' && this.isStandard(receiver, 'Intl')) return
     const symbol = this.checker.getSymbolAtLocation(ts.isPropertyAccessExpression(receiver) ? receiver.name : receiver)
     if (!symbol) return
-    if (symbol.declarations?.some(ts.isNamespaceImport)) return node.name
+    if (symbol.declarations?.some(ts.isNamespaceImport)) return writing ? undefined : node.name
     const namespace = symbol.flags & ts.SymbolFlags.Alias ? this.checker.getAliasedSymbol(symbol) : symbol
     const member = this.checker.getSymbolAtLocation(node.name)
     return namespace.declarations?.some(ts.isModuleDeclaration) && !(member?.flags && member.flags & ts.SymbolFlags.EnumMember)
