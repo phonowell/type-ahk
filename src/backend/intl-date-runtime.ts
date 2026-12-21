@@ -194,7 +194,7 @@ ts_runtime_intlTimeZone(value) {
             return sign . offset[2] . ":" . minutes
         }
         if ts_runtime_stringHasNul(&zone)
-            throw ts_runtime_RangeError("Invalid time zone")
+            throw ts_runtime_RangeError("Invalid time zone: " . zone)
         static identifiers := Map()
         if !identifiers.Count {
             identifiers.CaseSense := false
@@ -203,8 +203,7 @@ ts_runtime_intlTimeZone(value) {
                 ts_runtime_intlCheck(status, "open time zone identifiers")
                 while address := DllCall("icu\uenum_next", "Ptr", list, "Ptr", 0, "Int*", &status, "CDecl Ptr") {
                     id := StrGet(address, "UTF-8")
-                    ; Exclude ICU's legacy SystemV and Java compatibility IDs.
-                    if !RegExMatch(id, "^(SystemV/|US/Pacific-New$|Etc/Unknown$|[A-Z]{3}$)") || RegExMatch(id, "^(UTC|GMT|UCT|CET|EET|MET|WET|EST|MST|HST|PRC|ROC|ROK)$")
+                    if ts_runtime_intlTimeZoneName(id)
                         identifiers[id] := id
                 }
                 ts_runtime_intlCheck(status, "read time zone identifiers")
@@ -214,13 +213,13 @@ ts_runtime_intlTimeZone(value) {
             }
         }
         if !identifiers.Has(zone)
-            throw ts_runtime_RangeError("Invalid time zone")
+            throw ts_runtime_RangeError("Invalid time zone: " . zone)
         zone := identifiers[zone]
         system := 0
         size := DllCall("icu\ucal_getCanonicalTimeZoneID", "WStr", zone, "Int", StrLen(zone),
             "Ptr", output, "Int", 128, "Char*", &system, "Int*", &status, "CDecl Int")
         if !system
-            throw ts_runtime_RangeError("Invalid time zone")
+            throw ts_runtime_RangeError("Invalid time zone: " . zone)
     }
     ts_runtime_intlCheck(status, "resolve a time zone")
     zone := StrGet(output, size, "UTF-16")

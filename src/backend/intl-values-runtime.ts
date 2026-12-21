@@ -59,7 +59,15 @@ export const intlSupportedValuesRuntime = String.raw`ts_runtime_intlSupportedVal
     return keys == "" ? [] : StrSplit(Sort(RTrim(keys, Chr(10)), "C"), Chr(10))
 }
 
+ts_runtime_intlTimeZoneName(id) {
+    ; Exclude ICU-only compatibility identifiers and the unknown-zone sentinel.
+    return !RegExMatch(id, "^(?:SystemV/|US/Pacific-New$|Etc/Unknown$|[A-Z]{3}$)")
+        || RegExMatch(id, "^(?:UTC|GMT|UCT|CET|EET|MET|WET|EST|MST|HST|PRC|ROC|ROK)$")
+}
+
 ts_runtime_intlCanonicalValue(key, value) {
+    if key == "timeZone" && !ts_runtime_intlTimeZoneName(value)
+        return ""
     if key == "timeZone" && (value == "Etc/UTC" || value == "Etc/GMT")
         return "UTC"
     if key == "calendar" || key == "collation" {
