@@ -19,3 +19,5 @@ EE8. In script mode, preserve Annex B HTML comments using parser-confirmed comme
 EE9. Deleting a non-reference evaluates its operand once before returning true. BigInt literal property names use the exact decimal key in object literals, classes and destructuring. Intersections of records with primitive values use dynamic access for boxed receivers.
 
 The uncaught exception observer distinguishes Test262Error from Error by exact harness prototype identity. A matching message or name is insufficient. Runtime negatives still require the original expected type, exception exit code and empty stdout.
+
+EE10. For explicit JavaScript goals, reparse ambiguous TypeScript syntax using JavaScript-confirmed expression boundaries. Cover in-expressions in assignment defaults, awaited object literals, construction of import.meta and script bindings named await. Preserve original offsets, identifiers, diagnostics and function source. Reject invalid JavaScript before any repair.

@@ -257,3 +257,24 @@ test('GO8 script property writes can replace a builtin through a global alias', 
   assert.ok(result.ok, JSON.stringify(result.diagnostics))
   assert.match(result.code, /ts_now := ts_runtime_scriptRead\("Object"\)/)
 })
+
+test('EE10 restores JavaScript groupings and source positions after TS parser ambiguity', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/grouping.js'
+  for (const [goal, text] of [
+    ['script', 'var x; for ([x="x" in {}] of [[]]) {}'],
+    ['script', 'async function await() {}\nawait instanceof Function'],
+    ['module', 'export let x = await { function() {} }; export let y = await { function() {} };'],
+    ['module', 'new import.meta()'],
+  ]) {
+    writeFileSync(entry, text)
+    const result = compile({ entry, javaScriptSourceType: goal })
+    assert.equal(result.ok, true, JSON.stringify(result.diagnostics))
+  }
+  writeFileSync(entry, 'var x; for ([x="x" in {}] of [[]]) {}\nwith ({}) {}')
+  const failure = compile({ entry, javaScriptSourceType: 'script' })
+  assert.equal(failure.ok, false)
+  assert.equal(failure.diagnostics[0].line, 2)
+  assert.equal(failure.diagnostics[0].column, 1)
+})
