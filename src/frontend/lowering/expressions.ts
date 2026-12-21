@@ -541,16 +541,16 @@ export class ExpressionLowering {
       const fallback = ts.isNewExpression(node) ? this.context.runtimeCall('construct', [current, ...args])
         : this.context.members.dynamicOperation('Invoke', [current, this.context.runtimeCall('undefined', []), ...args])
       const compiled = site.compiled
-      const result = 'syntaxError' in compiled ? this.lowerFunctionSource(compiled, scope)
+      const result = 'syntaxError' in compiled || site.special === 'Function' ? this.lowerFunctionSource(compiled, scope)
         : call(name('ts_runtime_specialSource'), [
           this.context.functions.callback(compiled.expression, scope, { kind: 'string', value: 'anonymous' }),
           { kind: 'array', elements: (compiled.source.match(/[\s\S]{1,2048}/gu) ?? []).map(value => ({ kind: 'string', value })) },
         ])
       return {
         kind: 'sequence', first: { kind: 'assign-value', name: target, value: this.lower(node.expression, scope) },
-        last: { kind: 'conditional', test: call(name('ts_runtime_isSpecialConstructor'), [
+        last: { kind: 'conditional', test: call(name(site.derived ? 'ts_runtime_isFunctionSubclass' : 'ts_runtime_isSpecialConstructor'), [
           current, { kind: 'string', value: site.special },
-        ]), yes: result, no: fallback },
+        ]), yes: site.derived ? call(name('ts_runtime_functionSubclassInstance'), [current, result]) : result, no: fallback },
       }
     }
     if ('alternatives' in site) {

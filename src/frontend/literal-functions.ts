@@ -14,7 +14,7 @@ type SpecialKind = 'Async' | 'Generator' | 'AsyncGenerator'
 
 export type LiteralFunction = FunctionSource
   | { readonly viaCall: FunctionSource }
-  | { readonly special: SpecialKind; readonly compiled: FunctionSource }
+  | { readonly special: SpecialKind | 'Function'; readonly derived?: true; readonly compiled: FunctionSource }
   | { readonly evaluation: ts.ArrowFunction; readonly direct: boolean }
   | { readonly alternatives: readonly { readonly arguments: readonly string[]; readonly function: FunctionSource }[] }
 
@@ -88,6 +88,19 @@ export function literalFunctions(
     }
     if ((ts.isCallExpression(node) || ts.isNewExpression(node)) && ts.isIdentifier(node.expression) &&
         !(ts.isCallExpression(node) && node.questionDotToken) && node.arguments?.length && node.arguments.every(ts.isStringLiteralLike)) {
+      const declaration = checker.getSymbolAtLocation(node.expression)?.valueDeclaration
+      if (ts.isNewExpression(node) && declaration && ts.isClassDeclaration(declaration) && !declaration.members.length) {
+        const parent = classHeritage(declaration)
+        if (parent && ts.isIdentifier(parent)) {
+          const builtin = parent.text === 'Function' && checker.getSymbolAtLocation(parent)?.declarations?.some(
+            declaration => program.isSourceFileDefaultLibrary(declaration.getSourceFile()))
+          const baseKind = constructorKind(parent)
+          if (builtin || baseKind) {
+            const args = node.arguments.map(arg => (arg as ts.StringLiteralLike).text)
+            sites.set(node, { special: baseKind ?? 'Function', derived: true, compiled: prepareFunction(node, args, 0, baseKind) })
+          }
+        }
+      }
       const special = constructorKind(node.expression)
       if (special) {
         const args = node.arguments.map(arg => (arg as ts.StringLiteralLike).text)

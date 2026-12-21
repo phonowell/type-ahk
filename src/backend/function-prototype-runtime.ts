@@ -210,6 +210,22 @@ export const specialFunctionRuntime = `ts_runtime_specialFunctionPrototype(kind)
 
 ts_runtime_isSpecialConstructor(value, kind) => value == ts_runtime_specialFunctionPrototype(kind).ts_runtime_originalConstructor
 
+ts_runtime_isFunctionSubclass(value, kind) {
+    if !IsObject(value) || !ObjHasOwnProp(value, "ts_runtime_defaultDerived") || ObjHasOwnProp(value, "ts_runtime_prototypeOverride")
+        return false
+    base := value.ts_runtime_defaultDerived
+    if ObjGetBase(value) != base
+        return false
+    if kind == "Function"
+        return ObjHasOwnProp(base.Prototype, "ts_runtime_builtinPrototype") && base.Prototype.ts_runtime_builtinPrototype == "Function"
+    return ObjHasOwnProp(base, "ts_runtime_builtinConstructor") && ts_runtime_isSpecialConstructor(base.ts_runtime_builtinConstructor, kind)
+}
+
+ts_runtime_functionSubclassInstance(constructor, callback) {
+    ts_runtime_installPrototype(callback, constructor.Prototype)
+    return callback
+}
+
 ts_runtime_specialSource(callback, fragments) {
     text := ""
     for fragment in fragments

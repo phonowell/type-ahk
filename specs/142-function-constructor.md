@@ -20,3 +20,5 @@ Function.call with literal parameters and body reads the method before evaluatin
 After argument coercion, function constructors reject leading hashbangs in parameter and body strings with SyntaxError, including indirect calls.
 
 For a repeated argument with a counter-based string conversion, precompile bounded candidates from the initial counter. Coerce once per actual argument in order and require exact matches. Parse Annex B HTML comments in literal parameter strings under the script goal.
+
+Empty direct subclasses of Function and special function constructors accept literal arguments. Use the derived prototype and check the original superclass and default constructor at runtime. Reassigned bindings and changed bases follow ordinary construction.

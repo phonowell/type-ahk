@@ -1,4 +1,8 @@
 export function functionPrototypeInvocation(): string {
+  class DerivedFunction extends Function {}
+  const derived = new DerivedFunction('x', 'return x + 4')
+  if (derived(3) !== 7 || derived.length !== 1 || Object.getPrototypeOf(derived) !== DerivedFunction.prototype)
+    throw new Error('derived function')
   let serial = 2
   const parameter = { toString() { return 'slot' + serial++ } }
   const sum = Function(parameter as any, parameter as any, 'return slot2 + slot3')

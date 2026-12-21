@@ -101,7 +101,7 @@ ts_runtime_captureFunctionNewTarget() {
     return ts_runtime_undefined()
 }`
 
-export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false, nameKey := "", className := "") {
+export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false, nameKey := "", className := "", defaultDerived := false) {
     if base == ts_runtime_null() {
         base := Object
         nullPrototype := true
@@ -118,6 +118,8 @@ export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false
     classValue.DefineProp("Prototype", {Value: prototype})
     classValue.DefineProp("ts_runtime_generatedClass", {Value: true})
     classValue.DefineProp("Call", {Call: ts_runtime_constructClass})
+    if defaultDerived
+        classValue.DefineProp("ts_runtime_defaultDerived", {Value: base})
     if nameKey != ""
         classValue.DefineProp(nameKey, {Get: ts_runtime_className.Bind(className)})
     return classValue

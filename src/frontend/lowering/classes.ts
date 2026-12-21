@@ -221,6 +221,9 @@ export class ClassLowering {
       call(name('ts_runtime_createClass'), [
         base,
         { kind: 'boolean', value: nullPrototype },
+        ...(parent && !node.members.length ? [
+          { kind: 'string' as const, value: '' }, { kind: 'string' as const, value: '' }, { kind: 'boolean' as const, value: true },
+        ] : []),
       ]),
     ]), { kind: 'number', value: classLength(node) },
     node.name ? { kind: 'string', value: node.name.text } : bindingName ?? {
