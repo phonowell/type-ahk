@@ -77,13 +77,35 @@ export function verifyParseFailure(test, file, source, folder) {
   return verifyJavaScriptGrammar(test, file, js, folder)
 }
 
+// V8 accepts some invalid call targets as web-compatible runtime errors.
+// Ask another engine to compile the original script without ever running it.
+function quickJsRejectsScript(source) {
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import { getQuickJS } from 'quickjs-emscripten'
+    import { readFileSync } from 'node:fs'
+    const context = (await getQuickJS()).newContext()
+    try {
+      const result = context.evalCode(readFileSync(0, 'utf8'), 'input.js', { type: 'global', compileOnly: true })
+      try {
+        if (result.error && context.dump(result.error)?.name === 'SyntaxError') process.stdout.write('SyntaxError')
+      } finally {
+        (result.error ?? result.value).dispose()
+      }
+    } finally {
+      context.dispose()
+    }
+  `], { input: source, encoding: 'utf8', timeout: 5000, windowsHide: true })
+  return result.status === 0 && result.stdout === 'SyntaxError'
+}
+
 function verifyJavaScriptGrammar(test, file, source, folder) {
   const entry = join(folder, 'parse.js')
   const javaScriptSourceType = test.mode === 'module' ? 'module' : 'script'
   writeFileSync(entry, source)
   const result = compile({ entry, javaScriptSourceType })
   const matched = !result.ok && result.diagnostics.find(({ code, line, column }) => code === 'AHK1010' && line && column)
-  if (!matched || !javaScriptRejects(file, source, test.mode)) {
+  if (!matched || (!javaScriptRejects(file, source, test.mode) &&
+      !(test.mode === 'strict' && quickJsRejectsScript(source)))) {
     return { status: 'adaptation failure', reason: 'Early error without a verified compiler grammar diagnostic' }
   }
   return {

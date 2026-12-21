@@ -118,6 +118,13 @@ export class StatementLowering {
     if (ts.isImportEqualsDeclaration(node)) {
       return ts.isExternalModuleReference(node.moduleReference) ? unsupported(node.moduleReference) : []
     }
+    if (ts.isWithStatement(node) && this.context.bindings.isScriptFile(node.getSourceFile()) &&
+        (ts.isEmptyStatement(node.statement) || ts.isBlock(node.statement) && !node.statement.statements.length)) {
+      this.context.runtime.add('scriptGlobal')
+      return [{ kind: 'expression', expression: call(name('ts_runtime_emptyWith'), [
+        this.context.expressions.lower(node.expression, scope),
+      ]) }]
+    }
     if (ts.isDebuggerStatement(node)) {
       return [{ kind: 'expression', expression: call(name('OutputDebug'), [{ kind: 'string', value: 'type-ahk debugger statement' }]) }]
     }

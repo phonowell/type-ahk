@@ -148,6 +148,19 @@ export class Lowering {
     const functions = this.bindings.scriptFunctionDeclarations()
     const declared = new Set(functions.map(({ name }) => name!.text))
     const body: Statement[] = []
+    for (const statement of file.statements) {
+      if (!ts.isVariableStatement(statement) || !(statement.declarationList.flags & ts.NodeFlags.BlockScoped) ||
+          hasModifier(statement, ts.SyntaxKind.DeclareKeyword)) continue
+      for (const declaration of statement.declarationList.declarations) {
+        for (const identifier of bindingIdentifiers(declaration.name)) {
+          if (['undefined', 'NaN', 'Infinity'].includes(identifier.text)) {
+            body.push({ kind: 'expression', expression: call(name('ts_runtime_checkGlobalLexical'), [
+              { kind: 'string', value: identifier.text },
+            ]) })
+          }
+        }
+      }
+    }
     for (const declaration of functions) {
       const identifier = declaration.name!
       body.push(...this.statements.functionDeclaration(declaration, scope), {

@@ -37,7 +37,8 @@ export class AssignmentLowering {
     const target = this.unwrapAssignmentTarget(node.operand)
     const increment = node.operator === ts.SyntaxKind.PlusPlusToken
     const prefix = ts.isPrefixUnaryExpression(node)
-    if (ts.isIdentifier(target) && !this.context.bindings.isScriptReference(target) && this.context.numericUpdates.has(node)) {
+    if (ts.isIdentifier(target) && !this.context.bindings.isScriptReference(target) &&
+        !this.context.bindings.isImmutableBinding(target) && this.context.numericUpdates.has(node)) {
       const binding = this.assignmentTarget(target, scope)
       const update: Expression = {
         kind: 'assign-value', name: binding, value: { kind: 'number', value: 1 }, operator: increment ? '+' : '-',
@@ -108,7 +109,8 @@ export class AssignmentLowering {
     const logical = logicalAssignment.get(compound)
     const operation = arithmeticOperators.get(compound)
     if ((operation === '+' || operation === '-' || operation === '*') &&
-        ts.isIdentifier(left) && !this.context.bindings.isScriptReference(left) && this.context.numericUpdates.has(node)) {
+        ts.isIdentifier(left) && !this.context.bindings.isScriptReference(left) &&
+        !this.context.bindings.isImmutableBinding(left) && this.context.numericUpdates.has(node)) {
       return { kind: 'assign-value', name: this.assignmentTarget(left, scope), value, operator: operation }
     }
     if ((operation === '+' || operation === '-' || operation === '*') &&

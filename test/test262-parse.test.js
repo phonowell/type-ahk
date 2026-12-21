@@ -273,7 +273,7 @@ test('EE10 restores JavaScript groupings and source positions after TS parser am
     const result = compile({ entry, javaScriptSourceType: goal })
     assert.equal(result.ok, true, JSON.stringify(result.diagnostics))
   }
-  writeFileSync(entry, 'var x; for ([x="x" in {}] of [[]]) {}\nwith ({}) {}')
+  writeFileSync(entry, 'var x; for ([x="x" in {}] of [[]]) {}\nwith ({}) { x }')
   const failure = compile({ entry, javaScriptSourceType: 'script' })
   assert.equal(failure.ok, false)
   assert.equal(failure.diagnostics[0].line, 2)
@@ -312,4 +312,30 @@ test('script throw evaluates unresolved identifiers at runtime', async t => {
   const result = compile({ entry, javaScriptSourceType: 'script' })
   assert.ok(result.ok, JSON.stringify(result.diagnostics))
   assert.match(result.code, /ts_runtime_scriptRead\("missing"\)/)
+})
+
+test('EE11 checks strict call targets without executing the input', t => {
+  const folder = workspace(t)
+  for (const text of ['f() = 1', '++f()', 'for (f() of []) {}']) {
+    const result = verifyParseFailure({ path: 'target.js', mode: 'strict', negative: { type: 'SyntaxError' } },
+      'target.js', text, folder)
+    assert.equal(result.status, 'passed')
+    assert.equal(result.diagnostic.line, 1)
+  }
+})
+
+test('EE12 preserves global checks, empty with and immutable updates', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/script.ts'
+  function lower(text) {
+    writeFileSync(entry, '// @ts-nocheck\n' + text)
+    const result = compile({ entry, javaScriptSourceType: 'script' })
+    assert.ok(result.ok, JSON.stringify(result.diagnostics))
+    return result.code
+  }
+  assert.match(lower('with ({}) {}'), /ts_runtime_emptyWith\(ts_runtime_/)
+  assert.match(lower('let undefined;'), /ts_runtime_checkGlobalLexical\("undefined"\)/)
+  assert.match(lower('"use strict"; x = (this.x = 1)'), /scriptWriteResolved\("x", ts_runtime_scriptHas\("x"\)/)
+  assert.match(lower('for (const i=0;i<1;i++) {}'), /immutableBinding\("i"/)
 })

@@ -709,6 +709,9 @@ export class ExpressionLowering {
     this.context.runtime.add('scriptGlobal')
     const key: Expression = { kind: 'string', value: node.text }
     if (operation === 'Write') {
+      if (this.context.bindings.isRuntimeUnbound(node) && this.context.bindings.isStrictScriptReference(node)) {
+        return call(name('ts_runtime_scriptWriteResolved'), [key, call(name('ts_runtime_scriptHas'), [key]), ...args])
+      }
       return call(name('ts_runtime_scriptWrite'), [key, {
         kind: 'boolean', value: this.context.bindings.isStrictScriptReference(node),
       }, ...args])

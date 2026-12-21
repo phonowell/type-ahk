@@ -23,3 +23,7 @@ The uncaught exception observer distinguishes Test262Error from Error by exact h
 EE10. For explicit JavaScript goals, reparse ambiguous TypeScript syntax using JavaScript-confirmed expression boundaries. Cover in-expressions in assignment defaults, awaited object literals, construction of import.meta and script bindings named await. Preserve original offsets, identifiers, diagnostics and function source. Reject invalid JavaScript before any repair.
 
 Script declarations may shadow configurable global properties. Ignore diagnostics originating inside the TypeScript default library for JavaScript scripts. Preserve diagnostics in user files and keep lexical bindings distinct from global object properties.
+
+EE11. Strict script parse negatives must have a compiler grammar diagnostic and an independent engine SyntaxError. When V8 accepts legacy call assignment targets, verify the unmodified strict script with QuickJS in compile-only mode. Never execute a parse-negative input.
+
+EE12. Empty with statements in sloppy JavaScript scripts evaluate the object expression and reject nullish values. Nonempty with scopes remain unsupported. Check restricted global lexical names before running the script. Strict assignments resolve an unbound reference before the right operand runs. Numeric updates must still throw for constant bindings. The host provides print for synchronous scripts that reference it.

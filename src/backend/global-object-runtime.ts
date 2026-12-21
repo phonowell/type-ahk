@@ -84,6 +84,25 @@ ts_runtime_scriptTypeOf(key) {
     return ts_runtime_typeOfOperator(ts_runtime_globalObject()[key])
 }
 
+ts_runtime_scriptHas(key) => ts_runtime_globalObject().Has(key)
+
+ts_runtime_scriptWriteResolved(key, resolved, value) {
+    if !resolved
+        throw UnsetError(key . " is not defined", -1)
+    return ts_runtime_scriptWrite(key, true, value)
+}
+
+ts_runtime_emptyWith(value) {
+    if ts_runtime_isNullish(value)
+        throw TypeError("Cannot use a nullish value in with")
+}
+
+ts_runtime_checkGlobalLexical(key) {
+    current := ts_runtime_globalObject().OwnDescriptor(key)
+    if current && !current["configurable"]
+        throw ts_runtime_SyntaxError("Restricted global binding " . key)
+}
+
 ts_runtime_scriptWrite(key, strict, value) {
     globalObject := ts_runtime_globalObject()
     if strict && !globalObject.Has(key)

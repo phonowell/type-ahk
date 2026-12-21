@@ -104,7 +104,7 @@ function execute(test, folder) {
   const harness = test.mode === 'raw' ? new Set() : new Set(['assert.js', 'sta.js', ...test.includes])
   if (asynchronous) harness.add('doneprintHandle.js')
   const prelude = [...harness].map(name => adaptDefaultHarness(name, readFileSync(join(root, 'harness', name), 'utf8'))).join('\n')
-  const usesHostPrint = harness.has('doneprintHandle.js')
+  const usesHostPrint = harness.has('doneprintHandle.js') || /\bprint\b/u.test(source) && !/\b(?:function|let|const|var)\s+print\b/u.test(source)
   const strict = test.mode === 'strict' ? '"use strict";\n' : ''
   const hostPrint = usesHostPrint
     ? 'import { FileAppend } from "type-ahk/ahk"; function print(text: string) { FileAppend(text + "\\n", "*"); }\n'
