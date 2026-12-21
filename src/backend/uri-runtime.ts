@@ -79,6 +79,16 @@ ts_runtime_uriEncode(text, reserved) {
 }
 
 ts_runtime_uriDecode(text, reserved) {
+    ; Validate a complete four-byte scalar before bypassing the general scanner.
+    static bytes := ts_runtime_uriPairs(true)
+    if StrLen(text) == 12 && (a := bytes.Get(SubStr(text, 1, 3), 0)) >= 240 && a <= 244
+        && ((b := bytes.Get(SubStr(text, 4, 3), 0)) & 192) == 128
+        && ((c := bytes.Get(SubStr(text, 7, 3), 0)) & 192) == 128
+        && ((d := bytes.Get(SubStr(text, 10, 3), 0)) & 192) == 128 {
+        scalar := ((a & 7) << 18) | ((b & 63) << 12) | ((c & 63) << 6) | (d & 63)
+        if scalar >= 65536 && scalar <= 0x10ffff
+            return Chr(scalar)
+    }
     result := ""
     index := 1
     while index <= StrLen(text) {
@@ -117,10 +127,10 @@ ts_runtime_uriDecode(text, reserved) {
     return result
 }
 
-ts_runtime_uriPairs() {
+ts_runtime_uriPairs(escaped := false) {
     pairs := Map()
     Loop 256
-        pairs[Format("{:02X}", A_Index - 1)] := A_Index - 1
+        pairs[(escaped ? "%" : "") . Format("{:02X}", A_Index - 1)] := A_Index - 1
     return pairs
 }
 

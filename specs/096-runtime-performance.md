@@ -66,3 +66,8 @@ Generated script-global programs disable AutoHotkey line history to reduce
 interpreter overhead. Primitive string concatenation, in-range numeric indexing
 and percent-encoded bytes avoid intermediate conversions.
 A returned tag in tail position uses the trampoline on identity match and dynamic invocation otherwise.
+
+A bounded script loop can evaluate a closed prefix in local scalar slots while a
+continue guard holds. Every external input and output must be guarded. Only total
+byte-to-string functions over literal tables can be cached. If an operation throws
+or the guard fails, resume ordinary execution at the first uncommitted iteration.

@@ -69,6 +69,34 @@ export const scriptGlobalRuntime = `ts_runtime_scriptDeclare(key, value := unset
     ts_runtime_defineOwnDescriptor(globalObject, key, Map("value", value))
 }
 
+ts_runtime_loopInput(key) {
+    return ts_runtime_globalObject().Get(key, ts_runtime_undefined())
+}
+
+ts_runtime_loopPrimitive(value, kind) {
+    return kind == "string" ? value is String
+        : value is Float && Abs(value) <= 2147483647 && value == Integer(value)
+}
+
+ts_runtime_loopWritable(key) {
+    object := ts_runtime_globalObject()
+    return object.Has(key) && !object.Accessors.Has(key) && !ts_runtime_scriptLexicals().Has(key)
+        && (!object.Attributes.Has(key) || object.Attributes[key].Writable)
+}
+
+ts_runtime_loopTable(key, fn) {
+    static tables := Map()
+    if ts_runtime_loopInput(key) != fn
+        return false
+    if !tables.Has(fn) {
+        values := []
+        Loop 256
+            values.Push(fn(Float(A_Index - 1)))
+        tables[fn] := values
+    }
+    return tables[fn]
+}
+
 ts_runtime_scriptLexicals() {
     static cells := Map()
     return cells

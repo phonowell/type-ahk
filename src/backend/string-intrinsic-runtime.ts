@@ -12,7 +12,13 @@ ts_runtime_newStringIntrinsic() {
     for method, arity in Map("fromCharCode", 1.0, "fromCodePoint", 1.0, "raw", 1.0)
         ts_runtime_intrinsicProperty(stringFunction, method,
             ts_runtime_IntrinsicFunction(method, arity, ts_runtime_stringConstruct.Bind(method)), true, true)
+    stringFunction.OriginalCharCode := stringFunction["fromCharCode"]
     return stringFunction
+}
+
+ts_runtime_originalCharCode() {
+    fn := ts_runtime_stringIntrinsic()
+    return fn.Get("fromCharCode", false) == fn.OriginalCharCode
 }
 
 ts_runtime_stringStaticMethod(key) {

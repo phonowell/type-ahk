@@ -1,3 +1,4 @@
+import { scalarLoop } from './scalar-loop.js'
 import { lowerFinally } from './finally.js'
 import ts from 'typescript'
 import { call, member, name } from '../../ahk.js'
@@ -213,6 +214,7 @@ export class StatementLowering {
         return [...init, { kind: 'while', test, body: [...body, ...next],
           ...(condition && { source: sourcePosition(condition) }) }]
       }
+      if (!scope.suspensionSites) init.push(...scalarLoop(node, this.context.bindings))
       return [...init, ...this.loopWithPrologue(next, condition ? [this.exitUnless(test, condition)] : [], body, scope)]
     }
     if (ts.isForOfStatement(node)) {

@@ -76,7 +76,7 @@ export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayLike
   | 'bigint'
   | 'stringItems'
 
-export type BinaryOperator =
+export type BinaryOperator = '&' | '>>'
   | '+' | '-' | '*' | '/' | '**' | '.' | '==' | '!==' | '<' | '<=' | '>' | '>=' | '&&' | '||' | 'is'
 
 type FloatUpdateOperator = '+' | '-' | '*'
