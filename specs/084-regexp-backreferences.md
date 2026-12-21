@@ -9,3 +9,5 @@ A numbered or named backreference matches the text of its participating capture.
 | RB3 | CLI and offline preview emit equivalent AHK for the same patterns. |
 
 [ECMAScript BackreferenceMatcher](https://tc39.es/ecma262/multipage/text-processing.html#sec-backreference-matcher)
+
+For non-Unicode patterns the frontend distinguishes legacy octal and identity escapes from capture references before translating to PCRE. Control escapes accept digits and underscore only within character classes. Invalid control escapes preserve the literal backslash.

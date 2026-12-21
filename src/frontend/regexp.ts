@@ -147,7 +147,8 @@ function pairedClass(high: PatternNode, low: PatternNode): string | undefined {
 
 function prepareCaptures(pattern: string, flags: string): { pattern: string; names: string[] } {
   const pairs = !flags.includes('u') && /\\u[dD][89aAbB]/.test(pattern)
-  if (!pairs && !/\\(?:[1-9]|k<)|\(\?</.test(pattern)) return { pattern, names: [] }
+  const legacy = !flags.includes('u') && /\\[A-Za-z0-9]/.test(pattern)
+  if (!legacy && !pairs && !/\\(?:[1-9]|k<)|\(\?</.test(pattern)) return { pattern, names: [] }
   const root = regjsparser.parse(pattern, flags, regexpParserFeatures)
   const names: string[] = []
   const aliases = new Map<string, string>()
@@ -162,6 +163,22 @@ function prepareCaptures(pattern: string, flags: string): { pattern: string; nam
   }
   const visit = (node: RootNode<typeof regexpParserFeatures>) => {
     switch (node.type) {
+      case 'value':
+        // The parser has already distinguished references from octal and identity escapes.
+        if (legacy && node.raw.startsWith('\\') && node.codePoint <= 255 &&
+            (node.kind === 'octal' || node.kind === 'identifier' || node.kind === 'controlLetter' ||
+              node.raw === '\\' || /^\\[89]$/.test(node.raw))) {
+          replacements.push({ range: node.range, text: '\\x' + node.codePoint.toString(16).padStart(2, '0') })
+        }
+        break
+      case 'characterClass':
+        if (legacy) node.body.forEach(part => {
+          if (part.type === 'characterClassRange') {
+            visit(part.min)
+            visit(part.max)
+          } else if (part.type === 'value') visit(part)
+        })
+        break
       case 'reference': {
         const name = node.name && alias(node.name.value)
         const condition = name ? '<' + name + '>' : String(node.matchIndex)

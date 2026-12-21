@@ -134,6 +134,13 @@ ts_runtime_regexpRuntimePattern(source, flags) {
                     return ts_runtime_regexpSyntax("Invalid hexadecimal regular expression escape")
                 else
                     output .= escape
+            } else if escape == "c" && !unicode {
+                control := SubStr(source, index, 1)
+                if RegExMatch(control, inside ? "^[a-zA-Z0-9_]$" : "^[a-zA-Z]$") {
+                    output .= Format("\x{:02X}", Ord(control) & 31)
+                    index++
+                } else
+                    output .= "\\c"
             } else if InStr("dDwWbBfnrtvc0123456789k", escape, true) ||
                 InStr("^$\.*+?()[]{}|/", escape, true) || (inside && escape == "-") {
                 if unicode && escape == "c" && !RegExMatch(SubStr(source, index, 1), "\A[A-Za-z]\z")

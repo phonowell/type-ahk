@@ -1,4 +1,9 @@
 export function regexpProtocols(): string {
+  const legacy = new RegExp('[\\c_]')
+  const controlPattern = '[\\c7]'
+  if (!legacy.test('\x1f') || !new RegExp(controlPattern).test('\x17') ||
+      !new RegExp('(a)\\1\\2').test('aa\x02') || !new RegExp('\\p\\8').test('p8'))
+    throw new Error('legacy pattern escapes')
   const receiver = { toString() { return 'converted' } }
   const searcher = {
     [Symbol.search](input: unknown) { return input === receiver ? 42 : -1 },
