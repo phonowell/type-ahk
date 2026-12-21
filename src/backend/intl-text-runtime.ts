@@ -85,11 +85,17 @@ export const intlPluralRulesRuntime = String.raw`class ts_runtime_IntlPluralRule
         types := Map("cardinal", 0, "ordinal", 1)
         this.Type := ts_runtime_intlChoice(settings, "type", "cardinal", types)
         fields := ts_runtime_RecordMap("locale", ts_runtime_intlLanguageTag(this.LocaleId), "type", this.Type)
+        notation := ts_runtime_intlChoice(settings, "notation", "standard",
+            Map("standard", true, "scientific", true, "engineering", true, "compact", true))
+        compact := ts_runtime_intlChoice(settings, "compactDisplay", "short", Map("short", true, "long", true))
+        fields.SetData("notation", notation)
+        if notation == "compact"
+            fields.SetData("compactDisplay", compact)
         integer := ts_runtime_intlNumberDigits(ts_runtime_intlOption(settings, "minimumIntegerDigits", ts_runtime_undefined()),
             "minimumIntegerDigits", 1, 1, 21)
         fields.SetData("minimumIntegerDigits", Float(integer))
         rounding := ts_runtime_RecordMap()
-        precision := ts_runtime_intlNumberPrecision(settings, fields, rounding, 0, 3, "standard")
+        precision := ts_runtime_intlNumberPrecision(settings, fields, rounding, 0, 3, notation)
         fields.SetData("pluralCategories", [])
         fields.SetData("roundingIncrement", rounding["increment"])
         fields.SetData("roundingMode", rounding["mode"])
@@ -127,6 +133,8 @@ export const intlPluralRulesRuntime = String.raw`class ts_runtime_IntlPluralRule
             if keywords
                 DllCall("icu\uenum_close", "Ptr", keywords, "CDecl")
         }
+        for category in this.Rules
+            available[category] := true
         categories := []
         for category in ["zero", "one", "two", "few", "many", "other"] {
             if available.Has(category)
@@ -158,7 +166,13 @@ export const intlPluralRulesRuntime = String.raw`class ts_runtime_IntlPluralRule
             text := LTrim(ts_runtime_intlFormattedNumberString(result), "-")
             if this.Options["trailingZeroDisplay"] == "stripIfInteger" && RegExMatch(text, "\.0+$")
                 text := SubStr(text, 1, InStr(text, ".") - 1)
-            return ts_runtime_intlSelectPlural(this.Rules, text)
+            exponent := 0
+            if this.Options["notation"] == "compact" && Abs(number) >= 1000 {
+                ; Decimal compact formats use powers of 1000 in the Romance
+                ; locales whose cardinal rules depend on the compact exponent.
+                exponent := 3 * Floor(Log(Abs(number)) / 3)
+            }
+            return ts_runtime_intlSelectPlural(this.Rules, text, exponent)
         } finally {
             if result
                 DllCall("icu\unumf_closeResult", "Ptr", result, "CDecl")
@@ -227,6 +241,9 @@ ts_runtime_intlPluralRuleData(locale, type) {
                 DllCall("icu\ures_close", "Ptr", resource, "CDecl")
         }
     }
+    ; Older ICU releases predate the CLDR cardinal rule for millions.
+    if type == "cardinal" && !categories.Has("many") && RegExMatch(locale, "^(ca|es|fr|it|pt)(_|$)")
+        categories["many"] := ["e = 0 and i != 0 and i % 1000000 = 0 and v = 0", "e != 0..5"]
     cache[key] := categories
     return categories
 }
@@ -238,12 +255,12 @@ ts_runtime_intlResourceString(resource, key) {
     return status <= 0 && length ? StrGet(address, length, "UTF-16") : ""
 }
 
-ts_runtime_intlSelectPlural(rules, text) {
+ts_runtime_intlSelectPlural(rules, text, exponent := 0) {
     digits := StrSplit(text, ".",, 2)
     fraction := digits.Length == 2 ? digits[2] : ""
     trimmed := RTrim(fraction, "0")
     operands := Map("i", digits[1], "n", digits[1], "v", String(StrLen(fraction)), "w", String(StrLen(trimmed)),
-        "f", fraction, "t", trimmed, "c", "0", "e", "0")
+        "f", fraction, "t", trimmed, "c", String(exponent), "e", String(exponent))
     for category, alternatives in rules {
         for alternative in alternatives {
             matches := true

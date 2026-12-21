@@ -35,7 +35,7 @@ export const intlSupportedValuesRuntime = String.raw`ts_runtime_intlSupportedVal
         case "numberingSystem":
             list := DllCall("icu\unumsys_openAvailableNames", "Int*", &status, "CDecl Ptr")
         case "timeZone":
-            list := DllCall("icu\ucal_openTimeZoneIDEnumeration", "Int", 2, "Ptr", 0, "Ptr", 0,
+            list := DllCall("icu\ucal_openTimeZoneIDEnumeration", "Int", 1, "Ptr", 0, "Ptr", 0,
                 "Int*", &status, "CDecl Ptr")
         default:
             throw ts_runtime_RangeError("Invalid Intl supportedValuesOf key")

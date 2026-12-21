@@ -39,3 +39,5 @@ Canonical locale parsing validates transformed language identifiers and fields, 
 NumberFormat and DateTimeFormat support legacy call receivers inheriting from their prototypes. Both share a non-writable, non-enumerable, non-configurable fallback symbol. Only format and resolvedOptions unwrap the fallback.
 
 Intl option and supported value keys containing NUL cannot match a shorter valid prefix. Locale variants exclude script and region fields. Transformed fields are sorted by key, and boolean Unicode keywords omit their true value.
+
+PluralRules reads notation and compactDisplay before digit options, exposing compactDisplay only for compact notation. DateTimeFormat preserves supported extensions when conflicting options are unsupported, reads components in specification order and matches time zone names case-insensitively. ICU compatibility identifiers outside IANA names are excluded.

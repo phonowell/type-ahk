@@ -35,6 +35,7 @@ function relativeAndPlural(): string {
   const options = local.resolvedOptions()
   const plural = new Intl.PluralRules('en', { minimumFractionDigits: 1 })
   const pluralOptions = plural.resolvedOptions()
+  const compact = new Intl.PluralRules('fr', { notation: 'compact' } as Intl.PluralRulesOptions)
   const rounded = new Intl.PluralRules('en', { maximumFractionDigits: 0 }) as Intl.PluralRules & {
     selectRange(start: number, end: number): string
   }
@@ -43,7 +44,7 @@ function relativeAndPlural(): string {
   try { Intl.PluralRules.supportedLocalesOf('en', { localeMatcher: 'invalid' } as any) } catch (error) { if (error instanceof RangeError) failures++ }
   try { Intl.ListFormat.supportedLocalesOf('en', null as any) } catch (error) { if (error instanceof TypeError) failures++ }
   return `${trace}|${options.locale}:${options.numberingSystem}:${options.numeric}|${local.formatToParts(-1, 'day')[0].type}|` +
-    `${pluralOptions.minimumFractionDigits}:${pluralOptions.pluralCategories}:${plural.select(1)}|` +
+    `${compact.select(1000000)}:${pluralOptions.minimumFractionDigits}:${pluralOptions.pluralCategories}:${plural.select(1)}|` +
     `${rounded.select(0.6)}:${rounded.selectRange(2.01, 2.02)}:${rounded.selectRange(1, 2)}|${failures}`
 }
 
@@ -127,7 +128,7 @@ function intlReflection(): string {
 }
 
 function dates(locale: Intl.Locale): string {
-  const formatter = new Intl.DateTimeFormat(locale, { timeZone: 'UTC' })
+  const formatter = new Intl.DateTimeFormat(locale, { timeZone: 'utc' })
   const start = new Date(Date.UTC(2024, 0, 1))
   const finish = Date.UTC(2024, 0, 3)
   const parts = formatter.formatRangeToParts(start, finish)

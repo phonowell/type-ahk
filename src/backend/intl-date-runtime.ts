@@ -18,7 +18,7 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
         keywords := matched ? matched.Keywords : Map()
         extension := ""
         ca := keywords.Get("ca", "")
-        if calendar == undefined
+        if calendar == undefined || !ts_runtime_intlCalendarSupported(calendar)
             calendar := ca
         calendar := ts_runtime_intlDateCalendar(base, calendar)
         if ca == calendar
@@ -31,7 +31,7 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
         if cycle == hc && hour12 == undefined
             extension .= "-hc-" . cycle
         nu := keywords.Get("nu", "")
-        if system == undefined
+        if system == undefined || !ts_runtime_intlSupportsNumberingSystem(system)
             system := nu
         if !ts_runtime_intlSupportsNumberingSystem(system)
             system := ts_runtime_intlNumberingSystem(base)
@@ -193,6 +193,29 @@ ts_runtime_intlTimeZone(value) {
             sign := offset[2] == "00" && minutes == "00" ? "+" : offset[1]
             return sign . offset[2] . ":" . minutes
         }
+        if ts_runtime_stringHasNul(&zone)
+            throw ts_runtime_RangeError("Invalid time zone")
+        static identifiers := Map()
+        if !identifiers.Count {
+            identifiers.CaseSense := false
+            list := DllCall("icu\ucal_openTimeZones", "Int*", &status, "CDecl Ptr")
+            try {
+                ts_runtime_intlCheck(status, "open time zone identifiers")
+                while address := DllCall("icu\uenum_next", "Ptr", list, "Ptr", 0, "Int*", &status, "CDecl Ptr") {
+                    id := StrGet(address, "UTF-8")
+                    ; Exclude ICU's legacy SystemV and Java compatibility IDs.
+                    if !RegExMatch(id, "^(SystemV/|US/Pacific-New$|Etc/Unknown$|[A-Z]{3}$)") || RegExMatch(id, "^(UTC|GMT|UCT|CET|EET|MET|WET|EST|MST|HST|PRC|ROC|ROK)$")
+                        identifiers[id] := id
+                }
+                ts_runtime_intlCheck(status, "read time zone identifiers")
+            } finally {
+                if list
+                    DllCall("icu\uenum_close", "Ptr", list, "CDecl")
+            }
+        }
+        if !identifiers.Has(zone)
+            throw ts_runtime_RangeError("Invalid time zone")
+        zone := identifiers[zone]
         system := 0
         size := DllCall("icu\ucal_getCanonicalTimeZoneID", "WStr", zone, "Int", StrLen(zone),
             "Ptr", output, "Int", 128, "Char*", &system, "Int*", &status, "CDecl Int")
@@ -204,17 +227,18 @@ ts_runtime_intlTimeZone(value) {
     return zone == "Etc/UTC" || zone == "Etc/GMT" ? "UTC" : zone
 }
 
-ts_runtime_intlDateCalendar(locale, calendar) {
+ts_runtime_intlCalendarSupported(calendar) {
     static available := Map()
     if !available.Count {
         for value in ts_runtime_intlSupportedValues("calendar")
             available[value] := true
     }
-    if calendar != "" {
-        canonical := ts_runtime_intlCanonicalValue("calendar", StrLower(calendar))
-        if available.Has(canonical)
-            return canonical
-    }
+    return calendar != "" && available.Has(ts_runtime_intlCanonicalValue("calendar", StrLower(calendar)))
+}
+
+ts_runtime_intlDateCalendar(locale, calendar) {
+    if ts_runtime_intlCalendarSupported(calendar)
+        return ts_runtime_intlCanonicalValue("calendar", StrLower(calendar))
     status := 0
     list := DllCall("icu\ucal_getKeywordValuesForLocale", "AStr", "calendar", "AStr", locale,
         "Char", 1, "Int*", &status, "CDecl Ptr")
@@ -259,14 +283,15 @@ ts_runtime_intlDateSkeleton(options, fields, defaults, cycle, &style) {
     components := ts_runtime_RecordMap()
     skeleton := ""
     style := false
-    for key, symbol in Map("weekday", "E", "era", "G", "year", "y", "month", "M", "day", "d",
-        "dayPeriod", "B", "hour", cycles[cycle], "minute", "m", "second", "s") {
+    symbols := ["E", "G", "y", "M", "d", "B", cycles[cycle], "m", "s"]
+    for index, key in ["weekday", "era", "year", "month", "day", "dayPeriod", "hour", "minute", "second"] {
+        symbol := symbols[index]
         value := ts_runtime_intlOption(options, key, undefined)
         if value == undefined
             continue
         value := ts_runtime_stringCoerce(value)
         text := key == "weekday" || key == "era" || key == "dayPeriod"
-        if !widths.Has(value) || key != "month" && text != (widths[value] > 2)
+        if ts_runtime_stringHasNul(&value) || !widths.Has(value) || key != "month" && text != (widths[value] > 2)
             throw ts_runtime_RangeError("Invalid Intl " . key)
         Loop widths[value]
             skeleton .= symbol
