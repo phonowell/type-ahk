@@ -38,9 +38,12 @@ export async function memberUpdates(): Promise<string> {
   const record: Record<string, number> = {}
   record[prop as any] = rhs()
   class WriteDerived extends Counter {
+    inheritedName() { return super.increment?.name }
+
     assign() { super[prop as unknown as keyof Counter] = rhs() as never }
   }
   new WriteDerived().assign()
+  if (new WriteDerived().inheritedName() !== 'increment') throw new Error('super method metadata')
   if (writeTrace.join() !== 'rhs,key,rhs,key') throw new Error('computed write order')
   let trace = ''
   let stored = 2

@@ -21,3 +21,5 @@ EE9. Deleting a non-reference evaluates its operand once before returning true. 
 The uncaught exception observer distinguishes Test262Error from Error by exact harness prototype identity. A matching message or name is insufficient. Runtime negatives still require the original expected type, exception exit code and empty stdout.
 
 EE10. For explicit JavaScript goals, reparse ambiguous TypeScript syntax using JavaScript-confirmed expression boundaries. Cover in-expressions in assignment defaults, awaited object literals, construction of import.meta and script bindings named await. Preserve original offsets, identifiers, diagnostics and function source. Reject invalid JavaScript before any repair.
+
+Script declarations may shadow configurable global properties. Ignore diagnostics originating inside the TypeScript default library for JavaScript scripts. Preserve diagnostics in user files and keep lexical bindings distinct from global object properties.

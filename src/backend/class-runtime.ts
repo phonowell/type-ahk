@@ -285,7 +285,7 @@ ts_runtime_classDescriptor(owner, key) {
     return 0
 }
 
-ts_runtime_superMethod(home, receiver, key) {
+ts_runtime_superMethod(home, receiver, key, read := false) {
     if key == "__New" && ObjGetBase(home) == Object.Prototype
         return ObjHasOwnProp(home, "ts_runtime_nullClassPrototype") ? ts_runtime_nullSuper : ts_runtime_objectSuper
     base := ObjGetBase(home)
@@ -301,7 +301,7 @@ ts_runtime_superMethod(home, receiver, key) {
     descriptor := ts_runtime_classDescriptor(base, key)
     if descriptor {
         if descriptor.HasOwnProp("Call")
-            return descriptor.Call.Bind(receiver)
+            return read ? ts_runtime_methodFunction(descriptor.Owner, descriptor.Call) : descriptor.Call.Bind(receiver)
         if descriptor.HasOwnProp("Get")
             return descriptor.Get.Call(receiver)
         if descriptor.HasOwnProp("Value")

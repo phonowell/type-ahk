@@ -292,3 +292,14 @@ test('script block locals after a captured loop stay local to the continuation',
   assert.match(result.code, /local ts_flag := false/)
   assert.doesNotMatch(result.code, /global ts_flag\b/)
 })
+
+test('script lexical declarations can shadow builtins independently of the global object', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/shadow.ts'
+  writeFileSync(entry, '// @ts-nocheck\nlet Array; const local = Array; const builtin = this.Array')
+  const result = compile({ entry, javaScriptSourceType: 'script' })
+  assert.ok(result.ok, JSON.stringify(result.diagnostics))
+  assert.match(result.code, /ts_local := ts_Array/)
+  assert.match(result.code, /ts_builtin := .*ts_runtime_globalObject/)
+})

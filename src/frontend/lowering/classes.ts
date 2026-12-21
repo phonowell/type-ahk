@@ -531,13 +531,13 @@ export class ClassLowering {
       : member(name('super'), '__New')
   }
 
-  runtimeSuper(scope: Scope, property: Expression): Expression {
+  runtimeSuper(scope: Scope, property: Expression, read = false): Expression {
     if (scope.objectHome) {
       this.context.runtime.add('reflect')
       return call(name('ts_runtime_objectSuperRead'), [scope.objectHome, scope.receiver!, property])
     }
     return call(name('ts_runtime_superMethod'), [
-      scope.superHome!, scope.receiver!, property,
+      scope.superHome!, scope.receiver!, property, ...(read ? [{ kind: 'boolean' as const, value: true }] : []),
     ])
   }
 

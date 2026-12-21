@@ -155,7 +155,14 @@ export class ExpressionLowering {
         return this.context.members.dynamicOperation('Read', [this.lower(node.expression, scope), this.context.members.dynamicKey(node, scope)])
       }
       const superKey = this.context.classes.runtimeSuperKey(node, scope)
-      if (superKey) return this.context.classes.runtimeSuper(scope, superKey)
+      if (superKey) {
+        let reference: ts.Expression = node
+        while (ts.isParenthesizedExpression(reference.parent)) reference = reference.parent
+        const parent = reference.parent
+        const invoke = ts.isCallExpression(parent) && parent.expression === reference ||
+          ts.isTaggedTemplateExpression(parent) && parent.tag === reference
+        return this.context.classes.runtimeSuper(scope, superKey, !invoke)
+      }
       if (ts.isIdentifier(node.expression) && this.context.bindings.isStandard(node.expression, 'Reflect')) {
         return this.context.members.dynamicOperation('Read', [this.lower(node.expression, scope), this.context.members.dynamicKey(node, scope)])
       }

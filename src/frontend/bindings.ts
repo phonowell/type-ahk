@@ -64,6 +64,7 @@ export class Bindings {
   private readonly privateMembers = new Map<ts.ClassLikeDeclaration, Map<string, string>>()
   private readonly nativeBindings = new Map<ts.Symbol, NativeBinding>()
   private scriptFile?: ts.SourceFile
+  private readonly scriptLexicals = new Map<string, ts.Symbol>()
   private readonly runtimeClasses = new Set<ts.ClassDeclaration>()
   private readonly mutableFunctions = new Set<ts.FunctionDeclaration>()
   private readonly scriptBindings = new Set<ts.Symbol>()
@@ -80,11 +81,24 @@ export class Bindings {
 
   symbol(node: ts.Identifier): ts.Symbol {
     const resolved = resolvedSymbol(this.checker, node)
+    if (this.scriptFile === node.getSourceFile() && ts.isIdentifier(node) &&
+        resolved.valueDeclaration && this.isStandardFile(resolved.valueDeclaration.getSourceFile())) {
+      const local = this.scriptLexicals.get(node.text)
+      if (local) return local
+    }
     return this.lexicalBindings.get(resolved) ?? resolved
   }
 
   registerScript(file: ts.SourceFile, variables: readonly ts.Identifier[]): void {
     this.scriptFile = file
+    for (const statement of file.statements) {
+      if (!ts.isVariableStatement(statement) || !(statement.declarationList.flags & ts.NodeFlags.BlockScoped)) continue
+      for (const declaration of statement.declarationList.declarations) {
+        if (!ts.isIdentifier(declaration.name)) continue
+        const local = this.checker.getSymbolAtLocation(declaration.name)
+        if (local?.valueDeclaration === declaration) this.scriptLexicals.set(declaration.name.text, local)
+      }
+    }
     for (const statement of file.statements) {
       if (ts.isFunctionDeclaration(statement) && statement.name && statement.body) {
         this.scriptFunctions.set(statement.name.text, statement)

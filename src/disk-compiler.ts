@@ -45,7 +45,12 @@ export function compileFromFiles(
   const config = projectPaths(path, files, project)
   if (config.errors.length) return { ok: false, diagnostics: config.errors.map(fromTypeScript) }
   const options = compilerOptions(nativeDeclarations, config.paths)
-  if (javaScriptSourceType === 'script') options.moduleDetection = ts.ModuleDetectionKind.Legacy
+  if (javaScriptSourceType === 'script') {
+    options.moduleDetection = ts.ModuleDetectionKind.Legacy
+    // Script declarations can shadow configurable global names. TypeScript
+    // otherwise reports collisions inside its own ambient library files.
+    options.skipDefaultLibCheck = true
+  }
   const diskHost = ts.createCompilerHost(options, true)
   const { useCaseSensitiveFileNames, ...io } = files
   Object.assign(diskHost, io, { useCaseSensitiveFileNames: () => useCaseSensitiveFileNames })
