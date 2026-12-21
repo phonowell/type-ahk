@@ -257,7 +257,7 @@ export class Bindings {
   }
 
   isStandard(node: ts.Identifier, name: string): boolean {
-    if (node.text !== name) return false
+    if (node.text !== name || !identifierSymbol(this.checker, node)) return false
     return this.symbol(node).declarations?.some((declaration) => this.isStandardFile(declaration.getSourceFile())) ?? false
   }
 

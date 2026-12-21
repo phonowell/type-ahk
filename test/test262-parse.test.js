@@ -48,3 +48,16 @@ test('EE6 escaped contextual class fields retain their JavaScript boundaries', a
   }
   assert.equal(javaScriptGrammar(entry, String.raw`class C { g\u0065t x() {} }`, 'script').code, 'AHK1010')
 })
+
+test('AW4 optional constructor probes and atomic index coercion', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/probe.ts'
+  writeFileSync(entry, `// @ts-nocheck
+    if (typeof OptionalArray !== 'undefined') new OptionalArray(OptionalArray.BYTES_PER_ELEMENT)
+    Atomics.notify(new Int32Array(1), 0)`)
+  const result = compile({ entry, javaScriptSourceType: 'script' })
+  assert.ok(result.ok, JSON.stringify(result.diagnostics))
+  const wait = result.code.slice(result.code.indexOf('ts_runtime_atomicWait(method,'))
+  assert.match(wait, /length := view.Count\s+position := ts_runtime_bufferIndex[^\n]*\s+if position >= length/)
+})

@@ -5,8 +5,9 @@ export const atomicWaitRuntime = `ts_runtime_atomicWait(method, view := unset, i
     if method != "notify" && !shared
         throw TypeError("Atomics waits require a shared buffer")
     view.RequireValid()
+    length := view.Count
     position := ts_runtime_bufferIndex(index ?? ts_runtime_undefined())
-    if position >= view.Count
+    if position >= length
         throw ts_runtime_RangeError("Invalid atomic index")
     offset := view.Offset + position * view.Width
     if method == "notify" {
