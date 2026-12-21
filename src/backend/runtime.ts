@@ -567,7 +567,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   intlObject: ['intrinsicFunction', 'wellKnownSymbol', 'intlSupportedValues', ...Object.values(intlConstructors)],
   intlSupportedValues: ['intlLocales', 'intlUnits'],
   intlCase: ['intlLocales'],
-  intlCollator: ['intlLocales', 'recordMap'],
+  intlCollator: ['intlSupportedValues', 'intlLocales', 'recordMap'],
   intlPluralRules: ['intlLocales', 'intlNumberFormat'],
   intlRelativeTime: ['intlLocales', 'intlNumberFormat'],
   unicodeCase: ['stringOperations'],

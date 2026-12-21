@@ -4,19 +4,55 @@ export const intlCollatorRuntime = String.raw`class ts_runtime_IntlCollator {
         settings := ts_runtime_intlOptions(options?)
         this.Usage := ts_runtime_intlChoice(settings, "usage", "sort", Map("sort", true, "search", true))
         ts_runtime_intlLocaleMatcher(settings)
-        this.LocaleId := ts_runtime_intlResolveList(requested, ts_runtime_intlAvailable("ucol"))
-        this.Sensitivity := ts_runtime_intlChoice(settings, "sensitivity", "variant",
-            Map("base", true, "accent", true, "case", true, "variant", true))
-        this.Numeric := ts_runtime_truthy(ts_runtime_intlOption(settings, "numeric", false))
-        this.IgnorePunctuation := ts_runtime_truthy(ts_runtime_intlOption(settings, "ignorePunctuation", false))
+        undefined := ts_runtime_undefined()
+        collation := ts_runtime_intlUnicodeOption(settings, "collation")
+        numeric := ts_runtime_intlOption(settings, "numeric", undefined)
         first := Map("false", 16, "lower", 24, "upper", 25)
-        this.CaseFirst := ts_runtime_intlChoice(settings, "caseFirst", "false", first)
-        id := this.LocaleId
+        caseFirst := ts_runtime_intlOption(settings, "caseFirst", undefined)
+        if caseFirst != undefined {
+            caseFirst := ts_runtime_stringCoerce(caseFirst)
+            if ts_runtime_stringHasNul(&caseFirst) || !first.Has(caseFirst)
+                throw ts_runtime_RangeError("Invalid Intl caseFirst")
+        }
+        id := ts_runtime_intlResolveList(requested, ts_runtime_intlAvailable("ucol"), &matched)
+        keywords := matched ? matched.Keywords : Map()
+        extension := ""
+        this.Locale := ts_runtime_intlLanguageTag(id)
+        this.Collation := "default"
         if this.Usage == "search"
             id .= "@collation=search"
+        else if collation != undefined || keywords.Has("co") {
+            available := ts_runtime_intlCollations(id)
+            co := keywords.Get("co", "")
+            if collation != undefined && available.Has(collation)
+                this.Collation := collation
+            else if available.Has(co)
+                this.Collation := co
+            if this.Collation != "default" {
+                id .= "@collation=" . available[this.Collation]
+                if this.Collation == co
+                    extension .= "-co-" . co
+            }
+        }
+        kf := keywords.Get("kf", "")
+        this.CaseFirst := caseFirst != undefined ? caseFirst : first.Has(kf) ? kf : "false"
+        if kf == this.CaseFirst
+            extension .= "-kf-" . kf
+        kn := keywords.Get("kn", "missing")
+        this.Numeric := numeric == undefined ? kn == "" : ts_runtime_truthy(numeric)
+        if kn == "" && this.Numeric
+            extension .= "-kn"
+        else if kn == "false" && !this.Numeric
+            extension .= "-kn-false"
+        this.Sensitivity := ts_runtime_intlChoice(settings, "sensitivity", "variant",
+            Map("base", true, "accent", true, "case", true, "variant", true))
+        this.IgnorePunctuation := ts_runtime_truthy(ts_runtime_intlOption(settings, "ignorePunctuation", !!RegExMatch(this.Locale, "^th(-|$)")))
+        if extension != ""
+            this.Locale .= "-u" . extension
         status := 0
         this.Handle := DllCall("icu\ucol_open", "AStr", id, "Int*", &status, "CDecl Ptr")
         ts_runtime_intlCheck(status, "open a collator")
+        DllCall("icu\ucol_setAttribute", "Ptr", this.Handle, "Int", 4, "Int", 17, "Int*", &status, "CDecl")
         strengths := Map("base", 0, "accent", 1, "case", 0, "variant", 2)
         DllCall("icu\ucol_setStrength", "Ptr", this.Handle, "Int", strengths[this.Sensitivity], "CDecl")
         DllCall("icu\ucol_setAttribute", "Ptr", this.Handle, "Int", 3, "Int", this.Sensitivity == "case" ? 17 : 16,
@@ -42,9 +78,30 @@ export const intlCollatorRuntime = String.raw`class ts_runtime_IntlCollator {
             "Ptr", StrPtr(last), "Int", StrLen(last), "CDecl Int"))
     }
 
-    ResolvedOptions(*) => ts_runtime_RecordMap("locale", ts_runtime_intlLanguageTag(this.LocaleId),
+    ResolvedOptions(*) => ts_runtime_RecordMap("locale", this.Locale,
         "usage", this.Usage, "sensitivity", this.Sensitivity, "ignorePunctuation", this.IgnorePunctuation,
-        "collation", "default", "numeric", this.Numeric, "caseFirst", this.CaseFirst)
+        "collation", this.Collation, "numeric", this.Numeric, "caseFirst", this.CaseFirst)
+}
+
+ts_runtime_intlCollations(id) {
+    status := 0
+    list := DllCall("icu\ucol_getKeywordValuesForLocale", "AStr", "collation", "AStr", id, "Char", 0,
+        "Int*", &status, "CDecl Ptr")
+    values := Map()
+    try {
+        ts_runtime_intlCheck(status, "open locale collations")
+        while address := DllCall("icu\uenum_next", "Ptr", list, "Ptr", 0, "Int*", &status, "CDecl Ptr") {
+            value := StrGet(address, "UTF-8")
+            key := ts_runtime_intlCanonicalValue("collation", value)
+            if key != ""
+                values[key] := value
+        }
+        ts_runtime_intlCheck(status, "read locale collations")
+        return values
+    } finally {
+        if list
+            DllCall("icu\uenum_close", "Ptr", list, "CDecl")
+    }
 }
 
 ts_runtime_intlCollatorSupportedLocales(locales := unset, options := unset, extra*) {

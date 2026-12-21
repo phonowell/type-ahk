@@ -43,3 +43,5 @@ Intl option and supported value keys containing NUL cannot match a shorter valid
 PluralRules reads notation and compactDisplay before digit options, exposing compactDisplay only for compact notation. DateTimeFormat preserves supported extensions when conflicting options are unsupported, reads components in specification order and matches time zone names case-insensitively. ICU compatibility identifiers outside IANA names are excluded.
 
 Time zone enumeration includes canonical fixed offsets and shares DateTimeFormat's UTC normalization for Etc/GMT and Etc/UTC.
+
+Collator resolves supported co, kf and kn extensions with explicit option precedence and canonical normalization. The reported regional language tag does not acquire a script merely because ICU needs one for data lookup. Thai defaults to ignoring punctuation.

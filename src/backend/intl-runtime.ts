@@ -218,7 +218,7 @@ ts_runtime_intlLookup(locale, available) {
     if !available.Has(id) && RegExMatch(id, "^[a-z]+_([A-Z]{2}|[0-9]{3})$") {
         expanded := ts_runtime_intlLocalePart(id, "addLikelySubtags")
         if available.Has(expanded)
-            return expanded
+            return id
     }
     while id != "" {
         if available.Has(id)

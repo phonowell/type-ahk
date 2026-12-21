@@ -661,6 +661,8 @@ ts_runtime_intlResolveNumberLocale(requested, service, system, &tag, &numbering)
     tag := ts_runtime_intlLanguageTag(base)
     if extension != "" && (!explicit || system == extension)
         tag .= "-u-nu-" . extension
+    if !ts_runtime_intlAvailable(service).Has(base) && RegExMatch(base, "^[a-z]+_([A-Z]{2}|[0-9]{3})$")
+        return ts_runtime_intlLocalePart(base, "addLikelySubtags")
     return base
 }
 
