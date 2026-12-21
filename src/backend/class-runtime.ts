@@ -362,6 +362,10 @@ ts_runtime_initializeFunctionBase(callback, receiver, args*) {
     }
 }
 
+ts_runtime_computedSuperWrite(home, receiver, property, value) {
+    return ts_runtime_superWrite(home, receiver, ts_runtime_classKey(property), value)
+}
+
 ts_runtime_superWrite(home, receiver, key, value) {
     base := ObjGetBase(home)
     if base == Object.Prototype || ObjHasOwnProp(home, "ts_runtime_prototypeOverride") || ts_runtime_classPropertyState(receiver)

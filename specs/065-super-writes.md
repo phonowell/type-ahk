@@ -8,3 +8,5 @@ Simple, compound, logical, and destructuring assignments return their ordinary e
 | --- | --- |
 | SW1 | A differential fixture checks an inherited instance setter, a static write, and both numeric update forms. |
 | SW2 | Compound and logical operations preserve getter and value evaluation order. Invalid writes throw after evaluating the right-hand side of a simple assignment. |
+
+SW3. Check the derived receiver before evaluating a computed super reference. Simple computed assignments evaluate the property expression before the right-hand side and defer ToPropertyKey until the write, including record targets.

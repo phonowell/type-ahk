@@ -159,9 +159,11 @@ export class AssignmentLowering {
     const namespace = ts.isPropertyAccessExpression(left) && this.context.bindings.namespaceMember(left, true)
     const property = this.context.classes.runtimeSuperKey(left, scope)
     if (property !== undefined) {
+      const home = property.kind !== 'string' && scope.receiver && scope.receiver.kind !== 'name'
+        ? { ...scope, receiver: cache(scope.receiver) } : scope
       const key = property.kind === 'string' ? property : cache(property)
-      target = this.context.classes.runtimeSuper(scope, key)
-      update = (value) => this.context.classes.runtimeSuperWrite(scope, key, value)
+      target = this.context.classes.runtimeSuper(home, key)
+      update = (value) => this.context.classes.runtimeSuperWrite(home, key, value)
     } else if (ts.isIdentifier(left) || namespace) {
       const identifier = namespace || left as ts.Identifier
       if (this.context.bindings.isScriptReference(identifier)) {
@@ -268,6 +270,11 @@ export class AssignmentLowering {
       const field = this.context.members.symbolProperty(node)
       if (field) return { kind: 'indexed-write', target: field, value }
     }
+    if (scope.superHome && ts.isElementAccessExpression(node) && node.expression.kind === ts.SyntaxKind.SuperKeyword) {
+      return call(name('ts_runtime_computedSuperWrite'), [
+        scope.superHome, prepare(scope.receiver!), prepare(this.context.expressions.lower(node.argumentExpression, scope)), value,
+      ])
+    }
     const property = this.context.classes.runtimeSuperKey(node, scope)
     if (property !== undefined) return this.context.classes.runtimeSuperWrite(scope, prepare(property), value)
     if (ts.isPropertyAccessExpression(node)) {
@@ -325,6 +332,9 @@ export class AssignmentLowering {
       }
       const errorKey = kind === 'error' && this.context.calls.errorMember(node)
       if (errorKey) return this.context.calls.errorOperation('errorSet', [receiver, errorKey, value])
+      if (kind === 'record' && ts.isElementAccessExpression(node) && !ts.isStringLiteralLike(node.argumentExpression)) {
+        return this.context.members.dynamicOperation('Write', [receiver, prepare(this.context.members.dynamicKey(node, scope)), value])
+      }
       if (kind !== 'record' && kind !== 'instance' && kind !== 'constructor' &&
           !(kind === 'array' && this.context.members.isArrayLength(node))) {
         const key = prepare(this.context.members.dynamicKey(node, scope))

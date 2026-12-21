@@ -32,6 +32,16 @@ class Derived extends Base {
 }
 
 export async function memberUpdates(): Promise<string> {
+  const writeTrace: string[] = []
+  const prop = { toString() { writeTrace.push('key'); return 'value' } }
+  const rhs = () => { writeTrace.push('rhs'); return 1 }
+  const record: Record<string, number> = {}
+  record[prop as any] = rhs()
+  class WriteDerived extends Counter {
+    assign() { super[prop as unknown as keyof Counter] = rhs() as never }
+  }
+  new WriteDerived().assign()
+  if (writeTrace.join() !== 'rhs,key,rhs,key') throw new Error('computed write order')
   let trace = ''
   let stored = 2
   const original = {
