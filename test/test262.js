@@ -65,6 +65,8 @@ type_ahk_test262_error(error, *) {
 function moduleWorkspace(sourceFile, source, prefix, workspace, goal) {
   const testRoot = join(root, 'test')
   const pending = new Map([[sourceFile, source]])
+  // A script and a module fetched from its own URL have separate evaluation records.
+  const entry = join(workspace, relative(testRoot, sourceFile).replace(/\.js$/, goal === 'script' ? '.script.ts' : '.ts'))
   const loaded = new Set()
   for (const [file, text] of pending) {
     loaded.add(file)
@@ -72,7 +74,9 @@ function moduleWorkspace(sourceFile, source, prefix, workspace, goal) {
     mkdirSync(dirname(local), { recursive: true })
     const parsed = /\\u|<!--|-->/u.test(text) ? javaScriptGrammar(file, text, file === sourceFile ? goal : 'module') : text
     const input = typeof parsed === 'string' ? parsed : text
-    writeFileSync(local, prependHarness(input, file === sourceFile ? prefix : '// @ts-nocheck\n'))
+    if (file === sourceFile) writeFileSync(entry, prependHarness(input, prefix))
+    if (file !== sourceFile || goal === 'script' && source.includes('import'))
+      writeFileSync(local, prependHarness(input, '// @ts-nocheck\n'))
     const { specifiers, computed } = moduleRequests(file, text)
     if (computed) {
       // Sibling fixtures are available to computed imports even when they
@@ -91,7 +95,7 @@ function moduleWorkspace(sourceFile, source, prefix, workspace, goal) {
       if (!loaded.has(dependency)) pending.set(dependency, readFileSync(dependency, 'utf8'))
     }
   }
-  return join(workspace, relative(testRoot, sourceFile).replace(/\.js$/, '.ts'))
+  return entry
 }
 
 function execute(test, folder) {

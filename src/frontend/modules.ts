@@ -138,6 +138,24 @@ export function loadModules(
 
   visit(entry)
   const discoverImports = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'eval' &&
+        node.arguments.length === 1 && ts.isStringLiteralLike(node.arguments[0]!) && node.arguments[0].text.includes('import') &&
+        checker.getSymbolAtLocation(node.expression)?.declarations?.some(d => program.isSourceFileDefaultLibrary(d.getSourceFile()))) {
+      const source = ts.createSourceFile(node.getSourceFile().fileName, node.arguments[0].text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
+      const targets: DynamicTarget[] = []
+      const collect = (child: ts.Node): void => {
+        if (ts.isCallExpression(child) && child.expression.kind === ts.SyntaxKind.ImportKeyword &&
+            child.arguments[0] && ts.isStringLiteralLike(child.arguments[0])) {
+          discoverImports(child)
+          targets.push(...dynamicImports.get(child) ?? [])
+          dynamicImports.delete(child)
+          return
+        }
+        ts.forEachChild(child, collect)
+      }
+      collect(source)
+      if (targets.length) dynamicImports.set(node, targets)
+    }
     if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
       const [specifier] = node.arguments
       if (!specifier) return unsupported(node)

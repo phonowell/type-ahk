@@ -5,6 +5,7 @@ import { call, member as memberExpression, name } from '../../ahk.js'
 import type { Expression } from '../../ahk.js'
 import { typedArrayOperations } from '../../typed-arrays.js'
 import type { NativeCall } from '../bindings.js'
+import { directEvalOrigin } from '../literal-functions.js'
 import { unsupported } from '../diagnostic.js'
 import type { Scope, LoweringContext } from './context.js'
 import { errorConstructors } from './builtins.js'
@@ -79,8 +80,10 @@ export class CallLowering {
     }
     if (calleeNode.kind === ts.SyntaxKind.ImportKeyword) {
       const { aliases, dynamicImports, indices, projectWideImports } = this.context.project
-      const targets = dynamicImports.get(node)
       const [specifier, options] = node.arguments
+      const origin = directEvalOrigin(node.getSourceFile())
+      const targets = dynamicImports.get(node) ?? (origin && specifier && ts.isStringLiteralLike(specifier)
+        ? dynamicImports.get(origin)?.filter(target => target.specifier === specifier.text) : undefined)
       if (!targets || !specifier) return unsupported(node)
       if (projectWideImports.has(node)) {
         const lookup = this.context.namespaces.projectLookup(node.getSourceFile(), targets, aliases, indices)

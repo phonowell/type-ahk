@@ -15,3 +15,7 @@
 | DI6 | Two star exports of the same namespace binding resolve to the same module namespace, whether each path uses a namespace re-export or an import followed by a local export. |
 
 [ECMAScript import calls](https://tc39.es/ecma262/2026/multipage/ecmascript-language-expressions.html#sec-import-calls)
+
+Static imports requested via import() in direct literal eval resolve relative to
+the enclosing source. The conformance host loads the original source as a separate
+module when a script imports itself, sharing that module across subsequent imports.

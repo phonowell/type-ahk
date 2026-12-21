@@ -394,3 +394,9 @@ test('heritage captures and local function redeclarations preserve binding ident
   assert.match(result.code, /local ts_item := ts_runtime_functionSource\(ts_implementation/)
   assert.match(result.code, /ts_item := 1\.0/)
 })
+
+test('module discovery includes literal eval imports', async () => {
+  const { moduleRequests } = await import('./test262-imports.js')
+  const { specifiers } = moduleRequests('main.js', `eval("import('./lib.js');")`)
+  assert.deepEqual([...specifiers], ['./lib.js'])
+})

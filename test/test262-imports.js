@@ -10,6 +10,10 @@ export function moduleRequests(file, text) {
     function visit(node) {
       if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier &&
           ts.isStringLiteralLike(node.moduleSpecifier)) specifiers.add(node.moduleSpecifier.text)
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'eval' &&
+          node.arguments.length === 1 && ts.isStringLiteralLike(node.arguments[0]) && node.arguments[0].text.includes('import')) {
+        visit(ts.createSourceFile(file, node.arguments[0].text, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS))
+      }
       if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
         const arg = node.arguments[0]
         if (arg && ts.isStringLiteralLike(arg)) specifiers.add(arg.text)
