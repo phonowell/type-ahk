@@ -24,8 +24,8 @@ export const intlLocaleRuntime = String.raw`class ts_runtime_IntlLocale {
     Script => ts_runtime_intlLocalePart(this.Id, "getScript")
     Region => ts_runtime_intlLocalePart(this.Id, "getCountry")
     BaseName => ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(this.Id, "getBaseName"))
-    Variants => ts_runtime_intlLocalePart(this.Id, "getVariant") == ts_runtime_undefined() ? ts_runtime_undefined()
-        : StrLower(StrReplace(ts_runtime_intlLocalePart(this.Id, "getVariant"), "_", "-"))
+    Variants => RegExMatch(this.BaseName, "^(?:[a-z]+)(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?-(.+)$", &variants)
+        ? variants[1] : ts_runtime_undefined()
     Calendar => this.Keywords.Get("ca", ts_runtime_undefined())
     Collation => this.Keywords.Get("co", ts_runtime_undefined())
     HourCycle => this.Keywords.Get("hc", ts_runtime_undefined())
@@ -137,7 +137,15 @@ ts_runtime_intlLanguageTag(id) {
     size := DllCall("icu\uloc_toLanguageTag", "AStr", id, "Ptr", output, "Int", capacity,
         "Int", 1, "Int*", &status, "CDecl Int")
     ts_runtime_intlCheck(status, "convert a locale to a language tag")
-    return StrGet(output, size, "UTF-8")
+    tag := StrGet(output, size, "UTF-8")
+    ; ICU versions differ in whether they elide true-valued Unicode keys.
+    if RegExMatch(tag, "\A((?:(?!-x-).)*?-u-)((?:[a-z0-9]{2,8}-)*[a-z0-9]{2,8})(?=-[a-z0-9]-|$)", &extension) {
+        keywords := RegExReplace(extension[2], "(^|-)([a-z0-9]{2})-true(?=-[a-z0-9]{2}-|-[a-z0-9]{2}$|$)", "$1$2")
+        tag := extension[1] . keywords . SubStr(tag, extension.Len + 1)
+    }
+    if RegExMatch(tag, "\A([a-z]+(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?)((?:-[a-z0-9]{4,8}){2,})(.*)$", &parts)
+        tag := parts[1] . "-" . Sort(SubStr(parts[2], 2), "D-") . parts[3]
+    return tag
 }
 
 ts_runtime_intlLocalePart(id, operation) {
@@ -149,7 +157,7 @@ ts_runtime_intlLocalePart(id, operation) {
     ts_runtime_intlCheck(status, "read a locale subtag")
     if size
         return StrGet(output, size, "UTF-8")
-    return operation == "getLanguage" ? "und" : operation == "getBaseName" ? "" : ts_runtime_undefined()
+    return operation == "getLanguage" ? "und" : operation == "getBaseName" || InStr(operation, "Subtags") ? "" : ts_runtime_undefined()
 }
 
 ts_runtime_intlCheck(status, operation) {
