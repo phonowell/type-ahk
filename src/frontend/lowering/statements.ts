@@ -1,3 +1,4 @@
+import { lowerFinally } from './finally.js'
 import ts from 'typescript'
 import { call, member, name } from '../../ahk.js'
 import type { Expression, Statement } from '../../ahk.js'
@@ -238,14 +239,14 @@ export class StatementLowering {
         ? this.context.bindings.identifier(binding) : this.context.bindings.allocate('caught')
       const prepare = binding && catchTarget && !ts.isIdentifier(binding)
         ? this.context.assignments.unpackBinding(binding, name(catchTarget), scope) : []
-      return [{
+      return lowerFinally({
         kind: 'try', body: this.branch(node.tryBlock, scope),
         ...(clause && { catch: {
           ...(catchTarget && { binding: catchTarget }),
           body: [...prepare, ...this.branch(clause.block, scope)],
         } }),
         ...(node.finallyBlock && { finally: this.branch(node.finallyBlock, scope) }),
-      }]
+      }, scope.kind, hint => this.context.bindings.allocate(hint))
     }
 
     return unsupported(node)

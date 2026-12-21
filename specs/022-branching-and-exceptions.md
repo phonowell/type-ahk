@@ -12,3 +12,4 @@
 | H3 | A Node and Windows fixture compares switch discriminant and case evaluation order, fallthrough past a default, and break or continue across nested statements. |
 | H4 | The same fixture compares returning and continuing through finally, throwing and rethrowing strings, and catch without a binding. |
 | H5 | A Windows fixture compares error identity, type, message, cause and string conversion across a throw and catch. |
+| H6 | A return, break or continue leaving finally replaces a pending return, throw or jump. Evaluate return expressions once before cleanup. Preserve inner loops and labeled targets. |

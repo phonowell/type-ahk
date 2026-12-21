@@ -56,7 +56,23 @@ export function branches(): string {
       trace += 'i'
     }
   }
-  return trace + result + '/' + errors() + '/' + match(0) + match(false) + match('0') + match(NaN) + match(null)
+  outer: for (let n = 0; n < 3; n++) {
+    try {
+      throw 'discard'
+    } finally {
+      if (n === 0) continue outer
+      break outer
+    }
+  }
+  function override(flag: boolean): string {
+    try {
+      return key('p')
+    } finally {
+      if (flag) return 'q'
+    }
+  }
+  const saved = override(false) + override(true)
+  return saved + trace + result + '/' + errors() + '/' + match(0) + match(false) + match('0') + match(NaN) + match(null)
 }
 
 function match(value: string | number | boolean | null): string {
