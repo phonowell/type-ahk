@@ -1,4 +1,7 @@
 export function regexpProtocols(): string {
+  if (/\u212a/i.test('K') || !/\u212a/iu.test('K') || !/[\u0390]/iu.test('\u1fd3'))
+    throw new Error('case folding')
+  if (new RegExp('a{' + Number.MAX_SAFE_INTEGER + '}').test('a')) throw new Error('large quantifier')
   const backwards = /(?<=(?<pair>[ab]){2})c/d.exec('abc')
   if (backwards?.groups?.pair !== 'a' || backwards.indices?.[1]?.[0] !== 0) throw new Error('backwards capture')
   if (/(a?b??)*/.exec('ab')?.[0] !== 'ab') throw new Error('empty iteration')

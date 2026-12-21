@@ -92,6 +92,11 @@ ts_runtime_regexpCreate(pattern, flags := unset, isPattern := false) {
     }
     if InStr(flags, "v") || RegExMatch(source, "\\[pP]\{")
         return ts_runtime_regexpSyntax("Unicode set patterns require a compile-time pattern")
+    ; An exact nonempty literal repeated beyond the maximum string size
+    ; cannot match. Keep the original source observable on the instance.
+    if RegExMatch(source, "\A[a-zA-Z0-9]\{([0-9]{10,})(?:,([0-9]*))?\}\??\z", &large)
+        && Float(large[1]) > 0x7fffffff && (large[2] == "" || Float(large[2]) >= Float(large[1]))
+        return ts_runtime_RegExp(source, flags, ["(?!)"])
     prepared := ts_runtime_regexpRuntimePattern(source, flags)
     regex := ts_runtime_RegExp(ts_runtime_regexpEscapeSource(source), flags, [prepared])
     try RegExMatch("", regex.Pattern)

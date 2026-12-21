@@ -29,3 +29,5 @@ Single-character multiline patterns recognize all four line terminators, paired 
 Long single-set searches and anchored repetitions preserve UTF-16 indices across embedded NUL and supplementary characters. Only nonzero, non-surrogate BMP search sets use native wide string scans.
 
 Static regular expressions with backwards assertions, quantified captures or Unicode backreferences can use a directional matcher for supported atoms. Within lookbehind, consume atoms right to left while preserving source-order capture numbers and alternative priority. Assertions commit their first success. Restore captures on backtracking, clear nested captures on repetition and reject empty optional iterations. Preserve UTF-16 offsets, named groups and lastIndex.
+
+Case-insensitive BMP singleton patterns use ECMAScript folding for the selected Unicode mode. Simple literal repetitions exceeding the host string limit fail to match without overflowing the host quantifier parser.

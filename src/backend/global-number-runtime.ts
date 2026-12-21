@@ -8,6 +8,9 @@ export const globalNumberRuntime = String.raw`ts_runtime_globalNumber(method, va
     }
     text := ts_runtime_trimNumber(ts_runtime_stringCoerce(value), true, false)
     if method == "parseFloat" {
+        length := ts_runtime_numericPrefix(&text)
+        if length < StrLen(text)
+            text := SubStr(text, 1, length)
         if !RegExMatch(text, "\A[+-]?(?:Infinity|(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?)", &match)
             return ts_runtime_numberConstant("nan")
         return ts_runtime_parseDecimal(match[0])
@@ -26,18 +29,32 @@ export const globalNumberRuntime = String.raw`ts_runtime_globalNumber(method, va
         base := 16, text := SubStr(text, 3)
     if !base
         base := 10
-    alphabet := "0123456789abcdefghijklmnopqrstuvwxyz"
+    pointer := StrPtr(text)
+    small := 0
     digits := "0"
     count := 0
     Loop StrLen(text) {
-        index := InStr(alphabet, SubStr(text, A_Index, 1), false) - 1
+        unit := NumGet(pointer, (A_Index - 1) * 2, "UShort")
+        index := unit >= 48 && unit <= 57 ? unit - 48
+            : (unit | 32) >= 97 && (unit | 32) <= 122 ? (unit | 32) - 87 : -1
         if index < 0 || index >= base
             break
         count++
+        if small >= 0 {
+            next := small * base + index
+            if next <= 9007199254740991 {
+                small := next
+                continue
+            }
+            digits := String(small)
+            small := -1
+        }
         digits := ts_runtime_bigAdd(ts_runtime_bigMultiply(digits, String(base)), String(index))
         if StrLen(digits) > 309
             break
     }
+    if count && small > 0
+        return Float(negative ? -small : small)
     return count ? ts_runtime_parseDecimal((negative ? "-" : "") . digits) : ts_runtime_numberConstant("nan")
 }
 

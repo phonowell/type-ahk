@@ -7,6 +7,10 @@ function compareNumerically(left: unknown, right: unknown): boolean {
 }
 
 export function globalMath(): string {
+  for (const suffix of ['\ud800', '\udfff', String.fromCharCode(0), 'K']) {
+    if (parseFloat('0.1e1' + suffix) !== 1 || parseInt('1Z' + suffix, 36) !== 71 ||
+        !Number.isNaN(Number('1' + suffix))) throw new Error('numeric suffix')
+  }
   const finite = isFinite
   const notANumber = isNaN
   const approximate = [Math.acos(0.4), Math.acosh(1.5), Math.asin(0.5), Math.asinh(31), Math.atan(3), Math.atanh(0.25),

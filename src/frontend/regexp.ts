@@ -92,7 +92,6 @@ function atomRanges(node: PatternNode, dotAll: boolean, limit: number): readonly
 }
 
 function prepareCharacterSet(rewritten: string, flags: string, unicode: boolean): CharacterSetPattern | undefined {
-  if (flags.includes('i')) return
   const root = regjsparser.parse(rewritten, unicode ? 'u' : '', regexpParserFeatures)
   const emptyStart = root.type === 'disjunction' && root.body.length === 2 &&
     root.body[0]?.type === 'anchor' && root.body[0].kind === 'start'
@@ -120,7 +119,20 @@ function prepareCharacterSet(rewritten: string, flags: string, unicode: boolean)
     atom = atom.body[0]!
   }
   if (flags.includes('m') && (emptyStart || minimum !== 1 || maximum !== 1)) return
-  const ranges = atomRanges(atom, flags.includes('s'), unicode ? 0x110000 : 0x10000)
+  let ranges = atomRanges(atom, flags.includes('s'), unicode ? 0x110000 : 0x10000)
+  if (flags.includes('i')) {
+    // Derive the BMP singleton closure from ECMAScript's own case rules.
+    // PCRE folds Kelvin sign in legacy mode and can have older Unicode data.
+    if (ranges?.length !== 1 || ranges[0]![0] !== ranges[0]![1] || ranges[0]![1] > 0xffff) return
+    const point = ranges[0]![0]
+    if (point >= 0xd800 && point <= 0xdfff) return
+    const test = new RegExp('\\u' + point.toString(16).padStart(4, '0'), unicode ? 'iu' : 'i')
+    const folded: Range[] = []
+    for (let unit = 0; unit <= 0xffff; unit++) {
+      if (test.test(String.fromCharCode(unit))) folded.push([unit, unit])
+    }
+    ranges = folded
+  }
   if (!ranges) return
   const asHex = (value: number) => value.toString(16).padStart(6, '0')
   const encoded = ranges.map(([first, last]) => asHex(first) + asHex(last)).join('')

@@ -92,8 +92,22 @@ ts_runtime_trimNumber(value, start := true, finish := true) {
     return start ? (finish ? Trim(value, spaces) : LTrim(value, spaces)) : RTrim(value, spaces)
 }
 
+; After trimming, numeric syntax contains only nonzero ASCII units.
+; PCRE rejects unpaired UTF-16, even beyond a valid decimal prefix.
+ts_runtime_numericPrefix(&text) {
+    pointer := StrPtr(text)
+    Loop StrLen(text) {
+        unit := NumGet(pointer, (A_Index - 1) * 2, "UShort")
+        if !unit || unit > 127
+            return A_Index - 1
+    }
+    return StrLen(text)
+}
+
 ts_runtime_numericText(value) {
     text := ts_runtime_trimNumber(value)
+    if ts_runtime_numericPrefix(&text) != StrLen(text)
+        return ts_runtime_undefined()
     if text == "Infinity" || text == "+Infinity"
         return ts_runtime_numberConstant("positiveInfinity")
     if text == "-Infinity"
@@ -147,6 +161,8 @@ ts_runtime_relativeIndex(index, length) {
 }
 
 ts_runtime_integerText(text) {
+    if ts_runtime_numericPrefix(&text) != StrLen(text)
+        return ""
     if text == ""
         return "0"
     if RegExMatch(text, "\A([+-]?)([0-9]+)\z", &decimal) {
