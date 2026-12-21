@@ -30,6 +30,7 @@ export async function errorIntrinsics(): Promise<string> {
     values.push(failure.constructor === TypeErrorAlias, failure instanceof ErrorAlias, failure.name)
   }
   const subclass = new FixtureError('subclass message')
+  if (Object.prototype.propertyIsEnumerable.call(subclass, 'message')) throw new Error('enumerable message')
   try {
     await Promise.resolve().then(() => { throw subclass })
   } catch (failure: any) {

@@ -10,3 +10,5 @@
 The scope covers builtin errors, the corresponding native AutoHotkey failures, and the subclass behavior in EI4. Further work on built-in error reflection is tracked in the runtime coverage inventory.
 
 SuppressedError is callable and constructible with length 3. Its error, suppressed and optional message properties are writable, configurable and nonenumerable. Error instance calls resolve toString through the current prototype.
+
+Error subclasses create writable, configurable, non-enumerable message and cause fields.

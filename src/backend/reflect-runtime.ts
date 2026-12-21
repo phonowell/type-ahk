@@ -1,9 +1,16 @@
-export const recordIntegrityRuntime = `ts_runtime_recordIntegrity(method, value := unset, extra*) {
+export const recordIntegrityRuntime = `ts_runtime_variableTypedArray(view) {
+    return HasProp(view, "ts_runtime_jsTypedArrayName") && view.Buffer.DynamicLength &&
+        !view.Buffer.Detached && (view.Buffer.Tag == "ArrayBuffer" || view.FixedCount < 0)
+}
+
+ts_runtime_recordIntegrity(method, value := unset, extra*) {
     value := value ?? ts_runtime_undefined()
     query := SubStr(method, 1, 2) == "is"
     if !ts_runtime_isObjectValue(value)
         return query ? method != "isExtensible" : value
     proxy := Type(value) == "ts_runtime_Proxy"
+    if !query && ts_runtime_variableTypedArray(value)
+        throw TypeError("Cannot prevent extensions on a variable-length typed array")
     if proxy {
         extensible := query && value.Operation("isExtensible")
     } else if value is Array {
@@ -106,6 +113,8 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
     case "preventExtensions":
         if Type(target) == "ts_runtime_Proxy"
             return target.Operation("preventExtensions")
+        if ts_runtime_variableTypedArray(target)
+            return false
         ts_runtime_recordIntegrity("preventExtensions", target)
         return true
     case "ownKeys": return ts_runtime_objectOwnKeys(target, true)

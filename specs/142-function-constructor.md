@@ -16,3 +16,5 @@ FC7. Static source discovery includes primitive literals, variable initializers,
 Literal string arguments to a constructor obtained from an async or generator function can be compiled in the corresponding grammar goal. Calls check constructor identity at runtime and respect alias reassignment. Runtime-generated source remains deferred.
 
 Function.call with literal parameters and body reads the method before evaluating thisArg exactly once. A replaced call method receives the original receiver and all arguments.
+
+After argument coercion, function constructors reject leading hashbangs in parameter and body strings with SyntaxError, including indirect calls.

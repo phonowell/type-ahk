@@ -67,7 +67,15 @@ ts_runtime_matchFunctionArguments(actual, expected) {
     return true
 }
 
+ts_runtime_checkFunctionHashbang(strings) {
+    for argument in strings {
+        if SubStr(LTrim(argument, " " . Chr(9) . Chr(10) . Chr(13)), 1, 2) == "#!"
+            throw ts_runtime_SyntaxError("Hashbang is only valid at the start of a script")
+    }
+}
+
 ts_runtime_emptyFunctionFromStrings(strings) {
+    ts_runtime_checkFunctionHashbang(strings)
     parameters := strings.Length > 1 ? strings[1] : ""
     body := strings.Length ? strings[-1] : ""
     if strings.Length > 2 || Trim(parameters) != "" || Trim(body) != ""
@@ -238,8 +246,10 @@ ts_runtime_generatorInstancePrototype(callback, kind) {
 }
 
 ts_runtime_emptySpecialFunction(kind, args*) {
-    for argument in args {
-        if Trim(ts_runtime_stringCoerce(argument)) != ""
+    strings := ts_runtime_functionArgumentStrings(args*)
+    ts_runtime_checkFunctionHashbang(strings)
+    for argument in strings {
+        if Trim(argument) != ""
             throw TypeError("Function source must be supplied as string literals")
     }
     callback := ts_runtime_IntrinsicFunction("anonymous", 0.0, false)

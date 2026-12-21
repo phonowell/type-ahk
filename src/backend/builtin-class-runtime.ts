@@ -103,9 +103,9 @@ ts_runtime_builtinRegExpString(receiver, *) {
 
 export const builtinErrorClassRuntime = String.raw`ts_runtime_superError(receiver, message := unset, options := unset, extra*) {
     if IsSet(message) && message != ts_runtime_undefined()
-        ts_runtime_defineField(receiver, ts_runtime_classKey("message"), ts_runtime_stringCoerce(message))
+        ts_runtime_classStoreDescriptor(receiver, ts_runtime_classKey("message"), ts_runtime_dataDescriptor(ts_runtime_stringCoerce(message), true, false))
     if IsSet(options) && options is Map && options.Has("cause")
-        ts_runtime_defineField(receiver, ts_runtime_classKey("cause"), options["cause"])
+        ts_runtime_classStoreDescriptor(receiver, ts_runtime_classKey("cause"), ts_runtime_dataDescriptor(options["cause"], true, false))
 }
 
 ts_runtime_builtinErrorString(receiver, *) {

@@ -1,4 +1,13 @@
 export function functionPrototypeInvocation(): string {
+  const constructors = [Function, (async function () {}).constructor]
+  for (const ctor of constructors) {
+    try {
+      ;(ctor as any)('#!\n_')
+      throw new Error('accepted hashbang')
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error
+    }
+  }
   function combine(this: { base: number }, first = 1, second = 2): number {
     return this.base + first * 10 + second
   }
