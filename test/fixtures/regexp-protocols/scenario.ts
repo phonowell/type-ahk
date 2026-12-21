@@ -1,4 +1,8 @@
 export function regexpProtocols(): string {
+  const backwards = /(?<=(?<pair>[ab]){2})c/d.exec('abc')
+  if (backwards?.groups?.pair !== 'a' || backwards.indices?.[1]?.[0] !== 0) throw new Error('backwards capture')
+  if (/(a?b??)*/.exec('ab')?.[0] !== 'ab') throw new Error('empty iteration')
+  if (/(?<=([abc]+)).\1/.test('abcdbc')) throw new Error('atomic lookbehind')
   for (const escaped of ['B', 'k', String.fromCharCode(0)]) {
     try {
       new RegExp('[\\' + escaped + ']', 'u')

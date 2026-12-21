@@ -6,7 +6,7 @@ With `d`, every participating capture has a half-open index pair. Named captures
 
 Match metadata uses ordinary writable, enumerable and configurable array properties. `indices` exists only when the pattern has the `d` flag.
 
-Unicode character sets, including their quantified forms and whole-string anchors, match UTF-16 surrogate pairs as one code point and match lone surrogates as individual code units. Global and sticky matches update `lastIndex` and reset it on failure. The runtime uses AutoHotkey PCRE for patterns outside the character set matcher. PCRE backtracking, lookbehind and case folding retain the engine's compatibility limits, and explicit surrogate escapes that require the PCRE path report a source diagnostic.
+Unicode character sets, including their quantified forms and whole-string anchors, match UTF-16 surrogate pairs as one code point and match lone surrogates as individual code units. Global and sticky matches update `lastIndex` and reset it on failure. The runtime uses AutoHotkey PCRE for patterns outside the character set and directional matchers. PCRE backtracking, lookbehind and case folding retain the engine's compatibility limits, and explicit surrogate escapes that require the PCRE path report a source diagnostic.
 
 Character sets without a Unicode flag consume individual UTF-16 code units, including both halves of a surrogate pair.
 
@@ -27,3 +27,5 @@ Character sets without a Unicode flag consume individual UTF-16 code units, incl
 Single-character multiline patterns recognize all four line terminators, paired code points and isolated surrogate units. A leading start-anchor alternative can return an empty match before the character-set branch, including when advancing past a surrogate pair.
 
 Long single-set searches and anchored repetitions preserve UTF-16 indices across embedded NUL and supplementary characters. Only nonzero, non-surrogate BMP search sets use native wide string scans.
+
+Static regular expressions with backwards assertions, quantified captures or Unicode backreferences can use a directional matcher for supported atoms. Within lookbehind, consume atoms right to left while preserving source-order capture numbers and alternative priority. Assertions commit their first success. Restore captures on backtracking, clear nested captures on repetition and reject empty optional iterations. Preserve UTF-16 offsets, named groups and lastIndex.

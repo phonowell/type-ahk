@@ -7,7 +7,7 @@ import { keyedConstructors } from '../../keyed-collections.js'
 import { fail, unsupported } from '../diagnostic.js'
 import { functionLength } from './function-syntax.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
-import { prepareRegExp, prepareRegExpPattern, type CharacterSetPattern } from '../regexp.js'
+import { prepareRegExp, prepareRegExpPattern, type CharacterSetPattern, type MatcherData } from '../regexp.js'
 import type { Scope, LoweringContext } from './context.js'
 import { numberConstants } from './builtins.js'
 import { mathConstants } from '../../math-intrinsics.js'
@@ -595,12 +595,20 @@ export class ExpressionLowering {
     ])
   }
 
-  private regexpLiteral({ source, flags, chunks, surrogate, set, names }: {
+  private regexpLiteral({ source, flags, chunks, surrogate, set, names, matcher }: {
     source: string; flags: string; chunks?: readonly string[] | null | undefined; surrogate?: number; set?: CharacterSetPattern
+    matcher?: MatcherData
     names?: readonly string[] | undefined
   }): Expression {
     this.context.runtime.add('regexp')
     const args: Expression[] = [{ kind: 'string', value: source }, { kind: 'string', value: flags }]
+    if (matcher) {
+      const encode = (data: MatcherData): Expression => typeof data === 'string' ? { kind: 'string', value: data }
+        : typeof data === 'number' ? { kind: 'number', value: data } : { kind: 'array', elements: data.map(encode) }
+      args.push({ kind: 'array', elements: [] }, { kind: 'number', value: 0 },
+        { kind: 'boolean', value: false }, { kind: 'boolean', value: false }, encode(matcher))
+      return call(name('ts_runtime_RegExp'), args)
+    }
     if (chunks || surrogate !== undefined || set || names?.length) {
       args.push({ kind: 'array', elements: (chunks ?? []).map((value) => ({ kind: 'string', value })) })
     }

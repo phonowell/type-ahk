@@ -238,6 +238,68 @@ export function prepareRegExp(node: ts.RegularExpressionLiteral) {
   }
 }
 
+export type MatcherData = string | number | readonly MatcherData[]
+
+// PCRE cannot express arbitrary backwards assertions. Preserve the parsed
+// expression for the directional matcher, including capture numbering in
+// source order (which differs from execution order in lookbehind).
+function matcherPlan(source: string, flags: string): MatcherData | undefined {
+  if (flags.includes('v') || !/\(\?<([=!])|\)[*+?{]|\\[1-9]/.test(source)) return
+  const tree = regjsparser.parse(source, flags, regexpParserFeatures)
+  const names = ['']
+  let needed = false
+  let supported = true
+  const sequence = (body: readonly PatternNode[]): MatcherData => ['seq', body.map(compile)]
+  function compile(node: PatternNode): MatcherData {
+    switch (node.type) {
+      case 'alternative': return sequence(node.body)
+      case 'disjunction': return ['choice', node.body.map(compile)]
+      case 'anchor':
+        if (node.kind === 'start' || node.kind === 'end') return [node.kind]
+        break
+      case 'group': {
+        if (node.behavior === 'normal') {
+          const id = names.length
+          names.push(node.name?.value ?? '')
+          return ['capture', id, sequence(node.body)]
+        }
+        if (node.behavior === 'ignore') {
+          if (node.modifierFlags) break
+          return sequence(node.body)
+        }
+        const backwards = node.behavior.toLowerCase().endsWith('behind')
+        if (backwards) needed = true
+        return ['assert', backwards ? -1 : 1, Number(node.behavior.startsWith('negative')), sequence(node.body)]
+      }
+      case 'quantifier': {
+        const first = names.length
+        const child = compile(node.body[0]!)
+        if (node.body[0]?.type === 'group' && names.length > first &&
+            (node.min === 0 || names.length > first + 1)) needed = true
+        return ['repeat', child, node.min, node.max ?? -1, Number(node.greedy), first, names.length - first]
+      }
+      case 'reference':
+        if (node.matchIndex !== undefined) {
+          if (flags.includes('u')) needed = true
+          return ['ref', node.matchIndex]
+        }
+        break
+      default: {
+        const ranges = atomRanges(node, flags.includes('s'), flags.includes('u') ? 0x110000 : 0x10000)
+        if (!ranges || ranges.length > 64) break
+        if (flags.includes('i') && (node.type === 'characterClass' && node.negative ||
+            node.type === 'value' && node.codePoint > 127 || node.type === 'characterClass' &&
+            ranges.some(([, hi]) => hi > 127))) break
+        return ['unit', ranges.flat()]
+      }
+    }
+    supported = false
+    return []
+  }
+  const root = compile(tree)
+  return supported && needed ? [root, names] : undefined
+}
+
 export function prepareRegExpPattern(source: string, flagText: string) {
   const flags = [...flagText].sort().join('')
   if (/[^dgimsuvy]|(.)\1|uv/.test(flags)) throw new SyntaxError('This regular expression uses an invalid flag.')
@@ -247,6 +309,8 @@ export function prepareRegExpPattern(source: string, flagText: string) {
     const unit = Number.parseInt((literal[1] ?? literal[2])!, 16)
     if (unit >= 0xd800 && unit <= 0xdfff) return { source, flags, surrogate: unit }
   }
+  const matcher = matcherPlan(source, flags)
+  if (matcher) return { source, flags, matcher }
   const { pattern: rewritten, names } = prepareCaptures(unicode ? rewritePattern(source, flags, {
       unicodePropertyEscapes: 'transform',
       unicodeSetsFlag: 'transform',

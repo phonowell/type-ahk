@@ -1,9 +1,14 @@
-export const regexpRuntime = `ts_runtime_lineTerminator(unit) => unit == 10 || unit == 13 || unit == 0x2028 || unit == 0x2029
+import { regexpMatcherRuntime } from './regexp-matcher-runtime.js'
+
+export const regexpRuntime = `${regexpMatcherRuntime}
+
+ts_runtime_lineTerminator(unit) => unit == 10 || unit == 13 || unit == 0x2028 || unit == 0x2029
 
 class ts_runtime_RegExp {
     ts_runtime_intrinsicPrototype() => ts_runtime_regexpIntrinsic()["prototype"]
 
-    __New(source, flags, chunks := unset, surrogate := 0, characterSet := false, captureNames := false) {
+    __New(source, flags, chunks := unset, surrogate := 0, characterSet := false, captureNames := false, matcher := false) {
+        this.Matcher := matcher
         this.Source := source
         this.Flags := flags
         this.IndexValue := 0.0
@@ -40,7 +45,7 @@ class ts_runtime_RegExp {
 
     CopyPattern(pattern) {
         for member in ["Source", "Flags", "Global", "IgnoreCase", "Multiline", "DotAll", "Sticky",
-            "Unicode", "UnicodeSets", "HasIndices", "Surrogate", "Pattern", "CharacterSet", "CharacterTable", "CaptureNames"]
+            "Unicode", "UnicodeSets", "HasIndices", "Surrogate", "Pattern", "CharacterSet", "CharacterTable", "CaptureNames", "Matcher"]
             this.%member% := pattern.%member%
     }
 
@@ -148,7 +153,11 @@ class ts_runtime_RegExp {
             if low >= 0xDC00 && low <= 0xDFFF && high >= 0xD800 && high <= 0xDBFF
                 start -= 1
         }
-        if this.CharacterSet
+        if this.Matcher {
+            match := ts_runtime_DirectionalMatch(this, input)
+            position := match.Find(start)
+            width := position ? match.Len() : 0
+        } else if this.CharacterSet
             position := this.FindCharacterSet(input, start, length, &width)
         else if this.Surrogate {
             position := this.FindSurrogate(input, start)
