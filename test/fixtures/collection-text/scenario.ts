@@ -53,6 +53,8 @@ function stringChanges(): string {
   const stringValue = String
   const boxed = new stringValue(42)
   const rawFunction = stringValue.raw
+  const checkEscape = (parts: TemplateStringsArray) => parts[0] === undefined && parts.raw[0] === '\\u{z}'
+  if (!checkEscape`\u{z}`) throw new Error('invalid cooked template escape')
   let tagged = ''
   try {
     stringValue.raw = () => 'replaced'

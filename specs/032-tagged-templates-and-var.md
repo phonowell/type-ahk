@@ -9,3 +9,5 @@
 | X1 | A Node and Windows fixture compares cooked and raw escapes, tag identity across repeated calls, and substitution order. |
 | X2 | The same fixture reads `raw` through an untyped tag parameter and checks the frozen template and raw objects, their descriptors, and strict writes. |
 | X2 | The same fixture compares block visibility, hoisted initialization, redeclaration and closure capture of a loop variable. |
+
+An invalid escape in a tagged template yields undefined in its cooked slot while the raw characters are preserved.

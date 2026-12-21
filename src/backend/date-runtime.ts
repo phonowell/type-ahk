@@ -196,6 +196,20 @@ ts_runtime_dateFields(time) {
 ts_runtime_dateParse(input := unset, *) {
     text := IsSet(input) ? ts_runtime_stringCoerce(input) : "undefined"
     invalid := ts_runtime_numberConstant("nan")
+    ; Parse the two calendar strings emitted by Date alongside ISO dates.
+    static months := Map("Jan", 1, "Feb", 2, "Mar", 3, "Apr", 4, "May", 5, "Jun", 6,
+        "Jul", 7, "Aug", 8, "Sep", 9, "Oct", 10, "Nov", 11, "Dec", 12)
+    if RegExMatch(text, "\A(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)(?:, (\d{2}) ([A-Z][a-z]{2})| ([A-Z][a-z]{2}) (\d{2})) "
+        . "(-?\d{4,6}) (\d{2}:\d{2}:\d{2}) GMT([+-]\d{4})?\z", &calendar) {
+        monthName := calendar[2] == "" ? calendar[3] : calendar[2]
+        if !months.Has(monthName)
+            return invalid
+        yearText := calendar[5]
+        if StrLen(yearText) > 4
+            yearText := Format("{:+07}", Integer(yearText))
+        text := yearText . "-" . Format("{:02}", months[monthName]) . "-" . calendar[1] . calendar[4]
+            . "T" . calendar[6] . (calendar[7] == "" ? "Z" : calendar[7])
+    }
     pattern := "\A(\d{4}|[+-]\d{6})(?:-(\d{2})(?:-(\d{2}))?)?"
         . "(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{3}))?)?(Z|[+-]\d{2}:?\d{2})?)?\z"
     if !RegExMatch(text, pattern, &part) || part[1] == "-000000"

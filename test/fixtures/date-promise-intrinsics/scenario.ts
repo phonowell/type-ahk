@@ -13,6 +13,15 @@ export async function datePromiseIntrinsics(): Promise<string> {
       if (ok.length !== 1 || bad.length !== 1 || ok.name !== '' || bad.name !== '') throw new Error('finally handlers')
     },
   } as any, () => {})
+  const stamp = new Date(1234567000)
+  if (Date.parse(stamp.toString()) !== +stamp || Date.parse(stamp.toUTCString()) !== +stamp)
+    throw new Error('calendar date round trip')
+  try {
+    Reflect.construct(DataView, [new ArrayBuffer(0), 1], target)
+    throw new Error('missing view validation')
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error
+  }
   const DateConstructor = Date
   const PromiseConstructor = Promise
   const date = Reflect.construct(DateConstructor, [0])

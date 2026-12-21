@@ -4,7 +4,7 @@ export const dataViewRuntime = `ts_runtime_isView(value := unset, extra*) {
 
 class ts_runtime_DataView {
     ts_runtime_intrinsicPrototype() => ts_runtime_binaryIntrinsic("DataView")["prototype"]
-    __New(source := unset, byteOffset := unset, byteLength := unset, extra*) {
+    static PrepareConstructArguments(source := unset, byteOffset := unset, byteLength := unset, extra*) {
         if !IsSet(source) || !(source is ts_runtime_ByteBuffer)
             throw TypeError("DataView requires an ArrayBuffer or SharedArrayBuffer")
         offset := IsSet(byteOffset) ? ts_runtime_toInteger(byteOffset) : 0
@@ -18,6 +18,15 @@ class ts_runtime_DataView {
         source.RequireAttached()
         if length < 0 || offset > source.Storage.Size || length > source.Storage.Size - offset
             throw ts_runtime_RangeError("Invalid DataView length")
+        return explicitLength ? [source, Float(offset), Float(length)] : [source, Float(offset)]
+    }
+
+    __New(args*) {
+        bounds := ts_runtime_DataView.PrepareConstructArguments(args*)
+        source := bounds[1]
+        offset := bounds[2]
+        explicitLength := bounds.Length == 3
+        length := explicitLength ? bounds[3] : source.Storage.Size - offset
         this.Buffer := source
         this.Offset := Integer(offset)
         this.FixedCount := !explicitLength && source.DynamicLength ? -1 : Integer(length)

@@ -7,3 +7,5 @@
 | ID | Expected behavior |
 | --- | --- |
 | DT1 | The value-operators fixture compares UTC normalization, offset parsing, year 0, negative timestamps, TimeClip limits, invalid dates, and construction from the Windows clock with Node on Windows. |
+
+Parse the runtime’s local and UTC calendar strings at whole-second precision, including signed numeric zone offsets.

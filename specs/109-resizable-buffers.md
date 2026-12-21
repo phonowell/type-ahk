@@ -17,3 +17,5 @@ Typed-array searches on empty views return before coercing fromIndex. Same-type 
 Views whose index set can change with buffer size reject preventExtensions, including empty views. Reflect returns false and Object integrity operations throw.
 
 Buffer constructors compare the converted length and maximum before reading newTarget.prototype. User coercions run once.
+
+DataView validates initial offsets and lengths before newTarget prototype access, then rechecks storage after observable prototype reads without repeating argument coercion.

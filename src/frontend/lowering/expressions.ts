@@ -734,7 +734,11 @@ export class ExpressionLowering {
     const tag = this.context.calls.callTargetSyntax(node.tag)
     const spans = ts.isTemplateExpression(template) ? template.templateSpans : []
     const literals = [ts.isTemplateExpression(template) ? template.head : template, ...spans.map((span) => span.literal)]
-    const cooked: Expression = { kind: 'array', elements: literals.map((literal) => this.stringValue(literal)) }
+    // The TypeScript scanner records invalid tagged escapes without a parse error.
+    const { ContainsInvalidEscape } = ts.TokenFlags as typeof ts.TokenFlags & { ContainsInvalidEscape: number }
+    const cooked: Expression = { kind: 'array', elements: literals.map(literal =>
+      ((literal as { templateFlags?: number }).templateFlags ?? 0) & ContainsInvalidEscape
+        ? this.context.runtimeCall('undefined', []) : this.stringValue(literal)) }
     const raw: Expression = { kind: 'array', elements: literals.map((literal) => ({
       kind: 'string', value: (literal.rawText ?? literal.text).replace(/\r\n?/g, '\n'),
     })) }
