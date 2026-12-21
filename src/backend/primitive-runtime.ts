@@ -1,6 +1,7 @@
 export const primitiveRuntime = {
   truthy: `ts_runtime_truthy(value) {
     switch Type(value) {
+    case "ts_runtime_HTMLDDA": return false
     case "Integer": return value != 0
     case "Float": return value != 0 && value == value
     case "String": return StrLen(value) != 0
@@ -8,7 +9,11 @@ export const primitiveRuntime = {
     default: return !ts_runtime_isNullish(value)
     }
 }`,
-  typeOf: `ts_runtime_typeOf(value) {
+  typeOf: `ts_runtime_typeOfOperator(value) {
+    return Type(value) == "ts_runtime_HTMLDDA" ? "undefined" : ts_runtime_typeOf(value)
+}
+
+ts_runtime_typeOf(value) {
     switch Type(value) {
     case "Integer":
         return "boolean"

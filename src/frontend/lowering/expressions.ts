@@ -258,7 +258,8 @@ export class ExpressionLowering {
       if (ts.isIdentifier(target) && this.context.bindings.isRuntimeUnbound(target)) {
         return { kind: 'string', value: 'undefined' }
       }
-      return this.context.runtimeCall('typeOf', [this.lower(node.expression, scope)])
+      this.context.runtime.add('typeOf')
+      return call(name('ts_runtime_typeOfOperator'), [this.lower(node.expression, scope)])
     }
     if (ts.isConditionalExpression(node)) {
       return {

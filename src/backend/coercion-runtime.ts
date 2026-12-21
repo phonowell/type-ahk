@@ -4,6 +4,9 @@ const whitespace = '`t`n`v`f`r \u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\
 export const coercionRuntime = String.raw`ts_runtime_looseEqual(left, right) {
     leftType := Type(left)
     rightType := Type(right)
+    if leftType == "ts_runtime_HTMLDDA" && ts_runtime_isNullish(right)
+        || rightType == "ts_runtime_HTMLDDA" && ts_runtime_isNullish(left)
+        return true
     if leftType == rightType
         return ts_runtime_strictEqual(left, right) || ts_runtime_isNullish(left) && ts_runtime_isNullish(right)
     if ts_runtime_isNullish(left) || ts_runtime_isNullish(right)

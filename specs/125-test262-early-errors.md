@@ -11,3 +11,5 @@
 Test262 harness insertion preserves a leading hashbang and its original line terminator in scripts, modules and imported fixtures. A hashbang at EOF receives a newline before the harness. Misplaced hashbangs and parse-negative input remain untouched.
 
 EE6. JavaScript scripts and modules preserve automatic semicolon insertion after escaped class field names, including static fields, intervening multiline comments and computed members. The frontend uses JavaScript field boundaries before TypeScript parsing, preserves subsequent source offsets and leaves invalid JavaScript, strings and actual accessors unchanged. Test262 applies the same step before adding its TypeScript harness.
+
+EE7. The IsHTMLDDA host feature supplies one callable object with mutable properties. It is falsy, reports undefined to the typeof operator, and loosely equals null and undefined. Strict equality, nullish coalescing, callable checks and property access retain object behavior. Calling it with no arguments or an empty string returns null.

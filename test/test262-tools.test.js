@@ -60,3 +60,10 @@ test('Test262 script and module prefixes preserve the hashbang and its terminato
   assert.equal(prependHarness('#!host', prefix), '#!host\n' + prefix)
   assert.equal(prependHarness(' #!invalid', prefix), prefix + ' #!invalid')
 })
+
+test('EE7 the host installs the HTMLDDA object only when requested', async () => {
+  const { test262BufferHost } = await import('./test262-harness.js')
+  assert.doesNotMatch(test262BufferHost(), /HtmlDdaHost/)
+  assert.match(test262BufferHost(true), /IsHTMLDDA: HtmlDdaHost\(\)/)
+  assert.match(test262BufferHost(true), /detachArrayBuffer\(buffer\)/)
+})

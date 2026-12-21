@@ -117,13 +117,19 @@ function execute(test, folder) {
   const hostPrint = usesHostPrint
     ? 'import { FileAppend } from "type-ahk/ahk"; function print(text: string) { FileAppend(text + "\\n", "*"); }\n'
     : ''
-  const bufferHost = harness.has('detachArrayBuffer.js') || /\$262\.detachArrayBuffer\b/.test(source)
-    ? test262BufferHost() : ''
-  const prefix = '// @ts-nocheck\n' + strict + hostPrint + bufferHost + prelude + '\n'
+  const htmlDda = test.features.includes('IsHTMLDDA')
+  const needsBuffer = harness.has('detachArrayBuffer.js') || /\$262\.detachArrayBuffer\b/.test(source)
+  const bufferHost = needsBuffer || htmlDda ? test262BufferHost(htmlDda) : ''
+  const host = htmlDda ? 'import { HtmlDdaHost } from "./html-dda.ahk";\n' : ''
+  const prefix = '// @ts-nocheck\n' + strict + hostPrint + host + bufferHost + prelude + '\n'
   const workspace = join(folder, 'source')
   const script = join(folder, 'test.ahk')
   rmSync(workspace, { recursive: true, force: true })
   const entry = moduleWorkspace(file, source, prefix, workspace, test.mode === 'module' ? 'module' : 'script')
+  if (htmlDda) {
+    writeFileSync(join(dirname(entry), 'html-dda.d.ahk.ts'), 'export declare function HtmlDdaHost(): any')
+    writeFileSync(join(dirname(entry), 'html-dda.ahk'), readFileSync(new URL('./html-dda.ahk', import.meta.url)))
+  }
   const result = compile({ entry, output: script, javaScriptSourceType: test.mode === 'module' ? 'module' : 'script' })
   if (test.negative?.phase === 'resolution') {
     if (test.negative.type === 'SyntaxError' && !result.ok && result.diagnostics.some(item => item.code === 'AHK1011')) {

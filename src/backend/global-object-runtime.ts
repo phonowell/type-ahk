@@ -77,7 +77,7 @@ ts_runtime_scriptRead(key) {
 }
 
 ts_runtime_scriptTypeOf(key) {
-    return ts_runtime_typeOf(ts_runtime_globalObject()[key])
+    return ts_runtime_typeOfOperator(ts_runtime_globalObject()[key])
 }
 
 ts_runtime_scriptWrite(key, strict, value) {
