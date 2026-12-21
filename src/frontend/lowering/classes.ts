@@ -66,6 +66,7 @@ export class ClassLowering {
   }
 
   nativeClass(node: ts.ClassDeclaration): boolean {
+    if (this.context.bindings.needsRuntimeClass(node)) return false
     if (!ts.isSourceFile(node.parent) && !ts.isModuleBlock(node.parent)) return false
     if (hasModifier(node, ts.SyntaxKind.DeclareKeyword) || node.getSourceFile().isDeclarationFile) return false
     if (decoratorsOf(node).length || node.members.some((member) => decoratorsOf(member).length)) return false

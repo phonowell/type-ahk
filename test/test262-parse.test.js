@@ -152,3 +152,14 @@ test('EE8 and EE9 JavaScript lexical and property rules', async t => {
   writeFileSync(entry, input.replace('#x;', ''))
   assert.equal(compile({ entry, javaScriptSourceType: 'script' }).ok, false)
 })
+
+test('NS5 a class referenced before declaration remains uninitialized until evaluation', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/entry.ts'
+  writeFileSync(entry, '// @ts-nocheck\nexport function read() { return typeof C } read(); export class C {} function reset(){ C = null }')
+  const result = compile({ entry, javaScriptSourceType: 'module' })
+  assert.ok(result.ok, JSON.stringify(result.diagnostics))
+  assert.doesNotMatch(result.code, /class ts_C \{/)
+  assert.match(result.code, /global ts_C\s+ts_C := ts_runtime_null/)
+})

@@ -64,6 +64,7 @@ export class Bindings {
   private readonly privateMembers = new Map<ts.ClassLikeDeclaration, Map<string, string>>()
   private readonly nativeBindings = new Map<ts.Symbol, NativeBinding>()
   private scriptFile?: ts.SourceFile
+  private readonly runtimeClasses = new Set<ts.ClassDeclaration>()
   private readonly mutableFunctions = new Set<ts.FunctionDeclaration>()
   private readonly scriptBindings = new Set<ts.Symbol>()
   private readonly scriptFunctions = new Map<string, ts.FunctionDeclaration>()
@@ -394,6 +395,7 @@ export class Bindings {
 
   isModuleVariable(node: ts.Identifier): boolean {
     let declaration: ts.Node | undefined = this.symbol(node).valueDeclaration
+    if (declaration && ts.isClassDeclaration(declaration) && ts.isSourceFile(declaration.parent)) return true
     if (declaration && ts.isFunctionDeclaration(declaration) && this.isMutableFunction(declaration)) return true
     while (declaration && ts.isBindingElement(declaration)) declaration = declaration.parent.parent
     if (!declaration || !ts.isVariableDeclaration(declaration)) return false
@@ -404,6 +406,10 @@ export class Bindings {
     let scope: ts.Node = declaration.parent
     while (!ts.isSourceFile(scope) && !ts.isFunctionLike(scope)) scope = scope.parent
     return ts.isSourceFile(scope)
+  }
+
+  needsRuntimeClass(declaration: ts.ClassDeclaration): boolean {
+    return this.runtimeClasses.has(declaration)
   }
 
   isMutableFunction(declaration: ts.FunctionDeclaration): boolean {
@@ -427,15 +433,18 @@ export class Bindings {
       if ((ts.isForStatement(node) || ts.isForOfStatement(node)) && node.initializer &&
           ts.isVariableDeclarationList(node.initializer) && node.initializer.flags & ts.NodeFlags.Using) mark(node)
       if (ts.isIdentifier(node)) {
-        const declaration = this.checker.getSymbolAtLocation(node)?.valueDeclaration
-        if (declaration && ts.isFunctionDeclaration(declaration) && declaration.getSourceFile() === file &&
-            ts.isSourceFile(declaration.parent) && file !== this.scriptFile) {
+        const symbol = this.checker.getSymbolAtLocation(node)
+        const declaration = symbol && aliasTarget(this.checker, symbol).valueDeclaration
+        if (declaration && (ts.isFunctionDeclaration(declaration) || ts.isClassDeclaration(declaration)) &&
+            declaration.getSourceFile() === file && ts.isSourceFile(declaration.parent)) {
+          if (ts.isClassDeclaration(declaration) && node.pos < declaration.pos) this.runtimeClasses.add(declaration)
           const parent = node.parent
           if (ts.isBinaryExpression(parent) && node === parent.left &&
               parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment ||
               (ts.isPostfixUnaryExpression(parent) || ts.isPrefixUnaryExpression(parent)) &&
               (parent.operator === ts.SyntaxKind.PlusPlusToken || parent.operator === ts.SyntaxKind.MinusMinusToken)) {
-            this.mutableFunctions.add(declaration)
+            if (ts.isClassDeclaration(declaration)) this.runtimeClasses.add(declaration)
+            else if (file !== this.scriptFile) this.mutableFunctions.add(declaration)
           }
         }
         const loop = declaration && captureOwner(node, declaration)
