@@ -12,6 +12,9 @@ export function objectStringPrototypes(): string {
   const proto = Object.prototype
   const tagged = { [Symbol.toStringTag]: 'Custom' }
   const toTag = proto.toString
+  if (toTag.call(Boolean.prototype) !== '[object Boolean]' || toTag.call(Number.prototype) !== '[object Number]' ||
+      toTag.call(String.prototype) !== '[object String]' || String.prototype.valueOf() !== '' ||
+      toTag.call(Object.create(String.prototype)) !== '[object Object]') throw new Error('prototype brand')
   const names = [
     object.toString(), toTag.call(null), toTag.call(undefined), toTag.call(tagged),
     toTag.call(13), toTag.call('abc'), toTag.call([]), toTag.call(function () {}),

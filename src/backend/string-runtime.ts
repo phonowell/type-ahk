@@ -27,6 +27,8 @@ ts_runtime_stringSource(value) {
         return value
     if value is ts_runtime_BoxedString
         return value.Value
+    if IsObject(value) && ObjHasOwnProp(value, "ts_runtime_scalarPrototypeKind") && value.ts_runtime_scalarPrototypeKind == "String"
+        return ""
     throw TypeError("Expected a String receiver")
 }
 

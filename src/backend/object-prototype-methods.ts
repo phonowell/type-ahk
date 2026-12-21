@@ -66,6 +66,10 @@ ts_runtime_objectPrototypeString(receiver, *) {
             tag := "Array"
         else if object is Error
             tag := "Error"
+        else if ObjHasOwnProp(object, "ts_runtime_scalarPrototypeKind")
+            tag := object.ts_runtime_scalarPrototypeKind
+        else if ObjHasOwnProp(object, "ts_runtime_numberData")
+            tag := "Number"
         else if object is ts_runtime_BoxedString
             tag := "String"
         else if Type(object) == "ts_runtime_RegExp"

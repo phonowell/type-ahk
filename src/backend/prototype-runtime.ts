@@ -88,6 +88,8 @@ ts_runtime_builtInPrototype(kind) {
     if !prototypes.Has(kind) {
         prototype := kind == "Function" ? ts_runtime_FunctionPrototype() : ts_runtime_RecordMap()
         prototypes[kind] := prototype
+        if kind == "String" || kind == "Boolean" || kind == "Number"
+            prototype.ts_runtime_scalarPrototypeKind := kind
         if kind == "Array" || kind == "String" {
             prototype.StoreDescriptor("length", Map("value", Float(0), "writable", kind == "Array",
                 "configurable", false, "enumerable", false))
