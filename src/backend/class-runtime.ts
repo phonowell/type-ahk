@@ -199,6 +199,8 @@ ts_runtime_constructClassWithTarget(constructor, newTarget, args*) {
     }
     constructor := ts_runtime_classBase(constructor)
     if intrinsic && ObjHasOwnProp(intrinsic, "ts_runtime_nativeClassBase") {
+        if HasMethod(intrinsic.NativeClass, "PrepareConstructArguments")
+            args := intrinsic.NativeClass.PrepareConstructArguments(args*)
         if HasProp(intrinsic.NativeClass.Prototype, "ts_runtime_jsTypedArrayName") &&
             args.Length && !ts_runtime_isObjectValue(args[1]) {
             count := ts_runtime_toInteger(args[1])
@@ -510,6 +512,8 @@ ts_runtime_classStoredDescriptor(value, member) {
 
 ts_runtime_classTrySet(target, member, value, receiver) {
     key := ts_runtime_classNameTable().Get(member, "")
+    if HasProp(target, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
+        return ts_runtime_typedIndexSet(target, index, value, receiver)
     if key == "prototype" && ObjHasOwnProp(target, "Prototype")
         return false
     inherited := ts_runtime_classDescriptor(target, member)

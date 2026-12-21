@@ -8,7 +8,16 @@ function stringHasOwn(value: string, key: string): boolean {
   return Object.hasOwn(value, key)
 }
 
+class ByteSubclass extends Uint8Array {
+  constructor() {
+    super(1)
+    this[0] = 511
+  }
+}
+
 export function builtInPrototypes(): string {
+  const bytes = new ByteSubclass()
+  if (bytes[0] !== 255 || new Uint8Array(bytes.buffer)[0] !== 255) throw new Error('subclass byte storage')
   for (const primitive of [Symbol, BigInt]) {
     const instance = Reflect.construct(function () {}, [], primitive)
     if (Object.getPrototypeOf(instance) !== primitive.prototype) throw new Error('primitive newTarget')

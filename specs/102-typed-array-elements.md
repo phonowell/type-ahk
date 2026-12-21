@@ -10,3 +10,5 @@
 Resizable and detached buffer semantics are tracked in the compatibility inventory. This spec uses fixed buffers.
 
 A canonical numeric key stops prototype lookup at a typed array even for an invalid index. An invalid index write converts the value only when the typed array is itself the receiver.
+
+Indexed writes inside typed array subclass constructors use the underlying view and element conversion.

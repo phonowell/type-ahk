@@ -1,13 +1,22 @@
 export const sharedBufferRuntime = `class ts_runtime_ByteBuffer {
-    __New(length := unset, options := unset, *) {
+    static PrepareConstructArguments(length := unset, options := unset, *) {
         size := ts_runtime_bufferIndex(length ?? ts_runtime_undefined())
         maximum := IsSet(options) && options is Map ? ts_runtime_optionalField(options, "maxByteLength") : ts_runtime_undefined()
-        this.DynamicLength := maximum != ts_runtime_undefined()
-        this.Capacity := this.DynamicLength ? ts_runtime_bufferIndex(maximum) : size
+        if maximum == ts_runtime_undefined()
+            return [Float(size)]
+        capacity := ts_runtime_bufferIndex(maximum)
+        if size > capacity
+            throw ts_runtime_RangeError("Buffer length exceeds maxByteLength")
+        return [Float(size), Map("maxByteLength", Float(capacity))]
+    }
+
+    __New(args*) {
+        bounds := ts_runtime_ByteBuffer.PrepareConstructArguments(args*)
+        size := Integer(bounds[1])
+        this.DynamicLength := bounds.Length == 2
+        this.Capacity := this.DynamicLength ? Integer(bounds[2]["maxByteLength"]) : size
         if this.Capacity > ts_runtime_bufferAddressLimit()
             throw ts_runtime_RangeError("Buffer maximum exceeds address space")
-        if size > this.Capacity
-            throw ts_runtime_RangeError("Buffer length exceeds maxByteLength")
         this.Storage := ts_runtime_allocateBuffer(size)
         this.Detached := false
     }

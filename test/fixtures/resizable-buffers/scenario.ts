@@ -1,4 +1,15 @@
 export function resizableBuffers(): string {
+  const target = Object.defineProperty(function () {}.bind(null), 'prototype', {
+    get() { throw new Error('premature prototype read') },
+  })
+  for (const ctor of [ArrayBuffer, SharedArrayBuffer]) {
+    try {
+      Reflect.construct(ctor, [4, { maxByteLength: 2 }], target)
+      throw new Error('missing length check')
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error
+    }
+  }
   const source = new ArrayBuffer(8, { maxByteLength: 16 })
   const whole = new Uint8Array(source)
   const lengthTracking = new Uint16Array(source, 2)

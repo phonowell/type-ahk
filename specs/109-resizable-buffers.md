@@ -15,3 +15,5 @@ This spec covers buffer operations within one AutoHotkey process. Agent and atom
 Typed-array searches on empty views return before coercing fromIndex. Same-type slice copies bytes forward even if a species result overlaps the input. Buffer capacities cannot exceed the process address space. Own buffer metadata descriptors take precedence over inherited native getters. Dense array snapshots require the original iterator and next operations.
 
 Views whose index set can change with buffer size reject preventExtensions, including empty views. Reflect returns false and Object integrity operations throw.
+
+Buffer constructors compare the converted length and maximum before reading newTarget.prototype. User coercions run once.
