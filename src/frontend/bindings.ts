@@ -66,6 +66,8 @@ export class Bindings {
   private readonly nativeBindings = new Map<ts.Symbol, NativeBinding>()
   private scriptFile?: ts.SourceFile
   private readonly scriptLexicals = new Map<string, ts.Symbol>()
+  private readonly mergedVars = new WeakMap<ts.Identifier, ts.Symbol>()
+  readonly heritageNames = new WeakMap<ts.Identifier, string>()
   private readonly runtimeClasses = new Set<ts.ClassDeclaration>()
   private readonly mutableFunctions = new Set<ts.FunctionDeclaration>()
   private readonly scriptBindings = new Set<ts.Symbol>()
@@ -81,6 +83,8 @@ export class Bindings {
   ) {}
 
   symbol(node: ts.Identifier): ts.Symbol {
+    const merged = this.mergedVars.get(node)
+    if (merged) return merged
     if (this.resolution?.imports.size) {
       const raw = identifierSymbol(this.checker, node)
       const target = raw && this.resolution.imports.get(raw)
@@ -408,6 +412,8 @@ export class Bindings {
   }
 
   identifier(node: ts.Identifier): string {
+    const inner = this.heritageNames.get(node)
+    if (inner) return inner
     const symbol = this.symbol(node)
     const declaration = symbol.valueDeclaration ?? expressionExport(symbol)
     if (!declaration || ts.isSourceFile(declaration) || declaration.getSourceFile().isDeclarationFile ||
@@ -459,7 +465,7 @@ export class Bindings {
     if (this.localInitializers.has(this.identifier(node))) return false
     let declaration: ts.Node | undefined = this.symbol(node).valueDeclaration
     if (declaration && ts.isClassDeclaration(declaration) && ts.isSourceFile(declaration.parent)) return true
-    if (declaration && ts.isFunctionDeclaration(declaration) && this.isMutableFunction(declaration)) return true
+    if (declaration && ts.isFunctionDeclaration(declaration) && this.isMutableFunction(declaration)) return ts.isSourceFile(declaration.parent)
     while (declaration && ts.isBindingElement(declaration)) declaration = declaration.parent.parent
     if (!declaration || !ts.isVariableDeclaration(declaration) || ts.isCatchClause(declaration.parent)) return false
     if (ts.isVariableDeclarationList(declaration.parent) && declaration.parent.flags & ts.NodeFlags.BlockScoped) {
@@ -493,6 +499,16 @@ export class Bindings {
     }
     const visit = (node: ts.Node): void => {
       if (ts.isTypeNode(node)) return
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && ts.isVariableDeclarationList(node.parent)
+          && !(node.parent.flags & ts.NodeFlags.BlockScoped)) {
+        const target = this.checker.resolveName(node.name.text, node, ts.SymbolFlags.Value, false)
+        const fn = target?.valueDeclaration
+        if (target && fn && ts.isFunctionDeclaration(fn) && ts.isBlock(fn.parent) &&
+            ts.isFunctionLike(fn.parent.parent) && ts.findAncestor(node, ts.isFunctionLike) === fn.parent.parent) {
+          this.mergedVars.set(node.name, target)
+          this.mutableFunctions.add(fn)
+        }
+      }
       // A script can receive an alias of the global object from a function.
       // A same-named property write invalidates the builtin reference shortcut.
       if (file === this.scriptFile && ts.isBinaryExpression(node) &&

@@ -204,8 +204,23 @@ export class ClassLowering {
     const builtin = parentValue && this.classBuiltinBase(parentValue)
     const selfReference = parentValue && ts.isIdentifier(parentValue) && node.name &&
       parentValue.text === node.name.text && this.context.bindings.symbol(parentValue).valueDeclaration === node
+    // Heritage closures capture the immutable class name before the base
+    // is evaluated. The outer declaration may later be reassigned.
+    let inner: string | undefined
+    if (parentValue && !selfReference && node.name && !scope.suspensionSites) {
+      const collect = (child: ts.Node): void => {
+        if (ts.isIdentifier(child) && child.text === node.name!.text &&
+            this.context.bindings.symbol(child).valueDeclaration === node) {
+          inner ??= this.context.bindings.allocate('heritage_class')
+          this.context.bindings.heritageNames.set(child, inner)
+        }
+        ts.forEachChild(child, collect)
+      }
+      collect(parentValue)
+    }
+    const heritageScope: Scope = inner ? { ...scope, kind: 'local', callbacks: [], globals: new Set() } : scope
     const base = selfReference ? this.context.expressions.unboundName(parentValue)
-      : builtin ?? (!parentValue || nullPrototype ? name('Object') : this.context.expressions.lower(parentValue, scope))
+      : builtin ?? (!parentValue || nullPrototype ? name('Object') : this.context.expressions.lower(parentValue, heritageScope))
     const classValue = name(className)
     const suspensionKind = this.context.suspension.suspensionKind(scope)
     const hasSuspendedElements = scope.suspensionSites && node.members.some((member) => {
@@ -231,7 +246,15 @@ export class ClassLowering {
     node.name ? { kind: 'string', value: node.name.text } : bindingName ?? {
       kind: 'string', value: ts.isClassDeclaration(node) ? 'default' : inferredFunctionName(node),
     }])
-    args.push(captureOwner ? { kind: 'assign-value', name: evaluationOwner, value: createClass } : createClass)
+    let initialized = createClass
+    if (inner) {
+      const evaluate = this.context.bindings.allocate('evaluate_heritage')
+      scope.callbacks.push({ kind: 'function', name: evaluate, parameters: [], globals: [...heritageScope.globals],
+        body: [{ kind: 'declaration', scope: 'local', name: inner }, ...heritageScope.callbacks,
+          { kind: 'assignment', name: inner, value: createClass }, { kind: 'return', value: name(inner) }] })
+      initialized = call(name(evaluate), [])
+    }
+    args.push(captureOwner ? { kind: 'assign-value', name: evaluationOwner, value: initialized } : initialized)
     const homeClass = name(original)
     const prototype = member(homeClass, 'Prototype')
     const receiver = this.context.bindings.allocate('receiver')

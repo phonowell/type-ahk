@@ -313,7 +313,8 @@ export class StatementLowering {
 
   hoistVars(node: ts.Node, scope: Scope): Statement[] {
     const names = new Set(varDeclarations(node).filter((node) =>
-      !this.context.bindings.isScriptBinding(node) && !this.context.bindings.isParameter(node))
+      !this.context.bindings.isScriptBinding(node) && !this.context.bindings.isParameter(node) &&
+      !ts.isFunctionDeclaration(this.context.bindings.symbol(node).valueDeclaration ?? node))
       .map((node) => this.context.bindings.identifier(node)))
     return [...names].map((name) => ({
       kind: 'declaration', scope: scope.kind, name, value: this.context.runtimeCall('undefined', []),
@@ -346,7 +347,10 @@ export class StatementLowering {
     const declarations = needsReceiver(node)
       ? this.context.functions.receiverDeclarations(label, node, node.body, anchor)
       : [this.context.functions.lower(label, node, node.body, { ...(anchor && { anchor }) })]
-    if (mutable) {
+    if (mutable && !moduleLevel) {
+      ;(scope.functionCells ??= []).push({ kind: 'declaration', scope: 'local', name: binding,
+        value: this.context.functions.declarationReference(node, label) })
+    } else if (mutable) {
       const cell: Statement = { kind: 'declaration', scope: 'global', name: binding,
         value: this.context.functions.declarationReference(node, label) }
       if (scope.module) scope.module.declarations.push(cell)

@@ -192,6 +192,7 @@ ts_runtime_initializeWrappedBase(constructor, receiver, args*) {
 ts_runtime_registerClassPrototype(classValue) {
     prototype := classValue.Prototype
     prototype.DefineProp("ts_runtime_classPrototype", {Value: true})
+    prototype.DefineProp("ts_runtime_classOwner", {Value: classValue})
     if !ObjHasOwnProp(prototype, "ts_runtime_constructorMember")
         prototype.DefineProp("ts_runtime_constructorMember", {Value: classValue})
     ts_runtime_trackClassField(prototype, "ts_runtime_constructorMember")
@@ -354,7 +355,14 @@ ts_runtime_invokeSuper(home, receiver, initialized, args*) {
         target := ts_runtime_allocateClassObject(ObjGetBase(receiver))
         ObjSetBase(target, ObjGetBase(receiver))
     }
-    result := ts_runtime_superMethod(home, target, "__New").Call(args*)
+    owner := ObjHasOwnProp(home, "ts_runtime_classOwner") ? home.ts_runtime_classOwner : false
+    if owner && ObjHasOwnProp(owner, "ts_runtime_prototypeOverride") {
+        parent := owner.ts_runtime_prototypeOverride
+        if !ts_runtime_isConstructor(parent)
+            throw TypeError("The superclass is not a constructor")
+        result := ts_runtime_constructWithTarget(parent, ts_runtime_newTarget(), args*)
+    } else
+        result := ts_runtime_superMethod(home, target, "__New").Call(args*)
     if initialized
         throw UnsetError("The derived constructor already initialized this")
     return ts_runtime_isObjectValue(result) ? result : target

@@ -137,7 +137,7 @@ export class FunctionLowering {
       if (options.anchor) defaults.unshift({ kind: 'assignment', name: options.anchor, value: name(options.anchor) })
       return {
         kind: 'function', name: functionName, parameters, ...(rest && { rest }), globals: [...scope.globals],
-        body: [...scope.callbacks, ...capture, ...defaults, ...hoisted, step, {
+        body: [...scope.callbacks, ...scope.functionCells ?? [], ...capture, ...defaults, ...hoisted, step, {
           kind: 'return', value: call(name(isAsync ? 'ts_runtime_AsyncGenerator' : 'ts_runtime_Generator'), arguments_),
         }], source: sourcePosition(node),
       }
@@ -150,7 +150,7 @@ export class FunctionLowering {
       this.context.runtime.add('async')
       return {
         kind: 'function', name: functionName, parameters, ...(rest && { rest }), globals: [...scope.globals],
-        body: [...scope.callbacks, ...capture, ...hoisted, start, {
+        body: [...scope.callbacks, ...scope.functionCells ?? [], ...capture, ...hoisted, start, {
           kind: 'return', value: call(name('ts_runtime_asyncRun'), [name(start.name)]),
         }],
         source: sourcePosition(node),
@@ -197,7 +197,7 @@ export class FunctionLowering {
       ? lowerNativeNumbers(node, body, this.context.bindings) : undefined
     const lowered: FunctionDeclaration = {
       kind: 'function', name: functionName, parameters, ...(rest && { rest }), ...(nativeNumbers && { nativeNumbers }),
-      globals: [...scope.globals], body: [...scope.callbacks, ...capture, ...defaults, ...hoisted, ...statements],
+      globals: [...scope.globals], body: [...scope.callbacks, ...scope.functionCells ?? [], ...capture, ...defaults, ...hoisted, ...statements],
       source: sourcePosition(node),
     }
     if (!(ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node)) ||

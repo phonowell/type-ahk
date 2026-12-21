@@ -379,3 +379,18 @@ test('literal evaluation caches, alias guards and function bindings', async t =>
   assert.match(result.code, /Templates :=/)
   assert.match(result.code, /ts_arguments := 1\.0/)
 })
+
+test('heritage captures and local function redeclarations preserve binding identity', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/class.ts'
+  writeFileSync(entry, `// @ts-nocheck
+    let read; class C extends (read = () => C, Object) {}
+    C = null
+    function use() { var item = 1; return item; function item() {} }`)
+  const result = compile({ entry, javaScriptSourceType: 'script' })
+  assert.ok(result.ok, JSON.stringify(result.diagnostics))
+  assert.match(result.code, /return ts_heritage_class/)
+  assert.match(result.code, /local ts_item := ts_runtime_functionSource\(ts_implementation/)
+  assert.match(result.code, /ts_item := 1\.0/)
+})

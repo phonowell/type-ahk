@@ -16,3 +16,5 @@ TypeScript arrow functions can be assigned, returned and passed anywhere the com
 Tail recursion also covers ordinary named declarations and indirect self calls through a tag or a returned function. Check identity at runtime after evaluating the target and arguments. A different callable executes normally.
 
 Named function expressions retain a fresh identity per evaluation and expose that same identity through their inner name. Generator methods own a prototype inheriting from the generator prototype. Assigning the implicit arguments binding in a sloppy function updates its local binding. Catch pattern names remain local across suspended initializers. Evaluate call expression tags through normal callable checks.
+
+A function-scoped var initializer sharing a function declaration name writes to the same hoisted binding.

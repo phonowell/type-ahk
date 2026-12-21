@@ -19,3 +19,5 @@ Optional super calls preserve the derived receiver and skip argument evaluation 
 Class declarations bind their name immutably within the class body. Assignments there throw TypeError, while the outer declaration remains mutable.
 
 Reading a named class expression as its own direct superclass throws ReferenceError while evaluating the heritage clause.
+
+A class name captured in a heritage closure is initialized with the new class independently of later writes to the surrounding binding. A super call checks the current parent constructor after evaluating arguments, including after Object.setPrototypeOf.
