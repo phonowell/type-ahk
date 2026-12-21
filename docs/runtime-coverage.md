@@ -83,7 +83,11 @@ Windows revision `29254df` passed 39,350 of 39,977 applicable cases (98.43%), up
 
 Windows revision `3e90cc6` passed 39,434 of 39,977 applicable cases (98.64%), up 948 from `811b6c0`. The 543 failures include 503 unexpected outcomes, 15 compiler rejections, 2 harness rejections, 15 execution failures and 8 adaptation failures. Deferred cases remain in the denominator. Windows engineering acceptance passed. [Full report and acceptance](https://github.com/phonowell/type-ahk/actions/runs/50774393270)
 
-The pinned corpus includes 16 cases that expect String `search`, `replace`, `replaceAll`, and `split` to skip symbol lookup on primitive inputs. The runtime follows ES2024, which performs lookup on all non-nullish inputs. Those 16 cases count as failures in the published total. [ES2024 String methods](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-string.prototype.replace) · [Current String methods](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype.replace)
+Windows revision `da60d37` passed **39,534 of 39,977 cases (98.89%)**, up 1,048 from `811b6c0`. A fresh run of the same pinned corpus at the start of this batch (`0d2143e`) passed 38,521 cases. Comparing paths shows 1,014 newly passing cases (374 language, 304 built-ins, 263 Intl and 73 Annex B) and one new timeout (`intl402/supportedLocalesOf-unicode-extensions-ignored.js`), for a **net gain of 1,013**.
+
+The 443 remaining failures comprise 419 unexpected outcomes, 10 execution failures, 6 compiler rejections and 8 adaptation failures. Deferred cases remain in the denominator. Windows engineering acceptance passed. The full Test262 job reports failure while gaps remain. [Batch baseline](https://github.com/phonowell/type-ahk/actions/runs/50785171663) · [Full report and acceptance](https://github.com/phonowell/type-ahk/actions/runs/50785467679)
+
+In a [targeted rerun](https://github.com/phonowell/type-ahk/actions/runs/50789641068), the Intl case timed out again and the encodeURI case passed. The totals retain the full run outcomes.
 
 The follow-up revision `5a57b61` corrected the `BigInt.prototype.toString.length` descriptor and passed Windows acceptance with a differential test for all four descriptor fields. [Follow-up Windows acceptance](https://github.com/phonowell/type-ahk/actions/runs/47546481791)
 

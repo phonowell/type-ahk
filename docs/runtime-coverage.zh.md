@@ -83,7 +83,11 @@ Windows 修订 `29254df` 通过 39,350／39,977 条（98.43%），比 `811b6c0` 
 
 Windows 修订 `3e90cc6` 通过 39,434／39,977 条（98.64%），比 `811b6c0` 净增 948 条。剩余 543 条包括 503 条实际结果不符、15 条编译器拒绝、2 条辅助代码编译失败、15 条执行失败和 8 条适配失败。暂缓项仍计入分母。Windows 工程验收通过。[全量报告与工程验收](https://github.com/phonowell/type-ahk/actions/runs/50774393270)
 
-固定语料有 16 条用例要求字符串的 `search`、`replace`、`replaceAll` 和 `split` 跳过原始值的符号方法查找。运行时遵循 ES2024，对除 `null` 和 `undefined` 之外的输入执行查找。这 16 条照常计入失败。 [ES2024 字符串方法](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-string.prototype.replace) · [当前字符串方法](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype.replace)
+Windows 修订 `da60d37` 通过 **39,534／39,977 条（98.89%）**，比 `811b6c0` 净增 1,048 条。按同一固定语料重跑本轮起点 `0d2143e`，通过 38,521 条。逐路径对比，1,014 条从失败转为通过（语言 374、内置对象 304、Intl 263、附录 B 73），新增 1 条超时（`intl402/supportedLocalesOf-unicode-extensions-ignored.js`），**本轮净增 1,013 条**。
+
+剩余 443 条包括 419 条实际结果不符、10 条执行失败、6 条编译器拒绝和 8 条适配失败。暂缓项仍计入分母。Windows 工程验收通过，Test262 全量任务仍因未通过用例报告失败。[本轮起点](https://github.com/phonowell/type-ahk/actions/runs/50785171663) · [全量报告与工程验收](https://github.com/phonowell/type-ahk/actions/runs/50785467679)
+
+[专项复跑](https://github.com/phonowell/type-ahk/actions/runs/50789641068)中，该 Intl 用例仍超时，encodeURI 用例通过。全量统计保留原始结果。
 
 后续修订 `5a57b61` 修正了 `BigInt.prototype.toString.length` 的描述符，并通过 Windows 差分用例验证了描述符的四个字段。 [修复后的 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/47546481791)
 
