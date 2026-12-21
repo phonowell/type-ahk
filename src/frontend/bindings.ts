@@ -430,7 +430,9 @@ export class Bindings {
       const statement = declaration.parent.parent
       if (!ts.isVariableStatement(statement)) return false
       let owner = statement.parent
-      while (ts.isBlock(owner)) owner = owner.parent
+      if (this.scriptFile === node.getSourceFile()) {
+        while (ts.isBlock(owner)) owner = owner.parent
+      }
       return ts.isSourceFile(owner) || ts.isModuleBlock(owner)
     }
     let scope: ts.Node = declaration.parent

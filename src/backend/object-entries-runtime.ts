@@ -27,7 +27,7 @@ export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols :=
                     keys.Push(key)
             }
         }
-    } else if IsObject(source) && HasProp(source, "ts_runtime_jsTypedArrayName") {
+    } else if IsObject(source) && HasProp(source, "ts_runtime_jsTypedArrayName") && ObjHasOwnProp(source, "Buffer") {
         Loop source.Count
             keys.Push(String(A_Index - 1))
     } else if source is ts_runtime_RegExp {
@@ -40,7 +40,7 @@ export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols :=
         for key in ts_runtime_classOwnKeys(source, true).Order
             own.SetData(key, 0)
         return ts_runtime_ownRecordKeys(own, symbols)
-    } else if Type(source) == "String" || source is ts_runtime_BoxedString {
+    } else if Type(source) == "String" || (source is ts_runtime_BoxedString && ObjHasOwnProp(source, "Value")) {
         text := ts_runtime_stringSource(source)
         Loop StrLen(text)
             keys.Push(String(A_Index - 1))

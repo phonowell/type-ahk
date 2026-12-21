@@ -13,3 +13,5 @@
 | DP8 | Date prototype setters for non-year fields read the stored time value before converting arguments. An invalid stored value returns NaN without replacing a consecutive mutation made during argument conversion. |
 
 Promise reactions execute through the AutoHotkey timer queue. Its interaction with host events can differ from ECMAScript jobs.
+
+Promise validates the executor before newTarget.prototype lookup. The finally fulfillment and rejection handlers are anonymous, non-constructible functions of length one.

@@ -14,6 +14,7 @@ export const promiseIntrinsicRuntime = `ts_runtime_promiseIntrinsic() {
 ts_runtime_newPromiseIntrinsic() {
     constructor := ts_runtime_IntrinsicFunction("Promise", 1.0, ts_runtime_callPromise, ts_runtime_newPromise)
     constructor.NativeClass := ts_runtime_Promise
+    constructor.ts_runtime_validateArguments := ts_runtime_validatePromiseExecutor
     constructor.ts_runtime_classBaseFactory := ts_runtime_promiseClassBase
     prototype := ts_runtime_builtInPrototype("Promise")
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
@@ -88,8 +89,8 @@ ts_runtime_promiseInvokeFinally(receiver, callback := unset, *) {
     constructor := ts_runtime_speciesConstructor(receiver, ts_runtime_promiseIntrinsic())
     callback := callback ?? ts_runtime_undefined()
     if ts_runtime_typeOf(callback) == "function" {
-        fulfilled := finish.Bind(false)
-        rejected := finish.Bind(true)
+        fulfilled := ts_runtime_IntrinsicFunction("", 1.0, finish.Bind(false))
+        rejected := ts_runtime_IntrinsicFunction("", 1.0, finish.Bind(true))
     } else {
         fulfilled := callback
         rejected := callback

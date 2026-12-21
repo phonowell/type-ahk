@@ -8,9 +8,13 @@ ts_runtime_newPromise(executor := unset, *) {
     return promise
 }
 
-ts_runtime_runPromiseExecutor(promise, executor) {
-    if ts_runtime_typeOf(executor) != "function"
+ts_runtime_validatePromiseExecutor(executor := unset, *) {
+    if !IsSet(executor) || ts_runtime_typeOf(executor) != "function"
         throw TypeError("Promise executor must be callable")
+}
+
+ts_runtime_runPromiseExecutor(promise, executor) {
+    ts_runtime_validatePromiseExecutor(executor)
     capability := ts_runtime_nativePromiseCapability(promise)
     try ts_runtime_dynamicInvoke(executor, ts_runtime_undefined(), capability.Resolve, capability.Reject)
     catch Any as error

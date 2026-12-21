@@ -188,6 +188,8 @@ ts_runtime_constructClass(classValue, args*) {
 
 ts_runtime_constructClassWithTarget(constructor, newTarget, args*) {
     intrinsic := Type(constructor) == "ts_runtime_IntrinsicFunction" ? constructor : false
+    if intrinsic && ObjHasOwnProp(intrinsic, "ts_runtime_validateArguments")
+        intrinsic.ts_runtime_validateArguments.Call(args*)
     if intrinsic && !ObjHasOwnProp(intrinsic, "ts_runtime_classBaseFactory") &&
         (!ObjHasOwnProp(intrinsic, "NativeClass") || intrinsic.ConstructorBody != intrinsic.NativeClass) {
         prototype := ts_runtime_constructorPrototype(newTarget)

@@ -17,6 +17,9 @@ class ByteSubclass extends Uint8Array {
 
 export function builtInPrototypes(): string {
   const bytes = new ByteSubclass()
+  let indices = ''
+  for (const index in bytes) indices += index
+  if (indices !== '0' || Object.keys(ByteSubclass.prototype).length) throw new Error('prototype indices')
   if (bytes[0] !== 255 || new Uint8Array(bytes.buffer)[0] !== 255) throw new Error('subclass byte storage')
   for (const primitive of [Symbol, BigInt]) {
     const instance = Reflect.construct(function () {}, [], primitive)

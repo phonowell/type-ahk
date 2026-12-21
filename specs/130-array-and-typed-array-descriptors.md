@@ -14,3 +14,5 @@
 Native array scans skip generation of a dynamic member name for each numeric hole. They still consult the live array prototype.
 
 [ECMAScript 2024 ordinary and exotic objects](https://tc39.es/ecma262/2024/multipage/ordinary-and-exotic-objects-behaviours.html)
+
+Enumerating a typed array or String subclass prototype without instance storage does not synthesize indexed keys.

@@ -1,4 +1,18 @@
 export async function datePromiseIntrinsics(): Promise<string> {
+  const target = Object.defineProperty(function () {}.bind(null), 'prototype', {
+    get() { throw new Error('premature promise prototype read') },
+  })
+  try {
+    Reflect.construct(Promise, [null], target)
+    throw new Error('missing executor validation')
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error
+  }
+  Promise.prototype.finally.call({
+    then(ok: Function, bad: Function) {
+      if (ok.length !== 1 || bad.length !== 1 || ok.name !== '' || bad.name !== '') throw new Error('finally handlers')
+    },
+  } as any, () => {})
   const DateConstructor = Date
   const PromiseConstructor = Promise
   const date = Reflect.construct(DateConstructor, [0])

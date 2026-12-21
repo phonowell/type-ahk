@@ -1,5 +1,5 @@
 export const recordIntegrityRuntime = `ts_runtime_variableTypedArray(view) {
-    return HasProp(view, "ts_runtime_jsTypedArrayName") && view.Buffer.DynamicLength &&
+    return HasProp(view, "ts_runtime_jsTypedArrayName") && ObjHasOwnProp(view, "Buffer") && view.Buffer.DynamicLength &&
         !view.Buffer.Detached && (view.Buffer.Tag == "ArrayBuffer" || view.FixedCount < 0)
 }
 
