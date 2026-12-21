@@ -579,6 +579,7 @@ export class ExpressionLowering {
   }
 
   reference(node: ts.Identifier, preserveSource = true): Expression {
+    if (this.context.bindings.isLoopHeadTDZ(node)) return this.unboundName(node)
     if (this.context.bindings.isScriptReference(node)) return this.scriptAccess(node, 'Read')
     if (this.context.bindings.isGlobalThis(node)) return this.context.runtimeCall('globalObject', [])
     if (this.context.bindings.isStandard(node, 'Function')) {

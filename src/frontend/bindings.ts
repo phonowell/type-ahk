@@ -340,6 +340,18 @@ export class Bindings {
         declaration.parent.flags & ts.NodeFlags.BlockScoped) return declaration
   }
 
+  isUnresolvableWrite(node: ts.Identifier): boolean {
+    return this.isRuntimeUnbound(node) || this.isLoopHeadTDZ(node)
+  }
+
+  isLoopHeadTDZ(node: ts.Identifier): boolean {
+    const loop = this.lexicalDeclaration(node)?.parent.parent
+    if (!loop || !(ts.isForOfStatement(loop) || ts.isForInStatement(loop))) return false
+    // The RHS closes over a separate environment which never gets initialized.
+    return node.getSourceFile() === loop.getSourceFile() &&
+      loop.expression.pos <= node.pos && node.end <= loop.expression.end
+  }
+
   isImmutableBinding(node: ts.Identifier): boolean {
     const raw = identifierSymbol(this.checker, node)
     if (!raw) return false
@@ -348,6 +360,9 @@ export class Bindings {
     if (variable && variable.parent.flags & ts.NodeFlags.Const) return true
     const target = aliasTarget(this.checker, raw)
     const declaration = (this.lexicalBindings.get(target) ?? target).valueDeclaration
+    if (declaration && ts.isClassDeclaration(declaration)) {
+      return !!ts.findAncestor(node, ancestor => ancestor === declaration)
+    }
     return !!declaration && (ts.isFunctionExpression(declaration) || ts.isClassExpression(declaration))
   }
 

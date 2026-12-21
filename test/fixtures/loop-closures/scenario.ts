@@ -2,6 +2,21 @@ const top: (() => number)[] = []
 for (let number = 10; number < 12; number++) top.push(() => number)
 
 function synchronous(): string {
+  let probe: () => unknown = () => 1
+  for (let item of (probe = (): string => typeof item, [1])) {
+    if (item !== 1) throw new Error('iteration value')
+  }
+  let rejected = false
+  try { probe() } catch (error) { rejected = error instanceof ReferenceError }
+  if (!rejected) throw new Error('loop head binding')
+  class Local {
+    change() {
+      // @ts-expect-error The inner class name is immutable.
+      Local = 1
+    }
+  }
+  try { new Local().change() } catch (error) { if (error instanceof TypeError) rejected = false }
+  if (rejected) throw new Error('class name binding')
   const values: (() => number)[] = []
   const increments: (() => number)[] = []
   const setters: (() => void)[] = []

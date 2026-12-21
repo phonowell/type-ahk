@@ -15,3 +15,5 @@ Classes may extend intrinsic constructors such as `TypeError` and the `Intl` for
 | RC5 | The built-in-prototypes fixture covers native error properties, Intl internal state, inherited methods, and observable constructor proxy traps. |
 
 Optional super calls preserve the derived receiver and skip argument evaluation for nullish methods. Super writes respect prototype overrides and nonextensible receivers. A missing base throws only after evaluating the assignment value.
+
+Class declarations bind their name immutably within the class body. Assignments there throw TypeError, while the outer declaration remains mutable.

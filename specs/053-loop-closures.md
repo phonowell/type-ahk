@@ -12,3 +12,5 @@
 | CL2 | The same fixture compares closures retained across await and yield, array and record iteration, and top-level loop scope. |
 
 [ECMAScript iteration environments](https://tc39.es/ecma262/2026/multipage/ecmascript-language-statements-and-declarations.html#sec-createperiterationenvironment)
+
+A closure created in the right-hand expression of for-in or for-of captures uninitialized lexical loop bindings. Even after iteration, reading or writing them throws ReferenceError.

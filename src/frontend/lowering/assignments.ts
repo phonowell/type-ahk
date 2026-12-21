@@ -51,7 +51,7 @@ export class AssignmentLowering {
       }
     }
     this.context.runtime.add('numericUpdate')
-    if (ts.isIdentifier(target) && !this.context.bindings.isRuntimeUnbound(target) &&
+    if (ts.isIdentifier(target) && !this.context.bindings.isUnresolvableWrite(target) &&
         !this.context.bindings.isScriptReference(target) &&
         !this.context.bindings.isImmutableBinding(target)) {
       const binding = this.assignmentTarget(target, scope)
@@ -112,7 +112,7 @@ export class AssignmentLowering {
       return { kind: 'assign-value', name: this.assignmentTarget(left, scope), value, operator: operation }
     }
     if ((operation === '+' || operation === '-' || operation === '*') &&
-        ts.isIdentifier(left) && !this.context.bindings.isRuntimeUnbound(left) &&
+        ts.isIdentifier(left) && !this.context.bindings.isUnresolvableWrite(left) &&
         !this.context.bindings.isScriptReference(left) &&
         !this.context.bindings.isImmutableBinding(left) &&
         this.context.values.kind(node.left) === 'number' && this.context.values.kind(right) === 'number' &&
@@ -167,7 +167,7 @@ export class AssignmentLowering {
       if (this.context.bindings.isScriptReference(identifier)) {
         target = this.context.expressions.scriptAccess(identifier, 'Read')
         update = (value) => this.context.expressions.scriptAccess(identifier, 'Write', [value])
-      } else if (this.context.bindings.isRuntimeUnbound(identifier)) {
+      } else if (this.context.bindings.isUnresolvableWrite(identifier)) {
         target = this.context.expressions.unboundName(identifier)
         update = (value) => this.context.expressions.unboundName(identifier, [value])
       } else {
@@ -280,7 +280,7 @@ export class AssignmentLowering {
     if (ts.isIdentifier(node)) {
       if (this.context.bindings.isScriptReference(node) || this.context.bindings.isStandard(node, node.text) ||
           this.context.bindings.isGlobalThis(node) || this.context.bindings.isUndefined(node)) return this.context.expressions.scriptAccess(node, 'Write', [value])
-      if (this.context.bindings.isRuntimeUnbound(node)) return this.context.expressions.unboundName(node, [value])
+      if (this.context.bindings.isUnresolvableWrite(node)) return this.context.expressions.unboundName(node, [value])
       const declaration = this.context.bindings.lexicalDeclaration(node)
       const immutable = this.context.bindings.isImmutableBinding(node)
       if (declaration && declaration.getSourceFile() === node.getSourceFile() && node.pos < declaration.end) {
