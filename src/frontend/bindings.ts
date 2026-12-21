@@ -420,7 +420,14 @@ export class Bindings {
     return false
   }
 
+  private readonly localInitializers = new Set<string>()
+
+  recordLocalInitializer(name: string): void {
+    this.localInitializers.add(name)
+  }
+
   isModuleVariable(node: ts.Identifier): boolean {
+    if (this.localInitializers.has(this.identifier(node))) return false
     let declaration: ts.Node | undefined = this.symbol(node).valueDeclaration
     if (declaration && ts.isClassDeclaration(declaration) && ts.isSourceFile(declaration.parent)) return true
     if (declaration && ts.isFunctionDeclaration(declaration) && this.isMutableFunction(declaration)) return true

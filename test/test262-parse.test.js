@@ -278,3 +278,16 @@ test('EE10 restores JavaScript groupings and source positions after TS parser am
   assert.equal(failure.diagnostics[0].line, 2)
   assert.equal(failure.diagnostics[0].column, 1)
 })
+
+test('script block locals after a captured loop stay local to the continuation', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/capture.ts'
+  writeFileSync(entry, `// @ts-nocheck
+    for (const x of [1]) { const read = () => x; read() }
+    { let flag = false; const read = () => flag; flag = true; read() }`)
+  const result = compile({ entry, javaScriptSourceType: 'script' })
+  assert.equal(result.ok, true)
+  assert.match(result.code, /local ts_flag := false/)
+  assert.doesNotMatch(result.code, /global ts_flag\b/)
+})

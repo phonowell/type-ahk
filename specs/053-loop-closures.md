@@ -16,3 +16,5 @@
 A closure created in the right-hand expression of for-in or for-of captures uninitialized lexical loop bindings. Even after iteration, reading or writing them throws ReferenceError.
 
 Closures writing a lexical binding inside a plain top-level script block update the original binding. Module initializer locals stay captured locally. Loop bodies retain separate iteration bindings.
+
+A script block lowered inside a loop continuation keeps its declarations local to that continuation, including later writes to captured bindings.

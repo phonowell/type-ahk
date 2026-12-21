@@ -54,6 +54,8 @@ export class StatementLowering {
       return { kind: 'assignment', name: binding, value }
     }
     if (scope.sharedBindings?.has(binding)) return { kind: 'assignment', name: binding, value }
+    // A continuation can own a declaration whose lexical block is at script level.
+    if (scope.kind === 'local') this.context.bindings.recordLocalInitializer(binding)
     return { kind: 'declaration', scope: scope.kind, name: binding, value }
   }
 
