@@ -210,6 +210,11 @@ ts_runtime_intlGetCanonicalLocales(value := unset, *) {
 
 ts_runtime_intlLookup(locale, available) {
     id := ts_runtime_intlLocalePart(locale.Id, "getBaseName")
+    if !available.Has(id) && RegExMatch(id, "^[a-z]+_([A-Z]{2}|[0-9]{3})$") {
+        expanded := ts_runtime_intlLocalePart(id, "addLikelySubtags")
+        if available.Has(expanded)
+            return expanded
+    }
     while id != "" {
         if available.Has(id)
             return id

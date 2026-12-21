@@ -60,6 +60,7 @@ export const functionToStringRuntime = `ts_runtime_functionToString(callback, *)
 
 ts_runtime_canStringifyFunction(value) {
     switch Type(value) {
+    case "ts_runtime_Proxy": return value.Callable
     case "Func", "Closure", "BoundFunc", "Class", "ts_runtime_RecordMethod", "ts_runtime_ReceiverCallable":
         return true
     default:

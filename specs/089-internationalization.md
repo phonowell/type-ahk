@@ -31,3 +31,5 @@
 On Windows ICU releases without number range functions the runtime combines individually formatted parts using locale resources. Affix collapsing and approximate signs can differ from newer ICU.
 
 Explicit combined rounding priorities `morePrecision` and `lessPrecision` still use automatic precision. [ECMA-402 NumberFormat initialization](https://402.ecma-international.org/11.0/index.html#sec-initializenumberformat)
+
+Mixed precision requests expose both digit ranges and choose by rounding magnitude for standard, scientific and engineering notation. Nonstandard currency notation uses decimal defaults. Infinity keeps its sign with exceptZero. Regional locale lookup tries the likely script before discarding a requested region.

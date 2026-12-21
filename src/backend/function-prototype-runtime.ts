@@ -145,10 +145,11 @@ ts_runtime_argumentList(source) {
 ts_runtime_functionBind(target, receiver := unset, bound*) {
     if ts_runtime_typeOf(target) != "function"
         throw TypeError("Function.bind requires a callable target")
+    prototype := ts_runtime_objectGetPrototype(target)
+    length := ts_runtime_objectHasOwn(target, "length") ? ts_runtime_dynamicRead(target, "length") : 0.0
+    length := Type(length) == "Float" ? Float(Max(0, ts_runtime_toInteger(length) - bound.Length)) : 0.0
     label := ts_runtime_dynamicRead(target, "name")
-    length := ts_runtime_dynamicRead(target, "length")
     label := Type(label) == "String" ? label : ""
-    length := Type(length) == "Float" && length == length ? Max(0.0, length - bound.Length) : 0.0
     implementation := ts_runtime_invokeBoundFunction.Bind(target, receiver ?? ts_runtime_undefined(), bound)
     constructible := ts_runtime_isConstructor(target)
     construct := constructible ? ts_runtime_constructBoundFunction.Bind(target, bound) : false
@@ -158,7 +159,7 @@ ts_runtime_functionBind(target, receiver := unset, bound*) {
         callback.DefineProp("ts_runtime_boundConstructor", {Value: target})
         callback.DefineProp("ts_runtime_boundArguments", {Value: bound})
     }
-    callback.PrototypeLink := ts_runtime_objectGetPrototype(target)
+    callback.PrototypeLink := prototype
     return callback
 }
 

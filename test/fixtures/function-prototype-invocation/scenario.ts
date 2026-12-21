@@ -23,7 +23,7 @@ export function functionPrototypeInvocation(): string {
     combine.apply(receiver, [3, 4]), combine.call(receiver, 3, 4), combine.apply(receiver, [, 6]), combine.apply(receiver, null as any),
     uncurried(receiver, 3, 8), bound(5), boundMath(3), boundMath.name, boundMath.length,
     Object.getPrototypeOf(boundMath) === Function.prototype, new boundArray().length, rejects, functionLengths(), functionNames(),
-    constructedFunctions(), specializedFunctions(), evaluatedSource(), generatorFunctionPrototypes(), computedFunctionSources(), evalEnvironment(), hasInstance(), classSources(),
+    constructedFunctions(), specializedFunctions(), evaluatedSource(), generatorFunctionPrototypes(), computedFunctionSources(), evalEnvironment(), hasInstance(), classSources(), boundLengths(),
   ].join('/')
 }
 
@@ -222,4 +222,15 @@ function generatorFunctionPrototypes(): string {
     (first as any).prototype !== (second as any).prototype,
     Object.getPrototypeOf(first()) === (first as any).prototype,
     Object.getPrototypeOf(empty()) === empty.prototype].join('/')
+}
+
+function boundLengths(): string {
+  function fn(...args: number[]) { return args.length }
+  Object.defineProperty(fn, 'length', { value: 3.66, configurable: true })
+  const fractional = fn.bind(null, 1).length
+  delete (fn as any).length
+  const inherited = Object.create(Function.prototype)
+  Object.defineProperty(inherited, 'length', { value: 42 })
+  Object.setPrototypeOf(fn, inherited)
+  return [fractional, fn.bind(null).length].join('/')
 }

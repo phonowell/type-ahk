@@ -21,6 +21,12 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
             DllCall("icu\unumf_close", "Ptr", this.Handle, "CDecl")
         if this.HasOwnProp("SpecialHandle") && this.SpecialHandle
             DllCall("icu\unumf_close", "Ptr", this.SpecialHandle, "CDecl")
+        if this.HasOwnProp("InfinityHandle")
+            DllCall("icu\unumf_close", "Ptr", this.InfinityHandle, "CDecl")
+        if this.HasOwnProp("PrecisionHandles") {
+            for token, handle in this.PrecisionHandles
+                DllCall("icu\unumf_close", "Ptr", handle, "CDecl")
+        }
         if this.HasOwnProp("NegativeHandle") && this.NegativeHandle
             DllCall("icu\unumf_close", "Ptr", this.NegativeHandle, "CDecl")
     }
@@ -147,13 +153,32 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
             number := NumGet(positiveNaN, "Double")
         }
         handle := this.NegativeHandle && ts_runtime_intlNumberNegative(number) ? this.NegativeHandle : this.Handle
-        if Type(number) == "Float" && !ts_runtime_numberIsFinite(number) &&
-            (this.Options["notation"] == "scientific" || this.Options["notation"] == "engineering") {
+        if Type(number) == "Float" && !ts_runtime_numberIsFinite(number) {
             if !this.HasOwnProp("SpecialHandle") {
                 skeleton := RegExReplace(this.Skeleton, " (scientific|engineering)\b", "")
+                if this.Options["signDisplay"] == "exceptZero"
+                    skeleton := StrReplace(StrReplace(skeleton, " sign-except-zero", ""), "-except-zero", "")
                 this.SpecialHandle := ts_runtime_intlOpenNumberFormatter(this.LocaleId, skeleton)
             }
             handle := this.SpecialHandle
+            if this.Options["signDisplay"] == "exceptZero" && !ts_runtime_numberIsNaN(number) {
+                if !this.HasOwnProp("InfinityHandle") {
+                    skeleton := RegExReplace(this.Skeleton, " (scientific|engineering)\b", "")
+                    this.InfinityHandle := ts_runtime_intlOpenNumberFormatter(this.LocaleId, StrReplace(skeleton, "-except-zero", "-always"))
+                }
+                handle := this.InfinityHandle
+            }
+        } else if this.Options["roundingPriority"] != "auto" && (InStr(this.Skeleton, " precision-integer") || InStr(this.Skeleton, " ."))
+            && ts_runtime_intlPreferSignificant(number, this.Options) {
+            token := ts_runtime_intlRoundingToken(this.Options["roundingMode"], ts_runtime_intlNumberNegative(number))
+            if !this.HasOwnProp("PrecisionHandles")
+                this.PrecisionHandles := Map()
+            if !this.PrecisionHandles.Has(token) {
+                digits := ts_runtime_intlSignificantPrecision(this.Options["minimumSignificantDigits"], this.Options["maximumSignificantDigits"])
+                skeleton := RegExReplace(this.Skeleton, " (precision-integer|[.][0#]+)", digits)
+                this.PrecisionHandles[token] := ts_runtime_intlOpenNumberFormatter(this.LocaleId, skeleton . token)
+            }
+            handle := this.PrecisionHandles[token]
         }
         status := 0
         result := DllCall("icu\unumf_openResult", "Int*", &status, "CDecl Ptr")
@@ -425,6 +450,10 @@ ts_runtime_intlNumberSkeleton(options, fields) {
     skeleton := "numbering-system/" . fields["numberingSystem"] . styles[style]
     skeleton .= ts_runtime_intlNumberUnit(style, options, fields, &minimum, &maximum, &accounting)
     notation := ts_runtime_intlChoice(options, "notation", "standard", notations)
+    if style == "currency" && notation != "standard" {
+        minimum := 0
+        maximum := 3
+    }
     integer := ts_runtime_intlNumberDigits(ts_runtime_intlOption(options, "minimumIntegerDigits", 1.0),
         "minimumIntegerDigits", 1, 1, 21)
     fields.SetData("minimumIntegerDigits", Float(integer))
@@ -545,22 +574,22 @@ ts_runtime_intlNumberPrecision(options, fields, roundingOptions, defaultMin, def
     trailingZeros := ts_runtime_intlChoice(options, "trailingZeroDisplay", "auto", Map("auto", true, "stripIfInteger", true))
     roundingOptions.SetData("increment", Float(increment))
     roundingOptions.SetData("mode", rounding)
-    roundingOptions.SetData("priority", "auto")
+    roundingOptions.SetData("priority", priority)
     roundingOptions.SetData("trailingZeros", trailingZeros)
     if increment != 1 {
         if priority != "auto" || minSignificant != undefined || maxSignificant != undefined
             throw TypeError("A rounding increment requires fraction digits")
         defaultMax := defaultMin
     }
-    if minSignificant != undefined || maxSignificant != undefined {
+    if priority != "auto" || minSignificant != undefined || maxSignificant != undefined {
         minimum := ts_runtime_intlNumberDigits(minSignificant, "minimumSignificantDigits", 1, 1, 21)
         maximum := ts_runtime_intlNumberDigits(maxSignificant, "maximumSignificantDigits", 21, minimum, 21)
         fields.SetData("minimumSignificantDigits", Float(minimum))
         fields.SetData("maximumSignificantDigits", Float(maximum))
-        return " " . StrReplace(ts_runtime_zeroes(minimum), "0", "@")
-            . StrReplace(ts_runtime_zeroes(maximum - minimum), "0", "#")
+        if priority == "auto"
+            return ts_runtime_intlSignificantPrecision(minimum, maximum)
     }
-    if notation == "compact" && minFraction == undefined && maxFraction == undefined {
+    if priority == "auto" && notation == "compact" && minFraction == undefined && maxFraction == undefined {
         fields.SetData("minimumFractionDigits", Float(0))
         fields.SetData("maximumFractionDigits", Float(0))
         fields.SetData("minimumSignificantDigits", Float(1))
@@ -589,6 +618,26 @@ ts_runtime_intlNumberPrecision(options, fields, roundingOptions, defaultMin, def
     }
     return maximum ? " ." . ts_runtime_zeroes(minimum) . StrReplace(ts_runtime_zeroes(maximum - minimum), "0", "#")
         : " precision-integer"
+}
+
+ts_runtime_intlSignificantPrecision(minimum, maximum) {
+    return " " . StrReplace(ts_runtime_zeroes(minimum), "0", "@")
+        . StrReplace(ts_runtime_zeroes(maximum - minimum), "0", "#")
+}
+
+ts_runtime_intlPreferSignificant(number, options) {
+    text := Type(number) == "String" ? number : ts_runtime_numberString(number)
+    RegExMatch(text, "^[-+]?([0-9]*)(?:[.]([0-9]*))?(?:[Ee]([-+]?[0-9]+))?$", &pieces)
+    first := RegExMatch(pieces[1] . pieces[2], "[1-9]")
+    magnitude := first ? StrLen(pieces[1]) - first + (pieces[3] == "" ? 0 : Integer(pieces[3])) : 0
+    if first && options["style"] == "percent"
+        magnitude += 2
+    if options["notation"] == "scientific"
+        magnitude := 0
+    if options["notation"] == "engineering"
+        magnitude -= 3 * Floor(magnitude / 3)
+    difference := magnitude + 1 - options["maximumSignificantDigits"] + options["maximumFractionDigits"]
+    return options["roundingPriority"] == "morePrecision" ? difference <= 0 : difference > 0
 }
 
 ts_runtime_intlNumberDigits(value, name, fallback, lower, upper) {

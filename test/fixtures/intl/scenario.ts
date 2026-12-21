@@ -72,7 +72,8 @@ function numberParts(): string {
   const range = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
   const endpoints = range.formatRangeToParts(1, 3).map(part => part.source + ':' + part.value).join(',')
   const rounded = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero' }).format(-0.0001)
-  return [endpoints, range.formatRange(1, 3), rounded, parts(scientific, Infinity), parts(formatter, -1234.5), parts(formatter, '9007199254740993.25'), parts(formatter, -0),
+  const mixed = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2, maximumSignificantDigits: 2, roundingPriority: "morePrecision" })
+  return [mixed.format(1.23), mixed.format(.00123), new Intl.NumberFormat("en-US", { signDisplay: "exceptZero" }).format(Infinity), endpoints, range.formatRange(1, 3), rounded, parts(scientific, Infinity), parts(formatter, -1234.5), parts(formatter, '9007199254740993.25'), parts(formatter, -0),
     parts(formatter, Infinity), parts(formatter, NaN), parts(percent, .25), parts(scientific, .01),
     descriptor.value.length, descriptor.enumerable, descriptor.value === formatter.formatToParts].join('/')
 }
