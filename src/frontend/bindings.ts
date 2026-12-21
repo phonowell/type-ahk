@@ -2,7 +2,7 @@ import ts from 'typescript'
 import type { RuntimeFunction } from '../ahk.js'
 import { fail } from './diagnostic.js'
 import { canonicalPath } from './files.js'
-import { directEvalOrigin, isFunctionConstructorBody } from './literal-functions.js'
+import { directEvalOrigin, isFunctionConstructorBody, isIndirectEval } from './literal-functions.js'
 
 const protocolMembers = new Map([
   ['next', 'ts_runtime_iteratorNext'],
@@ -143,7 +143,7 @@ export class Bindings {
 
   isScriptReference(node: ts.Identifier): boolean {
     const file = node.getSourceFile()
-    return this.isScriptBinding(node) || (this.scriptFile === file || isFunctionConstructorBody(file) ||
+    return this.isScriptBinding(node) || (this.scriptFile === file || isFunctionConstructorBody(file) || isIndirectEval(file) ||
       !!this.scriptFile && this.scriptFunctions.has(node.text)) && this.isRuntimeUnbound(node)
   }
 

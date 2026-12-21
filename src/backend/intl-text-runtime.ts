@@ -380,6 +380,9 @@ export const intlRelativeTimeRuntime = String.raw`class ts_runtime_IntlRelativeT
         this.Numeric := ts_runtime_intlChoice(settings, "numeric", "always", Map("always", true, "auto", true))
         this.Locale := tag
         this.NumberingSystem := numbering
+        this.Digits := ts_runtime_intlFallbackDigits(numbering)
+        if this.Digits != ""
+            numbering := "latn"
         locale .= InStr(locale, "@") ? ";numbers=" . numbering : "@numbers=" . numbering
         status := 0
         this.Handle := DllCall("icu\ureldatefmt_open", "AStr", locale, "Ptr", 0, "Int", styles[this.Style],
@@ -440,14 +443,14 @@ export const intlRelativeTimeRuntime = String.raw`class ts_runtime_IntlRelativeT
             formatted := DllCall("icu\ureldatefmt_resultAsValue", "Ptr", result, "Int*", &status, "CDecl Ptr")
             text := ts_runtime_intlFormattedValueString(formatted, &status)
             if !parts
-                return text
+                return ts_runtime_intlTranslateDigits(text, this.Digits)
             fields := ts_runtime_intlFormattedNumberFields(formatted, StrLen(text))
             resultParts := ts_runtime_intlReadNumberParts(fields, text, Abs(amount), "decimal")
             for part in resultParts {
                 if part["type"] != "literal"
                     part.SetData("unit", name)
             }
-            return resultParts
+            return ts_runtime_intlDigitParts(resultParts, this.Digits)
         } finally {
             if result
                 DllCall("icu\ureldatefmt_closeResult", "Ptr", result, "CDecl")

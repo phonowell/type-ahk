@@ -65,3 +65,4 @@ names and simple CLDR digit sets. For systems absent from Windows ICU, single-nu
 formatting substitutes digits after splitting fields. Indian English short decimal
 compact notation includes lakh and crore. DurationFormat currently resolves locale,
 numbering system and style only. Duration formatting and unit options remain unsupported.
+Date, relative time and range formatting use the same fallback, translating only after field offsets have been resolved.

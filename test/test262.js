@@ -76,7 +76,7 @@ function moduleWorkspace(sourceFile, source, prefix, workspace, goal) {
     const input = typeof parsed === 'string' ? parsed : text
     if (file === sourceFile) writeFileSync(entry, prependHarness(input, prefix))
     if (file !== sourceFile || goal === 'script' && source.includes('import'))
-      writeFileSync(local, prependHarness(input, '// @ts-nocheck\n'))
+      writeFileSync(local, prependHarness(input, '// @ts-nocheck\n') + (file === sourceFile ? '\nexport {}\n' : ''))
     const { specifiers, computed } = moduleRequests(file, text)
     if (computed) {
       // Sibling fixtures are available to computed imports even when they

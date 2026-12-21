@@ -21,3 +21,4 @@ Allocate a new template-site cache per literal evaluation, shared with nested cl
 Direct eval can interpolate one UTF-16 unit into a static comment when it cannot
 close a block comment. A line terminator in a line comment runs the precompiled
 suffix. The argument is evaluated once and other lengths are rejected.
+Unbound names in indirect literal evaluations use the global environment, including sloppy assignments.

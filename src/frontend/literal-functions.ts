@@ -30,6 +30,11 @@ export function isFunctionConstructorBody(file: ts.SourceFile): boolean {
 }
 
 const evalBodies = new WeakMap<ts.Node, ts.ConciseBody>()
+const indirectEvalSources = new WeakSet<ts.SourceFile>()
+export function isIndirectEval(file: ts.SourceFile): boolean {
+  return indirectEvalSources.has(file)
+}
+
 const directEvalSources = new WeakMap<ts.SourceFile, ts.CallExpression>()
 
 export function literalEvalUses(node: ts.Node, visitor: (candidate: ts.Node) => true | undefined): true | undefined {
@@ -287,7 +292,7 @@ export function literalFunctions(
     if (direct) {
       evalBodies.set(node, statement.expression.expression.body)
       directEvalSources.set(generated, node)
-    }
+    } else indirectEvalSources.add(generated)
   }
 }
 

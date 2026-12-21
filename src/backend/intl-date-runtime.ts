@@ -37,7 +37,8 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
             system := ts_runtime_intlNumberingSystem(base)
         else if system == nu
             extension .= "-nu-" . system
-        this.LocaleId := ts_runtime_intlLocaleId(tag . "-u-ca-" . calendar . "-nu-" . system)
+        this.Digits := ts_runtime_intlFallbackDigits(system)
+        this.LocaleId := ts_runtime_intlLocaleId(tag . "-u-ca-" . calendar . "-nu-" . (this.Digits == "" ? system : "latn"))
         this.TimeZone := ts_runtime_intlTimeZone(ts_runtime_intlOption(settings, "timeZone", undefined))
         zone := RegExMatch(this.TimeZone, "^[+-]") ? "GMT" . this.TimeZone : this.TimeZone
         this.Zone := zone
@@ -81,10 +82,10 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
     }
 
     ResolvedOptions(*) => this.Options.Clone()
-    Format(value := unset, extra*) => this.Read(ts_runtime_intlDateTime(value?), 0)
+    Format(value := unset, extra*) => ts_runtime_intlTranslateDigits(this.Read(ts_runtime_intlDateTime(value?), 0), this.Digits)
 
     FormatToParts(value := unset, extra*) {
-        return this.Parts(ts_runtime_intlDateTime(value?))
+        return ts_runtime_intlDigitParts(this.Parts(ts_runtime_intlDateTime(value?)), this.Digits)
     }
 
     FormatRange(first := unset, last := unset, extra*) {
@@ -92,7 +93,7 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
             throw TypeError("Date interval endpoints are required")
         start := ts_runtime_intlDateTime(first, true)
         finish := ts_runtime_intlDateTime(last, true)
-        return start == finish ? this.Read(start, 0) : this.RangeText(start, finish)
+        return ts_runtime_intlTranslateDigits(start == finish ? this.Read(start, 0) : this.RangeText(start, finish), this.Digits)
     }
 
     FormatRangeToParts(first := unset, last := unset, extra*) {
@@ -101,7 +102,7 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
         start := ts_runtime_intlDateTime(first, true)
         finish := ts_runtime_intlDateTime(last, true)
         text := start == finish ? this.Read(start, 0) : this.RangeText(start, finish)
-        return ts_runtime_intlDateRangeParts(text, this.Parts(start), this.Parts(finish))
+        return ts_runtime_intlDigitParts(ts_runtime_intlDateRangeParts(text, this.Parts(start), this.Parts(finish)), this.Digits)
     }
 
     Read(time, fields) {

@@ -1,4 +1,24 @@
-export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlDurationFormat {
+export const intlNumberFormatRuntime = String.raw`ts_runtime_intlTranslateDigits(text, digits) {
+    if digits != "" {
+        width := StrLen(digits) // 10
+        Loop 10
+            text := StrReplace(text, String(A_Index - 1), SubStr(digits, (A_Index - 1) * width + 1, width))
+    }
+    return text
+}
+
+ts_runtime_intlDigitParts(parts, digits) {
+    if digits != ""
+        for part in parts
+            part["value"] := ts_runtime_intlTranslateDigits(part["value"], digits)
+    return parts
+}
+
+ts_runtime_intlFallbackDigits(system) {
+    return ts_runtime_icuSupportsNumberingSystem(system) ? "" : ts_runtime_intlDigitSets().Get(system, "")
+}
+
+class ts_runtime_IntlDurationFormat {
     __New(locales := unset, options := unset, extra*) {
         requested := ts_runtime_intlLocaleList(locales ?? ts_runtime_undefined())
         settings := ts_runtime_intlOptions(options?)
@@ -24,9 +44,8 @@ class ts_runtime_IntlNumberFormat {
         locale := ts_runtime_intlResolveNumberLocale(requested, "unum", system, &tag, &numbering)
         fields := ts_runtime_RecordMap("locale", tag, "numberingSystem", numbering)
         skeleton := ts_runtime_intlNumberSkeleton(settings, fields)
-        this.Digits := ""
-        if !ts_runtime_icuSupportsNumberingSystem(numbering) && ts_runtime_intlDigitSets().Has(numbering) {
-            this.Digits := ts_runtime_intlDigitSets()[numbering]
+        this.Digits := ts_runtime_intlFallbackDigits(numbering)
+        if this.Digits != "" {
             skeleton := StrReplace(skeleton, "numbering-system/" . numbering, "numbering-system/latn")
         }
         this.Skeleton := skeleton
@@ -93,10 +112,10 @@ class ts_runtime_IntlNumberFormat {
             formatted := DllCall("icu\unumrf_resultAsValue", "Ptr", result, "Int*", &status, "CDecl Ptr")
             text := ts_runtime_intlFormattedValueString(formatted, &status)
             if !parts
-                return text
+                return ts_runtime_intlTranslateDigits(text, this.Digits)
             fields := ts_runtime_intlFormattedNumberFields(formatted, StrLen(text))
             spans := ts_runtime_intlNumberRangeSpans(formatted, StrLen(text))
-            return ts_runtime_intlReadNumberParts(fields, text, first, this.Options["style"], spans, last)
+            return ts_runtime_intlDigitParts(ts_runtime_intlReadNumberParts(fields, text, first, this.Options["style"], spans, last), this.Digits)
         } finally {
             if result
                 DllCall("icu\unumrf_closeResult", "Ptr", result, "CDecl")
@@ -166,15 +185,6 @@ class ts_runtime_IntlNumberFormat {
         return text
     }
 
-    TranslateDigits(text) {
-        if this.Digits != "" {
-            width := StrLen(this.Digits) // 10
-            Loop 10
-                text := StrReplace(text, String(A_Index - 1), SubStr(this.Digits, (A_Index - 1) * width + 1, width))
-        }
-        return text
-    }
-
     FormatValue(value, parts) {
         number := ts_runtime_intlNumberValue(value)
         if this.Options["notation"] == "compact" && this.Options["style"] == "decimal"
@@ -240,15 +250,13 @@ class ts_runtime_IntlNumberFormat {
             suppressNegativeZero := (sign == "negative" && ts_runtime_intlNumberNegative(number))
                 || (sign == "exceptZero" && (Type(number) == "String" || number != 0 || ts_runtime_intlNumberNegative(number)))
             if !parts && !strip && !suppressNegativeZero
-                return this.TranslateDigits(text)
+                return ts_runtime_intlTranslateDigits(text, this.Digits)
             fields := ts_runtime_intlNumberParts(result, text, number, this.Options["style"])
             if suppressNegativeZero && ts_runtime_intlNumberPartsAreZero(fields)
                 return this.FormatValue(0.0, parts)
             if strip
                 ts_runtime_intlNumberStripZeros(fields)
-            if this.Digits != ""
-                for part in fields
-                    part["value"] := this.TranslateDigits(part["value"])
+            ts_runtime_intlDigitParts(fields, this.Digits)
             if parts
                 return fields
             text := ""
