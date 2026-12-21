@@ -10,3 +10,5 @@ Simple, compound, logical, and destructuring assignments return their ordinary e
 | SW2 | Compound and logical operations preserve getter and value evaluation order. Invalid writes throw after evaluating the right-hand side of a simple assignment. |
 
 SW3. Check the derived receiver before evaluating a computed super reference. Simple computed assignments evaluate the property expression before the right-hand side and defer ToPropertyKey until the write, including record targets.
+
+Inherited well-known symbol methods use the derived receiver. Missing class calls throw TypeError after argument evaluation. Optional super reads observe absent properties, and parentheses around optional property references preserve the receiver for a subsequent ordinary call.

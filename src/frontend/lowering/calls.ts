@@ -30,6 +30,26 @@ export class CallLowering {
 
   lower(node: ts.CallExpression, scope: Scope): Expression {
     const calleeNode = this.callTargetSyntax(node.expression)
+    if (ts.isParenthesizedExpression(node.expression)) {
+      let target: ts.Expression = node.expression
+      while (ts.isParenthesizedExpression(target)) target = target.expression
+      if (ts.isOptionalChain(target) && (ts.isPropertyAccessExpression(target) || ts.isElementAccessExpression(target)) &&
+          !(ts.isPropertyAccessExpression(target) && ts.isPrivateIdentifier(target.name))) {
+        const saved = this.context.bindings.allocate('chain_receiver')
+        const callback = this.context.members.chain(target.expression, scope, receiver => {
+          const bind = (base: Expression): Expression => ({
+            kind: 'sequence', first: { kind: 'assign-value', name: saved, value: base },
+            last: this.context.members.dynamicOperation('Read', [name(saved), this.context.members.dynamicKey(target, scope)]),
+          })
+          return target.questionDotToken ? this.context.expressions.guard(receiver, this.context.runtimeCall('undefined', []), bind)
+            : bind(receiver)
+        })
+        const slot = this.context.bindings.allocate('chain_method')
+        return { kind: 'sequence', first: { kind: 'assign-value', name: saved, value: this.context.runtimeCall('undefined', []) },
+          last: { kind: 'sequence', first: { kind: 'assign-value', name: slot, value: callback },
+            last: this.context.members.dynamicOperation('Invoke', [name(slot), name(saved), ...this.arguments(node, scope)]) } }
+      }
+    }
     const generated = this.context.expressions.staticFunction(node, scope)
     if (generated) return generated
     const regexp = this.context.expressions.staticRegExp(node, calleeNode)
@@ -157,7 +177,7 @@ export class CallLowering {
           }
           this.context.runtime.add('runtimeClass')
           const callee = call(name('ts_runtime_classCallTarget'), [receiver, { kind: 'string', value: access.property }])
-          return call({ kind: 'group', value: callee }, this.arguments(node, scope))
+          return call(name('ts_runtime_classInvoke'), [callee, ...this.arguments(node, scope)])
         }
         if (usesDynamicProperties(receiver) || this.context.values.builtInPrototype(member.expression)) {
           return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
@@ -216,7 +236,7 @@ export class CallLowering {
           { kind: 'string', value: this.context.classes.classAccess(member, receiver).property }
         this.context.runtime.add('runtimeClass')
         const callee = call(name('ts_runtime_classCallTarget'), [receiver, key])
-        return call({ kind: 'group', value: callee }, this.arguments(node, scope))
+        return call(name('ts_runtime_classInvoke'), [callee, ...this.arguments(node, scope)])
       }
       return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
     } else if (ts.isIdentifier(calleeNode)) {

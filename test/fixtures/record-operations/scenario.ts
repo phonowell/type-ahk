@@ -1,4 +1,6 @@
 export function recordOperations(): string {
+  const context = { value: 17, read() { return this.value } }
+  if ((context?.read)() !== 17) throw new Error('grouped optional reference')
   let trace = ''
   function key(value: string): string {
     trace += value

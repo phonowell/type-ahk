@@ -307,6 +307,11 @@ ts_runtime_superMethod(home, receiver, key) {
         if descriptor.HasOwnProp("Value")
             return descriptor.Value
     }
+    if ObjHasOwnProp(base, "ts_runtime_builtinPrototype") && SubStr(key, 1, 18) == "ts_runtime_symbol_" {
+        symbol := ts_runtime_wellKnownSymbol(SubStr(key, 19))
+        prototype := ts_runtime_builtInPrototype(base.ts_runtime_builtinPrototype)
+        return ts_runtime_bindReceiver(prototype.ReadProperty(symbol, receiver), receiver)
+    }
     keys := ts_runtime_classNameTable()
     if keys.Has(key) {
         if HasProp(base, "ts_runtime_nativePrototype")
@@ -425,6 +430,12 @@ ts_runtime_classRead(receiver, key) {
     if descriptor.HasOwnProp("Get")
         return descriptor.Get.Call(receiver)
     return descriptor.HasOwnProp("Value") ? descriptor.Value : ts_runtime_undefined()
+}
+
+ts_runtime_classInvoke(callback, args*) {
+    if !IsObject(callback) || !HasMethod(callback, "Call")
+        throw TypeError("Class member is not callable")
+    return callback(args*)
 }
 
 ts_runtime_classCallTarget(receiver, key) {

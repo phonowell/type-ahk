@@ -95,6 +95,8 @@ export class ClassLowering {
     }
     const computedSuper = (child: ts.Node): true | undefined => {
       if (ts.isClassLike(child) || ts.isTypeNode(child)) return undefined
+      if ((ts.isPropertyAccessExpression(child) || ts.isElementAccessExpression(child)) &&
+          child.expression.kind === ts.SyntaxKind.SuperKeyword && ts.isOptionalChain(child.parent)) return true
       if (ts.isElementAccessExpression(child) && child.expression.kind === ts.SyntaxKind.SuperKeyword &&
           this.isDynamicClassKey(child.argumentExpression)) return true
       return ts.forEachChild(child, computedSuper)

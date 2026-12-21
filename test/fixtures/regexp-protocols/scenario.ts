@@ -106,7 +106,10 @@ function recompile(): string {
   let rejected = 0
   try { regex.compile(replacement, '') } catch (error) { if (error instanceof TypeError) rejected++ }
   try { regex.compile('[') } catch (error) { if (error instanceof SyntaxError) rejected++ }
-  class Derived extends RegExp {}
+  class Derived extends RegExp {
+    replaceText(text: string) { return super[Symbol.replace](text, 'z') }
+  }
+  if (new Derived('x', 'g').replaceText('xx') !== 'zz') throw new Error('inherited replacement')
   const subclass = new Derived('x')
   const subclassUpdated = regex.compile.call(subclass, 'after') === subclass && subclass.test('after')
   Object.defineProperty(regex, 'lastIndex', { writable: false })
