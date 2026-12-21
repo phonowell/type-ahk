@@ -65,3 +65,4 @@ Overlapping views still copy in ascending index order.
 Generated script-global programs disable AutoHotkey line history to reduce
 interpreter overhead. Primitive string concatenation, in-range numeric indexing
 and percent-encoded bytes avoid intermediate conversions.
+A returned tag in tail position uses the trampoline on identity match and dynamic invocation otherwise.

@@ -363,6 +363,12 @@ ts_runtime_arrayCanCreateIndex(position) {
     }
 }
 
+ts_runtime_tailDynamic(current, invoke, target, receiver, args*) {
+    if current == target
+        return ts_runtime_TailCall(args*)
+    return invoke(target, receiver, args*)
+}
+
 ts_runtime_tailInvoke(current, target, args*) {
     if current == target
         return ts_runtime_TailCall(args*)
