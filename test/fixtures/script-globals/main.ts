@@ -28,3 +28,20 @@ try {
 }
 
 FileAppend(`${arrow() === globalThis}/${initiallyUndefined}/${hoisted}/${fromRoot}/${fromFunction}/${fromWrite && fromMissing}/${globalValue?.enumerable && globalValue?.configurable === false && !Object.hasOwn(root, 'extra')}/${typeof added}/${strictWrite}`, '*')
+
+// The optimized prefix must commit only complete iterations. The fifth
+// comparison fails and the ordinary body has to see exactly five increments.
+function lowDigit(byte) {
+  var alphabet = '0123456789abcdef'
+  return alphabet[byte & 15]
+}
+var scalarCount = 0
+var firstMismatch = -1
+for (var byte = 0; byte <= 15; byte++) {
+  var digitText = '' + lowDigit(byte)
+  scalarCount++
+  if (digitText === String.fromCharCode(48 + (byte & 3))) continue
+  firstMismatch = byte
+  break
+}
+if (scalarCount !== 5 || firstMismatch !== 4 || digitText !== '4') throw Error('scalar fallback')

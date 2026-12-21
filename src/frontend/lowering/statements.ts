@@ -390,7 +390,7 @@ export class StatementLowering {
         incrementor.operator !== ts.SyntaxKind.PlusPlusToken) return
     const decl = initializer.declarations[0]!
     const bindings = this.context.bindings
-    if (!ts.isIdentifier(decl.name) || bindings.isScriptReference(decl.name) || !decl.initializer ||
+    if (initializer.flags & ts.NodeFlags.Const || !ts.isIdentifier(decl.name) || bindings.isScriptReference(decl.name) || !decl.initializer ||
         !ts.isNumericLiteral(decl.initializer) || Number(decl.initializer.text) !== 0) return
     const body = ts.isBlock(statement) && statement.statements.length === 1 ? statement.statements[0]! : statement
     if (!ts.isExpressionStatement(body) || !ts.isBinaryExpression(body.expression) ||
@@ -399,9 +399,13 @@ export class StatementLowering {
     if (!ts.isElementAccessExpression(left) || !ts.isElementAccessExpression(right) ||
         !ts.isIdentifier(left.expression) || !ts.isIdentifier(right.expression) ||
         !ts.isIdentifier(condition.right.expression) || bindings.symbol(condition.right.expression) !== bindings.symbol(right.expression) ||
-        [left.expression, right.expression].some(view => bindings.isScriptReference(view) ||
-          this.context.values.kind(view) !== 'byte-array' || !bindings.symbol(view).valueDeclaration ||
-          !ts.isVariableDeclaration(bindings.symbol(view).valueDeclaration!))) return
+        [left.expression, right.expression].some(view => {
+          const declaration = bindings.symbol(view).valueDeclaration
+          return bindings.isScriptReference(view) || this.context.values.kind(view) !== 'byte-array' ||
+            !declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer ||
+            !ts.isNewExpression(declaration.initializer) || declaration.parent.parent.parent !== node.parent ||
+            declaration.end > node.pos
+        })) return
     const counter = bindings.symbol(decl.name)
     if (![condition.left, incrementor.operand, left.argumentExpression, right.argumentExpression]
         .every(index => ts.isIdentifier(index) && bindings.symbol(index) === counter)) return

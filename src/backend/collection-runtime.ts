@@ -73,7 +73,7 @@ ts_runtime_arrayFromReceiver(constructor, source := unset, mapper := unset, rece
         source := ts_runtime_arrayLike(source)
         length := ts_runtime_arrayLikeLength(source)
         values := ts_runtime_arrayAllocate(constructor, Float(length))
-        if Type(source) == "ts_runtime_RecordMap" && constructor == ts_runtime_undefined() && callback == ts_runtime_undefined() {
+        if length <= 16777216 && Type(source) == "ts_runtime_RecordMap" && constructor == ts_runtime_undefined() && callback == ts_runtime_undefined() {
             static absent := {}
             Loop length {
                 item := source.Get(String(A_Index - 1), absent)

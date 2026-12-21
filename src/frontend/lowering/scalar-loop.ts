@@ -35,7 +35,7 @@ function pureLookup(fn: ts.FunctionDeclaration) {
       Number(index.right.text) < (strings.get(v.expression.text)?.length ?? 0)
   }
   for (const statement of fn.body.statements) {
-    if (ts.isReturnStatement(statement)) return !!statement.expression && text(statement.expression)
+    if (ts.isReturnStatement(statement)) return statement === fn.body.statements.at(-1) && !!statement.expression && text(statement.expression)
     if (!ts.isVariableStatement(statement)) return false
     for (const { name, initializer } of statement.declarationList.declarations) {
       if (!ts.isIdentifier(name) || name.text === input || !initializer || !ts.isStringLiteral(initializer)) return false
@@ -60,15 +60,17 @@ export function scalarLoop(loop: ts.ForStatement, bindings: Bindings): Statement
   const counter = declaration.name
   if (!ts.isIdentifier(counter) || !bindings.isScriptBinding(counter) || !declaration.initializer ||
       !ts.isNumericLiteral(declaration.initializer) || !ts.isIdentifier(condition.left) ||
-      !ts.isIdentifier(incrementor.operand) || condition.left.text !== (counter as ts.Identifier).text || incrementor.operand.text !== (counter as ts.Identifier).text) return []
+      !ts.isIdentifier(incrementor.operand) || condition.left.text !== counter.text || incrementor.operand.text !== counter.text) return []
+  const counterName = counter.text
   const lo = Number(declaration.initializer.text), hi = Number(condition.right.text)
   if (!Number.isInteger(lo) || !Number.isInteger(hi) || lo < 0 || hi > 255 || hi - lo < 8) return []
   const values = new Map<string, Scalar>()
   const guards: Expression[] = []
   const setup: Statement[] = [], body: Statement[] = [], commit: Statement[] = []
+  const callees = new Set<string>()
   const outputs = new Map<string, string>()
   const index = bindings.allocate('scalar_index')
-  values.set((counter as ts.Identifier).text, { value: name(index), bound: hi })
+  values.set(counterName, { value: name(index), bound: hi })
   function read(id: ts.Identifier, type: 'string' | 'number'): Scalar {
     requireShape(bindings.isScriptBinding(id))
     const known = values.get(id.text)
@@ -105,7 +107,7 @@ export function scalarLoop(loop: ts.ForStatement, bindings: Bindings): Statement
     if (ts.isIdentifier(v)) return read(v, 'string').value
     if (ts.isStringLiteral(v)) return str(v.text)
     if (ts.isBinaryExpression(v) && v.operatorToken.kind === ts.SyntaxKind.PlusToken) return binary('.', text(v.left), text(v.right))
-    requireShape(ts.isCallExpression(v) && !v.questionDotToken)
+    requireShape(ts.isCallExpression(v) && !ts.isOptionalChain(v))
     const fn = v.expression
     if (ts.isPropertyAccessExpression(fn) && fn.name.text === 'fromCharCode' && ts.isIdentifier(fn.expression) &&
         bindings.isStandard(fn.expression, 'String') && !bindings.isScriptReference(fn.expression)) {
@@ -117,20 +119,21 @@ export function scalarLoop(loop: ts.ForStatement, bindings: Bindings): Statement
         return invoke('Chr', binary('&', invoke('Integer', scalar.value), invoke('Integer', num(65535))))
       }).reduce((a, b) => binary('.', a, b))
     }
-    requireShape(ts.isIdentifier(fn) && v.arguments.length === 1)
+    requireShape(ts.isIdentifier(fn) && v.arguments.length === 1 && !ts.isSpreadElement(v.arguments[0]!))
     const arg = v.arguments[0]!
     if (['decodeURI', 'decodeURIComponent'].includes(fn.text) && bindings.isStandard(fn, fn.text) && !bindings.isScriptReference(fn))
       return invoke('ts_runtime_uriDecode', text(arg), str(fn.text === 'decodeURI' ? ';/?:@&=+$,#' : ''))
     const decl = bindings.symbol(fn).valueDeclaration
     requireShape(decl && ts.isFunctionDeclaration(decl) && decl.name && bindings.scriptFunction(decl) &&
-      pureLookup(decl) && ts.isIdentifier(arg) && arg.text === (counter as ts.Identifier).text)
+      pureLookup(decl) && ts.isIdentifier(arg) && arg.text === counterName)
+    callees.add(fn.text)
     const table = bindings.allocate('scalar_table')
     setup.push(assign(table, invoke('ts_runtime_loopTable', str(fn.text), name(bindings.identifier(decl.name)))))
     guards.push(name(table))
     return { kind: 'indexed', object: name(table), index: invoke('Integer', binary('+', name(index), num(1))) }
   }
   function write(id: ts.Identifier, scalar: Scalar) {
-    requireShape(bindings.isScriptBinding(id) && id.text !== (counter as ts.Identifier).text && !outputs.has(id.text))
+    requireShape(bindings.isScriptBinding(id) && id.text !== counterName && !outputs.has(id.text))
     const slot = bindings.allocate('scalar_result')
     outputs.set(id.text, slot)
     body.push(assign(slot, scalar.value))
@@ -165,9 +168,10 @@ export function scalarLoop(loop: ts.ForStatement, bindings: Bindings): Statement
         write(d.name, value)
       }
     }
-    requireShape(test && outputs.size && outputs.size < 16)
-    for (const key of [(counter as ts.Identifier).text, ...outputs.keys()]) guards.push(invoke('ts_runtime_loopWritable', str(key)))
-    guards.push(binary('==', invoke('ts_runtime_loopInput', str((counter as ts.Identifier).text)), num(lo)))
+    requireShape(test && outputs.size && outputs.size < 16 && !callees.has(counterName))
+    for (const key of callees) requireShape(!outputs.has(key))
+    for (const key of [counterName, ...outputs.keys()]) guards.push(invoke('ts_runtime_loopWritable', str(key)))
+    guards.push(binary('==', invoke('ts_runtime_loopInput', str(counterName)), num(lo)))
     body.push({ kind: 'if', test: { kind: 'unary', operator: '!', operand: test }, then: [{ kind: 'break' }] })
     const flush: Statement[] = []
     for (const [key, slot] of outputs) {
@@ -177,7 +181,7 @@ export function scalarLoop(loop: ts.ForStatement, bindings: Bindings): Statement
         values.get(key)!.bound === 'string' ? name(saved) : invoke('Float', name(saved))) })
     }
     commit.push(assign(index, binary('+', name(index), num(1))))
-    flush.push({ kind: 'expression', expression: invoke('ts_runtime_scriptWrite', str((counter as ts.Identifier).text), num(1), name(index)) })
+    flush.push({ kind: 'expression', expression: invoke('ts_runtime_scriptWrite', str(counterName), num(1), name(index)) })
     return [...setup, { kind: 'if', test: guards.reduce((a, b) => binary('&&', a, b)), then: [
       assign(index, num(lo)),
       { kind: 'try', body: [{ kind: 'while', test: binary('<=', name(index), num(hi)), body: [...body, ...commit] }],

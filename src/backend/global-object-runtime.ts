@@ -70,6 +70,8 @@ export const scriptGlobalRuntime = `ts_runtime_scriptDeclare(key, value := unset
 }
 
 ts_runtime_loopInput(key) {
+    if ts_runtime_scriptLexicals().Has(key)
+        return ts_runtime_undefined()
     return ts_runtime_globalObject().Get(key, ts_runtime_undefined())
 }
 

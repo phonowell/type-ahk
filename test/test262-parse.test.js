@@ -400,3 +400,22 @@ test('module discovery includes literal eval imports', async () => {
   const { specifiers } = moduleRequests('main.js', `eval("import('./lib.js');")`)
   assert.deepEqual([...specifiers], ['./lib.js'])
 })
+
+test('scalar loop tables exclude calls with observable effects', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/main.ts'
+  for (const effect of ['', 'calls++;']) {
+    writeFileSync(entry, `// @ts-nocheck
+      var calls = 0;
+      function lookup(n) { var alphabet = 'ab'; ${effect} return alphabet[n & 1]; }
+      for (var n = 0; n <= 15; n++) {
+        var s = '' + lookup(n);
+        if (s === 'a') continue;
+        break;
+      }`)
+    const result = compile({ entry, javaScriptSourceType: 'script' })
+    assert.ok(result.ok, JSON.stringify(result.diagnostics))
+    assert.equal(result.code.includes('ts_runtime_loopTable("lookup"'), !effect)
+  }
+})
