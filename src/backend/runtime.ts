@@ -306,7 +306,24 @@ ts_runtime_runContinuation(result) {
         return items[position + 1]
     return ts_runtime_dynamicRead(items, ts_runtime_propertyKey(index))
 }`,
-  arraySet: `ts_runtime_arraySet(items, index, value) {
+  arraySet: `ts_runtime_appendRange(items, first, last, cursor, limit) {
+    if Type(items) != "Array" || !(first is Float && last is Float && cursor is Float && limit is Float)
+        || cursor != items.Length || !(limit > cursor + 1 && last > first)
+        || Abs(first) > 2147483647 || Abs(last) > 2147483647 || limit > 16777216
+        || first != Floor(first) || last != Floor(last) || limit != Floor(limit)
+        || ObjGetBase(items) != Array.Prototype || ObjHasOwnProp(items, "ts_runtime_arrayPropertyState")
+        || ObjHasOwnProp(items, "ts_runtime_prototypeOverride") || ts_runtime_arrayHasIndexedPrototype()
+        return 0
+    count := Integer(Min(last - first, limit - cursor - 1, 65536))
+    if items.Capacity < items.Length + count
+        items.Capacity := items.Length + count
+    items.Push(first)
+    Loop count - 1
+        items.Push(first + A_Index)
+    return Float(count)
+}
+
+ts_runtime_arraySet(items, index, value) {
     if index is Float && Type(items) == "Array" && index >= 0 && index < 16777216
         && (position := Integer(index)) == index {
         if !ObjHasOwnProp(items, "ts_runtime_arrayPropertyState") {
@@ -529,7 +546,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   functionSource: ['functionArity'],
   arrayPush: ['arrayLike'],
   arrayGet: ['dynamicDispatch'],
-  arraySet: ['dynamicDispatch'],
+  arraySet: ['dynamicDispatch', 'arrayLike'],
   arrayProperties: ['arraySize', 'propertyDescriptors', 'callWithReceiver', 'classKey'],
   typedArrayIndex: ['arrayKey', 'numberString', 'looseEqual'],
   arrayLike: ['dynamicDispatch', 'objectConvert', 'iterator'],

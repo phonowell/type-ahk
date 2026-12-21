@@ -71,3 +71,7 @@ A bounded script loop can evaluate a closed prefix in local scalar slots while a
 continue guard holds. Every external input and output must be guarded. Only total
 byte-to-string functions over literal tables can be cached. If an operation throws
 or the guard fails, resume ordinary execution at the first uncommitted iteration.
+
+Contiguous number stores to a plain array may be batched before a fixed index
+check. Execute the boundary iteration normally. Recheck the receiver, indexed
+prototypes and numeric inputs after each branch.

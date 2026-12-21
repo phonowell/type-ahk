@@ -1,3 +1,4 @@
+import { arrayRangePrefix } from './array-range.js'
 import { scalarLoop } from './scalar-loop.js'
 import { lowerFinally } from './finally.js'
 import ts from 'typescript'
@@ -211,7 +212,9 @@ export class StatementLowering {
       const counted = this.countedLoop(node, body, scope)
       if (counted) return [counted]
       if (!incrementor || !this.continuesLoop(statement, node)) {
-        return [...init, { kind: 'while', test, body: [...body, ...next],
+        const prefix = scope.suspensionSites ? [] : arrayRangePrefix(node, this.context.bindings)
+        if (prefix.length) this.context.runtime.add('arraySet')
+        return [...init, { kind: 'while', test, body: [...prefix, ...body, ...next],
           ...(condition && { source: sourcePosition(condition) }) }]
       }
       if (!scope.suspensionSites) init.push(...scalarLoop(node, this.context.bindings))
