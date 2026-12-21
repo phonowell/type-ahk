@@ -20,6 +20,7 @@ export interface CharacterSetPattern {
   readonly greedy: boolean
   readonly start: boolean
   readonly end: boolean
+  readonly emptyStart: boolean
 }
 
 const whitespaceRanges: readonly Range[] = [
@@ -90,10 +91,12 @@ function atomRanges(node: PatternNode, dotAll: boolean, limit: number): readonly
 }
 
 function prepareCharacterSet(rewritten: string, flags: string, unicode: boolean): CharacterSetPattern | undefined {
-  // The PCRE path handles case folding, line anchors, and expressions with captures.
-  if (/[im]/.test(flags)) return
+  if (flags.includes('i')) return
   const root = regjsparser.parse(rewritten, unicode ? 'u' : '', regexpParserFeatures)
-  const body = root.type === 'alternative' ? [...root.body] : [root]
+  const emptyStart = root.type === 'disjunction' && root.body.length === 2 &&
+    root.body[0]?.type === 'anchor' && root.body[0].kind === 'start'
+  const branch = emptyStart ? root.body[1]! : root
+  const body = branch.type === 'alternative' ? [...branch.body] : [branch]
   const first = body[0]
   const last = body.at(-1)
   const start = first?.type === 'anchor' && first.kind === 'start'
@@ -115,11 +118,12 @@ function prepareCharacterSet(rewritten: string, flags: string, unicode: boolean)
   if (atom.type === 'group' && atom.behavior === 'ignore' && !atom.modifierFlags && atom.body.length === 1) {
     atom = atom.body[0]!
   }
+  if (flags.includes('m') && (emptyStart || minimum !== 1 || maximum !== 1)) return
   const ranges = atomRanges(atom, flags.includes('s'), unicode ? 0x110000 : 0x10000)
   if (!ranges) return
   const asHex = (value: number) => value.toString(16).padStart(6, '0')
   const encoded = ranges.map(([first, last]) => asHex(first) + asHex(last)).join('')
-  return { ranges: encoded.match(/.{1,3072}/g) ?? [], minimum, maximum, greedy, start, end }
+  return { ranges: encoded.match(/.{1,3072}/g) ?? [], minimum, maximum, greedy, start, end, emptyStart }
 }
 
 // PCRE consumes supplementary characters as one point. Only fuse adjacent

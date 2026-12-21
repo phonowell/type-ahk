@@ -560,6 +560,7 @@ export class ExpressionLowering {
           { kind: 'array', elements: set.ranges.map(value => ({ kind: 'string', value })) },
           { kind: 'number', value: set.minimum }, { kind: 'number', value: set.maximum },
           { kind: 'boolean', value: set.greedy }, { kind: 'boolean', value: set.start }, { kind: 'boolean', value: set.end },
+          { kind: 'boolean', value: set.emptyStart },
         ],
       })
     }

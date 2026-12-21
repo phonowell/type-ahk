@@ -42,7 +42,7 @@ export function regexpProtocols(): string {
     flags: 'u',
   }
   const split = RegExp.prototype[Symbol.split].call(splitter as any, 'a,b,c', 2)
-  return [...custom, ...status, replaced, captured, searchIndex, startAt, matches,
+  return [/^.$/msu.test("\ud800"), /^.$/m.test("ab\u2028x"), "\ud834\udf06".match(/^|\udf06/ug)?.length, ...custom, ...status, replaced, captured, searchIndex, startAt, matches,
     flagsSeen, split.join('/'), regexpProperties(), subclassReads(), recompile(), captureNames(), dynamicPatterns()].join('|')
 }
 

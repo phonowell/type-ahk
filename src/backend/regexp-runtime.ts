@@ -1,4 +1,6 @@
-export const regexpRuntime = `class ts_runtime_RegExp {
+export const regexpRuntime = `ts_runtime_lineTerminator(unit) => unit == 10 || unit == 13 || unit == 0x2028 || unit == 0x2029
+
+class ts_runtime_RegExp {
     ts_runtime_intrinsicPrototype() => ts_runtime_regexpIntrinsic()["prototype"]
 
     __New(source, flags, chunks := unset, surrogate := 0, characterSet := false, captureNames := false) {
@@ -207,7 +209,11 @@ export const regexpRuntime = `class ts_runtime_RegExp {
         minimum := plan[2], maximum := plan[3]
         greedy := plan[4], atStart := plan[5], atEnd := plan[6]
         unicode := this.Unicode || this.UnicodeSets
-        if start > length + 1 || (atStart && start != 1)
+        if plan.Length >= 7 && plan[7] && start == 1 {
+            width := 0
+            return 1
+        }
+        if start > length + 1 || (atStart && !this.Multiline && start != 1)
             return 0
         if !this.CharacterTable
             this.CharacterTable := ts_runtime_regexpCharacterTable(plan[1], unicode)
@@ -232,6 +238,18 @@ export const regexpRuntime = `class ts_runtime_RegExp {
                     point := 0x10000 + ((point - 0xD800) << 10) + lowUnit - 0xDC00
                     units := 2
                 }
+            }
+            if this.Multiline && (atStart || atEnd) {
+                if (!atStart || !offset || ts_runtime_lineTerminator(NumGet(subject, offset * 2 - 2, "UShort")))
+                    && (!atEnd || offset + units == length || ts_runtime_lineTerminator(NumGet(subject, (offset + units) * 2, "UShort")))
+                    && (NumGet(table, point >> 3, "UChar") & (1 << (point & 7))) {
+                    width := units
+                    return offset + 1
+                }
+                if this.Sticky
+                    return 0
+                offset += units
+                continue
             }
             if NumGet(table, point >> 3, "UChar") & (1 << (point & 7)) {
                 offset += units

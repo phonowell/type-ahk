@@ -23,3 +23,5 @@ Character sets without a Unicode flag consume individual UTF-16 code units, incl
 | UR9 | The differential fixture checks Unicode 17 property membership for code points whose properties changed in later Unicode versions. |
 
 [ECMAScript 2024 RegExp.prototype.compile](https://tc39.es/ecma262/2024/multipage/additional-ecmascript-features-for-web-browsers.html#sec-regexp.prototype.compile)
+
+Single-character multiline patterns recognize all four line terminators, paired code points and isolated surrogate units. A leading start-anchor alternative can return an empty match before the character-set branch, including when advancing past a surrogate pair.
