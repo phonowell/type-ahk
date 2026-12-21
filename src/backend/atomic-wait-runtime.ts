@@ -1,4 +1,11 @@
-export const atomicWaitRuntime = `ts_runtime_atomicWait(method, view := unset, index := unset, expected := unset, timeout := unset, extra*) {
+export const atomicWaitRuntime = `ts_runtime_agentCanSuspend(enabled := unset) {
+    static allowed := true
+    if IsSet(enabled)
+        allowed := enabled
+    return allowed
+}
+
+ts_runtime_atomicWait(method, view := unset, index := unset, expected := unset, timeout := unset, extra*) {
     if !IsSet(view) || (Type(view) != "ts_runtime_Int32Array" && Type(view) != "ts_runtime_BigInt64Array")
         throw TypeError("Atomics waits require Int32Array or BigInt64Array")
     shared := view.Buffer is ts_runtime_SharedArrayBuffer
@@ -26,6 +33,8 @@ export const atomicWaitRuntime = `ts_runtime_atomicWait(method, view := unset, i
         duration := ts_runtime_numberConstant("positiveInfinity")
     duration := Max(0, duration)
     asynchronous := method == "waitAsync"
+    if !asynchronous && !ts_runtime_agentCanSuspend()
+        throw TypeError("The current agent cannot suspend")
     prior := A_IsCritical
     Critical("On")
     try {

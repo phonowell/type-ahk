@@ -140,7 +140,9 @@ function execute(test, folder) {
   if (result.javaScriptPackages) return { status: 'adaptation failure', reason: 'Compilation selected a JavaScript package' }
   const observeModules = result.code.includes('ts_runtime_moduleErrorObserver(value := unset) {')
     ? 'ts_runtime_moduleErrorObserver(type_ahk_test262_error)\n' : ''
-  writeFileSync(script, '\ufeff' + result.code.replace('#Requires AutoHotkey v2.0\n', '$&' + reportError(harness.has('sta.js')) + observeModules))
+  const agent = test.flags.includes('CanBlockIsFalse') && result.code.includes('ts_runtime_agentCanSuspend(enabled := unset)')
+    ? 'ts_runtime_agentCanSuspend(false)\n' : ''
+  writeFileSync(script, '\ufeff' + result.code.replace('#Requires AutoHotkey v2.0\n', '$&' + reportError(harness.has('sta.js')) + observeModules + agent))
   // Generated property-escape cases build strings spanning the whole Unicode
   // code space before executing their assertions.
   const timeout = test.path.startsWith('built-ins/RegExp/property-escapes/generated/') &&

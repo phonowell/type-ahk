@@ -3,6 +3,11 @@ export function functionPrototypeInvocation(): string {
   const derived = new DerivedFunction('x', 'return x + 4')
   if (derived(3) !== 7 || derived.length !== 1 || Object.getPrototypeOf(derived) !== DerivedFunction.prototype)
     throw new Error('derived function')
+  const globals = globalThis as any
+  const read = Function('return liveFixture()')
+  globals.liveFixture = () => 17
+  if (read() !== 17) throw new Error('global function lookup')
+  delete globals.liveFixture
   let serial = 2
   const parameter = { toString() { return 'slot' + serial++ } }
   const sum = Function(parameter as any, parameter as any, 'return slot2 + slot3')

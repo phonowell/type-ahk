@@ -18,6 +18,12 @@ export type LiteralFunction = FunctionSource
   | { readonly evaluation: ts.ArrowFunction; readonly direct: boolean }
   | { readonly alternatives: readonly { readonly arguments: readonly string[]; readonly function: FunctionSource }[] }
 
+const constructorBodies = new WeakSet<ts.SourceFile>()
+
+export function isFunctionConstructorBody(file: ts.SourceFile): boolean {
+  return constructorBodies.has(file)
+}
+
 const evalBodies = new WeakMap<ts.Node, ts.ConciseBody>()
 const directEvalSources = new WeakMap<ts.SourceFile, ts.CallExpression>()
 
@@ -154,6 +160,7 @@ export function literalFunctions(
         ? javaScriptGrammar(path, expression, 'script') : expression
       const text = `// @ts-nocheck\nexport default ${typeof normalized === 'string' ? normalized : expression}\n`
       const generated = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
+      constructorBodies.add(generated)
       setGeneratedOrigin(generated, node)
       const statement = generated.statements[0]
       if (!statement || !ts.isExportAssignment(statement) || !ts.isParenthesizedExpression(statement.expression) ||

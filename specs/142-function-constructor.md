@@ -22,3 +22,5 @@ After argument coercion, function constructors reject leading hashbangs in param
 For a repeated argument with a counter-based string conversion, precompile bounded candidates from the initial counter. Coerce once per actual argument in order and require exact matches. Parse Annex B HTML comments in literal parameter strings under the script goal.
 
 Empty direct subclasses of Function and special function constructors accept literal arguments. Use the derived prototype and check the original superclass and default constructor at runtime. Reassigned bindings and changed bases follow ordinary construction.
+
+Unresolved names in literal function constructor bodies consult the live global object at invocation, including functions installed after compilation. Parenthesized assignment targets do not confer a function name.

@@ -59,6 +59,7 @@ test('AW4 optional constructor probes and atomic index coercion', async t => {
   const result = compile({ entry, javaScriptSourceType: 'script' })
   assert.ok(result.ok, JSON.stringify(result.diagnostics))
   const wait = result.code.slice(result.code.indexOf('ts_runtime_atomicWait(method,'))
+  assert.match(wait, /duration := Max\(0, duration\)[\s\S]*?if !asynchronous && !ts_runtime_agentCanSuspend\(\)[\s\S]*?view.Read\(position\)/)
   assert.match(wait, /length := view.Count\s+position := ts_runtime_bufferIndex[^\n]*\s+if position >= length/)
 })
 

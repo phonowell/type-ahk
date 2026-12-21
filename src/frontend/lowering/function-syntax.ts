@@ -38,7 +38,7 @@ export function inferredFunctionName(node: ts.Expression): string {
   if (ts.isBinaryExpression(context) && context.right === value && [ts.SyntaxKind.EqualsToken, ts.SyntaxKind.BarBarEqualsToken,
     ts.SyntaxKind.AmpersandAmpersandEqualsToken, ts.SyntaxKind.QuestionQuestionEqualsToken].includes(context.operatorToken.kind)) {
     let left = context.left
-    while (ts.isParenthesizedExpression(left) || ts.isNonNullExpression(left)) left = left.expression
+    while (ts.isNonNullExpression(left)) left = left.expression
     if (ts.isIdentifier(left)) return left.text
   }
   return ''
