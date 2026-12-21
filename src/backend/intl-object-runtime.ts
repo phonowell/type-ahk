@@ -47,8 +47,10 @@ class ts_runtime_IntlInstance extends ts_runtime_RecordMap {
 ts_runtime_installIntlConstructor(namespace, label, native, supported, callable, methods, properties, bound) {
     prototype := ts_runtime_RecordMap()
     construct := ts_runtime_constructIntl.Bind(native, prototype)
+    legacy := label == "NumberFormat" || label == "DateTimeFormat"
+    invoke := legacy ? ts_runtime_chainIntl.Bind(native, prototype) : callable ? construct : ts_runtime_intlRequiresNew
     constructor := ts_runtime_IntrinsicFunction(label, label == "Locale" ? 1.0 : 0.0,
-        callable ? construct : ts_runtime_intlRequiresNew, construct)
+        invoke, construct, legacy)
     ts_runtime_intrinsicProperty(namespace, label, constructor, true, true)
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
     ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
@@ -63,7 +65,7 @@ ts_runtime_installIntlConstructor(namespace, label, native, supported, callable,
     for key, member in properties
         ts_runtime_installIntlGetter(prototype, key, ts_runtime_getIntlProperty.Bind(native, member))
     for key, method in bound
-        ts_runtime_installIntlGetter(prototype, key, ts_runtime_getIntlBoundMethod.Bind(native, method[1], Float(method[2])))
+        ts_runtime_installIntlGetter(prototype, key, ts_runtime_getIntlBoundMethod.Bind(native, prototype, method[1], Float(method[2])))
 }
 
 ts_runtime_installIntlGetter(prototype, key, operation) {
@@ -73,6 +75,28 @@ ts_runtime_installIntlGetter(prototype, key, operation) {
 
 ts_runtime_constructIntl(native, prototype, args*) {
     return ts_runtime_IntlInstance(native.Call(args*), prototype)
+}
+
+ts_runtime_intlFallbackSymbol() {
+    static symbol := ts_runtime_SymbolValue("IntlLegacyConstructedSymbol")
+    return symbol
+}
+
+ts_runtime_chainIntl(native, prototype, receiver, args*) {
+    instance := ts_runtime_constructIntl(native, prototype, args*)
+    if !ts_runtime_objectIsPrototypeOf(prototype, receiver)
+        return instance
+    ts_runtime_defineOwnDescriptor(receiver, ts_runtime_intlFallbackSymbol(), ts_runtime_dataDescriptor(instance, false, false, false))
+    return receiver
+}
+
+ts_runtime_unwrapIntlReceiver(native, prototype, receiver) {
+    if receiver is ts_runtime_IntlInstance && receiver.ts_runtime_intlNative is native
+        return receiver
+    if (native == ts_runtime_IntlNumberFormat || native == ts_runtime_IntlDateTimeFormat)
+        && ts_runtime_objectIsPrototypeOf(prototype, receiver)
+        return ts_runtime_dynamicRead(receiver, ts_runtime_intlFallbackSymbol())
+    return receiver
 }
 
 ts_runtime_intlRequiresNew(*) {
@@ -86,6 +110,8 @@ ts_runtime_intlReceiver(native, receiver) {
 }
 
 ts_runtime_invokeIntl(native, prototype, member, receiver, args*) {
+    if member == "ResolvedOptions"
+        receiver := ts_runtime_unwrapIntlReceiver(native, prototype, receiver)
     instance := ts_runtime_intlReceiver(native, receiver)
     result := instance.%member%(args*)
     return result is ts_runtime_IntlLocale ? ts_runtime_IntlInstance(result, prototype) : result
@@ -96,7 +122,9 @@ ts_runtime_getIntlProperty(native, member, receiver, *) {
     return instance.%member%
 }
 
-ts_runtime_getIntlBoundMethod(native, member, arity, receiver, *) {
+ts_runtime_getIntlBoundMethod(native, prototype, member, arity, receiver, *) {
+    if member == "Format"
+        receiver := ts_runtime_unwrapIntlReceiver(native, prototype, receiver)
     instance := ts_runtime_intlReceiver(native, receiver)
     if !receiver.BoundMethods.Has(member)
         receiver.BoundMethods[member] := ts_runtime_IntrinsicFunction("", arity, ObjBindMethod(instance, member))

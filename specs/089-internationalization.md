@@ -35,3 +35,5 @@ Explicit combined rounding priorities `morePrecision` and `lessPrecision` still 
 Mixed precision requests expose both digit ranges and choose by rounding magnitude for standard, scientific and engineering notation. Nonstandard currency notation uses decimal defaults. Infinity keeps its sign with exceptZero. Regional locale lookup tries the likely script before discarding a requested region.
 
 Canonical locale parsing validates transformed language identifiers and fields, Unicode keys and duplicate singleton extensions before ICU conversion. Language and territory aliases use Windows ICU metadata. Explicit script and region override replacement defaults, and ambiguous territories consult likely subtags.
+
+NumberFormat and DateTimeFormat support legacy call receivers inheriting from their prototypes. Both share a non-writable, non-enumerable, non-configurable fallback symbol. Only format and resolvedOptions unwrap the fallback.

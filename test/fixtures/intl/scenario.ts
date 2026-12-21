@@ -118,7 +118,9 @@ function intlReflection(): string {
   const descriptor = constructor.value === NumberFormatter && constructor.configurable && constructor.writable &&
     !constructor.enumerable && format.configurable && !format.enumerable && !format.set && format.get!.length === 0
   const bound = formatter === number.format && formatter === Reflect.get(NumberFormatter.prototype, 'format', number)
-  return [identity, descriptor, bound, formatter(1234), resolved.call(number).locale,
+  const legacy = Object.create(NumberFormatter.prototype)
+  const chained = NumberFormatter.call(legacy, "en-US")
+  return [legacy === chained, chained.format(123), Object.getOwnPropertySymbols(legacy)[0]?.description, identity, descriptor, bound, formatter(1234), resolved.call(number).locale,
     Object.prototype.toString.call(list), locales.join(','), failures].join('/')
 }
 
