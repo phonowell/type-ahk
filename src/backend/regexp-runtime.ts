@@ -215,6 +215,29 @@ class ts_runtime_RegExp {
         }
         if start > length + 1 || (atStart && !this.Multiline && start != 1)
             return 0
+        if plan.Length >= 8 && plan[8] != "" && !this.Multiline && !this.Sticky && length - start > 1024 {
+            if plan.Length == 8 {
+                units := ""
+                Loop StrLen(plan[8]) // 6
+                    units .= Chr(Integer("0x" . SubStr(plan[8], 6 * A_Index - 5, 6)))
+                plan.Push(units)
+            }
+            ; wcspbrk stops at NUL. Resume after each embedded NUL since it
+            ; cannot belong to the nonzero BMP search set.
+            subject := StrPtr(input)
+            offset := start - 1
+            while offset < length {
+                pointer := subject + offset * 2
+                found := DllCall("ucrtbase\\wcspbrk", "Ptr", pointer, "WStr", plan[9], "CDecl Ptr")
+                if found {
+                    width := 1
+                    return atStart ? 0 : (found - subject) // 2 + 1
+                }
+                offset += DllCall("ucrtbase\\wcslen", "Ptr", pointer, "CDecl UPtr") + 1
+            }
+            width := length
+            return atStart ? 1 : 0
+        }
         if !this.CharacterTable
             this.CharacterTable := ts_runtime_regexpCharacterTable(plan[1], unicode)
         table := this.CharacterTable.Ptr

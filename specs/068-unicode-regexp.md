@@ -25,3 +25,5 @@ Character sets without a Unicode flag consume individual UTF-16 code units, incl
 [ECMAScript 2024 RegExp.prototype.compile](https://tc39.es/ecma262/2024/multipage/additional-ecmascript-features-for-web-browsers.html#sec-regexp.prototype.compile)
 
 Single-character multiline patterns recognize all four line terminators, paired code points and isolated surrogate units. A leading start-anchor alternative can return an empty match before the character-set branch, including when advancing past a surrogate pair.
+
+Long single-set searches and anchored repetitions preserve UTF-16 indices across embedded NUL and supplementary characters. Only nonzero, non-surrogate BMP search sets use native wide string scans.

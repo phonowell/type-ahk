@@ -1,4 +1,7 @@
 export function unicodeRegex(): string {
+  const longText = '😀'.repeat(600) + String.fromCharCode(0) + 'a'
+  if (!/^\D+$/u.test(longText) || /^\D+$/u.test(longText + '8') || /\d/u.exec(longText + '8')?.index !== longText.length)
+    throw new Error('character search past embedded zero')
   const pair = /(?:A|[\uD83C-\uD83D][\uDE00-\uDE02])/dg
   const paired = pair.exec('x😃😀')!
   const pattern = /(?<emoji>\u{1F600})([a-z]+)?()/duy

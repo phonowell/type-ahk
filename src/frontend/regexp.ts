@@ -21,6 +21,7 @@ export interface CharacterSetPattern {
   readonly start: boolean
   readonly end: boolean
   readonly emptyStart: boolean
+  readonly scanUnits: string
 }
 
 const whitespaceRanges: readonly Range[] = [
@@ -123,7 +124,16 @@ function prepareCharacterSet(rewritten: string, flags: string, unicode: boolean)
   if (!ranges) return
   const asHex = (value: number) => value.toString(16).padStart(6, '0')
   const encoded = ranges.map(([first, last]) => asHex(first) + asHex(last)).join('')
-  return { ranges: encoded.match(/.{1,3072}/g) ?? [], minimum, maximum, greedy, start, end, emptyStart }
+  // An unanchored single atom can search a small BMP set directly. A
+  // whole-string repetition can instead search its complement for a failure.
+  const scan = !start && !end && minimum === 1 && maximum === 1 ? ranges
+    : start && end && minimum <= 1 && maximum === -1 ? invertRanges(ranges, unicode ? 0x110000 : 0x10000) : []
+  let scanUnits = ''
+  if (scan.every(([lo, hi]) => lo > 0 && hi <= 0xffff && (hi < 0xd800 || lo > 0xdfff)) &&
+      scan.reduce((n, [lo, hi]) => n + hi - lo + 1, 0) <= 128) {
+    for (const [lo, hi] of scan) for (let point = lo; point <= hi; point++) scanUnits += asHex(point)
+  }
+  return { ranges: encoded.match(/.{1,3072}/g) ?? [], minimum, maximum, greedy, start, end, emptyStart, scanUnits }
 }
 
 // PCRE consumes supplementary characters as one point. Only fuse adjacent
