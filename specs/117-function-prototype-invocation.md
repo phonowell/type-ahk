@@ -13,3 +13,5 @@
 Runtime function source compilation, the complete reflection of source function names and arities, and remaining function prototype properties are tracked in the runtime coverage inventory.
 
 [ECMAScript 2024 function prototype](https://262.ecma-international.org/15.0/#sec-properties-of-the-function-prototype-object)
+
+Writes through callable objects respect inherited accessors and nonwritable properties, including the throwing setters for caller and arguments.

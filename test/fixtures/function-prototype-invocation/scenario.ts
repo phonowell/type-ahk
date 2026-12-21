@@ -34,6 +34,13 @@ function classSources(): string {
   const DynamicSource = class {
     ['work'] /* marker */ () {}
   }
+  for (const fn of [NativeSource.run, () => 1, NativeSource]) {
+    for (const key of ['caller', 'arguments']) {
+      let blocked = false
+      try { (fn as any)[key] = {} } catch (error) { blocked = error instanceof TypeError }
+      if (!blocked) throw new Error('restricted function property')
+    }
+  }
   const caller = Object.getOwnPropertyDescriptor(Function.prototype, 'caller')!
   const args = Object.getOwnPropertyDescriptor(Function.prototype, 'arguments')!
   let rejected = false
