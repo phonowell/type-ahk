@@ -109,6 +109,7 @@ function recompile(): string {
   class Derived extends RegExp {
     replaceText(text: string) { return super[Symbol.replace](text, 'z') }
   }
+  if ((Derived[Symbol.species] as unknown) !== Derived) throw new Error('inherited species')
   if (new Derived('x', 'g').replaceText('xx') !== 'zz') throw new Error('inherited replacement')
   const subclass = new Derived('x')
   const subclassUpdated = regex.compile.call(subclass, 'after') === subclass && subclass.test('after')

@@ -1,4 +1,13 @@
 export function proxyOperations(): string {
+  const handle = Proxy.revocable(function () {}, {
+    get() { handle.revoke(); return undefined },
+  })
+  try {
+    Reflect.construct(handle.proxy, [])
+    throw new Error('revoked constructor accepted')
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error
+  }
   class Replacement {
     constructor() { return new Proxy(this, {}) }
   }

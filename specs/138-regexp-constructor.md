@@ -18,3 +18,5 @@ Dynamic patterns remain subject to AutoHotkey engine differences in grammar and 
 [RegExp constructor](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-regexp-constructor)
 
 Runtime Unicode character classes reject escaped B, k and NUL. Raw NUL code units are encoded for the host pattern engine without truncating the pattern.
+
+RegExp subclasses inherit the Symbol.species getter with the subclass as receiver.

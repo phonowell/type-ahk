@@ -32,6 +32,23 @@ ts_runtime_isConstructor(value) {
         ObjHasOwnProp(value, "ts_runtime_generatedClass")
 }
 
+ts_runtime_allocationPrototype(constructor) {
+    prototype := ts_runtime_constructorPrototype(constructor)
+    if ts_runtime_isObjectValue(prototype)
+        return prototype
+    ; GetFunctionRealm checks revocation after the observable prototype read.
+    loop {
+        if Type(constructor) == "ts_runtime_Proxy" {
+            if !constructor.Handler
+                throw TypeError("Revoked constructor proxy")
+            constructor := constructor.Target
+        } else if ObjHasOwnProp(constructor, "ts_runtime_boundConstructor") {
+            constructor := constructor.ts_runtime_boundConstructor
+        } else
+            return prototype
+    }
+}
+
 ts_runtime_constructorPrototype(constructor) {
     if constructor is ts_runtime_RecordMap
         return constructor["prototype"]
@@ -66,7 +83,7 @@ ts_runtime_constructWithTarget(constructor, newTarget, args*) {
     targets.Push(context)
     try {
         if source {
-            prototype := ts_runtime_constructorPrototype(newTarget)
+            prototype := ts_runtime_allocationPrototype(newTarget)
             instance := ts_runtime_RecordMap()
             if ts_runtime_isObjectValue(prototype)
                 instance.PrototypeLink := prototype
@@ -194,7 +211,7 @@ ts_runtime_constructClassWithTarget(constructor, newTarget, args*) {
         intrinsic.ts_runtime_validateArguments.Call(args*)
     if intrinsic && !ObjHasOwnProp(intrinsic, "ts_runtime_classBaseFactory") &&
         (!ObjHasOwnProp(intrinsic, "NativeClass") || intrinsic.ConstructorBody != intrinsic.NativeClass) {
-        prototype := ts_runtime_constructorPrototype(newTarget)
+        prototype := ts_runtime_allocationPrototype(newTarget)
         instance := ObjHasOwnProp(intrinsic, "ts_runtime_objectConstructor")
             ? ts_runtime_RecordMap() : intrinsic.Construct(args*)
         if ts_runtime_isObjectValue(prototype)
@@ -212,7 +229,7 @@ ts_runtime_constructClassWithTarget(constructor, newTarget, args*) {
                 throw ts_runtime_RangeError("Invalid typed array length")
             args[1] := Float(count)
         }
-        prototype := ts_runtime_constructorPrototype(newTarget)
+        prototype := ts_runtime_allocationPrototype(newTarget)
         if !(prototype is intrinsic.NativeClass) {
             instance := intrinsic.Construct(args*)
             if ts_runtime_isObjectValue(prototype)

@@ -1,10 +1,16 @@
-export const builtinClassRuntime = String.raw`ts_runtime_builtinClass(kind, base, initializer, methods, fields) {
+export const builtinClassRuntime = String.raw`ts_runtime_inheritedRegExpSpecies(receiver) {
+    return ts_runtime_regexpIntrinsic().ReadProperty(ts_runtime_wellKnownSymbol("species"), receiver)
+}
+
+ts_runtime_builtinClass(kind, base, initializer, methods, fields) {
     static classes := Map()
     if classes.Has(kind)
         return classes[kind]
     adapter := ts_runtime_createClass(base)
     if kind == "Array"
         adapter.DefineProp("ts_runtime_staticArrayConstructor", {Value: true})
+    if kind == "RegExp"
+        adapter.DefineProp("ts_runtime_symbol_species", {Get: ts_runtime_inheritedRegExpSpecies})
     prototype := adapter.Prototype
     prototype.DefineProp("ts_runtime_builtinPrototype", {Value: kind})
     if initializer

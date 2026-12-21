@@ -303,3 +303,13 @@ test('script lexical declarations can shadow builtins independently of the globa
   assert.match(result.code, /ts_local := ts_Array/)
   assert.match(result.code, /ts_builtin := .*ts_runtime_globalObject/)
 })
+
+test('script throw evaluates unresolved identifiers at runtime', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/throw.ts'
+  writeFileSync(entry, '// @ts-nocheck\nfunction resolve() { throw missing }')
+  const result = compile({ entry, javaScriptSourceType: 'script' })
+  assert.ok(result.ok, JSON.stringify(result.diagnostics))
+  assert.match(result.code, /ts_runtime_scriptRead\("missing"\)/)
+})

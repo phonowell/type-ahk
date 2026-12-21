@@ -12,3 +12,5 @@ Specialized typed array and built-in instance paths that directly access host st
 [ECMAScript Proxy internal methods](https://262.ecma-international.org/15.0/#sec-proxy-object-internal-methods-and-internal-slots)
 
 Nested proxies forward iteration, numeric keys and descriptors to their targets. A forwarded definition of a function prototype updates its constructor slot and preserves a transition to nonwritable. Boxed strings can own numeric properties beyond their immutable text.
+
+When a constructor prototype read produces a non-object, allocation checks for revoked proxies through bound and proxy targets before selecting the default prototype.

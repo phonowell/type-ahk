@@ -587,7 +587,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayAt: ['undefined'],
   isNullish: ['null', 'undefined'],
   runtimeClass: ['reflect', 'undefined', 'null', 'construct', 'receiverFunction', 'functionArity', 'classKey'],
-  builtinClass: ['classKey', 'numberFormat', 'stringCoerce', 'arithmetic'],
+  builtinClass: ['regexpIntrinsic', 'classKey', 'numberFormat', 'stringCoerce', 'arithmetic'],
   builtinArrayClass: ['builtinClass', 'arrayFactory', 'arrayAt'],
   builtinRegExpClass: ['builtinClass', 'regexp'],
   builtinErrorClass: ['builtinClass'],

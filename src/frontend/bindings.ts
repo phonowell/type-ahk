@@ -265,6 +265,7 @@ export class Bindings {
   }
 
   isCatchBinding(node: ts.Identifier): boolean {
+    if (!identifierSymbol(this.checker, node)) return false
     const declaration = this.symbol(node).valueDeclaration
     return !!declaration && ts.isVariableDeclaration(declaration) && ts.isCatchClause(declaration.parent)
   }

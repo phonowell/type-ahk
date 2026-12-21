@@ -1,7 +1,7 @@
 # 029 · Computed record keys and iteration
 
 - Computed record and class keys coerce dynamic values with the string hint and retain symbol identity. Record spread copies own enumerable string and symbol keys, calling each source getter at its position in the literal. A later field overwrites an earlier field with the same key.
-- Array spread into a record copies existing indices. String primitives contribute their UTF-16 indexed characters. Nullish values, numeric and boolean primitives, symbols, and plain callable values contribute no fields.
+- Array spread into a record copies existing indices. String primitives contribute their UTF-16 indexed characters. Index reads on an Object.assign result observe the target record even when a string source contributes a string intersection type. Nullish values, numeric and boolean primitives, symbols, and plain callable values contribute no fields.
 - Class instance spread copies public own fields in initialization order, including inherited field declarations initialized on the instance and constructor parameter properties. Canonical array indices precede other strings, and symbols follow strings. It excludes prototype methods, accessors, and ECMAScript private fields. Spreading a class constructor copies its own static fields.
 - Record element access supports computed keys. The `in` operator tests key presence, and `delete` removes a key. Reads of absent dynamic keys return undefined.
 - Numeric index signatures admit canonical numeric keys. Records inherit a nonenumerable `hasOwnProperty` method from the default object prototype. It checks own keys on records, arrays and string primitives.

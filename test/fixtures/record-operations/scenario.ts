@@ -1,4 +1,6 @@
 export function recordOperations(): string {
+  const assigned = Object.assign(new Object(), '123')
+  if (assigned[0] !== '1' || assigned[2] !== '3') throw new Error('assigned string indices')
   const state = { first: 1, second: 2 }
   Object.preventExtensions(state)
   state.first = 3

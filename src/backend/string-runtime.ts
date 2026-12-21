@@ -33,6 +33,8 @@ ts_runtime_stringSource(value) {
 }
 
 ts_runtime_stringGet(value, key) {
+    if value is Map
+        return ts_runtime_dynamicRead(value, key)
     text := ts_runtime_stringSource(value)
     key := ts_runtime_propertyKey(key)
     if Type(key) != "String"
