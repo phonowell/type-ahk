@@ -129,6 +129,8 @@ export function literalFunctions(
   }
 
   function prepareEval(node: ts.CallExpression, source: string, direct: boolean): void {
+    // The generated wrapper moves the first line away from the start of the script.
+    if (source.startsWith("#!")) source = "//" + source.slice(2)
     let prefix: string
     let statements: ReturnType<typeof parse>['body']
     try {

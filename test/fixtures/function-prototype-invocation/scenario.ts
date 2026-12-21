@@ -58,6 +58,8 @@ function hasInstance(): string {
 }
 
 function evalEnvironment(): string {
+  const indirectEval = eval
+  if (eval('#!') !== undefined || eval('#!ignored\n1') !== 1 || indirectEval('#!ignored\n2') !== 2) throw new Error("hashbang")
   function actualThis() { return eval('this') }
   function actualArguments(first: number) { return (() => eval('arguments[0]'))() }
   function ActualTarget() { return eval('new.target') }

@@ -99,7 +99,7 @@ class ts_runtime_ArrayIterator {
     Next(*) {
         if this.Finished
             return this.Close()
-        if this.Source is ts_runtime_TypedArray {
+        if IsObject(this.Source) && HasProp(this.Source, "ts_runtime_jsTypedArrayName") {
             this.Source.RequireValid()
             length := this.Source.Count
         } else

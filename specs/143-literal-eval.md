@@ -11,3 +11,5 @@
 | LE7 | Class contexts expose lexical private names to direct eval. Unknown private names and `arguments` in field initializers are syntax errors. Direct eval in a derived constructor can call `super()` and initializes the constructor receiver and fields. |
 
 Nonempty runtime-computed source and sloppy indirect `var` and function declarations require further runtime support.
+
+A literal eval script accepts a hashbang comment only at the beginning of the source, including for indirect calls.
