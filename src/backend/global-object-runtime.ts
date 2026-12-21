@@ -69,7 +69,19 @@ export const scriptGlobalRuntime = `ts_runtime_scriptDeclare(key, value := unset
     ts_runtime_defineOwnDescriptor(globalObject, key, Map("value", value))
 }
 
+ts_runtime_scriptLexicals() {
+    static cells := Map()
+    return cells
+}
+
 ts_runtime_scriptRead(key) {
+    static cells := ts_runtime_scriptLexicals()
+    if cells.Count && cells.Has(key) {
+        cell := cells[key]
+        if !cell.HasOwnProp("Value")
+            throw UnsetError(key . " is not initialized", -1)
+        return cell.Value
+    }
     static missing := {}
     globalObject := ts_runtime_globalObject()
     value := globalObject.Get(key, missing)
@@ -81,10 +93,10 @@ ts_runtime_scriptRead(key) {
 }
 
 ts_runtime_scriptTypeOf(key) {
-    return ts_runtime_typeOfOperator(ts_runtime_globalObject()[key])
+    return ts_runtime_typeOfOperator(ts_runtime_scriptLexicals().Has(key) ? ts_runtime_scriptRead(key) : ts_runtime_globalObject()[key])
 }
 
-ts_runtime_scriptHas(key) => ts_runtime_globalObject().Has(key)
+ts_runtime_scriptHas(key) => ts_runtime_scriptLexicals().Has(key) || ts_runtime_globalObject().Has(key)
 
 ts_runtime_scriptWriteResolved(key, resolved, value) {
     if !resolved
@@ -104,6 +116,15 @@ ts_runtime_checkGlobalLexical(key) {
 }
 
 ts_runtime_scriptWrite(key, strict, value) {
+    static cells := ts_runtime_scriptLexicals()
+    if cells.Count && cells.Has(key) {
+        cell := cells[key]
+        if !cell.HasOwnProp("Value")
+            throw UnsetError(key . " is not initialized", -1)
+        if !cell.Mutable
+            throw TypeError("Cannot assign to constant " . key)
+        return cell.Value := value
+    }
     globalObject := ts_runtime_globalObject()
     if strict && !globalObject.Has(key)
         throw UnsetError(key . " is not defined", -1)
@@ -113,6 +134,8 @@ ts_runtime_scriptWrite(key, strict, value) {
 }
 
 ts_runtime_scriptDelete(key) {
+    if ts_runtime_scriptLexicals().Has(key)
+        return false
     globalObject := ts_runtime_globalObject()
     current := globalObject.OwnDescriptor(key)
     if current {

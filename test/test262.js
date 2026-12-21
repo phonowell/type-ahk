@@ -4,6 +4,7 @@ import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
+import { scriptHost } from './test262-scripts.js'
 import { moduleRequests } from './test262-imports.js'
 import { javaScriptGrammar } from '../dist/frontend/javascript-grammar.js'
 import { compile } from '../dist/index.js'
@@ -111,13 +112,21 @@ function execute(test, folder) {
     : ''
   const htmlDda = test.features.includes('IsHTMLDDA')
   const needsBuffer = harness.has('detachArrayBuffer.js') || /\$262\.detachArrayBuffer\b/.test(source)
-  const bufferHost = needsBuffer || htmlDda ? test262BufferHost(htmlDda) : ''
+  const scripts = test.mode === 'module' ? '' : scriptHost(source)
+  const scriptImport = scripts ? 'import { ScriptHostDeclare, ScriptHostInitialize } from "./script-host.ahk";\n' : ''
+  const bufferHost = needsBuffer || htmlDda || scripts ? test262BufferHost(htmlDda, scripts) : ''
   const host = htmlDda ? 'import { HtmlDdaHost } from "./html-dda.ahk";\n' : ''
-  const prefix = '// @ts-nocheck\n' + strict + hostPrint + host + bufferHost + prelude + '\n'
+  const prefix = '// @ts-nocheck\n' + strict + hostPrint + host + scriptImport + bufferHost + prelude + '\n'
   const workspace = join(folder, 'source')
   const script = join(folder, 'test.ahk')
   rmSync(workspace, { recursive: true, force: true })
   const entry = moduleWorkspace(file, source, prefix, workspace, test.mode === 'module' ? 'module' : 'script')
+  if (scripts) {
+    writeFileSync(join(dirname(entry), 'script-host.d.ahk.ts'),
+      'export declare function ScriptHostDeclare(lexical: any, variables: any, functions: any): void;\n' +
+      'export declare function ScriptHostInitialize(key: string, value: any): void;')
+    writeFileSync(join(dirname(entry), 'script-host.ahk'), readFileSync(new URL('./script-host.ahk', import.meta.url)))
+  }
   if (htmlDda) {
     writeFileSync(join(dirname(entry), 'html-dda.d.ahk.ts'), 'export declare function HtmlDdaHost(): any')
     writeFileSync(join(dirname(entry), 'html-dda.ahk'), readFileSync(new URL('./html-dda.ahk', import.meta.url)))

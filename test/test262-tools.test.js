@@ -67,3 +67,11 @@ test('EE7 the host installs the HTMLDDA object only when requested', async () =>
   assert.match(test262BufferHost(true), /IsHTMLDDA: HtmlDdaHost\(\)/)
   assert.match(test262BufferHost(true), /detachArrayBuffer\(buffer\)/)
 })
+
+test('EE13 host precompiles literal scripts and checks outer declarations', async () => {
+  const { scriptHost } = await import('./test262-scripts.js')
+  assert.equal(scriptHost('$262.evalScript(source)'), '')
+  assert.match(scriptHost('let y; $262.evalScript("var x; var y;")'), /throw new SyntaxError/)
+  const code = scriptHost('$262.evalScript("function f(){return 1}" + "function f(){return 2}")')
+  assert.match(code, /ScriptHostDeclare\(\[\], \[\], \[\["f", \(function f\(\)\{return 2\}/)
+})
