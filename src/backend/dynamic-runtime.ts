@@ -137,6 +137,8 @@ ts_runtime_dynamicWrite(receiver, key, value) {
         return value
     }
     if key == "prototype" && ObjHasOwnProp(receiver, "ts_runtime_sourceConstructor") {
+        if ObjHasOwnProp(receiver, "ts_runtime_prototypeLocked")
+            throw TypeError("Cannot assign to a read-only prototype")
         ts_runtime_sourcePrototype(receiver)
         receiver.ts_runtime_sourcePrototypeValue := value
         return value

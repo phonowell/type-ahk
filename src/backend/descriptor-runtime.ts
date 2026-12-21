@@ -99,6 +99,12 @@ ts_runtime_tryDefineDescriptor(record, key, changes) {
             return false
         if record is ts_runtime_BoxedString && ts_runtime_stringGet(record, key) != ts_runtime_undefined()
             return true
+        if key == "prototype" && ObjHasOwnProp(record, "ts_runtime_sourceConstructor") {
+            record.ts_runtime_sourcePrototypeValue := descriptor["value"]
+            if !descriptor["writable"] && !ObjHasOwnProp(record, "ts_runtime_prototypeLocked")
+                record.DefineProp("ts_runtime_prototypeLocked", {Value: true})
+            return true
+        }
         if key == "prototype" && ObjHasOwnProp(record, "Prototype")
             return true
         ts_runtime_classStoreDescriptor(record, ts_runtime_classKey(key), descriptor)

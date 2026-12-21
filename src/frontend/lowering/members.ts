@@ -205,11 +205,10 @@ export class MemberLowering {
       }
       return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
-    if (kind === 'string' || kind === 'boxed-string') {
+    if (kind === 'string') {
       if (ts.isPropertyAccessExpression(node)) {
         if (node.name.text !== 'length') return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
-        if (kind === 'string') return call(name('Float'), [call(name('StrLen'), [receiver])])
-        return this.stringOperation('stringGet', [receiver, { kind: 'string', value: 'length' }])
+        return call(name('Float'), [call(name('StrLen'), [receiver])])
       }
       const index = node.argumentExpression
       if (this.context.values.kind(index) === 'number' ||

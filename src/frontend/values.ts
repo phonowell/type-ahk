@@ -137,6 +137,19 @@ export class Values {
     return !!(this.typeAt(node).flags & ts.TypeFlags.Never)
   }
 
+  private proxyConstruction(node: ts.Node): boolean {
+    if (ts.isIdentifier(node)) {
+      const declaration = this.checker.getSymbolAtLocation(node)?.valueDeclaration
+      if (!declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer) return false
+      node = declaration.initializer
+    }
+    while (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) node = node.expression
+    if (!ts.isNewExpression(node)) return false
+    const constructor = this.checker.getTypeAtLocation(node.expression).getSymbol()
+    return constructor?.name === 'ProxyConstructor' &&
+      !!constructor.declarations?.some(declaration => this.isStandardFile(declaration.getSourceFile()))
+  }
+
   kind(node: ts.Node, omitNullish = false): ValueKind {
     const declared = this.typeAt(node)
     if (this.builtInPrototype(node)) return 'record'
@@ -145,6 +158,8 @@ export class Values {
         isBinaryConstructor(this.typeAt(node.expression), this.isStandardFile)) return 'opaque'
     const type = omitNullish ? this.checker.getNonNullableType(declared) : declared
     const kind = classify(type, this.checker, this.isStandardFile)
+    if ((kind === 'array' || kind === 'byte-array' || kind === 'instance' || kind === 'boxed-string') &&
+        this.proxyConstruction(node)) return 'opaque'
     if (kind) return kind
     return fail(node, `Unsupported runtime type ${this.checker.typeToString(type)}.`, 'AHK1003')
   }

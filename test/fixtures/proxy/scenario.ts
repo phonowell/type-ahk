@@ -1,4 +1,16 @@
 export function proxyOperations(): string {
+  const nestedArray = new Proxy(new Proxy([1, 2], {}), {})
+  let total = 0
+  for (const n of nestedArray) total += n
+  nestedArray[0] = 5
+  const stringBox = new String('a')
+  const forwarded = new Proxy(new Proxy(stringBox, {}), {})
+  Object.defineProperty(forwarded, '4', { value: 'extra' })
+  function Example() {}
+  const constructor = new Proxy(new Proxy(Example, {}), {})
+  Object.defineProperty(constructor, 'prototype', { value: null, writable: false })
+  if (Example.prototype !== null || Reflect.set(constructor, 'prototype', {}) ||
+      total !== 3 || nestedArray[0] !== 5 || stringBox[4] !== 'extra') throw new Error('nested proxy forwarding')
   const symbol = Symbol('key')
   const target = { value: 1, [symbol]: 7 }
   const handler = {
