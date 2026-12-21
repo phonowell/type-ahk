@@ -56,3 +56,8 @@ The JSON parser reads ordinary string spans in chunks, while the serializer dire
 | PF36 | A present numeric array index with default attributes can be updated directly. Writes to holes and custom descriptors still honor inherited setters, length and extensibility. |
 | PF37 | String and Symbol property keys need no conversion. Safe integer Numbers can use exact decimal conversion, including positive zero output for negative zero. Fractions, non-finite numbers and unsafe integers retain Number formatting. |
 | PF38 | Calls to runtime intrinsic functions may invoke their implementation directly after the method has been resolved. Receiver checks, borrowed methods and ordinary callable values retain their existing behavior. |
+
+Repeated character sets share bounded immutable bitmaps. Dense array searches
+resume ordinary lookup at a hole. Forward integer view copies over distinct buffers
+can copy bytes in bulk, retaining the final counter and clipping short destinations.
+Overlapping views still copy in ascending index order.

@@ -205,6 +205,8 @@ export class StatementLowering {
       const test: Expression = condition ? this.context.expressions.truthy(condition, scope) : { kind: 'boolean', value: true }
       const next = incrementor ? [this.effect(incrementor, scope)] : []
       const body = this.branch(statement, scope)
+      const copy = this.typedCopy(node, scope)
+      if (copy) return [...init, copy]
       const counted = this.countedLoop(node, body, scope)
       if (counted) return [counted]
       if (!incrementor || !this.continuesLoop(statement, node)) {
@@ -374,6 +376,36 @@ export class StatementLowering {
     if (ts.isFunctionLike(node)) return false
     if (ts.isContinueStatement(node)) return jumpDestination(node).target === loop
     return ts.forEachChild(node, (child) => this.continuesLoop(child, loop) || undefined) ?? false
+  }
+
+  private typedCopy(node: ts.ForStatement, scope: Scope): Statement | undefined {
+    const { initializer, condition, incrementor, statement } = node
+    if (scope.suspensionSites || !initializer || !ts.isVariableDeclarationList(initializer) ||
+        initializer.declarations.length !== 1 || !condition || !ts.isBinaryExpression(condition) ||
+        condition.operatorToken.kind !== ts.SyntaxKind.LessThanToken || !ts.isPropertyAccessExpression(condition.right) ||
+        condition.right.name.text !== 'length' || !incrementor ||
+        !(ts.isPrefixUnaryExpression(incrementor) || ts.isPostfixUnaryExpression(incrementor)) ||
+        incrementor.operator !== ts.SyntaxKind.PlusPlusToken) return
+    const decl = initializer.declarations[0]!
+    const bindings = this.context.bindings
+    if (!ts.isIdentifier(decl.name) || bindings.isScriptReference(decl.name) || !decl.initializer ||
+        !ts.isNumericLiteral(decl.initializer) || Number(decl.initializer.text) !== 0) return
+    const body = ts.isBlock(statement) && statement.statements.length === 1 ? statement.statements[0]! : statement
+    if (!ts.isExpressionStatement(body) || !ts.isBinaryExpression(body.expression) ||
+        body.expression.operatorToken.kind !== ts.SyntaxKind.EqualsToken) return
+    const { left, right } = body.expression
+    if (!ts.isElementAccessExpression(left) || !ts.isElementAccessExpression(right) ||
+        !ts.isIdentifier(left.expression) || !ts.isIdentifier(right.expression) ||
+        !ts.isIdentifier(condition.right.expression) || bindings.symbol(condition.right.expression) !== bindings.symbol(right.expression) ||
+        [left.expression, right.expression].some(view => bindings.isScriptReference(view) ||
+          this.context.values.kind(view) !== 'byte-array' || !bindings.symbol(view).valueDeclaration ||
+          !ts.isVariableDeclaration(bindings.symbol(view).valueDeclaration!))) return
+    const counter = bindings.symbol(decl.name)
+    if (![condition.left, incrementor.operand, left.argumentExpression, right.argumentExpression]
+        .every(index => ts.isIdentifier(index) && bindings.symbol(index) === counter)) return
+    this.context.runtime.add('byteArray')
+    return { kind: 'assignment', name: bindings.identifier(decl.name), value: call(name('ts_runtime_copyElements'),
+      [this.context.expressions.lower(right.expression, scope), this.context.expressions.lower(left.expression, scope)]) }
   }
 
   private countedLoop(node: ts.ForStatement, body: readonly Statement[], scope: Scope): Statement | undefined {

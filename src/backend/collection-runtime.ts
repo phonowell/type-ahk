@@ -73,8 +73,16 @@ ts_runtime_arrayFromReceiver(constructor, source := unset, mapper := unset, rece
         source := ts_runtime_arrayLike(source)
         length := ts_runtime_arrayLikeLength(source)
         values := ts_runtime_arrayAllocate(constructor, Float(length))
-        Loop length
-            append(ts_runtime_arrayLikeGet(source, A_Index - 1), A_Index - 1)
+        if Type(source) == "ts_runtime_RecordMap" && constructor == ts_runtime_undefined() && callback == ts_runtime_undefined() {
+            static absent := {}
+            Loop length {
+                item := source.Get(String(A_Index - 1), absent)
+                values[A_Index] := item == absent ? ts_runtime_arrayLikeGet(source, A_Index - 1) : item
+            }
+        } else {
+            Loop length
+                append(ts_runtime_arrayLikeGet(source, A_Index - 1), A_Index - 1)
+        }
         position := length
     }
     ts_runtime_dynamicWrite(values, "length", Float(position))
@@ -253,6 +261,17 @@ ts_runtime_arraySearch(items, reverse, includes, searched := unset, start := uns
     else
         position := Max(position, 0)
     searched := searched ?? ts_runtime_undefined()
+    ; Dense slots cannot invoke getters. Resume generic lookup at the first hole.
+    if Type(items) == "Array" && !ObjHasOwnProp(items, "ts_runtime_arrayPropertyState")
+        && !ObjHasOwnProp(items, "ts_runtime_prototypeOverride") && ObjGetBase(items) == Array.Prototype {
+        while position >= 0 && position < length && items.Has(Integer(position) + 1) {
+            value := items[Integer(position) + 1]
+            if (searched is Float && value is Float && searched == value) || ts_runtime_strictEqual(value, searched)
+                || (includes && ts_runtime_numberIsNaN(value) && ts_runtime_numberIsNaN(searched))
+                return includes ? true : Float(position)
+            position += reverse ? -1 : 1
+        }
+    }
     while position >= 0 && position < length {
         index := Integer(position)
         if includes || ts_runtime_arrayLikeHas(items, index) {

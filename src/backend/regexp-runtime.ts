@@ -405,6 +405,10 @@ class ts_runtime_RegExp {
 }
 
 ts_runtime_regexpCharacterTable(chunks, unicode) {
+    static tables := Map()
+    key := chunks.Length == 1 ? (unicode ? "u" : "b") . chunks[1] : ""
+    if key != "" && tables.Has(key)
+        return tables[key]
     table := Buffer(unicode ? 0x22000 : 0x2000, 0)
     for chunk in chunks {
         Loop StrLen(chunk) // 12 {
@@ -423,6 +427,11 @@ ts_runtime_regexpCharacterTable(chunks, unicode) {
                     DllCall("ucrtbase\\memset", "Ptr", table.Ptr + lowByte + 1, "Int", 255, "UPtr", highByte - lowByte - 1, "CDecl Ptr")
             }
         }
+    }
+    if key != "" {
+        if tables.Count >= 64
+            tables.Clear()
+        tables[key] := table
     }
     return table
 }`

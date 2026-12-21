@@ -8,7 +8,26 @@ const classes = Object.entries(typedArrays).map(([name, element]) => `class ts_r
     Create(args*) => ts_runtime_${name}(args*)
 }`).join('\n\n')
 
-export const byteArrayRuntime = `class ts_runtime_TypedArray {
+export const byteArrayRuntime = `ts_runtime_copyElements(source, target) {
+    count := source.Count
+    if !count
+        return 0.0
+    ; Overlap requires forward element semantics. Float copies must preserve
+    ; the existing read/write handling of NaN values.
+    if source is ts_runtime_TypedArray && target is ts_runtime_TypedArray && source.Buffer != target.Buffer
+        && source.Kind == "integer" && source.Format == target.Format {
+        bytes := Min(count, target.Count) * source.Width
+        if bytes
+            DllCall("ntdll\\RtlMoveMemory", "Ptr", target.Buffer.Storage.Ptr + target.Offset,
+                "Ptr", source.Buffer.Storage.Ptr + source.Offset, "UPtr", bytes)
+    } else {
+        Loop count
+            target.Write(A_Index - 1, source.Read(A_Index - 1))
+    }
+    return Float(count)
+}
+
+class ts_runtime_TypedArray {
     ts_runtime_intrinsicPrototype() => ts_runtime_typedArrayIntrinsic(this.ts_runtime_jsTypedArrayName)["prototype"]
 
     __New(source := unset, byteOffset := unset, length := unset, extra*) {
