@@ -264,6 +264,20 @@ ts_runtime_arraySearch(items, reverse, includes, searched := unset, start := uns
     ; Dense slots cannot invoke getters. Resume generic lookup at the first hole.
     if Type(items) == "Array" && !ObjHasOwnProp(items, "ts_runtime_arrayPropertyState")
         && !ObjHasOwnProp(items, "ts_runtime_prototypeOverride") && ObjGetBase(items) == Array.Prototype {
+        ; Native enumeration avoids two slot lookups per element. A string
+        ; inequality rejects a candidate cheaply, while equality still needs
+        ; the complete UTF-16 comparison for embedded NULs.
+        if !reverse && position == 0 && searched is String {
+            for slot, value in items {
+                if slot > length
+                    return includes ? false : -1.0
+                if !IsSet(value)
+                    break
+                if value is String && value == searched && ts_runtime_strictEqual(value, searched)
+                    return includes ? true : Float(slot - 1)
+                position := slot
+            }
+        }
         while position >= 0 && position < length && items.Has(Integer(position) + 1) {
             value := items[Integer(position) + 1]
             if searched is Float && value is Float {

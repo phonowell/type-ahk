@@ -307,33 +307,30 @@ ts_runtime_runContinuation(result) {
     return ts_runtime_dynamicRead(items, ts_runtime_propertyKey(index))
 }`,
   arraySet: `ts_runtime_arraySet(items, index, value) {
-    if Type(items) == "Array" && Type(index) == "Float" && index >= 0 && index < 4294967295
-        && (position := Integer(index)) == index && index < 16777216 {
+    if index is Float && Type(items) == "Array" && index >= 0 && index < 16777216
+        && (position := Integer(index)) == index {
         if !ObjHasOwnProp(items, "ts_runtime_arrayPropertyState") {
-            if items.Has(position + 1)
+            if position < items.Length && items.Has(position + 1)
                 return items[position + 1] := value
-            if ObjGetBase(items) == Array.Prototype && !ObjHasOwnProp(items, "ts_runtime_prototypeOverride") && ts_runtime_arrayCanCreateIndex(position) {
-                if position == items.Length
-                    items.Push(value)
-                else {
-                    if position > items.Length
-                        items.Length := position + 1
-                    items[position + 1] := value
+            if ObjGetBase(items) == Array.Prototype && !ObjHasOwnProp(items, "ts_runtime_prototypeOverride") {
+                static prototype := ts_runtime_builtInPrototype("Array")
+                static root := ts_runtime_objectPrototype()
+                if (!prototype.ArrayIndexWritesObserved && !root.ArrayIndexWritesObserved && prototype.PrototypeLink == 0)
+                    || !prototype.FindOwner(String(position)) {
+                    if position == items.Length
+                        items.Push(value)
+                    else {
+                        if position > items.Length
+                            items.Length := position + 1
+                        items[position + 1] := value
+                    }
+                    return value
                 }
-                return value
             }
         }
         return ts_runtime_dynamicWrite(items, String(position), value)
     }
     return ts_runtime_dynamicWrite(items, ts_runtime_propertyKey(index), value)
-}
-
-ts_runtime_arrayCanCreateIndex(position) {
-    static prototype := ts_runtime_builtInPrototype("Array")
-    static root := ts_runtime_objectPrototype()
-    if !prototype.ArrayIndexWritesObserved && !root.ArrayIndexWritesObserved && prototype.PrototypeLink == 0
-        return true
-    return !prototype.FindOwner(String(position))
 }`,
   arrayPush: `ts_runtime_arrayPush(items, values*) {
     items := ts_runtime_arrayLike(items)

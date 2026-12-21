@@ -1,5 +1,9 @@
 export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
     static classKeys := ts_runtime_classStringKeys()
+    if key is Float && Type(receiver) == "Array" && key >= 0 && key < receiver.Length
+        && (slot := Integer(key)) == key && receiver.Has(slot + 1)
+        && !ObjHasOwnProp(receiver, "ts_runtime_arrayPropertyState") && !ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride")
+        return receiver[slot + 1]
     if ts_runtime_isNullish(receiver)
         throw TypeError("Cannot read a property of null or undefined")
     key := ts_runtime_propertyKey(key)

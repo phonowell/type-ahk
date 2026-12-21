@@ -230,7 +230,12 @@ export const relationalRuntime = `ts_runtime_relational(operator, left, right) {
     if left is Float && right is Float {
         if left != left || right != right
             return false
-        order := left < right ? -1 : left > right ? 1 : 0
+        switch operator {
+        case "<": return left < right
+        case "<=": return left <= right
+        case ">": return left > right
+        case ">=": return left >= right
+        }
     } else if Type(left) == "String" && Type(right) == "String"
         order := ts_runtime_utf16Order(left, right)
     else {

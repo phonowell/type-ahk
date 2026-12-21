@@ -82,7 +82,7 @@ ts_runtime_loopPrimitive(value, kind) {
 
 ts_runtime_loopWritable(key) {
     object := ts_runtime_globalObject()
-    return object.Has(key) && !object.Accessors.Has(key) && !ts_runtime_scriptLexicals().Has(key)
+    return object.HasOwnKey(key) && !object.Accessors.Has(key) && !ts_runtime_scriptLexicals().Has(key)
         && (!object.Attributes.Has(key) || object.Attributes[key].Writable)
 }
 
