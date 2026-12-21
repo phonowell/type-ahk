@@ -589,7 +589,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   receiverFunction: ['undefined'],
   callWithReceiver: ['receiverFunction'],
   decorators: ['receiverFunction', 'runtimeClass', 'privateMember', 'optionalField', 'recordMap', 'wellKnownSymbol'],
-  wellKnownSymbol: ['toString'],
+  wellKnownSymbol: ['toString', 'stringCoerce'],
   symbol: ['wellKnownSymbol'],
   propertyKey: ['looseEqual'],
   classKey: ['runtimeClass', 'propertyKey', 'defineField', 'propertyDescriptors'],

@@ -9,7 +9,7 @@ export const symbolRuntime = `class ts_runtime_SymbolValue {
 
 ts_runtime_symbol(description := unset, extra*) {
     return ts_runtime_SymbolValue(IsSet(description) && description != ts_runtime_undefined()
-        ? ts_runtime_toString(description) : ts_runtime_undefined())
+        ? ts_runtime_stringCoerce(description) : ts_runtime_undefined())
 }
 
 ts_runtime_wellKnownSymbol(kind) {

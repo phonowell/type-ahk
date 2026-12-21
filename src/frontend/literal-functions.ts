@@ -1,5 +1,6 @@
 import ts from 'typescript'
 import { parse } from 'acorn'
+import { javaScriptGrammar } from './javascript-grammar.js'
 import { setGeneratedOrigin } from './diagnostic.js'
 import { evalCompletion } from './eval-completion.js'
 import { sourceAlternatives } from './source-alternatives.js'
@@ -134,8 +135,11 @@ export function literalFunctions(
         throw new SyntaxError('Invalid Function parameter list or body')
       }
       const strict = hasUseStrict(functionNode.body.body)
-      const text = `// @ts-nocheck\nexport default (${keyword} (${parameters}\n) {\n${body}\n})\n`
+      const expression = `(${keyword} (${parameters}\n) {\n${body}\n})`
       const path = `${node.getSourceFile().fileName}.__function_${node.getStart()}_${index}.ts`
+      const normalized = expression.includes('<!--') || expression.includes('-->')
+        ? javaScriptGrammar(path, expression, 'script') : expression
+      const text = `// @ts-nocheck\nexport default ${typeof normalized === 'string' ? normalized : expression}\n`
       const generated = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
       setGeneratedOrigin(generated, node)
       const statement = generated.statements[0]

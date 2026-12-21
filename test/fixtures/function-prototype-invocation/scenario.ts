@@ -1,4 +1,9 @@
 export function functionPrototypeInvocation(): string {
+  let serial = 2
+  const parameter = { toString() { return 'slot' + serial++ } }
+  const sum = Function(parameter as any, parameter as any, 'return slot2 + slot3')
+  if (serial !== 4 || sum(2, 5) !== 7) throw new Error('parameter sequence')
+  Function('<!-- comment', '')
   const constructors = [Function, (async function () {}).constructor]
   for (const ctor of constructors) {
     try {

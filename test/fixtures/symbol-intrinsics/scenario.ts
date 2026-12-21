@@ -1,4 +1,6 @@
 export function symbolIntrinsics(): string {
+  const description = { toString() { return {} }, valueOf() { return 'converted' } }
+  if (Symbol(description as any).description !== 'converted') throw new Error('description coercion')
   const create = Symbol
   const registered = create.for('sample')
   const fresh = create('sample')

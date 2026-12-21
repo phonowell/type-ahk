@@ -18,3 +18,5 @@ Literal string arguments to a constructor obtained from an async or generator fu
 Function.call with literal parameters and body reads the method before evaluating thisArg exactly once. A replaced call method receives the original receiver and all arguments.
 
 After argument coercion, function constructors reject leading hashbangs in parameter and body strings with SyntaxError, including indirect calls.
+
+For a repeated argument with a counter-based string conversion, precompile bounded candidates from the initial counter. Coerce once per actual argument in order and require exact matches. Parse Annex B HTML comments in literal parameter strings under the script goal.

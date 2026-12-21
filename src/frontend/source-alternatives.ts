@@ -3,6 +3,10 @@ import ts from 'typescript'
 const limit = 24
 
 export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.SourceFile[]) {
+  // A repeated coercion can advance a captured counter. Model its initial
+  // numeric sequence within one call only. The runtime checks every candidate
+  // against actual argument strings after performing all user coercions.
+  const counters = new Map<ts.VariableDeclaration, number>()
   let calls: Map<ts.Symbol, ts.CallExpression[]> | undefined
 
   function argumentsTo(owner: ts.FunctionDeclaration, index: number): ts.Expression[] {
@@ -37,6 +41,17 @@ export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.S
     if (ts.isVoidExpression(node) || ts.isIdentifier(node) && node.text === 'undefined') return ['undefined']
     if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword ||
         node.kind === ts.SyntaxKind.NullKeyword) return [node.getText()]
+    if ((ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
+        (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken) &&
+        ts.isIdentifier(node.operand)) {
+      const variable = checker.getSymbolAtLocation(node.operand)?.valueDeclaration
+      if (!variable || !ts.isVariableDeclaration(variable) || !variable.initializer ||
+          !ts.isNumericLiteral(variable.initializer)) return []
+      const prior = counters.get(variable) ?? Number(variable.initializer.text)
+      const next = prior + (node.operator === ts.SyntaxKind.PlusPlusToken ? 1 : -1)
+      counters.set(variable, next)
+      return [String(ts.isPrefixUnaryExpression(node) ? next : prior)]
+    }
     active.add(node)
     try {
       if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node)) return strings(node.expression, active)
@@ -91,6 +106,7 @@ export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.S
   }
 
   return (list: readonly ts.Expression[]): string[][] => {
+    counters.clear()
     let candidates: string[][] = [[]]
     for (const expression of list) {
       const values = strings(expression)
