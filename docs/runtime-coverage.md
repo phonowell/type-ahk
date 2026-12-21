@@ -83,11 +83,19 @@ Windows revision `29254df` passed 39,350 of 39,977 applicable cases (98.43%), up
 
 Windows revision `3e90cc6` passed 39,434 of 39,977 applicable cases (98.64%), up 948 from `811b6c0`. The 543 failures include 503 unexpected outcomes, 15 compiler rejections, 2 harness rejections, 15 execution failures and 8 adaptation failures. Deferred cases remain in the denominator. Windows engineering acceptance passed. [Full report and acceptance](https://github.com/phonowell/type-ahk/actions/runs/50774393270)
 
-Windows revision `da60d37` passed **39,534 of 39,977 cases (98.89%)**, up 1,048 from `811b6c0`. A fresh run of the same pinned corpus at the start of this batch (`0d2143e`) passed 38,521 cases. Comparing paths shows 1,014 newly passing cases (374 language, 304 built-ins, 263 Intl and 73 Annex B) and one new timeout (`intl402/supportedLocalesOf-unicode-extensions-ignored.js`), for a **net gain of 1,013**.
+Windows revision `da60d37` passed 39,534 of 39,977 cases (98.89%), up 1,048 from `811b6c0`. A fresh run of the same pinned corpus at the start of this batch (`0d2143e`) passed 38,521 cases. Comparing paths shows 1,014 newly passing cases (374 language, 304 built-ins, 263 Intl and 73 Annex B) and one new timeout (`intl402/supportedLocalesOf-unicode-extensions-ignored.js`), for a **net gain of 1,013**.
 
 The 443 remaining failures comprise 419 unexpected outcomes, 10 execution failures, 6 compiler rejections and 8 adaptation failures. Deferred cases remain in the denominator. Windows engineering acceptance passed. The full Test262 job reports failure while gaps remain. [Batch baseline](https://github.com/phonowell/type-ahk/actions/runs/50785171663) · [Full report and acceptance](https://github.com/phonowell/type-ahk/actions/runs/50785467679)
 
 In a [targeted rerun](https://github.com/phonowell/type-ahk/actions/runs/50789641068), the Intl case timed out again and the encodeURI case passed. The totals retain the full run outcomes.
+
+The baseline at `da60d37` had 443 failing paths. Of these, 340 involved deferred features (175 separate realms, 112 cross-agent operations, 51 dynamic `eval` and two dynamic `Function` cases). The other 103 covered 53 language, 35 built-in, 13 Intl and two Annex B cases. Reruns retain all 39,977 applicable cases and check previously passing paths for regressions.
+
+Windows revision `5c0cfde` passed **39,644 of 39,977 cases (99.17%)**. Compared by path with `da60d37`, all 103 target cases passed, as did seven cases previously attributed to dynamic `eval`. The net gain was 110 with no newly failing paths. All 333 remaining failures were unexpected outcomes involving separate realms (175), cross-agent operations (112), dynamic `eval` (44) or dynamic `Function` (2). Scope and time limits were unchanged.
+
+The [combined targeted run](https://github.com/phonowell/type-ahk/actions/runs/50806424461) passed 124 of 124 cases. [Windows engineering acceptance](https://github.com/phonowell/type-ahk/actions/runs/50806431886/job/156793277375) and compiler checks passed. Deferred cases count toward the denominator, so the [full Test262 workflow](https://github.com/phonowell/type-ahk/actions/runs/50806431886) still reports failure.
+
+The compiler handles literal scripts and restricted interpolation in comments ahead of time. The test host can run precompiled `$262.evalScript` literals in the same global environment. Arbitrary runtime source evaluation remains deferred. `Intl.DurationFormat` resolves locale, numbering system and style only. Duration formatting and individual unit options remain unsupported.
 
 The follow-up revision `5a57b61` corrected the `BigInt.prototype.toString.length` descriptor and passed Windows acceptance with a differential test for all four descriptor fields. [Follow-up Windows acceptance](https://github.com/phonowell/type-ahk/actions/runs/47546481791)
 

@@ -83,11 +83,19 @@ Windows 修订 `29254df` 通过 39,350／39,977 条（98.43%），比 `811b6c0` 
 
 Windows 修订 `3e90cc6` 通过 39,434／39,977 条（98.64%），比 `811b6c0` 净增 948 条。剩余 543 条包括 503 条实际结果不符、15 条编译器拒绝、2 条辅助代码编译失败、15 条执行失败和 8 条适配失败。暂缓项仍计入分母。Windows 工程验收通过。[全量报告与工程验收](https://github.com/phonowell/type-ahk/actions/runs/50774393270)
 
-Windows 修订 `da60d37` 通过 **39,534／39,977 条（98.89%）**，比 `811b6c0` 净增 1,048 条。按同一固定语料重跑本轮起点 `0d2143e`，通过 38,521 条。逐路径对比，1,014 条从失败转为通过（语言 374、内置对象 304、Intl 263、附录 B 73），新增 1 条超时（`intl402/supportedLocalesOf-unicode-extensions-ignored.js`），**本轮净增 1,013 条**。
+Windows 修订 `da60d37` 通过 39,534／39,977 条（98.89%），比 `811b6c0` 净增 1,048 条。按同一固定语料重跑本轮起点 `0d2143e`，通过 38,521 条。逐路径对比，1,014 条从失败转为通过（语言 374、内置对象 304、Intl 263、附录 B 73），新增 1 条超时（`intl402/supportedLocalesOf-unicode-extensions-ignored.js`），**本轮净增 1,013 条**。
 
 剩余 443 条包括 419 条实际结果不符、10 条执行失败、6 条编译器拒绝和 8 条适配失败。暂缓项仍计入分母。Windows 工程验收通过，Test262 全量任务仍因未通过用例报告失败。[本轮起点](https://github.com/phonowell/type-ahk/actions/runs/50785171663) · [全量报告与工程验收](https://github.com/phonowell/type-ahk/actions/runs/50785467679)
 
 [专项复跑](https://github.com/phonowell/type-ahk/actions/runs/50789641068)中，该 Intl 用例仍超时，encodeURI 用例通过。全量统计保留原始结果。
+
+本轮以 `da60d37` 的失败路径为准。443 条中有 340 条涉及暂缓项，包括独立 Realm 175 条、跨 agent 操作 112 条、动态 `eval` 51 条和动态 `Function` 2 条。其余 103 条按路径跟踪，包括语言 53 条、内置对象 35 条、国际化 13 条和附录 B 2 条。复测时继续保留全部 39,977 条，单独检查此前通过的路径是否回退。
+
+Windows 修订 `5c0cfde` 通过 **39,644／39,977 条（99.17%）**。与 `da60d37` 逐路径比较，103 条目标用例全部通过，另有 7 条原归入动态 `eval` 的用例通过，净增 110 条，新增失败 0 条。剩余 333 条均为实际结果不符，涉及独立 Realm 175 条、跨 agent 操作 112 条、动态 `eval` 44 条、动态 `Function` 2 条。本轮没有调整适用范围或超时上限。
+
+[合并专项](https://github.com/phonowell/type-ahk/actions/runs/50806424461)通过 124／124 条。[Windows 工程验收](https://github.com/phonowell/type-ahk/actions/runs/50806431886/job/156793277375)与编译器检查通过。暂缓项仍计入分母，因此 [Test262 全量任务](https://github.com/phonowell/type-ahk/actions/runs/50806431886)仍报告失败。
+
+字面量脚本和受限的注释插值在编译期处理。测试宿主可在同一全局环境执行预编译的 `$262.evalScript` 字面量。一般的运行时源码求值仍暂缓。`Intl.DurationFormat` 目前仅解析语言环境、数字系统和样式，尚未实现时长格式化和分单位选项。
 
 后续修订 `5a57b61` 修正了 `BigInt.prototype.toString.length` 的描述符，并通过 Windows 差分用例验证了描述符的四个字段。 [修复后的 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/47546481791)
 
