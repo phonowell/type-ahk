@@ -4,7 +4,7 @@ import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
-import ts from 'typescript'
+import { moduleRequests } from './test262-imports.js'
 import { javaScriptGrammar } from '../dist/frontend/javascript-grammar.js'
 import { compile } from '../dist/index.js'
 import { inventory, revision } from './test262-scope.js'
@@ -70,7 +70,8 @@ function moduleWorkspace(sourceFile, source, prefix, workspace, goal) {
     const parsed = text.includes('\\u') ? javaScriptGrammar(file, text, file === sourceFile ? goal : 'module') : text
     const input = typeof parsed === 'string' ? parsed : text
     writeFileSync(local, prependHarness(input, file === sourceFile ? prefix : '// @ts-nocheck\n'))
-    if (hasComputedImport(file, text)) {
+    const { specifiers, computed } = moduleRequests(file, text)
+    if (computed) {
       // Sibling fixtures are available to computed imports even when they
       // have no literal specifier for preProcessFile to discover.
       for (const name of readdirSync(dirname(file))) {
@@ -79,7 +80,7 @@ function moduleWorkspace(sourceFile, source, prefix, workspace, goal) {
         if (!pending.has(fixture)) pending.set(fixture, readFileSync(fixture, 'utf8'))
       }
     }
-    for (const { fileName } of ts.preProcessFile(text, true, true).importedFiles) {
+    for (const fileName of specifiers) {
       const dependency = resolve(dirname(file), fileName)
       const outside = relative(testRoot, dependency)
       if (!/^\.\.?[\/\\]/.test(fileName) || outside.startsWith('..') || isAbsolute(outside) ||
@@ -88,17 +89,6 @@ function moduleWorkspace(sourceFile, source, prefix, workspace, goal) {
     }
   }
   return join(workspace, relative(testRoot, sourceFile).replace(/\.js$/, '.ts'))
-}
-
-function hasComputedImport(file, text) {
-  if (!/\bimport\s*\(/u.test(text)) return false
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS)
-  function visit(node) {
-    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-        node.arguments[0] && !ts.isStringLiteralLike(node.arguments[0])) return true
-    return ts.forEachChild(node, visit)
-  }
-  return ts.forEachChild(source, visit) === true
 }
 
 function execute(test, folder) {

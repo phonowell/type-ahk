@@ -37,7 +37,8 @@ export function checkProgram(path: string, outputPath: string, session: Compiler
     if (!source) {
       return { ok: false as const, diagnostics: [{ code: 'AHK1004', file: path, message: 'Entry file could not be read.' }] }
     }
-    const loaded = loadModules(source, program, outputPath, files, () => moduleFiles ??= session.moduleFiles(), !!session.bundleJavaScript)
+    const loaded = loadModules(source, program, outputPath, files, () => moduleFiles ??= session.moduleFiles(), !!session.bundleJavaScript,
+      session.javaScriptSourceType !== undefined)
     if (!loaded.additionalRoots) {
       const functions = literalFunctions(program, session.host, loaded.graph.modules)
       return { ok: true as const, ...loaded, functions }

@@ -114,3 +114,23 @@ test('K3 and K4 tail positions and lexical write checks', async t => {
   assert.match(result.code, /IsSet\(ts_value\)/)
   assert.match(result.code, /ts_runtime_immutableBinding\("fixed", 1\.0\)/)
 })
+
+test('NS5 discover re-exports and reject invalid JavaScript at the correct phase', async t => {
+  const { moduleRequests } = await import('./test262-imports.js')
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const dir = workspace(t)
+  const entry = dir + '/entry.ts'
+  const source = 'export * as default from "./lib.js"; import("./other.js"); import(path)'
+  const { computed, specifiers } = moduleRequests(entry, source)
+  assert.deepEqual([...specifiers], ['./lib.js', './other.js'])
+  assert.ok(computed)
+  writeFileSync(dir + '/lib.ts', '// @ts-nocheck\nvar f; function f() {}')
+  writeFileSync(entry, '// @ts-nocheck\nexport * as ns from "./lib.js"')
+  const result = compile({ entry, javaScriptSourceType: 'module' })
+  assert.equal(result.diagnostics[0].code, 'AHK1011')
+  writeFileSync(entry, '// @ts-nocheck\nimport("./lib.js")')
+  const dynamic = compile({ entry, javaScriptSourceType: 'script' })
+  assert.ok(dynamic.ok, JSON.stringify(dynamic.diagnostics))
+  assert.match(dynamic.code, /throw ts_runtime_SyntaxError\("Identifier 'f' has already been declared"\)/)
+})

@@ -3,6 +3,7 @@ import ts from 'typescript'
 import { fail, unsupported } from './diagnostic.js'
 import { canonicalPath } from './files.js'
 import type { SourceFiles } from './files.js'
+import { javaScriptGrammar } from './javascript-grammar.js'
 import { JavaScriptImports } from './javascript-imports.js'
 import { checkImportAttributes, readJsonModule, type JsonValue } from './json-modules.js'
 import { NativeLibraries } from './libraries.js'
@@ -99,7 +100,7 @@ function sourceModulePath(
 
 export function loadModules(
   entry: ts.SourceFile, program: ts.Program, output: string, files: SourceFiles,
-  moduleFiles: () => readonly string[], canBundleJavaScript: boolean,
+  moduleFiles: () => readonly string[], canBundleJavaScript: boolean, javaScriptGoal: boolean,
 ) {
   const resolutionCache = ts.createModuleResolutionCache(files.getCurrentDirectory(),
     (path) => canonicalPath(path, files.useCaseSensitiveFileNames), program.getCompilerOptions())
@@ -237,7 +238,28 @@ export function loadModules(
       dynamicImports.set(node, targets)
     }
   }
-  const failures = moduleLinkFailures(staticRequests, checker)
+  const failures = new Map(moduleLinkFailures(staticRequests, checker))
+  if (javaScriptGoal) {
+    // Imported JavaScript always has the module parse goal, even from a script.
+    for (const file of order) {
+      if (file === entry || jsonModules.has(file)) continue
+      const grammar = javaScriptGrammar(file.fileName, file.text, 'module')
+      if (typeof grammar !== 'string') failures.set(file, { node: file, message: grammar.message })
+    }
+    // A failed static dependency prevents the importing module from running.
+    // Dynamic edges are deliberately absent: import() rejects when evaluated.
+    const checked = new Set<ts.SourceFile>()
+    function checkStatic(file: ts.SourceFile): void {
+      if (checked.has(file)) return
+      checked.add(file)
+      for (const [request, target] of staticRequests.get(file) ?? []) {
+        checkStatic(target)
+        const error = failures.get(target)
+        if (error) fail(request.moduleSpecifier ?? request, error.message, 'AHK1011')
+      }
+    }
+    checkStatic(entry)
+  }
   const entryFailure = failures.get(entry)
   if (entryFailure) fail(entryFailure.node, entryFailure.message, 'AHK1011')
   const linkErrors = new Map([...failures].map(([file, failure]) => [file, failure.message]))
