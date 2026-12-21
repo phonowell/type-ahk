@@ -14,7 +14,38 @@ export const intlUnitsRuntime = String.raw`ts_runtime_intlUnits() {
     return units
 }`
 
-export const intlSupportedValuesRuntime = String.raw`ts_runtime_intlSupportedValues(value := unset, extra*) {
+export const intlSupportedValuesRuntime = String.raw`ts_runtime_intlCollations(id) {
+    status := 0
+    list := DllCall("icu\ucol_getKeywordValuesForLocale", "AStr", "collation", "AStr", id, "Char", 0,
+        "Int*", &status, "CDecl Ptr")
+    values := Map()
+    try {
+        ts_runtime_intlCheck(status, "open locale collations")
+        while address := DllCall("icu\uenum_next", "Ptr", list, "Ptr", 0, "Int*", &status, "CDecl Ptr") {
+            value := StrGet(address, "UTF-8")
+            key := ts_runtime_intlCanonicalValue("collation", value)
+            if key != ""
+                values[key] := value
+        }
+        ts_runtime_intlCheck(status, "read locale collations")
+        return values
+    } finally {
+        if list
+            DllCall("icu\uenum_close", "Ptr", list, "CDecl")
+    }
+}
+
+ts_runtime_displayCurrency(locale, code, output, capacity, &status) {
+    address := DllCall("icu\ucurr_getName", "WStr", code, "AStr", locale, "Int", 1,
+        "Char*", &choiceFormat := 0, "Int*", &length := 0, "Int*", &status, "CDecl Ptr")
+    if !address || StrGet(address, length, "UTF-16") == code
+        return 0
+    if capacity > length
+        StrPut(StrGet(address, length, "UTF-16"), output, "UTF-16")
+    return length
+}
+
+ts_runtime_intlSupportedValues(value := unset, extra*) {
     ts_runtime_loadIcu()
     key := ts_runtime_stringCoerce(value ?? ts_runtime_undefined())
     if ts_runtime_stringHasNul(&key)
@@ -31,7 +62,7 @@ export const intlSupportedValuesRuntime = String.raw`ts_runtime_intlSupportedVal
         case "collation":
             list := DllCall("icu\ucol_getKeywordValues", "AStr", "collation", "Int*", &status, "CDecl Ptr")
         case "currency":
-            list := DllCall("icu\ucurr_openISOCurrencies", "UInt", 9, "Int*", &status, "CDecl Ptr")
+            list := DllCall("icu\ucurr_openISOCurrencies", "UInt", 0x7fffffff, "Int*", &status, "CDecl Ptr")
         case "numberingSystem":
             list := DllCall("icu\unumsys_openAvailableNames", "Int*", &status, "CDecl Ptr")
         case "timeZone":
@@ -44,6 +75,8 @@ export const intlSupportedValuesRuntime = String.raw`ts_runtime_intlSupportedVal
             ts_runtime_intlCheck(status, "open an Intl value enumeration")
             while address := DllCall("icu\uenum_next", "Ptr", list, "Ptr", 0, "Int*", &status, "CDecl Ptr") {
                 item := ts_runtime_intlCanonicalValue(key, StrGet(address, "UTF-8"))
+                if key == "currency" && !ts_runtime_displayCurrency("en", item, 0, 0, &currencyStatus := 0)
+                    continue
                 if item != ""
                     values[item] := true
             }
@@ -53,6 +86,13 @@ export const intlSupportedValuesRuntime = String.raw`ts_runtime_intlSupportedVal
                 DllCall("icu\uenum_close", "Ptr", list, "CDecl")
         }
     }
+    if key == "numberingSystem"
+        for system in ts_runtime_intlDigitSets()
+            values[system] := true
+    if key == "collation"
+        for id in ts_runtime_intlAvailable("ucol")
+            for collation in ts_runtime_intlCollations(id)
+                values[collation] := true
     keys := ""
     for item in values
         keys .= item . Chr(10)

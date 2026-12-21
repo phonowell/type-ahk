@@ -99,16 +99,6 @@ ts_runtime_displayDateField(fields, field, width, output, capacity, &status) {
         "Int", capacity, "Int*", &status, "CDecl Int")
 }
 
-ts_runtime_displayCurrency(locale, code, output, capacity, &status) {
-    address := DllCall("icu\ucurr_getName", "WStr", code, "AStr", locale, "Int", 1,
-        "Char*", &choiceFormat := 0, "Int*", &length := 0, "Int*", &status, "CDecl Ptr")
-    if !address || StrGet(address, length, "UTF-16") == code
-        return 0
-    if capacity > length
-        StrPut(StrGet(address, length, "UTF-16"), output, "UTF-16")
-    return length
-}
-
 ts_runtime_displayDateFields() {
     static fields := Map("era", 0, "year", 1, "quarter", 2, "month", 3, "weekOfYear", 4, "weekday", 6,
         "day", 9, "dayPeriod", 10, "hour", 11, "minute", 12, "second", 13, "timeZoneName", 15)

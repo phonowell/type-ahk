@@ -1,4 +1,21 @@
-export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFormat {
+export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlDurationFormat {
+    __New(locales := unset, options := unset, extra*) {
+        requested := ts_runtime_intlLocaleList(locales ?? ts_runtime_undefined())
+        settings := ts_runtime_intlOptions(options?)
+        ts_runtime_intlLocaleMatcher(settings)
+        system := ts_runtime_intlUnicodeOption(settings, "numberingSystem")
+        ts_runtime_intlResolveNumberLocale(requested, "unum", system, &tag, &numbering)
+        style := ts_runtime_intlChoice(settings, "style", "short", Map("long", 1, "short", 1, "narrow", 1, "digital", 1))
+        this.Options := ts_runtime_RecordMap("locale", tag, "numberingSystem", numbering, "style", style)
+    }
+    ResolvedOptions(*) => this.Options.Clone()
+}
+
+ts_runtime_intlDurationFormatSupportedLocales(locales := unset, options := unset, extra*) {
+    return ts_runtime_intlNumberFormatSupportedLocales(locales?, options?)
+}
+
+class ts_runtime_IntlNumberFormat {
     __New(locales := unset, options := unset, extra*) {
         requested := ts_runtime_intlLocaleList(locales ?? ts_runtime_undefined())
         settings := ts_runtime_intlOptions(options?)
@@ -7,6 +24,11 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
         locale := ts_runtime_intlResolveNumberLocale(requested, "unum", system, &tag, &numbering)
         fields := ts_runtime_RecordMap("locale", tag, "numberingSystem", numbering)
         skeleton := ts_runtime_intlNumberSkeleton(settings, fields)
+        this.Digits := ""
+        if !ts_runtime_icuSupportsNumberingSystem(numbering) && ts_runtime_intlDigitSets().Has(numbering) {
+            this.Digits := ts_runtime_intlDigitSets()[numbering]
+            skeleton := StrReplace(skeleton, "numbering-system/" . numbering, "numbering-system/latn")
+        }
         this.Skeleton := skeleton
         this.LocaleId := locale
         this.Options := fields
@@ -144,8 +166,28 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
         return text
     }
 
+    TranslateDigits(text) {
+        if this.Digits != "" {
+            width := StrLen(this.Digits) // 10
+            Loop 10
+                text := StrReplace(text, String(A_Index - 1), SubStr(this.Digits, (A_Index - 1) * width + 1, width))
+        }
+        return text
+    }
+
     FormatValue(value, parts) {
         number := ts_runtime_intlNumberValue(value)
+        if this.Options["notation"] == "compact" && this.Options["style"] == "decimal"
+            && this.Options["compactDisplay"] == "short" && RegExMatch(this.LocaleId, "^en(_Latn)?_IN$")
+            && IsNumber(number) && Abs(number) >= 100000 && Abs(number) < 1e13 {
+            power := Abs(number) >= 1e11 ? 11 : Abs(number) >= 1e9 ? 9 : Abs(number) >= 1e7 ? 7 : 5
+            unit := Map(5, "L", 7, "Cr", 9, "Arab", 11, "Kharab")[power]
+            scaled := this.FormatValue(number / (10 ** power), parts)
+            if !parts
+                return scaled . unit
+            scaled.Push(ts_runtime_RecordMap("type", "compact", "value", unit))
+            return scaled
+        }
         if ts_runtime_numberIsNaN(number) {
             ; ECMAScript formats NaN as unsigned even if its binary64 sign bit is set.
             positiveNaN := Buffer(8, 0)
@@ -198,12 +240,15 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
             suppressNegativeZero := (sign == "negative" && ts_runtime_intlNumberNegative(number))
                 || (sign == "exceptZero" && (Type(number) == "String" || number != 0 || ts_runtime_intlNumberNegative(number)))
             if !parts && !strip && !suppressNegativeZero
-                return text
+                return this.TranslateDigits(text)
             fields := ts_runtime_intlNumberParts(result, text, number, this.Options["style"])
             if suppressNegativeZero && ts_runtime_intlNumberPartsAreZero(fields)
                 return this.FormatValue(0.0, parts)
             if strip
                 ts_runtime_intlNumberStripZeros(fields)
+            if this.Digits != ""
+                for part in fields
+                    part["value"] := this.TranslateDigits(part["value"])
             if parts
                 return fields
             text := ""
@@ -667,6 +712,10 @@ ts_runtime_intlResolveNumberLocale(requested, service, system, &tag, &numbering)
 }
 
 ts_runtime_intlSupportsNumberingSystem(system) {
+    return ts_runtime_intlDigitSets().Has(system) || ts_runtime_icuSupportsNumberingSystem(system)
+}
+
+ts_runtime_icuSupportsNumberingSystem(system) {
     if system == "" || system != StrLower(system)
         return false
     status := 0

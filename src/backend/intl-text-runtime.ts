@@ -83,27 +83,6 @@ export const intlCollatorRuntime = String.raw`class ts_runtime_IntlCollator {
         "collation", this.Collation, "numeric", this.Numeric, "caseFirst", this.CaseFirst)
 }
 
-ts_runtime_intlCollations(id) {
-    status := 0
-    list := DllCall("icu\ucol_getKeywordValuesForLocale", "AStr", "collation", "AStr", id, "Char", 0,
-        "Int*", &status, "CDecl Ptr")
-    values := Map()
-    try {
-        ts_runtime_intlCheck(status, "open locale collations")
-        while address := DllCall("icu\uenum_next", "Ptr", list, "Ptr", 0, "Int*", &status, "CDecl Ptr") {
-            value := StrGet(address, "UTF-8")
-            key := ts_runtime_intlCanonicalValue("collation", value)
-            if key != ""
-                values[key] := value
-        }
-        ts_runtime_intlCheck(status, "read locale collations")
-        return values
-    } finally {
-        if list
-            DllCall("icu\uenum_close", "Ptr", list, "CDecl")
-    }
-}
-
 ts_runtime_intlCollatorSupportedLocales(locales := unset, options := unset, extra*) {
     return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("ucol"), options?)
 }

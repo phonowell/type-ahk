@@ -1,4 +1,4 @@
-import { languageGroups } from './locale-data.js'
+import { languageGroups, numberingDigits } from './locale-data.js'
 import { intlAliasRuntime } from './intl-alias-runtime.js'
 
 export const intlLocaleRuntime = String.raw`class ts_runtime_IntlLocale {
@@ -80,7 +80,7 @@ ts_runtime_intlKeywords(tag, &other := unset, &attributes := unset) {
 
 ts_runtime_intlApplyLocaleOptions(tag, options) {
     keys := ts_runtime_intlKeywords(tag, &rest, &attributes)
-    RegExMatch(rest, "^([a-zA-Z]+)(?:-([a-zA-Z]{4}))?(?:-([a-zA-Z]{2}|[0-9]{3}))?((?:-[a-zA-Z0-9]{4,8})*)(.*)$", &parts)
+    RegExMatch(rest, "^([a-zA-Z]+)(?:-([a-zA-Z]{4})(?=-|$))?(?:-([a-zA-Z]{2}|[0-9]{3})(?=-|$))?((?:-[a-zA-Z0-9]{4,8})*)(.*)$", &parts)
     base := ""
     for i, key in ["language", "script", "region", "variants"] {
         value := ts_runtime_intlOption(options, key, ts_runtime_undefined())
@@ -229,7 +229,23 @@ ts_runtime_loadIcu() {
     return handle
 }`
 
-export const intlLocalesRuntime = String.raw`ts_runtime_intlLocaleList(value) {
+export const intlLocalesRuntime = String.raw`ts_runtime_intlDigitSets() {
+    static digits := Map(${Object.entries(numberingDigits).flat().map(value => JSON.stringify(value)).join(', ')})
+    return digits
+}
+
+ts_runtime_intlCachedLocale(value) {
+    static cache := Map()
+    if Type(value) != "String" || ts_runtime_stringHasNul(&value)
+        return ts_runtime_IntlLocale(value)
+    if cache.Has(value)
+        return cache[value]
+    if cache.Count >= 2048
+        cache.Clear()
+    return cache[value] := ts_runtime_IntlLocale(value)
+}
+
+ts_runtime_intlLocaleList(value) {
     result := []
     if value == ts_runtime_undefined()
         return result
@@ -237,7 +253,7 @@ export const intlLocalesRuntime = String.raw`ts_runtime_intlLocaleList(value) {
         throw TypeError("Expected locales")
     value := ts_runtime_intlUnwrap(value)
     if value is ts_runtime_IntlLocale || Type(value) == "String"
-        return [ts_runtime_IntlLocale(value)]
+        return [ts_runtime_intlCachedLocale(value)]
     value := ts_runtime_objectConvert(value)
     length := Max(0, Min(9007199254740991, ts_runtime_toInteger(ts_runtime_dynamicRead(value, "length"))))
     seen := Map()
@@ -248,7 +264,7 @@ export const intlLocalesRuntime = String.raw`ts_runtime_intlLocaleList(value) {
         item := ts_runtime_intlUnwrap(ts_runtime_dynamicRead(value, key))
         if ts_runtime_isObjectValue(item) && !(item is ts_runtime_IntlLocale)
             item := ts_runtime_stringCoerce(item)
-        locale := ts_runtime_IntlLocale(item)
+        locale := ts_runtime_intlCachedLocale(item)
         if !seen.Has(locale.Tag) {
             result.Push(locale)
             seen[locale.Tag] := true

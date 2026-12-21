@@ -4,6 +4,7 @@ const members = {
   Locale: ['"toString", ["ToString", 0], "maximize", ["Maximize", 0], "minimize", ["Minimize", 0]', '"language", "Language", "script", "Script", "region", "Region", "baseName", "BaseName", "variants", "Variants", "calendar", "Calendar", "collation", "Collation", "hourCycle", "HourCycle", "caseFirst", "CaseFirst", "numeric", "Numeric", "numberingSystem", "NumberingSystem"'],
   Segmenter: ['"segment", ["Segment", 1], "resolvedOptions", ["ResolvedOptions", 0]'],
   ListFormat: ['"format", ["Format", 1], "formatToParts", ["FormatToParts", 1], "resolvedOptions", ["ResolvedOptions", 0]'],
+  DurationFormat: ['"resolvedOptions", ["ResolvedOptions", 0]'],
   NumberFormat: ['"formatToParts", ["FormatToParts", 1], "formatRange", ["FormatRange", 2], "formatRangeToParts", ["FormatRangeToParts", 2], "resolvedOptions", ["ResolvedOptions", 0]', '', '"format", ["Format", 1]'],
   DateTimeFormat: ['"formatToParts", ["FormatToParts", 1], "formatRange", ["FormatRange", 2], "formatRangeToParts", ["FormatRangeToParts", 2], "resolvedOptions", ["ResolvedOptions", 0]', '', '"format", ["Format", 1]'],
   DisplayNames: ['"of", ["Of", 1], "resolvedOptions", ["ResolvedOptions", 0]'],

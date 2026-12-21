@@ -57,3 +57,11 @@ Use CLDR 46.1 for BCP 47 timezone and transform aliases, subdivision replacement
 For three-letter language defaults use grouped CLDR script and region values. Minimize by maximizing first and testing language, language-region and language-script candidates in order.
 
 Preserve explicit two-digit hour width and apply the required date or time defaults independently for Date locale methods.
+
+Locale matching can reuse internal parsed primitive tags. Option getters and list
+elements are still read on every call. Variant replacement respects subtag boundaries.
+Supported values include locale-specific collations, currencies with English display
+names and simple CLDR digit sets. For systems absent from Windows ICU, single-number
+formatting substitutes digits after splitting fields. Indian English short decimal
+compact notation includes lakh and crore. DurationFormat currently resolves locale,
+numbering system and style only. Duration formatting and unit options remain unsupported.

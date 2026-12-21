@@ -360,8 +360,8 @@ export class ExpressionLowering {
     if (leftKind === 'bigint' && rightKind === 'bigint' && operator !== '>>>') {
       return this.bigBinary(operator, left, right)
     }
-    const leftString = leftKind === 'string' && !this.isRegExpCapture(node.left)
-    const rightString = rightKind === 'string' && !this.isRegExpCapture(node.right)
+    const leftString = leftKind === 'string' && !this.mayReturnUndefinedString(node.left)
+    const rightString = rightKind === 'string' && !this.mayReturnUndefinedString(node.right)
     if (operator === '+' && leftString && rightString) return this.binary('.', left, right)
     return this.context.runtimeCall('arithmetic', [{ kind: 'string', value: operator }, left, right])
   }
@@ -383,8 +383,8 @@ export class ExpressionLowering {
     return this.knownBoolean(node) ? value : this.context.runtimeCall('truthy', [value])
   }
 
-  private isRegExpCapture(node: ts.Expression): boolean {
-    return ts.isElementAccessExpression(node) && this.context.values.isRegExpMatch(node.expression)
+  private mayReturnUndefinedString(node: ts.Expression): boolean {
+    return ts.isElementAccessExpression(node) || ts.isCallExpression(node)
   }
 
   toString(node: ts.Expression, scope: Scope): Expression {
