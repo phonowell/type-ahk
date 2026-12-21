@@ -231,7 +231,7 @@ export class MemberLowering {
     const key = ts.isPropertyAccessExpression(node) ? node.name.text
       : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
     return key !== undefined && ['constructor', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable',
-      'toLocaleString', 'toString', 'valueOf', '__proto__'].includes(key)
+      'toLocaleString', 'toString', 'valueOf', '__proto__', '__lookupGetter__', '__lookupSetter__', '__defineGetter__', '__defineSetter__'].includes(key)
   }
 
   isArrayLength(node: ts.PropertyAccessExpression | ts.ElementAccessExpression): boolean {

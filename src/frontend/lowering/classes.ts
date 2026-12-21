@@ -74,7 +74,8 @@ export class ClassLowering {
     if (node.members.some((member) => ts.isConstructorDeclaration(member) && hasSuperExpression(member))) return false
     if (node.members.some(needsLexicalSuper)) return false
     if (node.members.some((member) => member.name && ts.isComputedPropertyName(member.name) &&
-        this.isDynamicClassKey(member.name.expression))) return false
+        (this.isDynamicClassKey(member.name.expression) || hasModifier(member, ts.SyntaxKind.StaticKeyword) &&
+          ts.isStringLiteralLike(member.name.expression) && member.name.expression.text === 'prototype'))) return false
     const computedSuper = (child: ts.Node): true | undefined => {
       if (ts.isClassLike(child) || ts.isTypeNode(child)) return undefined
       if (ts.isElementAccessExpression(child) && child.expression.kind === ts.SyntaxKind.SuperKeyword &&
@@ -190,7 +191,10 @@ export class ClassLowering {
         !!member.name && ts.isComputedPropertyName(member.name) && containsSuspension(member.name.expression, suspensionKind)
     })
     // Suspended element expressions run as factory arguments in the enclosing continuation.
-    const evaluationOwner = hasSuspendedElements ? this.context.bindings.allocate('class_before_elements') : original
+    const captureOwner = hasSuspendedElements || node.members.some(member =>
+      member.name && ts.isComputedPropertyName(member.name)) && node.members.some(member =>
+      member.name && ts.isPrivateIdentifier(member.name))
+    const evaluationOwner = captureOwner ? this.context.bindings.allocate('class_before_elements') : original
     this.privateOwners.set(node, evaluationOwner)
     parameters.push({ name: original })
     const createClass = this.context.runtimeCall('functionArity', [call(name('ts_runtime_registerClassPrototype'), [
@@ -202,7 +206,7 @@ export class ClassLowering {
     node.name ? { kind: 'string', value: node.name.text } : bindingName ?? {
       kind: 'string', value: ts.isClassDeclaration(node) ? 'default' : inferredFunctionName(node),
     }])
-    args.push(hasSuspendedElements ? { kind: 'assign-value', name: evaluationOwner, value: createClass } : createClass)
+    args.push(captureOwner ? { kind: 'assign-value', name: evaluationOwner, value: createClass } : createClass)
     const homeClass = name(original)
     const prototype = member(homeClass, 'Prototype')
     const receiver = this.context.bindings.allocate('receiver')

@@ -163,3 +163,14 @@ test('NS5 a class referenced before declaration remains uninitialized until eval
   assert.doesNotMatch(result.code, /class ts_C \{/)
   assert.match(result.code, /global ts_C\s+ts_C := ts_runtime_null/)
 })
+
+test('static constructor is a method and computed prototype definitions check configurability', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/entry.ts'
+  writeFileSync(entry, '// @ts-nocheck\nclass C { static constructor() {} constructor() {} } class D { static ["prototype"]() {} }')
+  const result = compile({ entry, javaScriptSourceType: 'script' })
+  assert.ok(result.ok, JSON.stringify(result.diagnostics))
+  assert.match(result.code, /static ts_runtime_constructorMember\(/)
+  assert.match(result.code, /ts_runtime_defineClassMethod\(ts_D, "ts_member_prototype"/)
+})

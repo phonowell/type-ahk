@@ -49,7 +49,7 @@ export function compileFromFiles(
   const diskHost = ts.createCompilerHost(options, true)
   const { useCaseSensitiveFileNames, ...io } = files
   Object.assign(diskHost, io, { useCaseSensitiveFileNames: () => useCaseSensitiveFileNames })
-  const host = withJsonModules(withUnicodeIdentifiers(diskHost))
+  const host = withJsonModules(withUnicodeIdentifiers(diskHost, javaScriptSourceType !== undefined))
   const program = ts.createProgram([path], options, host)
   const outputPath = output === undefined ? path.replace(/\.(?:ts|[cm]?js)$/, '.ahk') : resolve(output)
   return compileProgram(path, outputPath, {

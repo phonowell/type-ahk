@@ -46,12 +46,41 @@ function retryIdentifiers(file: ts.SourceFile, options: ts.ScriptTarget | ts.Cre
   return source
 }
 
-export function withUnicodeIdentifiers(host: ts.CompilerHost): ts.CompilerHost {
+// TypeScript parses static constructor() as an instance constructor. In a
+// validated JavaScript class it is an ordinary method, including async forms.
+function restoreStaticMethods(file: ts.SourceFile, options: ts.ScriptTarget | ts.CreateSourceFileOptions): ts.SourceFile {
+  if (!file.text.includes('constructor') || !file.text.includes('static')) return file
+  const starts = new Set<number>()
+  const visit = (node: ts.Node): void => {
+    if (ts.isConstructorDeclaration(node) && node.modifiers?.some(m => m.kind === ts.SyntaxKind.StaticKeyword)) {
+      const token = node.getChildren(file).find(n => n.kind === ts.SyntaxKind.ConstructorKeyword)
+      if (token) starts.add(token.getStart(file))
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  if (!starts.size) return file
+  const chars = file.text.split('')
+  for (const start of starts) chars[start] = '$'
+  const source = retryIdentifiers(ts.createSourceFile(file.fileName, chars.join(''), options, true), options)
+  const restore = (node: ts.Node): void => {
+    if (ts.isMethodDeclaration(node) && ts.isIdentifier(node.name) && starts.has(node.name.getStart(source)))
+      Object.assign(node.name, { escapedText: 'constructor' })
+    ts.forEachChild(node, restore)
+  }
+  restore(source)
+  source.text = file.text
+  return source
+}
+
+export function withUnicodeIdentifiers(host: ts.CompilerHost, javascript = false): ts.CompilerHost {
   return {
     ...host,
     getSourceFile(...args) {
       const file = host.getSourceFile(...args)
-      return file && !file.isDeclarationFile ? retryIdentifiers(file, args[1]) : file
+      if (!file || file.isDeclarationFile) return file
+      const source = retryIdentifiers(file, args[1])
+      return javascript ? restoreStaticMethods(source, args[1]) : source
     },
   }
 }

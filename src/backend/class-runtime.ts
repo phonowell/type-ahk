@@ -235,13 +235,20 @@ ts_runtime_allocateClassObject(prototype) {
     return Object()
 }
 
+ts_runtime_checkClassDefinition(target, key) {
+    if ObjHasOwnProp(target, "Prototype") && ts_runtime_classNameTable().Get(key, "") == "prototype"
+        throw TypeError("Cannot redefine the class prototype")
+}
+
 ts_runtime_defineClassMethod(target, key, callback) {
+    ts_runtime_checkClassDefinition(target, key)
     if target.HasOwnProp(key)
         target.DeleteProp(key)
     target.DefineProp(key, {Call: callback})
 }
 
 ts_runtime_defineClassAccessor(target, key, accessor, callback) {
+    ts_runtime_checkClassDefinition(target, key)
     descriptor := {}
     if target.HasOwnProp(key) {
         prior := target.GetOwnPropDesc(key)
@@ -457,6 +464,7 @@ ts_runtime_classWrite(receiver, key, value) {
 }
 
 ts_runtime_classDefineField(receiver, member, value) {
+    ts_runtime_checkClassDefinition(receiver, member)
     if receiver is ts_runtime_RecordMap && ts_runtime_classNameTable().Has(member) {
         ts_runtime_defineOwnDescriptor(receiver, ts_runtime_classNameTable()[member], ts_runtime_dataDescriptor(value))
         return
@@ -617,14 +625,19 @@ ts_runtime_privateHas(receiver, owner, key) {
     return installed.Has(key) && installed[key] == owner
 }
 
-ts_runtime_privateReceiver(receiver, owner, key) {
+ts_runtime_privateReceiver(receiver, owner, key, reading := true) {
     if !ts_runtime_privateHas(receiver, owner, key)
         throw TypeError("Receiver does not have the private member")
+    if reading {
+        descriptor := ts_runtime_classDescriptor(receiver, key)
+        if descriptor && descriptor.HasOwnProp("Set") && !descriptor.HasOwnProp("Get")
+            throw TypeError("Private accessor has no getter")
+    }
     return receiver
 }
 
 ts_runtime_privateWrite(receiver, owner, key, value) {
-    target := ts_runtime_privateReceiver(receiver, owner, key)
+    target := ts_runtime_privateReceiver(receiver, owner, key, false)
     descriptor := ts_runtime_classDescriptor(target, key)
     if !descriptor || descriptor.HasOwnProp("Call") ||
         descriptor.HasOwnProp("Get") && !descriptor.HasOwnProp("Set")

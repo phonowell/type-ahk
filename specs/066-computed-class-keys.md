@@ -13,3 +13,5 @@ See [067 Suspension during class definition](067-suspended-class-definitions.md)
 
 [ECMAScript class definition evaluation](https://tc39.es/ecma262/multipage/ecmascript-language-functions-and-classes.html#sec-runtime-semantics-classdefinitionevaluation)
 Computed method and accessor names preserve their source spelling when the same key is used in a statically named member elsewhere. For example, a getter with a computed key `read` has the function name `get read`.
+
+Computed static methods, accessors and fields cannot redefine the nonconfigurable prototype. Private names in computed keys resolve against the class under construction. Reading a setter-only private property throws TypeError. JavaScript static methods named constructor remain distinct from the instance constructor.
