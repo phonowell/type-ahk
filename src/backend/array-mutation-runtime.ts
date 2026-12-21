@@ -51,13 +51,13 @@ ts_runtime_arrayToSpliced(items, arguments*) {
     size := length - count + values.Length
     if size > 9007199254740991
         throw TypeError("Invalid array-like length")
-    ts_runtime_setArrayLength(result, Float(size))
+    ts_runtime_arrayLengthNumber(Float(size))
     Loop start
-        result[A_Index] := ts_runtime_arrayLikeGet(items, A_Index - 1)
+        result.Push(ts_runtime_arrayLikeGet(items, A_Index - 1))
     for index, value in values
-        result[start + index] := value
+        result.Push(value)
     Loop length - start - count
-        result[start + values.Length + A_Index] := ts_runtime_arrayLikeGet(items, Integer(start + count + A_Index - 1))
+        result.Push(ts_runtime_arrayLikeGet(items, Integer(start + count + A_Index - 1)))
     return result
 }
 
@@ -128,9 +128,9 @@ ts_runtime_arrayToReversed(items, extra*) {
     items := ts_runtime_arrayLike(items)
     length := ts_runtime_arrayLikeLength(items)
     result := []
-    ts_runtime_setArrayLength(result, Float(length))
+    ts_runtime_arrayLengthNumber(Float(length))
     Loop length
-        result[A_Index] := ts_runtime_arrayLikeGet(items, length - A_Index)
+        result.Push(ts_runtime_arrayLikeGet(items, length - A_Index))
     return result
 }
 
@@ -144,9 +144,9 @@ ts_runtime_arrayWith(items, index := unset, value := unset, extra*) {
         throw ts_runtime_RangeError("Array index is outside the array")
     replacement := value ?? ts_runtime_undefined()
     result := []
-    ts_runtime_setArrayLength(result, Float(length))
+    ts_runtime_arrayLengthNumber(Float(length))
     Loop length
-        result[A_Index] := A_Index - 1 == position ? replacement : ts_runtime_arrayLikeGet(items, A_Index - 1)
+        result.Push(A_Index - 1 == position ? replacement : ts_runtime_arrayLikeGet(items, A_Index - 1))
     return result
 }
 
