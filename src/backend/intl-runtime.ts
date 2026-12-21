@@ -1,3 +1,5 @@
+import { intlAliasRuntime } from './intl-alias-runtime.js'
+
 export const intlLocaleRuntime = String.raw`class ts_runtime_IntlLocale {
     __New(tag := unset, options := unset, extra*) {
         tag := ts_runtime_intlUnwrap(tag ?? ts_runtime_undefined())
@@ -115,10 +117,13 @@ ts_runtime_intlUnwrap(value) {
     return IsObject(value) && ObjHasOwnProp(value, "ts_runtime_intlNative") ? value.ts_runtime_intlNative : value
 }
 
+${intlAliasRuntime}
+
 ts_runtime_intlLocaleId(tag) {
     ts_runtime_loadIcu()
     if !RegExMatch(tag, "\A(?:[a-zA-Z]{2,3}|[a-zA-Z]{5,8})(?:-[a-zA-Z]{4})?(?:-[a-zA-Z]{2}|-[0-9]{3})?(?:-(?:[a-zA-Z0-9]{5,8}|[0-9][a-zA-Z0-9]{3}))*(?:-[a-zA-Z0-9](?:-[a-zA-Z0-9]{1,8})+)?\z")
         throw ts_runtime_RangeError("Invalid language tag")
+    tag := ts_runtime_intlCanonicalInput(tag)
     capacity := Max(256, StrLen(tag) * 2 + 1)
     output := Buffer(capacity)
     parsed := 0

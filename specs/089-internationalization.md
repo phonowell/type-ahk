@@ -33,3 +33,5 @@ On Windows ICU releases without number range functions the runtime combines indi
 Explicit combined rounding priorities `morePrecision` and `lessPrecision` still use automatic precision. [ECMA-402 NumberFormat initialization](https://402.ecma-international.org/11.0/index.html#sec-initializenumberformat)
 
 Mixed precision requests expose both digit ranges and choose by rounding magnitude for standard, scientific and engineering notation. Nonstandard currency notation uses decimal defaults. Infinity keeps its sign with exceptZero. Regional locale lookup tries the likely script before discarding a requested region.
+
+Canonical locale parsing validates transformed language identifiers and fields, Unicode keys and duplicate singleton extensions before ICU conversion. Language and territory aliases use Windows ICU metadata. Explicit script and region override replacement defaults, and ambiguous territories consult likely subtags.
