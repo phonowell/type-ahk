@@ -70,6 +70,9 @@ function classify(
     kinds.delete('opaque')
     if (kinds.size === 0) return 'opaque'
     if (kinds.size === 1) return kinds.values().next().value
+    if (kinds.size === 2 && kinds.has('record') &&
+        type.types.some(part => part.flags & (ts.TypeFlags.StringLike | ts.TypeFlags.NumberLike |
+          ts.TypeFlags.BooleanLike | ts.TypeFlags.BigIntLike | ts.TypeFlags.ESSymbolLike))) return 'opaque'
     if (kinds.size === 2 && kinds.has('record')) {
       if (kinds.has('array')) return 'array'
       if (kinds.has('instance')) return 'instance'

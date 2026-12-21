@@ -11,7 +11,7 @@ import { prepareRegExp, prepareRegExpPattern, type CharacterSetPattern } from '.
 import type { Scope, LoweringContext } from './context.js'
 import { numberConstants } from './builtins.js'
 import { mathConstants } from '../../math-intrinsics.js'
-import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
+import { usesDynamicDispatch } from '../values.js'
 import { uriGlobals } from '../../uri.js'
 import type { FunctionSource } from '../literal-functions.js'
 
@@ -232,7 +232,10 @@ export class ExpressionLowering {
     if (ts.isDeleteExpression(node)) {
       const target = this.context.assignments.unwrapAssignmentTarget(node.expression)
       if (ts.isIdentifier(target) && this.context.bindings.isScriptReference(target)) return this.scriptAccess(target, 'Delete')
-      if (!ts.isPropertyAccessExpression(target) && !ts.isElementAccessExpression(target)) return unsupported(target)
+      if (!ts.isPropertyAccessExpression(target) && !ts.isElementAccessExpression(target)) {
+        if (ts.isIdentifier(target)) return unsupported(target)
+        return { kind: 'sequence', first: this.lower(target, scope), last: { kind: 'boolean', value: true } }
+      }
       if (target.expression.kind === ts.SyntaxKind.SuperKeyword && scope.receiver) {
         this.context.runtime.add('dynamicDelete')
         const args = [scope.receiver]
@@ -240,15 +243,9 @@ export class ExpressionLowering {
         return call(name('ts_runtime_deleteSuper'), args)
       }
       const kind = this.context.values.kind(target.expression)
-      if (usesDynamicProperties(kind)) {
+      if (kind !== 'record') {
         return this.context.runtimeCall('dynamicDelete', [this.lower(target.expression, scope), this.context.members.dynamicKey(target, scope)])
       }
-      if (kind === 'array' || kind === 'byte-array' || kind === 'instance' || kind === 'constructor') {
-        return this.context.runtimeCall('dynamicDelete', [
-          this.lower(target.expression, scope), this.context.members.dynamicKey(target, scope),
-        ])
-      }
-      this.context.values.require(target.expression, 'record')
       const { target: field } = this.context.records.recordField(target, this.lower(target.expression, scope), scope)
       return this.context.runtimeCall('recordDelete', [field.object, field.index])
     }

@@ -121,6 +121,7 @@ export class RecordLowering {
   }
 
   recordKey(node: ts.Node): { kind: 'string'; value: string } {
+    if (ts.isBigIntLiteral(node)) return { kind: 'string', value: BigInt(node.text.slice(0, -1)).toString() }
     if (!ts.isIdentifier(node) && !ts.isStringLiteral(node) && !ts.isNumericLiteral(node)) return unsupported(node)
     if (/[\u0000\p{Surrogate}]/u.test(node.text)) {
       return fail(node, 'This name cannot be used as a record field.')

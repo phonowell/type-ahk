@@ -7,6 +7,7 @@ export type FunctionNode =
   | ts.ConstructorDeclaration | ts.MethodDeclaration | ts.AccessorDeclaration
 
 export function classKey(node: ts.Node): ClassKey {
+  if (ts.isBigIntLiteral(node)) return ts.factory.createStringLiteral(BigInt(node.text.slice(0, -1)).toString())
   if (ts.isIdentifier(node) || ts.isPrivateIdentifier(node) || ts.isStringLiteralLike(node) || ts.isNumericLiteral(node)) return node
   if (ts.isComputedPropertyName(node) && (ts.isStringLiteralLike(node.expression) || ts.isNumericLiteral(node.expression))) {
     return node.expression

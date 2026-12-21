@@ -13,3 +13,7 @@ Test262 harness insertion preserves a leading hashbang and its original line ter
 EE6. JavaScript scripts and modules preserve automatic semicolon insertion after escaped class field names, including static fields, intervening multiline comments and computed members. The frontend uses JavaScript field boundaries before TypeScript parsing, preserves subsequent source offsets and leaves invalid JavaScript, strings and actual accessors unchanged. Test262 applies the same step before adding its TypeScript harness.
 
 EE7. The IsHTMLDDA host feature supplies one callable object with mutable properties. It is falsy, reports undefined to the typeof operator, and loosely equals null and undefined. Strict equality, nullish coalescing, callable checks and property access retain object behavior. Calling it with no arguments or an empty string returns null.
+
+EE8. In script mode, preserve Annex B HTML comments using parser-confirmed comment boundaries. Keep source offsets, string literals and module restrictions intact. JavaScript optional access to a private field requires a valid private name in the containing class. The TypeScript entry path keeps its own grammar restrictions.
+
+EE9. Deleting a non-reference evaluates its operand once before returning true. BigInt literal property names use the exact decimal key in object literals, classes and destructuring. Intersections of records with primitive values use dynamic access for boxed receivers.

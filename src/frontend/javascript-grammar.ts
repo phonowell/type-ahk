@@ -5,7 +5,18 @@ export type JavaScriptSourceType = 'script' | 'module'
 
 export function javaScriptGrammar(file: string, source: string, sourceType: JavaScriptSourceType): Diagnostic | string {
   try {
-    const tree = parse(source, { ecmaVersion: 'latest', sourceType, locations: true })
+    const delimiters: number[] = []
+    const tree = parse(source, {
+      ecmaVersion: 'latest', sourceType, locations: true,
+      onComment(block, _text, start) {
+        if (!block && (source.startsWith('<!--', start) || source.startsWith('-->', start))) delimiters.push(start)
+      },
+    })
+    if (delimiters.length) {
+      const chars = source.split('')
+      for (const start of delimiters) chars[start] = chars[start + 1] = '/'
+      source = chars.join('')
+    }
     return source.includes('\\u') ? explicitFieldBoundaries(source, tree) : source
   } catch (error) {
     if (!(error instanceof SyntaxError) || !('loc' in error)) throw error

@@ -134,3 +134,21 @@ test('NS5 discover re-exports and reject invalid JavaScript at the correct phase
   assert.ok(dynamic.ok, JSON.stringify(dynamic.diagnostics))
   assert.match(dynamic.code, /throw ts_runtime_SyntaxError\("Identifier 'f' has already been declared"\)/)
 })
+
+test('EE8 and EE9 JavaScript lexical and property rules', async t => {
+  const { javaScriptGrammar } = await import('../dist/frontend/javascript-grammar.js')
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/grammar.ts'
+  const text = '<!-- hi\nconst s = "-->";\n--> end'
+  assert.equal(javaScriptGrammar(entry, text, 'script'), '//-- hi\nconst s = "-->";\n//> end')
+  assert.equal(javaScriptGrammar(entry, text, 'module').code, 'AHK1010')
+  const input = '// @ts-nocheck\nclass A { #x; read(a) { return a?.#x } }'
+  writeFileSync(entry, input + '\nconst o = { 0x20000000000001n: delete (1 + 2) }')
+  const result = compile({ entry, javaScriptSourceType: 'script' })
+  assert.ok(result.ok, JSON.stringify(result.diagnostics))
+  assert.match(result.code, /"9007199254740993"/)
+  assert.equal(compile({ entry }).ok, false)
+  writeFileSync(entry, input.replace('#x;', ''))
+  assert.equal(compile({ entry, javaScriptSourceType: 'script' }).ok, false)
+})

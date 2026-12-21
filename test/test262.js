@@ -67,7 +67,7 @@ function moduleWorkspace(sourceFile, source, prefix, workspace, goal) {
     loaded.add(file)
     const local = join(workspace, relative(testRoot, file).replace(/\.js$/, '.ts'))
     mkdirSync(dirname(local), { recursive: true })
-    const parsed = text.includes('\\u') ? javaScriptGrammar(file, text, file === sourceFile ? goal : 'module') : text
+    const parsed = /\\u|<!--|-->/u.test(text) ? javaScriptGrammar(file, text, file === sourceFile ? goal : 'module') : text
     const input = typeof parsed === 'string' ? parsed : text
     writeFileSync(local, prependHarness(input, file === sourceFile ? prefix : '// @ts-nocheck\n'))
     const { specifiers, computed } = moduleRequests(file, text)
