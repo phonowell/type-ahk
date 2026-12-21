@@ -163,9 +163,6 @@ export class CallLowering {
           return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
         }
         if (receiver === 'record') return this.callRecordMember(node, member, scope)
-        if (receiver === 'error' && member.name.text === 'toString') {
-          return this.errorOperation('errorString', [this.context.expressions.lower(member.expression, scope), ...this.arguments(node, scope)])
-        }
         if (receiver === 'string' || receiver === 'boxed-string') {
           return this.stringCall(node, member, scope, this.context.expressions.lower(member.expression, scope))
         }
@@ -487,7 +484,7 @@ export class CallLowering {
     return name(errorConstructors[node.text]!)
   }
 
-  errorOperation(helper: 'createError' | 'errorProperty' | 'errorSet' | 'errorString',
+  errorOperation(helper: 'createError' | 'errorProperty' | 'errorSet',
     args: readonly Expression[],
   ): Expression {
     this.context.runtime.add('errors')

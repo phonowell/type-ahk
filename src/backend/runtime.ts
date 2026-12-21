@@ -667,7 +667,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   iterator: ['arrayLike', 'dynamicDispatch', 'recordCall', 'truthy', 'arrayAt', 'stringItems', 'wellKnownSymbol', 'typeOf', 'intrinsicFunction'],
   patternIterator: ['iterator'],
   yieldFrom: ['generator', 'iterator'],
-  dispose: ['isNullish'],
+  dispose: ['isNullish', 'errors'],
   asyncDispose: ['dispose', 'async'],
   regexp: ['null', 'undefined', 'objectPrototype', 'looseEqual', 'regexpIntrinsic', 'advanceStringIndex', 'arrayProperties', 'iterator'],
   regexpIntrinsic: ['regexp', 'intrinsicFunction', 'errors', 'stringCoerce', 'dynamicDispatch', 'wellKnownSymbol'],

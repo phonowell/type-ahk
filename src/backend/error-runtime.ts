@@ -17,6 +17,19 @@ export const errorRuntime = `class ts_runtime_AggregateError extends Error {
     }
 }
 
+class ts_runtime_SuppressedError extends Error {
+    __New(error := unset, suppressed := unset, message := unset, extra*) {
+        text := !IsSet(message) || message == ts_runtime_undefined() ? ""
+            : ts_runtime_toString(ts_runtime_toPrimitive(message, "string"))
+        super.__New(text, -1)
+        ts_runtime_installErrorProperties(this, message?)
+        ts_runtime_classStoreDescriptor(this, ts_runtime_classKey("error"),
+            ts_runtime_dataDescriptor(error ?? ts_runtime_undefined(), true, false))
+        ts_runtime_classStoreDescriptor(this, ts_runtime_classKey("suppressed"),
+            ts_runtime_dataDescriptor(suppressed ?? ts_runtime_undefined(), true, false))
+    }
+}
+
 class ts_runtime_RangeError extends Error {
 }
 class ts_runtime_SyntaxError extends Error {
@@ -27,7 +40,7 @@ class ts_runtime_URIError extends Error {
 }
 
 ts_runtime_createError(kind, message := unset, options := unset, extra*) {
-    if kind == ts_runtime_AggregateError
+    if kind == ts_runtime_AggregateError || kind == ts_runtime_SuppressedError
         return kind.Call(message ?? ts_runtime_undefined(), options?, extra*)
     text := !IsSet(message) || message == ts_runtime_undefined() ? ""
         : ts_runtime_toString(ts_runtime_toPrimitive(message, "string"))
@@ -64,6 +77,7 @@ ts_runtime_errorProperty(error, key) {
         switch Type(error) {
             case "TypeError": return "TypeError"
             case "UnsetError", "UnsetItemError": return "ReferenceError"
+            case "ts_runtime_SuppressedError": return "SuppressedError"
             case "ts_runtime_AggregateError": return "AggregateError"
             case "ts_runtime_RangeError": return "RangeError"
             case "ts_runtime_SyntaxError": return "SyntaxError"
@@ -94,12 +108,6 @@ ts_runtime_errorSet(error, key, value) {
         member := key == "name" ? "JsName" : key == "message" ? "Message" : key == "cause" ? "Cause" : "Stack"
     error.%member% := value
     return value
-}
-
-ts_runtime_errorString(value) {
-    if !(value is Error)
-        return ts_runtime_toString(ts_runtime_toPrimitive(value, "string"))
-    return ts_runtime_errorToString(value)
 }
 
 ts_runtime_errorToString(value, *) {

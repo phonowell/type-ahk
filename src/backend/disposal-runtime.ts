@@ -1,12 +1,4 @@
-export const disposalRuntime = `class ts_runtime_SuppressedError extends Error {
-    __New(error, suppressed) {
-        super.__New("An error was suppressed during disposal")
-        this.Error := error
-        this.Suppressed := suppressed
-    }
-}
-
-ts_runtime_disposable(value) {
+export const disposalRuntime = `ts_runtime_disposable(value) {
     if !ts_runtime_isNullish(value) && !HasMethod(value, "ts_dispose")
         throw TypeError("Expected a disposable resource")
     return value
@@ -18,7 +10,7 @@ ts_runtime_dispose(value, failed, prior) {
     try value.ts_dispose()
     catch Any as failure {
         if failed
-            throw ts_runtime_SuppressedError(failure, prior)
+            throw ts_runtime_SuppressedError(failure, prior, "An error was suppressed during disposal")
         throw
     }
 }
@@ -43,7 +35,7 @@ ts_runtime_disposeStack(stack, pending, failed, prior) {
         resource := stack.Pop()
         try resource.Method.Call()
         catch Any as error {
-            prior := failed ? ts_runtime_SuppressedError(error, prior) : error
+            prior := failed ? ts_runtime_SuppressedError(error, prior, "An error was suppressed during disposal") : error
             failed := true
         }
     }
@@ -91,7 +83,7 @@ export const asyncDisposalRuntime = `ts_runtime_disposeAsyncStack(stack, result,
     }
 
     recordError(error) {
-        prior := failed ? ts_runtime_SuppressedError(error, prior) : error
+        prior := failed ? ts_runtime_SuppressedError(error, prior, "An error was suppressed during disposal") : error
         failed := true
     }
 

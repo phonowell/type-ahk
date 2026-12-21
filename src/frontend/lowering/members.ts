@@ -150,10 +150,6 @@ export class MemberLowering {
       const key = this.context.calls.errorMember(node)
       if (key) return this.context.calls.errorOperation('errorProperty', [receiver, key])
     }
-    if (kind === 'suppressed-error' && ts.isPropertyAccessExpression(node)) {
-      const property = { error: 'Error', suppressed: 'Suppressed', message: 'Message' }[node.name.text]
-      return property ? member(receiver, property) : unsupported(node.name)
-    }
     if (kind === 'enum') {
       const index = ts.isPropertyAccessExpression(node)
         ? this.context.records.recordKey(node.name) : this.context.runtimeCall('enumKey', [this.context.expressions.lower(node.argumentExpression, scope)])

@@ -1,6 +1,13 @@
 class FixtureError extends Error {}
 
 export async function errorIntrinsics(): Promise<string> {
+  const original = Error.prototype.toString
+  try {
+    Error.prototype.toString = Object.prototype.toString
+    if (new Error().toString() !== '[object Error]') throw new Error('error prototype dispatch')
+  } finally {
+    Error.prototype.toString = original
+  }
   const ErrorAlias = Error
   const TypeErrorAlias = TypeError
   const RangeErrorAlias = RangeError

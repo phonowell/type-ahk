@@ -8,7 +8,7 @@ import { intlConstructors } from '../intl-intrinsics.js'
 type Primitive = 'string' | 'number' | 'boolean' | 'bigint'
 type ValueKind = Primitive | 'callable' | 'array' | 'record' | 'union' | 'null' | 'undefined'
   | 'instance' | 'constructor' | 'enum' | 'opaque' | 'promise' | 'iterator' | 'async-iterator' | 'regexp' | 'byte-array' | 'data-view'
-  | 'suppressed-error' | 'symbol' | 'keyed-collection' | 'error' | 'boxed-string' | 'shared-buffer' | 'date'
+  | 'symbol' | 'keyed-collection' | 'error' | 'boxed-string' | 'shared-buffer' | 'date'
 
 function isBinaryConstructor(type: ts.Type, isStandardFile: (file: ts.SourceFile) => boolean): boolean {
   const symbol = type.getSymbol()
@@ -91,7 +91,7 @@ function classify(
       if (keyedConstructors.has(symbol.name) ||
           symbol.name === 'ReadonlyMap' || symbol.name === 'ReadonlySet') return 'keyed-collection'
       if (['RegExpExecArray', 'RegExpMatchArray', 'RegExpIndicesArray'].includes(symbol.name)) return 'array'
-      if (symbol.name === 'SuppressedError') return 'suppressed-error'
+      if (symbol.name === 'SuppressedError') return 'error'
       if (['AggregateError', 'Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'EvalError', 'URIError'].includes(symbol.name)) {
         return 'error'
       }
