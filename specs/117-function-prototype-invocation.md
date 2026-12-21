@@ -15,3 +15,5 @@ Runtime function source compilation, the complete reflection of source function 
 [ECMAScript 2024 function prototype](https://262.ecma-international.org/15.0/#sec-properties-of-the-function-prototype-object)
 
 Writes through callable objects respect inherited accessors and nonwritable properties, including the throwing setters for caller and arguments.
+
+Static dot assignments and computed writes to class constructors honor inherited Function.prototype setters, including restricted caller and arguments.

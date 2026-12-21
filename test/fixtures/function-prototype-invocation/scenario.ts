@@ -50,6 +50,9 @@ function classSources(): string {
       if (!blocked) throw new Error('restricted function property')
     }
   }
+  let directBlocked = false
+  try { (NativeSource as any).caller = {} } catch (error) { directBlocked = error instanceof TypeError }
+  if (!directBlocked) throw new Error('direct class setter')
   const caller = Object.getOwnPropertyDescriptor(Function.prototype, 'caller')!
   const args = Object.getOwnPropertyDescriptor(Function.prototype, 'arguments')!
   let rejected = false

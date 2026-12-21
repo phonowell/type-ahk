@@ -466,6 +466,23 @@ ts_runtime_classWrite(receiver, key, value) {
             ts_runtime_trackClassField(receiver, key)
         return value
     }
+    if !ObjHasOwnProp(receiver, key) && ts_runtime_canStringifyFunction(receiver) {
+        name := ts_runtime_classNameTable().Get(key, "")
+        cursor := ts_runtime_objectGetPrototype(receiver)
+        while ts_runtime_isObjectValue(cursor) {
+            if ts_runtime_ownPropertyDescriptor(cursor, name) {
+                setter := ts_runtime_inheritedSetter(cursor, name)
+                if !setter
+                    throw TypeError("Cannot shadow a read-only function property")
+                if IsObject(setter) {
+                    ts_runtime_dynamicInvoke(setter, receiver, value)
+                    return value
+                }
+                break
+            }
+            cursor := ts_runtime_objectGetPrototype(cursor)
+        }
+    }
     if !ts_runtime_classTrySet(receiver, key, value, receiver)
         throw TypeError("Cannot assign to a class property")
     return value

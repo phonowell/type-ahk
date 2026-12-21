@@ -159,22 +159,6 @@ ts_runtime_dynamicWrite(receiver, key, value) {
     member := ts_runtime_classKey(key)
     if !ObjHasOwnProp(receiver, member) && !(ts_runtime_sourceFunctionProperty(receiver, key) is Integer)
         throw TypeError("Cannot assign to a read-only function property")
-    if !ObjHasOwnProp(receiver, member) && ts_runtime_canStringifyFunction(receiver) {
-        cursor := ts_runtime_objectGetPrototype(receiver)
-        while ts_runtime_isObjectValue(cursor) {
-            if ts_runtime_ownPropertyDescriptor(cursor, key) {
-                setter := ts_runtime_inheritedSetter(cursor, key)
-                if !setter
-                    throw TypeError("Cannot shadow a read-only function property")
-                if IsObject(setter) {
-                    ts_runtime_dynamicInvoke(setter, receiver, value)
-                    return value
-                }
-                break
-            }
-            cursor := ts_runtime_objectGetPrototype(cursor)
-        }
-    }
     return ts_runtime_classWrite(receiver, member, value)
 }
 
