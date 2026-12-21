@@ -1,4 +1,10 @@
 export function functionPrototypeInvocation(): string {
+  function select() { return repeat }
+  function repeat(_: TemplateStringsArray | null, count: number): number {
+    if (!count) return 42
+    return select()`${count - 1}`
+  }
+  if (repeat(null, 4000) !== 42) throw new Error('indirect tail recursion')
   class DerivedFunction extends Function {}
   const derived = new DerivedFunction('x', 'return x + 4')
   if (derived(3) !== 7 || derived.length !== 1 || Object.getPrototypeOf(derived) !== DerivedFunction.prototype)

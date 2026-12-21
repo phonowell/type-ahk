@@ -200,7 +200,8 @@ export class FunctionLowering {
       globals: [...scope.globals], body: [...scope.callbacks, ...capture, ...defaults, ...hoisted, ...statements],
       source: sourcePosition(node),
     }
-    if (!ts.isFunctionExpression(node) || !node.name || options.receiver || functionNewTarget) return lowered
+    if (!(ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node)) ||
+        !node.name || options.receiver || functionNewTarget) return lowered
     const optimized = tailRecursion(lowered, hint => this.context.bindings.allocate(hint))
     if (optimized !== lowered) this.context.runtime.add('tailLoop')
     return optimized

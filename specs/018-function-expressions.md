@@ -12,3 +12,5 @@ TypeScript arrow functions can be assigned, returned and passed anywhere the com
 | K2 | A typed native callback accepts an inline arrow with arguments and propagates its result. A bad callback argument produces a TypeScript diagnostic. |
 | K3 | Direct self calls in tail position in ordinary named function expressions without a receiver or new.target run without consuming a native stack frame per iteration. Each iteration has fresh locals. Calls protected by a catch and non-tail calls preserve ordinary stack semantics. |
 | K4 | Writes to immutable lexical and import bindings throw TypeError after evaluation of the right side. A closure writing a not-yet-initialized lexical binding throws ReferenceError. A later call sees initialized state. |
+
+Tail recursion also covers ordinary named declarations and indirect self calls through a tag or a returned function. Check identity at runtime after evaluating the target and arguments. A different callable executes normally.

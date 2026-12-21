@@ -7,6 +7,12 @@ export function tailRecursion(fn: FunctionDeclaration, allocate: (hint: string) 
   function tail(value: Expression): Expression {
     switch (value.kind) {
       case 'call':
+        if (value.callee.kind === 'call' && value.callee.callee.kind === 'name') {
+          // A tag or a returned callback can resolve to the current function.
+          // Evaluate the actual target once and guard on function identity.
+          recursive = true
+          return call(name('ts_runtime_tailInvoke'), [name(fn.name), value.callee, ...value.args])
+        }
         if (value.callee.kind !== 'name' || value.callee.text !== fn.name) return value
         recursive = true
         return call(name('ts_runtime_TailCall'), value.args)
