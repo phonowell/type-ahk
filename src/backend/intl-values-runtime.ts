@@ -60,6 +60,8 @@ export const intlSupportedValuesRuntime = String.raw`ts_runtime_intlSupportedVal
 }
 
 ts_runtime_intlCanonicalValue(key, value) {
+    if key == "timeZone" && (value == "Etc/UTC" || value == "Etc/GMT")
+        return "UTC"
     if key == "calendar" || key == "collation" {
         if key == "collation" && (value == "standard" || value == "search")
             return ""

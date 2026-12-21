@@ -224,7 +224,7 @@ ts_runtime_intlTimeZone(value) {
     }
     ts_runtime_intlCheck(status, "resolve a time zone")
     zone := StrGet(output, size, "UTF-16")
-    return zone == "Etc/UTC" || zone == "Etc/GMT" ? "UTC" : zone
+    return ts_runtime_intlCanonicalValue("timeZone", zone)
 }
 
 ts_runtime_intlCalendarSupported(calendar) {

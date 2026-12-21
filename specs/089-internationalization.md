@@ -41,3 +41,5 @@ NumberFormat and DateTimeFormat support legacy call receivers inheriting from th
 Intl option and supported value keys containing NUL cannot match a shorter valid prefix. Locale variants exclude script and region fields. Transformed fields are sorted by key, and boolean Unicode keywords omit their true value.
 
 PluralRules reads notation and compactDisplay before digit options, exposing compactDisplay only for compact notation. DateTimeFormat preserves supported extensions when conflicting options are unsupported, reads components in specification order and matches time zone names case-insensitively. ICU compatibility identifiers outside IANA names are excluded.
+
+Time zone enumeration includes canonical fixed offsets and shares DateTimeFormat's UTC normalization for Etc/GMT and Etc/UTC.
