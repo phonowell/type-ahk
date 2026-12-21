@@ -45,6 +45,21 @@ ts_runtime_displayCurrency(locale, code, output, capacity, &status) {
     return length
 }
 
+ts_runtime_intlCurrencies() {
+    ; The ICU ISO enumeration omits some historic and non-tender codes.
+    ; Query the same names as DisplayNames once over the three-letter domain.
+    static names := Map()
+    if !names.Count {
+        Loop 17576 {
+            n := A_Index - 1
+            code := Chr(65 + n // 676) . Chr(65 + Mod(n // 26, 26)) . Chr(65 + Mod(n, 26))
+            if ts_runtime_displayCurrency("en", code, 0, 0, &status := 0)
+                names[code] := true
+        }
+    }
+    return names
+}
+
 ts_runtime_intlSupportedValues(value := unset, extra*) {
     ts_runtime_loadIcu()
     key := ts_runtime_stringCoerce(value ?? ts_runtime_undefined())
@@ -53,6 +68,8 @@ ts_runtime_intlSupportedValues(value := unset, extra*) {
     values := Map()
     if key == "unit" {
         values := ts_runtime_intlUnits()
+    } else if key == "currency" {
+        values := ts_runtime_intlCurrencies()
     } else {
         status := 0
         switch key {
@@ -61,8 +78,6 @@ ts_runtime_intlSupportedValues(value := unset, extra*) {
                 "Char", 0, "Int*", &status, "CDecl Ptr")
         case "collation":
             list := DllCall("icu\ucol_getKeywordValues", "AStr", "collation", "Int*", &status, "CDecl Ptr")
-        case "currency":
-            list := DllCall("icu\ucurr_openISOCurrencies", "UInt", 0x7fffffff, "Int*", &status, "CDecl Ptr")
         case "numberingSystem":
             list := DllCall("icu\unumsys_openAvailableNames", "Int*", &status, "CDecl Ptr")
         case "timeZone":
@@ -75,8 +90,6 @@ ts_runtime_intlSupportedValues(value := unset, extra*) {
             ts_runtime_intlCheck(status, "open an Intl value enumeration")
             while address := DllCall("icu\uenum_next", "Ptr", list, "Ptr", 0, "Int*", &status, "CDecl Ptr") {
                 item := ts_runtime_intlCanonicalValue(key, StrGet(address, "UTF-8"))
-                if key == "currency" && !ts_runtime_displayCurrency("en", item, 0, 0, &currencyStatus := 0)
-                    continue
                 if item != ""
                     values[item] := true
             }

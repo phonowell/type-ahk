@@ -19,6 +19,7 @@ export const regexpPrototypeRuntime = `ts_runtime_installRegExpPrototype(prototy
         ts_runtime_intrinsicProperty(prototype, key, ts_runtime_IntrinsicFunction(key, key == "toString" ? 0.0 : 1.0,
             implementation, false, true), true, true)
 ${flagGetters}
+    prototype.OriginalFlags := prototype.Accessors.Clone()
     ts_runtime_installRegExpGetter(prototype, "source", ts_runtime_regexpSource.Bind(prototype))
     ts_runtime_installRegExpGetter(prototype, "flags", ts_runtime_regexpFlags)
     for key, implementation in Map("match", ts_runtime_regexpMatch, "matchAll", ts_runtime_regexpMatchAll,
@@ -111,6 +112,18 @@ ts_runtime_regexpFlag(prototype, field, receiver, *) {
 ts_runtime_regexpFlags(receiver, *) {
     if !ts_runtime_isObjectValue(receiver)
         throw TypeError("RegExp.flags requires an object receiver")
+    if Type(receiver) == "ts_runtime_RegExp" && !receiver.OwnProperties() && !ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride") {
+        prototype := receiver.ts_runtime_intrinsicPrototype()
+        pristine := true
+        for key, descriptor in prototype.OriginalFlags {
+            if prototype.Accessors.Get(key, false) != descriptor {
+                pristine := false
+                break
+            }
+        }
+        if pristine
+            return receiver.Flags
+    }
     result := ""
     for index, key in [${flagKeys}]
         if ts_runtime_truthy(ts_runtime_dynamicRead(receiver, key))
