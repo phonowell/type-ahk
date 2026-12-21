@@ -17,3 +17,5 @@ EE7. The IsHTMLDDA host feature supplies one callable object with mutable proper
 EE8. In script mode, preserve Annex B HTML comments using parser-confirmed comment boundaries. Keep source offsets, string literals and module restrictions intact. JavaScript optional access to a private field requires a valid private name in the containing class. The TypeScript entry path keeps its own grammar restrictions.
 
 EE9. Deleting a non-reference evaluates its operand once before returning true. BigInt literal property names use the exact decimal key in object literals, classes and destructuring. Intersections of records with primitive values use dynamic access for boxed receivers.
+
+The uncaught exception observer distinguishes Test262Error from Error by exact harness prototype identity. A matching message or name is insufficient. Runtime negatives still require the original expected type, exception exit code and empty stdout.

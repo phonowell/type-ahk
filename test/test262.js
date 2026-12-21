@@ -28,13 +28,15 @@ if (!directory || !match || Number(match[1]) > Number(match[2]) || !Number.isSaf
 const root = resolve(directory)
 const interpreter = process.env.AHK_EXE
 const marker = '__TYPE_AHK_TEST262_THROW__:'
-const reportError = `
+const reportError = (hasHarnessError) => `
 #Warn All, StdOut
 #Warn LocalSameAsGlobal, Off
 #Warn Unreachable, Off
 OnError(type_ahk_test262_error)
 type_ahk_test262_error(error, *) {
-    kind := Type(error)
+    kind := Type(error)${hasHarnessError ? `
+    if IsSet(ts_Test262Error) && IsObject(error) && ObjGetBase(error) == ts_Test262Error.Prototype
+        kind := "Test262Error"` : ''}
     switch kind {
         case "UnsetError", "UnsetItemError": kind := "ReferenceError"
         case "ts_runtime_RangeError": kind := "RangeError"
@@ -138,7 +140,7 @@ function execute(test, folder) {
   if (result.javaScriptPackages) return { status: 'adaptation failure', reason: 'Compilation selected a JavaScript package' }
   const observeModules = result.code.includes('ts_runtime_moduleErrorObserver(value := unset) {')
     ? 'ts_runtime_moduleErrorObserver(type_ahk_test262_error)\n' : ''
-  writeFileSync(script, '\ufeff' + result.code.replace('#Requires AutoHotkey v2.0\n', '$&' + reportError + observeModules))
+  writeFileSync(script, '\ufeff' + result.code.replace('#Requires AutoHotkey v2.0\n', '$&' + reportError(harness.has('sta.js')) + observeModules))
   // Generated property-escape cases build strings spanning the whole Unicode
   // code space before executing their assertions.
   const timeout = test.path.startsWith('built-ins/RegExp/property-escapes/generated/') &&

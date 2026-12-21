@@ -174,3 +174,18 @@ test('static constructor is a method and computed prototype definitions check co
   assert.match(result.code, /static ts_runtime_constructorMember\(/)
   assert.match(result.code, /ts_runtime_defineClassMethod\(ts_D, "ts_member_prototype"/)
 })
+
+test('Test262Error has a distinct prototype available to the uncaught exception observer', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const { adaptDefaultHarness } = await import('./test262-harness.js')
+  const entry = workspace(t) + '/entry.ts'
+  const sta = adaptDefaultHarness('sta.js', 'function Test262Error(message) {\n  this.message = message;\n};\n\nfunction $DONOTEVALUATE() {}')
+  for (const javaScriptSourceType of ['script', 'module']) {
+    writeFileSync(entry, '// @ts-nocheck\n' + sta + '\nthrow new Test262Error()')
+    const result = compile({ entry, javaScriptSourceType })
+    assert.ok(result.ok, JSON.stringify(result.diagnostics))
+    assert.match(result.code, /global ts_Test262Error := ts_class_factory/)
+    assert.match(result.code, /throw ts_runtime_construct\(ts_Test262Error\)/)
+  }
+})
