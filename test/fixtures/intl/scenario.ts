@@ -1,4 +1,10 @@
 export function internationalization(): string {
+  const instant = new Date(2024, 0, 2, 2, 35, 6)
+  const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit' } as const
+  if (!new Intl.DateTimeFormat('en-US', timeOptions).format(instant).includes('02:35:06'))
+    throw new Error('explicit hour width')
+  if (instant.toLocaleDateString('en-US', timeOptions) === new Intl.DateTimeFormat('en-US', timeOptions).format(instant))
+    throw new Error('missing default date')
   const locale = new Intl.Locale('zH-hAnt-tw')
   const changed = new Intl.Locale('en-u-ca-gregory', { region: 'GB', numeric: true, hourCycle: 'h23' })
   const expanded = new Intl.Locale('en').maximize()

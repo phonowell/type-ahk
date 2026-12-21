@@ -171,7 +171,7 @@ export class SuspendedLoopLowering {
       : [{ kind: 'try', body: [closeIterator], catch: { body: [] } }, ...rethrow()], [{ name: error }])
     const nextCall = call(member(name(iterator), 'Next'), [])
     const advance = (value: Expression): Statement[] => [
-      { kind: 'if', test: call(name('ts_runtime_iteratorDone'), [value]), then: this.context.suspension.jump(after) },
+      { kind: 'if', test: call(name('ts_runtime_iteratorDone'), [loop.awaitModifier ? call(name('ts_runtime_iteratorResult'), [value]) : value]), then: this.context.suspension.jump(after) },
       ...this.context.suspension.jump(run, [call(name('ts_runtime_iteratorValue'), [value])]),
     ]
     this.context.suspension.continuationPhase(step, scope, (phase) => loop.awaitModifier

@@ -55,3 +55,5 @@ Date intervals compare visible fractional seconds. Distinct endpoints survive wh
 Use CLDR 46.1 for BCP 47 timezone and transform aliases, subdivision replacements, language variant aliases and likely subtags for und and variant replacement languages. Preserve explicit scripts, regions, variants and extensions. Regenerate the tables with `node tools/generate-locale-data.js`.
 
 For three-letter language defaults use grouped CLDR script and region values. Minimize by maximizing first and testing language, language-region and language-script candidates in order.
+
+Preserve explicit two-digit hour width and apply the required date or time defaults independently for Date locale methods.

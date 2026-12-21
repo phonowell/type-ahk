@@ -163,7 +163,9 @@ class ts_runtime_AsyncFromSync {
 
 class ts_runtime_AsyncProtocolIterator extends ts_runtime_ProtocolIterator {
     Next(args*) {
-        try return super.Next(args*)
+        ; The consuming await validates the result. Chaining another then
+        ; here would add a job and an observable constructor lookup.
+        try return ts_runtime_dynamicInvoke(this.Advance, this.Iterator, args*)
         catch Any as error
             return ts_runtime_promiseReject(error)
     }
@@ -196,7 +198,33 @@ ts_runtime_asyncYieldFrom(frame, source, resume) {
     return step(frame, 0, ts_runtime_undefined())
 
     step(frame, operation, value) {
-        try result := ts_runtime_iteratorRequest(iterator, operation, value)
+        if operation == 1 {
+            try return ts_runtime_awaitValue(value, frame, returned)
+            catch Any as error
+                return resume.Call(frame, 2, error)
+        }
+        return request(frame, operation, value)
+
+        returned(state, item) {
+            if state == 2
+                return request(frame, 2, item)
+            if iterator is ts_runtime_AsyncProtocolIterator {
+                try {
+                    close := ts_runtime_iteratorMethod(iterator.Iterator, "return", "ts_runtime_iteratorReturn")
+                    if ts_runtime_isNullish(close)
+                        return ts_runtime_awaitValue(item, frame, complete)
+                    return request(frame, 1, item, close)
+                } catch Any as error
+                    return resume.Call(frame, 2, error)
+            }
+            return request(frame, 1, item)
+        }
+
+        complete(state, item) => resume.Call(frame, state == 1 ? 1 : 2, item)
+    }
+
+    request(frame, operation, value, close := unset) {
+        try result := IsSet(close) ? close.Call(value) : ts_runtime_iteratorRequest(iterator, operation, value)
         catch Any as error
             return resume.Call(frame, 2, error)
         return ts_runtime_awaitValue(result, frame, deliver)
@@ -205,6 +233,7 @@ ts_runtime_asyncYieldFrom(frame, source, resume) {
             if state == 2
                 return resume.Call(frame, 2, result)
             try {
+                ts_runtime_iteratorResult(result)
                 done := ts_runtime_iteratorDone(result)
                 item := ts_runtime_iteratorValue(result)
             } catch Any as error {

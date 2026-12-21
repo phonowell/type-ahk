@@ -1,4 +1,13 @@
 export async function asyncGenerators(): Promise<string> {
+  const source = {
+    [Symbol.asyncIterator]() { return this },
+    next() { return Promise.resolve({ done: false as const, value: 1 }) },
+  }
+  async function* forward(): AsyncGenerator<number, number, unknown> { return yield* source as any }
+  const forwarding = forward()
+  await forwarding.next()
+  const end = await forwarding.return(Promise.resolve(3))
+  if (!end.done || end.value !== 3) throw new Error('missing delegated return')
   let trace = ''
 
   async function* steps(tag: string): AsyncGenerator<string, string, string | undefined> {

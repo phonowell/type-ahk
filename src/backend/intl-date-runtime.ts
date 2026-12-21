@@ -1,5 +1,5 @@
 export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFormat {
-    __New(locales := unset, options := unset, defaults := "date", extra*) {
+    __New(locales := unset, options := unset, defaults := "auto", extra*) {
         requested := ts_runtime_intlLocaleList(locales ?? ts_runtime_undefined())
         settings := ts_runtime_intlOptions(options?)
         ts_runtime_intlLocaleMatcher(settings)
@@ -50,6 +50,8 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
         this.Skeleton := ts_runtime_intlDateSkeleton(settings, this.Options, defaults, cycle, &style)
         pattern := style ? ts_runtime_intlStylePattern(this.LocaleId, style, zone, cycle)
             : ts_runtime_intlDatePattern(this.LocaleId, this.Skeleton)
+        if !style && this.Options.Get("hour", "") == "2-digit"
+            pattern := RegExReplace(pattern, "(?<![hHkK])([hHkK])(?![hHkK])", "$1$1")
         if style && RegExMatch(pattern, "(?<!y)yy(?!y)")
             this.Skeleton := RegExReplace(this.Skeleton, "y+", "yy")
         status := 0
@@ -368,13 +370,17 @@ ts_runtime_intlDateSkeleton(options, fields, defaults, cycle, &style) {
             skeleton .= cycles[cycle] . ["mszzzz", "msz", "ms", "m"][styles[time] + 1]
         }
         style := [date == undefined ? -1 : styles[date], time == undefined ? -1 : styles[time], skeleton]
-    } else if skeleton == "" {
-        if defaults != "time" {
+    } else {
+        hasDate := components.HasOwnKey("weekday") || components.HasOwnKey("year") ||
+            components.HasOwnKey("month") || components.HasOwnKey("day")
+        hasTime := components.HasOwnKey("hour") || components.HasOwnKey("minute") || components.HasOwnKey("second")
+            || components.HasOwnKey("fractionalSecondDigits") || components.HasOwnKey("dayPeriod")
+        if defaults != "time" && !hasDate && (!hasTime || defaults == "date") {
             skeleton .= "yMd"
             for key in ["year", "month", "day"]
                 components.SetData(key, "numeric")
         }
-        if defaults != "date" {
+        if (defaults == "all" || defaults == "time") && !hasTime && (!hasDate || defaults == "time") {
             skeleton .= cycles[cycle] . "ms"
             for key in ["hour", "minute", "second"]
                 components.SetData(key, "numeric")

@@ -16,3 +16,5 @@
 [ECMAScript generator semantics](https://tc39.es/ecma262/2026/multipage/control-abstraction-objects.html#sec-asyncgenerator-abstract-operations)
 
 Async-from-sync next and return preserve absence of the argument. Wrapping a yielded value that throws during PromiseResolve closes the unfinished iterator before rejecting. Async generator return rejects for a poisoned promise constructor even before start or after completion. When suspended at yield, the exception re-enters the generator's catch handler.
+
+Async iteration awaits next exactly once, validating the fulfilled result as an object. Delegated async generator return awaits the sent value before looking up return and awaits completion when the method is absent.
