@@ -433,6 +433,12 @@ export const intlRelativeTimeRuntime = String.raw`class ts_runtime_IntlRelativeT
             name := SubStr(name, 1, -1)
         if !units.Has(name)
             throw ts_runtime_RangeError("Invalid relative time unit")
+        ; Older English ICU data lacks relative zero for sub-day units.
+        if this.Numeric == "auto" && amount == 0 && this.Style == "long" && (name == "minute" || name == "hour") &&
+            RegExMatch(this.Locale, "^en(-|$)") {
+            text := "this " . name
+            return parts ? [ts_runtime_RecordMap("type", "literal", "value", text)] : text
+        }
         static formattedResult := DllCall("GetProcAddress", "Ptr", ts_runtime_loadIcu(), "AStr", "ureldatefmt_openResult", "Ptr")
         if !formattedResult {
             text := this.LegacyFormat(amount, units[name])

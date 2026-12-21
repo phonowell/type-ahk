@@ -152,8 +152,24 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
 
     RangeText(first, last) {
         single := this.Read(first, 0)
-        if single == this.Read(last, 0)
+        ending := this.Read(last, 0)
+        if single == ending
             return single
+        text := this.IntervalText(first, last)
+        if text != single && text != ending
+            return text
+        ; Older ICU compares only whole seconds when selecting an interval pattern.
+        probe := first + 10000
+        other := this.Read(probe, 0)
+        sample := this.IntervalText(first, probe)
+        separator := " – "
+        if SubStr(sample, 1, StrLen(single)) == single && SubStr(sample, -StrLen(other)) == other &&
+            StrLen(sample) > StrLen(single) + StrLen(other)
+            separator := SubStr(sample, StrLen(single) + 1, StrLen(sample) - StrLen(single) - StrLen(other))
+        return single . separator . ending
+    }
+
+    IntervalText(first, last) {
         if !this.HasOwnProp("Interval") {
             status := 0
             this.Interval := DllCall("icu\udtitvfmt_open", "AStr", this.LocaleId, "WStr", this.Skeleton, "Int", -1,
@@ -468,10 +484,16 @@ ts_runtime_intlCompressedDateParts(text, first, last) {
         }
     }
     cursor := 1
-    for index, part in spans {
-        if index < cursor
+    Loop StrLen(text) {
+        index := A_Index
+        if index < cursor || !spans.Has(index)
             continue
-        ts_runtime_intlRangeLiteral(parts, text, cursor, index)
+        part := spans[index]
+        if index > cursor && parts.Length && parts[-1]["source"] == part["source"]
+            parts.Push(ts_runtime_RecordMap("type", "literal", "value", SubStr(text, cursor, index - cursor),
+                "source", part["source"]))
+        else
+            ts_runtime_intlRangeLiteral(parts, text, cursor, index)
         parts.Push(part)
         cursor := index + StrLen(part["value"])
     }

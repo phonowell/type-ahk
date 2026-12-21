@@ -148,6 +148,13 @@ function dates(locale: Intl.Locale): string {
   const zone = new Intl.DateTimeFormat(locale, {
     timeZone: 'America/Los_Angeles', timeZoneName: 'shortOffset', hour: 'numeric',
   })
+  const fractional = new Intl.DateTimeFormat('en', { minute: 'numeric', second: 'numeric', fractionalSecondDigits: 1, timeZone: 'UTC' })
+  const interval = fractional.formatRangeToParts(234, 567)
+  if (interval.filter(part => part.type === 'fractionalSecond').length !== 2 ||
+      fractional.formatRange(234, 234) !== fractional.format(234)) throw new Error('fractional interval')
+  const automatic = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+  if (automatic.format(-0, 'minute') !== 'this minute' || automatic.formatToParts(0, 'hours')[0]!.value !== 'this hour')
+    throw new Error('relative zero')
   const minute = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' })
   if (minute.formatRange(1, 2) !== minute.format(1)) throw new Error('same visible endpoint')
   const polish = new Intl.RelativeTimeFormat('pl')
