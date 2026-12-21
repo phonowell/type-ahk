@@ -14,3 +14,5 @@
 | A5 | The same fixture compares iteration, mapping, and callback indexes after deletion. |
 | A6 | The Windows fixture compares array construction, length changes, iterator modes, `Array.from`, and callback behavior. |
 | A7 | The same fixture compares sparse slicing, receiver evaluation order, and spreading and iterating through `any`. |
+
+A8 covers the maximum length without allocating all missing elements. The last array index is 4294967294. The string key "4294967295" is an ordinary property that survives truncation. Sparse indices participate in key ordering, descriptor lookup and bounded searches.

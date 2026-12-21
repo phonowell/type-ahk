@@ -36,7 +36,7 @@ ts_runtime_arraySpeciesCreate(source, length) {
 }
 
 ts_runtime_arrayDefineElement(result, index, value) {
-    if Type(result) == "Array" && !ObjHasOwnProp(result, "ts_runtime_arrayPropertyState") && index < 4294967295 {
+    if Type(result) == "Array" && !ObjHasOwnProp(result, "ts_runtime_arrayPropertyState") && index < 16777216 {
         if index >= result.Length
             result.Length := index + 1
         result[index + 1] := value

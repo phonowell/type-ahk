@@ -34,7 +34,7 @@ export interface MemberValue {
   property: string
 }
 
-export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayLike' | 'arrayCallbacks' | 'arrayProperties' | 'typedArrayIndex'
+export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayLike' | 'arrayCallbacks' | 'arraySize' | 'arrayProperties' | 'typedArrayIndex'
   | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'arrayMutation' | 'arrayReduce' | 'arraySlice' | 'arrayCallbackCheck' | 'objectEnumerable' | 'objectEntries'
   | 'keyedCollections' | 'keyedIntrinsic' | 'weakCollections' | 'errors' | 'jsonIntrinsic' | 'atomicsIntrinsic' | 'bigintIntrinsic'
   | 'weakReferences'

@@ -3,6 +3,7 @@ export const arrayPropertyRuntime = `class ts_runtime_ArrayPropertyState {
         this.Descriptors := ts_runtime_RecordMap()
         this.Extensible := true
         this.LengthWritable := true
+        this.SparseLength := 0
     }
 }
 
@@ -19,7 +20,7 @@ ts_runtime_arrayProperties(items, create := false) {
 ts_runtime_arrayOwnDescriptor(items, key) {
     state := ts_runtime_arrayProperties(items)
     if Type(key) == "String" && key == "length"
-        return ts_runtime_dataDescriptor(Float(items.Length), !state || state.LengthWritable, false, false)
+        return ts_runtime_dataDescriptor(Float(ts_runtime_arraySize(items)), !state || state.LengthWritable, false, false)
     if state && state.Descriptors.HasOwnKey(key) {
         descriptor := state.Descriptors.OwnDescriptor(key)
         if descriptor.Has("get")
@@ -88,12 +89,17 @@ ts_runtime_arraySetProperty(items, key, value, receiver := unset) {
     if state && !state.Extensible && !own && !ObjHasOwnProp(items, member)
         return false
     if index {
-        if index > items.Length {
+        if index > ts_runtime_arraySize(items) {
             if state && !state.LengthWritable
                 return false
-            items.Length := index
+            ts_runtime_arrayStorageLength(items, index)
         }
-        items[index] := value
+        if index > items.Length && !existing
+            ts_runtime_arrayProperties(items, true).Descriptors.StoreDescriptor(key, ts_runtime_dataDescriptor(value))
+        else if index > items.Length
+            state.Descriptors.SetData(key, value)
+        else
+            items[index] := value
     } else if existing
         state.Descriptors.SetData(key, value)
     else
@@ -128,9 +134,9 @@ ts_runtime_arrayResize(items, value, assignment := false, lock := false) {
         return false
     length := assignment ? ts_runtime_arrayLengthNumber(value) : Integer(value)
     state := ts_runtime_arrayProperties(items)
-    if state && !state.LengthWritable && length != items.Length
+    if state && !state.LengthWritable && length != ts_runtime_arraySize(items)
         return false
-    previous := items.Length
+    previous := ts_runtime_arraySize(items)
     actual := length
     if state && length < previous {
         for key in state.Descriptors.Order {
@@ -145,10 +151,22 @@ ts_runtime_arrayResize(items, value, assignment := false, lock := false) {
         }
     }
     if actual != previous
-        items.Length := actual
+        ts_runtime_arrayStorageLength(items, actual)
     if lock
         ts_runtime_arrayProperties(items, true).LengthWritable := false
     return actual == length
+}
+
+; Keep the dense prefix and represent distant elements in the descriptor map.
+ts_runtime_arrayStorageLength(items, length) {
+    state := ts_runtime_arrayProperties(items)
+    if length > 16777216 || state && state.SparseLength && length > items.Length {
+        ts_runtime_arrayProperties(items, true).SparseLength := length
+        return
+    }
+    if state
+        state.SparseLength := 0
+    items.Length := length
 }
 
 ts_runtime_arrayLengthNumber(value) {
@@ -185,14 +203,14 @@ ts_runtime_arrayDefineProperty(items, key, changes) {
     if !next
         return false
     index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
-    if index > items.Length {
+    if index > ts_runtime_arraySize(items) {
         if state && !state.LengthWritable
             return false
-        items.Length := index
+        ts_runtime_arrayStorageLength(items, index)
     }
     state := ts_runtime_arrayProperties(items, true)
     state.Descriptors.StoreDescriptor(key, next)
-    if index
+    if index && index <= items.Length
         items[index] := next.Get("value", ts_runtime_undefined())
     else {
         member := ts_runtime_classKey(key)

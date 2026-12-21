@@ -6,7 +6,7 @@ export const arrayLikeRuntime = `ts_runtime_arrayLike(value) {
 
 ts_runtime_arrayLikeLength(value) {
     if value is Array
-        return value.Length
+        return ts_runtime_arraySize(value)
     size := ts_runtime_toInteger(ts_runtime_dynamicRead(value, "length"))
     return Integer(Max(0, Min(9007199254740991, size)))
 }
@@ -20,8 +20,7 @@ ts_runtime_arrayLikeGet(value, index) {
     if Type(value) == "Array" && index < 4294967295 && !ObjHasOwnProp(value, "ts_runtime_prototypeOverride") {
         if !ObjHasOwnProp(value, "ts_runtime_arrayPropertyState") && !ts_runtime_arrayHasIndexedPrototype()
             return ts_runtime_undefined()
-        prototype := ts_runtime_builtInPrototype("Array")
-        return prototype.ReadProperty(String(index), value)
+        return ts_runtime_dynamicRead(value, String(index))
     }
     return ts_runtime_dynamicRead(value, String(index))
 }
@@ -38,7 +37,7 @@ ts_runtime_arrayLikeHas(value, index) {
 
 ts_runtime_arrayLikeReadPresent(value, index, &item) {
     slot := index + 1
-    if value is Array && value.Has(slot) {
+    if value is Array && slot <= value.Length && value.Has(slot) {
         item := ObjHasOwnProp(value, "ts_runtime_arrayPropertyState")
             ? ts_runtime_arrayReadOwn(value, String(index), slot, value)
             : value[slot]
@@ -49,6 +48,11 @@ ts_runtime_arrayLikeReadPresent(value, index, &item) {
             return false
         prototype := ts_runtime_builtInPrototype("Array")
         key := String(index)
+        state := ts_runtime_arrayProperties(value)
+        if state && state.Descriptors.HasOwnKey(key) {
+            item := state.Descriptors.ReadOwn(key, value)
+            return true
+        }
         owner := prototype.FindOwner(key)
         if !owner || Type(owner) == "ts_runtime_Proxy" && !owner.Has(key)
             return false

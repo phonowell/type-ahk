@@ -72,7 +72,7 @@ ts_runtime_boxString(receiver, *) => ts_runtime_toString(receiver.Value)
 
 export const builtinArrayClassRuntime = String.raw`ts_runtime_superArray(receiver, args*) {
     array := ts_runtime_arrayCreate(args*)
-    receiver.Length := array.Length
+    ts_runtime_arrayStorageLength(receiver, ts_runtime_arraySize(array))
     Loop array.Length {
         if array.Has(A_Index)
             receiver[A_Index] := array[A_Index]

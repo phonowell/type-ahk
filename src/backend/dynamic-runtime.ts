@@ -33,7 +33,7 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return receiver.ReadProperty(key, receiver)
     if receiver is Array {
         if Type(key) == "String" && key == "length"
-            return Float(receiver.Length)
+            return Float(ts_runtime_arraySize(receiver))
         index := Type(key) == "String" ? ts_runtime_arrayKey(key) : 0
         if index && index <= receiver.Length && receiver.Has(index)
             return ts_runtime_arrayReadOwn(receiver, key, index, receiver)

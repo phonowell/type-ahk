@@ -8,7 +8,7 @@ export function sparseArrays(): string {
   const selected = source.filter((value) => value !== undefined)
   let iterated = ''
   for (const value of source) iterated += value ?? '.'
-  return `${source.length}/${0 in source}/${1 in source}/${2 in source}/${1 in copy}/${6 in copy}/${0 in mapped}/${mapped[2]}/${visits}/${selected[0]}/${iterated}/${collectionMethods()}/${sharedBuffers()}`
+  return `${source.length}/${0 in source}/${1 in source}/${2 in source}/${1 in copy}/${6 in copy}/${0 in mapped}/${mapped[2]}/${visits}/${selected[0]}/${iterated}/${collectionMethods()}/${sharedBuffers()}/${largeSparseArray()}`
 }
 
 function sharedBuffers(): string {
@@ -92,4 +92,14 @@ function liveArrayIteration(): string {
   const holes = new Array<number>(2)
   for (const value of holes) trace += value === undefined ? 'h' : '?'
   return trace
+}
+
+function largeSparseArray(): string {
+  const values = new Array<number>(4294967295)
+  values[4294967294] = 7
+  values[4294967295] = 8
+  Object.defineProperty(values, '4294967293', { value: 6, enumerable: true, configurable: true })
+  const before = [values.length, values.indexOf(7, -2), values.lastIndexOf(6), Object.keys(values).join(',')].join('/')
+  values.length = 2
+  return before + '/' + (4294967294 in values) + '/' + values[4294967295]
 }

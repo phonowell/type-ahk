@@ -291,19 +291,24 @@ ts_runtime_runContinuation(result) {
   specialFunction: specialFunctionRuntime,
   argumentsObject: argumentsRuntime,
   arrayLike: arrayLikeRuntime,
+  arraySize: `ts_runtime_arraySize(items) {
+    if ObjHasOwnProp(items, "ts_runtime_arrayPropertyState")
+        return Max(items.Length, items.ts_runtime_arrayPropertyState.SparseLength)
+    return items.Length
+}`,
   arrayProperties: arrayPropertyRuntime,
   typedArrayIndex: typedArrayIndexRuntime,
   arrayCallbacks: arrayCallbackRuntime,
   arrayGet: `ts_runtime_arrayGet(items, index) {
     if Type(items) == "Array" && Type(index) == "Float" && index >= 0 && index < 4294967295
-        && (position := Integer(index)) == index && items.Has(position + 1)
+        && (position := Integer(index)) == index && position < items.Length && items.Has(position + 1)
         && !ObjHasOwnProp(items, "ts_runtime_arrayPropertyState")
         return items[position + 1]
     return ts_runtime_dynamicRead(items, ts_runtime_propertyKey(index))
 }`,
   arraySet: `ts_runtime_arraySet(items, index, value) {
     if Type(items) == "Array" && Type(index) == "Float" && index >= 0 && index < 4294967295
-        && (position := Integer(index)) == index {
+        && (position := Integer(index)) == index && index < 16777216 {
         if !ObjHasOwnProp(items, "ts_runtime_arrayPropertyState") {
             if items.Has(position + 1)
                 return items[position + 1] := value
@@ -515,7 +520,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   arrayPush: ['arrayLike'],
   arrayGet: ['dynamicDispatch'],
   arraySet: ['dynamicDispatch'],
-  arrayProperties: ['propertyDescriptors', 'callWithReceiver', 'classKey'],
+  arrayProperties: ['arraySize', 'propertyDescriptors', 'callWithReceiver', 'classKey'],
   typedArrayIndex: ['arrayKey', 'numberString', 'looseEqual'],
   arrayLike: ['dynamicDispatch', 'objectConvert', 'iterator'],
   arrayCallbacks: ['arrayLike', 'arrayCallbackCheck', 'truthy'],

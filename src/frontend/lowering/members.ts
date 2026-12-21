@@ -163,7 +163,7 @@ export class MemberLowering {
       return this.context.runtimeCall('optionalField', [receiver, index])
     }
     if (kind === 'instance' && this.isArraySubclassSlot(node)) {
-      if (this.isArrayLength(node)) return call(name('Float'), [member(receiver, 'Length')])
+      if (this.isArrayLength(node)) return call(name('Float'), [this.context.runtimeCall('arraySize', [receiver])])
       if (ts.isElementAccessExpression(node)) {
         return this.context.runtimeCall('arrayGet', [receiver, this.context.expressions.lower(node.argumentExpression, scope)])
       }
@@ -198,7 +198,7 @@ export class MemberLowering {
       // A global script binding may be replaced with an unrelated array-like object.
       if (ts.isIdentifier(node.expression) && this.context.bindings.isScriptBinding(node.expression))
         return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
-      if (this.isArrayLength(node)) return call(name('Float'), [member(receiver, 'Length')])
+      if (this.isArrayLength(node)) return call(name('Float'), [this.context.runtimeCall('arraySize', [receiver])])
       if (ts.isElementAccessExpression(node)) {
         if (this.context.values.kind(node.argumentExpression) !== 'number') {
           return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])

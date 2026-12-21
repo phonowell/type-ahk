@@ -185,7 +185,7 @@ export class AssignmentLowering {
       if (kind === 'instance' && this.context.members.isArraySubclassSlot(left)) {
         if (this.context.members.isArrayLength(left)) {
           this.context.runtime.add('arrayFactory')
-          target = call(name('Float'), [memberExpression(receiver, 'Length')])
+          target = call(name('Float'), [this.context.runtimeCall('arraySize', [receiver])])
           update = (value) => call(name('ts_runtime_setArrayLength'), [receiver, value])
         } else if (ts.isElementAccessExpression(left)) {
           const index = cache(this.context.expressions.lower(left.argumentExpression, scope))
@@ -233,7 +233,7 @@ export class AssignmentLowering {
         update = (value) => ({ kind: 'indexed-write', target: slot, value })
       } else if (kind === 'array' && this.context.members.isArrayLength(left)) {
         this.context.runtime.add('arrayFactory')
-        target = call(name('Float'), [memberExpression(receiver, 'Length')])
+        target = call(name('Float'), [this.context.runtimeCall('arraySize', [receiver])])
         update = (value) => call(name('ts_runtime_setArrayLength'), [receiver, value])
       } else if (kind === 'array' && ts.isElementAccessExpression(left) && this.context.values.kind(left.argumentExpression) === 'number') {
         const index = cache(this.context.expressions.lower(left.argumentExpression, scope))
