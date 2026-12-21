@@ -7,6 +7,8 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
         locale := ts_runtime_intlResolveNumberLocale(requested, "unum", system, &tag, &numbering)
         fields := ts_runtime_RecordMap("locale", tag, "numberingSystem", numbering)
         skeleton := ts_runtime_intlNumberSkeleton(settings, fields)
+        this.Skeleton := skeleton
+        this.LocaleId := locale
         this.Options := fields
         mode := fields["roundingMode"]
         this.Handle := ts_runtime_intlOpenNumberFormatter(locale, skeleton . ts_runtime_intlRoundingToken(mode, false))
@@ -17,6 +19,8 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
     __Delete() {
         if this.HasOwnProp("Handle") && this.Handle
             DllCall("icu\unumf_close", "Ptr", this.Handle, "CDecl")
+        if this.HasOwnProp("SpecialHandle") && this.SpecialHandle
+            DllCall("icu\unumf_close", "Ptr", this.SpecialHandle, "CDecl")
         if this.HasOwnProp("NegativeHandle") && this.NegativeHandle
             DllCall("icu\unumf_close", "Ptr", this.NegativeHandle, "CDecl")
     }
@@ -27,6 +31,48 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
 
     FormatToParts(value := unset, extra*) => this.FormatValue(value ?? ts_runtime_undefined(), true)
 
+    FormatRange(first := unset, last := unset, extra*) => this.Range(false, first?, last?)
+    FormatRangeToParts(first := unset, last := unset, extra*) => this.Range(true, first?, last?)
+
+    Range(parts, first := unset, last := unset) {
+        if !IsSet(first) || !IsSet(last) || first == ts_runtime_undefined() || last == ts_runtime_undefined()
+            throw TypeError("Number range endpoints are required")
+        first := ts_runtime_intlNumberValue(first)
+        last := ts_runtime_intlNumberValue(last)
+        if ts_runtime_numberIsNaN(first) || ts_runtime_numberIsNaN(last)
+            throw ts_runtime_RangeError("Invalid number range")
+        status := 0
+        skeleton := this.Skeleton . ts_runtime_intlRoundingToken(this.Options["roundingMode"], ts_runtime_intlNumberNegative(first))
+        formatter := DllCall("icu\unumrf_openForSkeletonWithCollapseAndIdentityFallback", "WStr", skeleton, "Int", StrLen(skeleton),
+            "Int", 0, "Int", 2, "AStr", this.LocaleId, "Ptr", 0, "Int*", &status, "CDecl Ptr")
+        result := 0
+        try {
+            ts_runtime_intlCheck(status, "open a number range formatter")
+            result := DllCall("icu\unumrf_openResult", "Int*", &status, "CDecl Ptr")
+            ts_runtime_intlCheck(status, "allocate a number range")
+            if Type(first) == "String" || Type(last) == "String" {
+                a := Type(first) == "String" ? first : ts_runtime_numberString(first)
+                b := Type(last) == "String" ? last : ts_runtime_numberString(last)
+                DllCall("icu\unumrf_formatDecimalRange", "Ptr", formatter, "AStr", a, "Int", -1, "AStr", b, "Int", -1,
+                    "Ptr", result, "Int*", &status, "CDecl")
+            } else
+                DllCall("icu\unumrf_formatDoubleRange", "Ptr", formatter, "Double", first, "Double", last,
+                    "Ptr", result, "Int*", &status, "CDecl")
+            formatted := DllCall("icu\unumrf_resultAsValue", "Ptr", result, "Int*", &status, "CDecl Ptr")
+            text := ts_runtime_intlFormattedValueString(formatted, &status)
+            if !parts
+                return text
+            fields := ts_runtime_intlFormattedNumberFields(formatted, StrLen(text))
+            spans := ts_runtime_intlNumberRangeSpans(formatted, StrLen(text))
+            return ts_runtime_intlReadNumberParts(fields, text, first, this.Options["style"], spans, last)
+        } finally {
+            if result
+                DllCall("icu\unumrf_closeResult", "Ptr", result, "CDecl")
+            if formatter
+                DllCall("icu\unumrf_close", "Ptr", formatter, "CDecl")
+        }
+    }
+
     FormatValue(value, parts) {
         number := ts_runtime_intlNumberValue(value)
         if ts_runtime_numberIsNaN(number) {
@@ -36,6 +82,14 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
             number := NumGet(positiveNaN, "Double")
         }
         handle := this.NegativeHandle && ts_runtime_intlNumberNegative(number) ? this.NegativeHandle : this.Handle
+        if Type(number) == "Float" && !ts_runtime_numberIsFinite(number) &&
+            (this.Options["notation"] == "scientific" || this.Options["notation"] == "engineering") {
+            if !this.HasOwnProp("SpecialHandle") {
+                skeleton := RegExReplace(this.Skeleton, " (scientific|engineering)\b", "")
+                this.SpecialHandle := ts_runtime_intlOpenNumberFormatter(this.LocaleId, skeleton)
+            }
+            handle := this.SpecialHandle
+        }
         status := 0
         result := DllCall("icu\unumf_openResult", "Int*", &status, "CDecl Ptr")
         try {
@@ -50,7 +104,9 @@ export const intlNumberFormatRuntime = String.raw`class ts_runtime_IntlNumberFor
             ts_runtime_intlCheck(status, "format a number")
             text := ts_runtime_intlFormattedNumberString(result)
             strip := this.Options["trailingZeroDisplay"] == "stripIfInteger"
-            suppressNegativeZero := this.Options["signDisplay"] == "negative" && ts_runtime_intlNumberNegative(number)
+            sign := this.Options["signDisplay"]
+            suppressNegativeZero := (sign == "negative" && ts_runtime_intlNumberNegative(number))
+                || (sign == "exceptZero" && (Type(number) == "String" || number != 0 || ts_runtime_intlNumberNegative(number)))
             if !parts && !strip && !suppressNegativeZero
                 return text
             fields := ts_runtime_intlNumberParts(result, text, number, this.Options["style"])
@@ -174,7 +230,29 @@ ts_runtime_intlFormattedNumberFields(formatted, length) {
     }
 }
 
-ts_runtime_intlReadNumberParts(fields, text, number, style) {
+ts_runtime_intlNumberRangeSpans(formatted, length) {
+    spans := Buffer(length + 1, 0)
+    status := 0
+    iterator := DllCall("icu\ucfpos_open", "Int*", &status, "CDecl Ptr")
+    try {
+        ts_runtime_intlCheck(status, "allocate range field positions")
+        DllCall("icu\ucfpos_constrainCategory", "Ptr", iterator, "Int", 0x1002, "Int*", &status, "CDecl")
+        while DllCall("icu\ufmtval_nextPosition", "Ptr", formatted, "Ptr", iterator, "Int*", &status, "CDecl Char") {
+            field := DllCall("icu\ucfpos_getField", "Ptr", iterator, "Int*", &status, "CDecl Int")
+            DllCall("icu\ucfpos_getIndexes", "Ptr", iterator,
+                "Int*", &first := 0, "Int*", &last := 0, "Int*", &status, "CDecl")
+            Loop last - first
+                NumPut("UChar", field + 1, spans, first + A_Index - 1)
+        }
+        ts_runtime_intlCheck(status, "read number range spans")
+        return spans
+    } finally {
+        if iterator
+            DllCall("icu\ucfpos_close", "Ptr", iterator, "CDecl")
+    }
+}
+
+ts_runtime_intlReadNumberParts(fields, text, number, style, spans := unset, last := unset) {
     length := StrLen(text)
     integer := "integer"
     negative := ts_runtime_intlNumberNegative(number)
@@ -191,10 +269,21 @@ ts_runtime_intlReadNumberParts(fields, text, number, style) {
     while start < length {
         field := NumGet(fields, start, "UChar")
         finish := start + 1
+        source := IsSet(spans) ? NumGet(spans, start, "UChar") : 0
         while finish < length && NumGet(fields, finish, "UChar") == field
+            && (!IsSet(spans) || NumGet(spans, finish, "UChar") == source)
             finish++
         typeName := kinds.Get(field ? field : 10, "literal")
-        parts.Push(ts_runtime_RecordMap("type", typeName, "value", SubStr(text, start + 1, finish - start)))
+        if source == 2 {
+            if field == 11
+                typeName := ts_runtime_intlNumberNegative(last) ? "minusSign" : "plusSign"
+            if field == 1
+                typeName := Type(last) == "Float" && !ts_runtime_numberIsFinite(last) ? "infinity" : "integer"
+        }
+        part := ts_runtime_RecordMap("type", typeName, "value", SubStr(text, start + 1, finish - start))
+        if IsSet(spans)
+            part.SetData("source", source == 1 ? "startRange" : source == 2 ? "endRange" : "shared")
+        parts.Push(part)
         start := finish
     }
     return parts
