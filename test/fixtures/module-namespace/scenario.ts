@@ -8,6 +8,8 @@ function lookup(space: typeof first, key: 'alpha' | 'zeta'): number {
   return space[key]
 }
 
+// @ts-expect-error Missing export names evaluate to undefined.
+if (first.missingExport !== undefined) throw new Error('missing namespace property')
 let failures = 0
 try { Object.keys(self) } catch (error) { if (error instanceof ReferenceError) failures++ }
 try { Object.prototype.propertyIsEnumerable.call(self, 'result') } catch (error) { if (error instanceof ReferenceError) failures++ }

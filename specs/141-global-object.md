@@ -8,3 +8,5 @@
 | GO4 | The compiler's script source mode binds top-level `this` and arrows that capture it to the global object. Before execution it installs top-level functions and hoisted `var` bindings as writable, enumerable, nonconfigurable own properties. Identifier access and global-object reflection observe the same values. Top-level lexical declarations retain their lexical bindings. |
 | GO5 | A free identifier in a script resolves through the global object. `typeof` of an absent global returns `"undefined"`. Strict writes to absent names throw `ReferenceError`. The Windows script fixture verifies declaration order, reflective mutations, lexical bindings, and strict writes. |
 | GO6 | Script assignment to a standard global goes through the global object's descriptors. Reassignment updates subsequent identifier reads. Strict writes to immutable numeric globals throw TypeError. |
+
+A script var inferred as boolean still uses runtime truth conversion because it can hold undefined before its initializer runs or be replaced through the global object.

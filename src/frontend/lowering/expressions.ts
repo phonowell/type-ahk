@@ -363,9 +363,16 @@ export class ExpressionLowering {
     return call(name('ts_runtime_bigints'), [{ kind: 'string', value: operator }, left, right])
   }
 
+  private knownBoolean(node: ts.Expression): boolean {
+    while (ts.isParenthesizedExpression(node)) node = node.expression
+    // A global var may still hold undefined or have been replaced through globalThis.
+    return !(ts.isIdentifier(node) && this.context.bindings.isScriptReference(node)) &&
+      this.context.values.kind(node) === 'boolean'
+  }
+
   truthy(node: ts.Expression, scope: Scope): Expression {
     const value = this.lower(node, scope)
-    return this.context.values.kind(node) === 'boolean' ? value : this.context.runtimeCall('truthy', [value])
+    return this.knownBoolean(node) ? value : this.context.runtimeCall('truthy', [value])
   }
 
   private isRegExpCapture(node: ts.Expression): boolean {
@@ -385,7 +392,7 @@ export class ExpressionLowering {
   private logical(node: ts.BinaryExpression, scope: Scope, and: boolean): Expression {
     const left = this.lower(node.left, scope)
     const right = this.lower(node.right, scope)
-    if (this.context.values.kind(node.left) === 'boolean' && this.context.values.kind(node.right) === 'boolean') {
+    if (this.knownBoolean(node.left) && this.knownBoolean(node.right)) {
       return this.binary(and ? '&&' : '||', left, right)
     }
     const cached = this.context.bindings.allocate('logical')

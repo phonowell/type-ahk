@@ -138,7 +138,7 @@ export class Bindings {
     if (ts.isIdentifier(receiver) && receiver.text === 'Intl' && this.isStandard(receiver, 'Intl')) return
     const symbol = this.checker.getSymbolAtLocation(ts.isPropertyAccessExpression(receiver) ? receiver.name : receiver)
     if (!symbol) return
-    if (symbol.declarations?.some(ts.isNamespaceImport)) return writing ? undefined : node.name
+    if (symbol.declarations?.some(ts.isNamespaceImport)) return writing || !this.checker.getSymbolAtLocation(node.name) ? undefined : node.name
     const namespace = symbol.flags & ts.SymbolFlags.Alias ? this.checker.getAliasedSymbol(symbol) : symbol
     const member = this.checker.getSymbolAtLocation(node.name)
     return namespace.declarations?.some(ts.isModuleDeclaration) && !(member?.flags && member.flags & ts.SymbolFlags.EnumMember)

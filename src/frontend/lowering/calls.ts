@@ -315,6 +315,9 @@ export class CallLowering {
     node: ts.CallExpression, member: ts.PropertyAccessExpression | ts.ElementAccessExpression,
     scope: Scope, receiver: Expression,
   ): Expression {
+    if (this.context.values.kind(member.expression) === 'boxed-string') {
+      return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)
+    }
     const key = ts.isPropertyAccessExpression(member) ? member.name : member.argumentExpression
     if ((!ts.isIdentifier(key) || !ts.isPropertyAccessExpression(member)) && !ts.isStringLiteralLike(key)) {
       return this.context.members.callDynamicMember(member, this.arguments(node, scope), receiver, scope)

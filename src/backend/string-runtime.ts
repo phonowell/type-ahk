@@ -114,7 +114,7 @@ ts_runtime_stringMethod(method, value, first := unset, second := unset, extra*) 
         }
         return start < finish ? SubStr(text, start + 1, finish - start) : ""
     case "indexOf", "lastIndexOf", "includes", "startsWith", "endsWith":
-        if method != "indexOf" && method != "lastIndexOf" && IsSet(first) && Type(first) == "ts_runtime_RegExp"
+        if method != "indexOf" && method != "lastIndexOf" && IsSet(first) && ts_runtime_regexpIsPattern(first)
             throw TypeError("Expected a non-RegExp search argument")
         needle := IsSet(first) ? ts_runtime_stringCoerce(first) : "undefined"
         if method == "lastIndexOf" {

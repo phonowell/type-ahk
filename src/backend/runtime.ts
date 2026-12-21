@@ -639,7 +639,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   typeOf: ['undefined'],
   toString: ['numberString', 'null', 'undefined'],
   stringCoerce: ['looseEqual'],
-  stringOperations: ['stringCoerce', 'propertyKey', 'errors'],
+  stringOperations: ['stringCoerce', 'propertyKey', 'errors', 'regexpIntrinsic'],
   recordKeys: ['recordMap'],
   recordSpread: ['recordSpreadInto'],
   recordSpreadInto: ['recordMap', 'classKey'],

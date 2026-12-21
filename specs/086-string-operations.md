@@ -21,3 +21,5 @@
 | ST5 | The same fixture compares repetition, padding, default fill, invalid counts and embedded NUL preservation with Node. |
 
 Annex B substr takes a relative UTF-16 start and an optional count. Negative counts yield an empty string. The generic prototype method coerces its receiver before start and count.
+
+Boxed string calls observe own method overrides. The includes, startsWith and endsWith methods consult Symbol.match before stringifying the search argument and propagate getter exceptions.

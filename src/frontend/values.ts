@@ -210,6 +210,7 @@ export class Values {
     const type = this.checker.getNonNullableType(this.checker.getTypeAtLocation(receiver))
     const field = type.getProperties().find((property) => property.name === key)
     if (!field) {
+      if (type.getSymbol()?.declarations?.some(ts.isSourceFile)) return true
       if (key === 'hasOwnProperty' && type.getProperty(key)) return true
       if (this.checker.getIndexTypeOfType(type, ts.IndexKind.String)) return true
       if (String(Number(key)) === key && this.checker.getIndexTypeOfType(type, ts.IndexKind.Number)) return true

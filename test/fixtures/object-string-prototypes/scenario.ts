@@ -1,4 +1,13 @@
 export function objectStringPrototypes(): string {
+  const changed = new String('own')
+  changed.toString = () => 'changed'
+  if (changed.toString() !== 'changed') throw new Error('boxed string override')
+  const search = { get [Symbol.match]() { throw new RangeError('match') } }
+  let failures = 0
+  try { ''.includes(search as any) } catch (error) { if (error instanceof RangeError) failures++ }
+  try { ''.startsWith(search as any) } catch (error) { if (error instanceof RangeError) failures++ }
+  try { ''.endsWith(search as any) } catch (error) { if (error instanceof RangeError) failures++ }
+  if (failures !== 3) throw new Error('search protocol')
   const object = { title: 'item' }
   const proto = Object.prototype
   const tagged = { [Symbol.toStringTag]: 'Custom' }
