@@ -49,6 +49,10 @@ export const intrinsicFunctionRuntime = `class ts_runtime_IntrinsicFunction exte
     }
 }
 
+ts_runtime_rejectPrimitiveConstruction(*) {
+    throw TypeError("This primitive constructor cannot be invoked with new")
+}
+
 ts_runtime_intrinsicProperty(object, key, value, writable, configurable) {
     object.StoreDescriptor(key, Map("value", value, "writable", writable,
         "enumerable", false, "configurable", configurable))

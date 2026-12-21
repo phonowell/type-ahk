@@ -4,7 +4,7 @@ export const bigintIntrinsicRuntime = `ts_runtime_bigintIntrinsic() {
 }
 
 ts_runtime_newBigIntIntrinsic() {
-    constructor := ts_runtime_IntrinsicFunction("BigInt", 1.0, ts_runtime_bigIntConvert)
+    constructor := ts_runtime_IntrinsicFunction("BigInt", 1.0, ts_runtime_bigIntConvert, ts_runtime_rejectPrimitiveConstruction)
     prototype := ts_runtime_builtInPrototype("BigInt")
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
     ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)

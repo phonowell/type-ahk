@@ -33,7 +33,7 @@ ts_runtime_isConstructor(value) {
 }
 
 ts_runtime_constructorPrototype(constructor) {
-    if Type(constructor) == "ts_runtime_IntrinsicFunction" || Type(constructor) == "ts_runtime_Proxy"
+    if constructor is ts_runtime_RecordMap
         return constructor["prototype"]
     if ObjHasOwnProp(constructor, "ts_runtime_sourceConstructor")
         return ts_runtime_sourcePrototype(constructor)
@@ -615,6 +615,9 @@ export const privateMemberRuntime = `ts_runtime_privateInstall(receiver, owner, 
     else if receiver.ts_runtime_privateElements.Has(key)
         throw TypeError("Private member already installed")
     receiver.ts_runtime_privateElements[key] := owner
+    ; A superclass can return a replacement receiver with an unrelated prototype.
+    if receiver != owner && !HasProp(receiver, key) && ObjHasOwnProp(owner.Prototype, key)
+        receiver.DefineProp(key, owner.Prototype.GetOwnPropDesc(key))
 }
 
 ts_runtime_privateField(receiver, owner, key, value) {

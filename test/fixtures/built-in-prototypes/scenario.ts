@@ -9,6 +9,13 @@ function stringHasOwn(value: string, key: string): boolean {
 }
 
 export function builtInPrototypes(): string {
+  for (const primitive of [Symbol, BigInt]) {
+    const instance = Reflect.construct(function () {}, [], primitive)
+    if (Object.getPrototypeOf(instance) !== primitive.prototype) throw new Error('primitive newTarget')
+    let blocked = false
+    try { Reflect.construct(primitive, []) } catch (error) { blocked = error instanceof TypeError }
+    if (!blocked) throw new Error('new primitive')
+  }
   const sparse = [1, , 3]
   const primitive = primitivePrototype(1) === Number.prototype && primitivePrototype(false) === Boolean.prototype &&
     primitivePrototype('text') === String.prototype && primitivePrototype(1n) === BigInt.prototype &&

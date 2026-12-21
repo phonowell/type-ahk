@@ -12,3 +12,5 @@ Private instance methods and accessors are available before the field initialize
 | PM4 | Compound and logical writes to private methods and getter-only accessors reject with TypeError after the right-hand side is evaluated, while a short-circuited logical assignment returns the same method function object as a plain read. |
 
 [ECMAScript private element operations](https://tc39.es/ecma262/multipage/abstract-operations.html#sec-privateelementfind)
+
+When a superclass returns a replacement object, private getters and methods of the derived class are installed on that receiver even when its own prototype chain does not expose the derived members.

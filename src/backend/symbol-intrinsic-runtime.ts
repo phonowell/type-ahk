@@ -8,7 +8,7 @@ export const symbolIntrinsicRuntime = `ts_runtime_symbolIntrinsic() {
 }
 
 ts_runtime_newSymbolIntrinsic() {
-    constructor := ts_runtime_IntrinsicFunction("Symbol", 0.0, ts_runtime_symbol)
+    constructor := ts_runtime_IntrinsicFunction("Symbol", 0.0, ts_runtime_symbol, ts_runtime_rejectPrimitiveConstruction)
     prototype := ts_runtime_builtInPrototype("Symbol")
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
     ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)

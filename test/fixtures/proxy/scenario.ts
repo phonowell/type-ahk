@@ -1,4 +1,13 @@
 export function proxyOperations(): string {
+  class Replacement {
+    constructor() { return new Proxy(this, {}) }
+  }
+  class Private extends Replacement {
+    get #number() { return 4 }
+    #double() { return this.#number * 2 }
+    result() { return this.#double() }
+  }
+  if (new Private().result() !== 8) throw new Error('replacement receiver private methods')
   const nestedArray = new Proxy(new Proxy([1, 2], {}), {})
   let total = 0
   for (const n of nestedArray) total += n
