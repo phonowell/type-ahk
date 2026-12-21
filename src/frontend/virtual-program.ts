@@ -3,6 +3,7 @@ import ts from 'typescript'
 import type { CompilerSession } from './check.js'
 import { projectPaths } from './config.js'
 import { projectFiles } from './files.js'
+import { withUnicodeIdentifiers } from './unicode-identifiers.js'
 import { withJsonModules } from './json-modules.js'
 import { compilerOptions } from './program.js'
 
@@ -32,7 +33,7 @@ export function virtualProgram(
 ): CompilerSession {
   const { files, options, host, configErrors, moduleFiles } =
     virtualEnvironment(entry, root, input, libraryDirectory, nativeDeclarations, links, configPath)
-  const compilerHost = withJsonModules({
+  const compilerHost = withJsonModules(withUnicodeIdentifiers({
     ...host,
     getCanonicalFileName: normalize,
     getDefaultLibLocation: () => libraryDirectory,
@@ -43,6 +44,6 @@ export function virtualProgram(
     writeFile() {
       throw new Error('The virtual compiler cannot write files.')
     },
-  })
+  }))
   return { program: ts.createProgram([entry], options, compilerHost), host: compilerHost, files, nativeDeclarations, configErrors, moduleFiles }
 }

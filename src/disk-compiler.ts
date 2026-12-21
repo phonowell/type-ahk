@@ -8,6 +8,7 @@ import { fromTypeScript } from './frontend/diagnostic.js'
 import type { SourceFiles } from './frontend/files.js'
 import { javaScriptGrammar, type JavaScriptSourceType } from './frontend/javascript-grammar.js'
 import type { BundleJavaScript } from './frontend/javascript-imports.js'
+import { withUnicodeIdentifiers } from './frontend/unicode-identifiers.js'
 import { withJsonModules } from './frontend/json-modules.js'
 import { compilerOptions } from './frontend/program.js'
 import { bundleWebView } from './webview-bundle.js'
@@ -48,7 +49,7 @@ export function compileFromFiles(
   const diskHost = ts.createCompilerHost(options, true)
   const { useCaseSensitiveFileNames, ...io } = files
   Object.assign(diskHost, io, { useCaseSensitiveFileNames: () => useCaseSensitiveFileNames })
-  const host = withJsonModules(diskHost)
+  const host = withJsonModules(withUnicodeIdentifiers(diskHost))
   const program = ts.createProgram([path], options, host)
   const outputPath = output === undefined ? path.replace(/\.(?:ts|[cm]?js)$/, '.ahk') : resolve(output)
   return compileProgram(path, outputPath, {

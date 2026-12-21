@@ -49,3 +49,7 @@ Diagnostics have a stable code, message, file and one-based line and column when
 | N4 | A native hotkey can be registered and disabled. A real one-shot timer invokes an inline callback after the enclosing function has returned. |
 | N5 | Unsupported syntax and TS errors identify the original source. A failed CLI invocation preserves any existing output. |
 | N6 | The same input compiled in two different directories produces identical output. |
+
+### Unicode identifier compatibility
+
+Accept newer Unicode identifier starts and continuations recognized by the bundled ECMAScript tokenizer in both disk and preview programs. A literal spelling and its Unicode escape bind to the same declaration. Distinct names, private fields, string contents and diagnostic offsets must survive scanner recovery. Invalid tokens remain errors.
