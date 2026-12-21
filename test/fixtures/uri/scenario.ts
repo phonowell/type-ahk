@@ -1,7 +1,7 @@
 export function uriOperations(): string {
   const reserved = ";/?:@&=+$,#"
   const text = "https://示例.test/a b?q=😀#锚点"
-  const malformed = ['%', '%C0%AF', '%E2%82', '%ED%A0%80', '%F4%90%80%80', '%E2x', '%FF']
+  const malformed = ['%', '%C0%AF', '%E2%82', '%ED%A0%80', '%F4%90%80%80', '%E2x', '%FF', '%1\uD800', '%E0%\uDC00A%A0', '%1\n']
   const outcomes = malformed.map(value => {
     try {
       return decodeURIComponent(value)

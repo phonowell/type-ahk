@@ -118,7 +118,19 @@ ts_runtime_uriDecode(text, reserved) {
 }
 
 ts_runtime_uriByte(text, index) {
-    if !RegExMatch(SubStr(text, index, 3), "^%[0-9A-Fa-f]{2}$")
+    ; Read ASCII digits directly so an isolated surrogate cannot cause a PCRE error.
+    if index + 2 > StrLen(text) || NumGet(StrPtr(text), (index - 1) * 2, "UShort") != 37
         throw ts_runtime_URIError("Malformed URI escape")
-    return Integer("0x" . SubStr(text, index + 1, 2))
+    byte := 0
+    Loop 2 {
+        unit := NumGet(StrPtr(text), (index + A_Index - 1) * 2, "UShort")
+        if unit >= 48 && unit <= 57
+            digit := unit - 48
+        else if (unit | 32) >= 97 && (unit | 32) <= 102
+            digit := (unit | 32) - 87
+        else
+            throw ts_runtime_URIError("Malformed URI escape")
+        byte := (byte << 4) | digit
+    }
+    return byte
 }`

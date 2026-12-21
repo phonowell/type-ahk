@@ -20,7 +20,7 @@ export function functionPrototypeInvocation(): string {
     typeof Function.prototype, (Function.prototype as any)() === undefined,
     combine.call === call, call.name, call.length, descriptor.value === combine.apply,
     descriptor.writable, descriptor.enumerable, descriptor.configurable,
-    combine.call(receiver, 3, 4), combine.apply(receiver, [, 6]), combine.apply(receiver, null as any),
+    combine.apply(receiver, [3, 4]), combine.call(receiver, 3, 4), combine.apply(receiver, [, 6]), combine.apply(receiver, null as any),
     uncurried(receiver, 3, 8), bound(5), boundMath(3), boundMath.name, boundMath.length,
     Object.getPrototypeOf(boundMath) === Function.prototype, new boundArray().length, rejects, functionLengths(), functionNames(),
     constructedFunctions(), specializedFunctions(), evaluatedSource(), generatorFunctionPrototypes(), computedFunctionSources(), evalEnvironment(), hasInstance(), classSources(),

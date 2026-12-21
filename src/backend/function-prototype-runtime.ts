@@ -116,6 +116,19 @@ ts_runtime_functionApply(target, receiver := unset, source := unset, extra*) {
 }
 
 ts_runtime_argumentList(source) {
+    if Type(source) == "Array" && ObjGetBase(source) == Array.Prototype &&
+        !ObjHasOwnProp(source, "ts_runtime_arrayPropertyState") && !ObjHasOwnProp(source, "ts_runtime_prototypeOverride") {
+        ; A hole may observe a getter that changes subsequent slots.
+        dense := true
+        for index, value in source {
+            if !IsSet(value) {
+                dense := false
+                break
+            }
+        }
+        if dense
+            return source.Clone()
+    }
     if !ts_runtime_isObjectValue(source)
         throw TypeError("Expected an array-like object")
     length := Max(0, Min(9007199254740991, ts_runtime_toInteger(ts_runtime_dynamicRead(source, "length"))))
