@@ -23,7 +23,7 @@ export function functionPrototypeInvocation(): string {
     combine.apply(receiver, [3, 4]), combine.call(receiver, 3, 4), combine.apply(receiver, [, 6]), combine.apply(receiver, null as any),
     uncurried(receiver, 3, 8), bound(5), boundMath(3), boundMath.name, boundMath.length,
     Object.getPrototypeOf(boundMath) === Function.prototype, new boundArray().length, rejects, functionLengths(), functionNames(),
-    constructedFunctions(), specializedFunctions(), evaluatedSource(), generatorFunctionPrototypes(), computedFunctionSources(), evalEnvironment(), hasInstance(), classSources(), boundLengths(),
+    constructedFunctions(), specializedFunctions(), evaluatedSource(), generatorFunctionPrototypes(), computedFunctionSources(), evalEnvironment(), hasInstance(), classSources(), boundLengths(), primitiveSources(),
   ].join('/')
 }
 
@@ -233,4 +233,14 @@ function boundLengths(): string {
   Object.defineProperty(inherited, 'length', { value: 42 })
   Object.setPrototypeOf(fn, inherited)
   return [fractional, fn.bind(null).length].join('/')
+}
+
+function primitiveSources(): string {
+  let observed = 0
+  let params = 'a,b'
+  const body = { toString() { observed++; return 'return a + b' } }
+  const fn = Function(params, body as any)
+  const empty = Function('a,b,c', null as any)
+  const noValue = Function(void (observed++) as any)
+  return [fn(3, 4), empty.length, noValue() === undefined, observed].join('/')
 }

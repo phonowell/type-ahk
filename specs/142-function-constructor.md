@@ -10,3 +10,5 @@
 | FC6 | The compiler can prepare multiple function bodies when it discovers possible source strings in conditional branches, string concatenations, template expressions or arguments passed to a source function. Runtime evaluation and coercion of constructor arguments happen once, and the actual strings select the compiled body. |
 
 The compiler accepts literal source and source alternatives it can discover while compiling. The runtime accepts an empty body through an indirect call and reports a TypeError for nonempty source without a compiled body.
+
+FC7. Static source discovery includes primitive literals, variable initializers, boxed literals and simple object coercion methods. Candidate selection compares the actual strings after evaluating each argument once. A mutated value cannot select a stale compiled body. Arbitrary runtime source remains deferred.

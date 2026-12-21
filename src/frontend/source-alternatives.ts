@@ -31,9 +31,15 @@ export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.S
   function strings(node: ts.Expression, active = new Set<ts.Node>()): string[] {
     if (active.has(node) || active.size >= limit) return []
     if (ts.isStringLiteralLike(node)) return [node.text]
+    // These are candidates only. The runtime still coerces and compares every
+    // argument, including shadowed globals, mutable bindings and custom methods.
+    if (ts.isNumericLiteral(node)) return [String(Number(node.text))]
+    if (ts.isVoidExpression(node) || ts.isIdentifier(node) && node.text === 'undefined') return ['undefined']
+    if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword ||
+        node.kind === ts.SyntaxKind.NullKeyword) return [node.getText()]
     active.add(node)
     try {
-      if (ts.isParenthesizedExpression(node)) return strings(node.expression, active)
+      if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node)) return strings(node.expression, active)
       if (ts.isConditionalExpression(node)) {
         return [...new Set([...strings(node.whenTrue, active), ...strings(node.whenFalse, active)])].slice(0, limit)
       }
@@ -44,11 +50,28 @@ export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.S
         return node.templateSpans.reduce((parts, span) =>
           append(parts, strings(span.expression, active).map(value => value + span.literal.text)), [node.head.text])
       }
+      if (ts.isObjectLiteralExpression(node)) {
+        const candidates = new Set<string>(['[object Object]'])
+        for (const property of node.properties) {
+          if (!property.name || !ts.isIdentifier(property.name) || property.name.text !== 'toString') continue
+          const method = ts.isPropertyAssignment(property) ? property.initializer : property
+          if (!(ts.isMethodDeclaration(method) || ts.isFunctionExpression(method) || ts.isArrowFunction(method)) ||
+              !method.body) continue
+          const body = method.body
+          const result = ts.isBlock(body) ? body.statements.find(ts.isReturnStatement)?.expression : body
+          if (result) for (const value of strings(result, active)) candidates.add(value)
+        }
+        return [...candidates].slice(0, limit)
+      }
+      if ((ts.isNewExpression(node) || ts.isCallExpression(node)) && ts.isIdentifier(node.expression) &&
+          ['Object', 'String', 'Number', 'Boolean'].includes(node.expression.text) && node.arguments?.length === 1)
+        return strings(node.arguments[0]!, active)
       if (!ts.isIdentifier(node)) return []
       const declaration = checker.getSymbolAtLocation(node)?.valueDeclaration
       if (!declaration) return []
-      if (ts.isVariableDeclaration(declaration) && declaration.initializer && declaration.parent.flags & ts.NodeFlags.Const) {
-        return strings(declaration.initializer, active)
+      if (ts.isVariableDeclaration(declaration)) {
+        if (declaration.initializer) return strings(declaration.initializer, active)
+        if (!declaration.getSourceFile().isDeclarationFile) return ['undefined']
       }
       if (ts.isParameter(declaration) && !declaration.dotDotDotToken && ts.isFunctionDeclaration(declaration.parent)) {
         const index = declaration.parent.parameters.indexOf(declaration)
