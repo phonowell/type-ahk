@@ -28,6 +28,9 @@ ts_runtime_intlCanonicalBase(base) {
     static languageId := "^([a-z]{2,3}|[a-z]{5,8})(?:-([a-z]{4}))?(?:-([a-z]{2}|[0-9]{3}))?((?:-(?:[0-9][a-z0-9]{3}|[a-z0-9]{5,8}))*)$"
     if !RegExMatch(base, languageId, &parts)
         throw ts_runtime_RangeError("Invalid language identifier")
+    ; ICU preserves this grandfathered input as a private-use suffix.
+    if base == "cel-gaulish"
+        return "xtg"
     language := parts[1]
     script := parts[2]
     region := StrUpper(parts[3])
@@ -85,7 +88,13 @@ ts_runtime_intlCanonicalInput(tag) {
                 throw ts_runtime_RangeError("Invalid transformed extension")
             if language != ""
                 language := "-" . StrLower(ts_runtime_intlLanguageTag(ts_runtime_intlLocaleId(SubStr(language, 2))))
-            value := language . tail
+            ordered := ""
+            while tail != "" {
+                RegExMatch(tail, "^-[a-z][0-9](?:-[a-z0-9]{3,8})+", &field)
+                ordered .= (ordered == "" ? "" : "|") . field[0]
+                tail := SubStr(tail, field.Len + 1)
+            }
+            value := language . StrReplace(Sort(ordered, "D|"), "|")
         }
         result .= "-" . key . value
         rest := SubStr(rest, extension.Len + 1)

@@ -558,7 +558,7 @@ const dependencies: Partial<Record<RuntimeFunction, RuntimeFunction[]>> = {
   dateIntrinsic: ['intrinsicFunction', 'intlDateFormat', 'dynamicDispatch', 'typeOf'],
   promiseIntrinsic: ['intrinsicFunction', 'promiseMethods', 'promiseCombinators', 'dynamicDispatch'],
   intlLocale: ['errors', 'intlLocales', 'truthy'],
-  intlLocales: ['intlLocale', 'stringCoerce', 'dynamicDispatch', 'objectConvert'],
+  intlLocales: ['intlLocale', 'stringOperations', 'stringCoerce', 'dynamicDispatch', 'objectConvert'],
   intlSegmenter: ['intlLocales', 'recordMap', 'iterator'],
   intlListFormat: ['intlLocales', 'recordMap', 'iterator'],
   intlNumberFormat: ['intlLocales', 'intlUnits', 'recordMap', 'stringOperations'],

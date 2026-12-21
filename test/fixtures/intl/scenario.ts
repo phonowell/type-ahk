@@ -2,7 +2,9 @@ export function internationalization(): string {
   const locale = new Intl.Locale('zH-hAnt-tw')
   const changed = new Intl.Locale('en-u-ca-gregory', { region: 'GB', numeric: true, hourCycle: 'h23' })
   const expanded = new Intl.Locale('en').maximize()
-  const identity = [Intl.getCanonicalLocales(['sh-Cyrl', 'ru-SU', 'en-t-iw']).join(','), changed.toString(), changed.calendar, changed.numeric, changed.hourCycle,
+  let rejectsNul = false
+  try { new Intl.Segmenter('en', { granularity: 'word\0' as any }) } catch (error) { rejectsNul = error instanceof RangeError }
+  const identity = [rejectsNul, Intl.getCanonicalLocales(['sh-Cyrl', 'ru-SU', 'en-t-iw', 'de-u-kf', 'de-t-m0-din-k0-qwertz']).join(','), changed.toString(), changed.calendar, changed.numeric, changed.hourCycle,
     expanded.baseName, expanded.minimize().baseName].join('/')
   const english = new Intl.Locale('en-US')
   const supported = Intl.Segmenter.supportedLocalesOf([english, 'xx-YY', 'en-US', 'de-DE'])

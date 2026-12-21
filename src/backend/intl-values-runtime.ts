@@ -17,6 +17,8 @@ export const intlUnitsRuntime = String.raw`ts_runtime_intlUnits() {
 export const intlSupportedValuesRuntime = String.raw`ts_runtime_intlSupportedValues(value := unset, extra*) {
     ts_runtime_loadIcu()
     key := ts_runtime_stringCoerce(value ?? ts_runtime_undefined())
+    if ts_runtime_stringHasNul(&key)
+        throw ts_runtime_RangeError("Invalid Intl supported value key")
     values := Map()
     if key == "unit" {
         values := ts_runtime_intlUnits()

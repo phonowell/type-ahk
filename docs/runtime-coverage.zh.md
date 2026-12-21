@@ -77,6 +77,8 @@ Windows 修订 `397c9d6` 通过 38,480／39,977 条（96.26%），比 `7fe1127` 
 
 Windows 修订 `811b6c0` 通过 38,486／39,977 条（96.27%），比 `397c9d6` 净增 6 条。该轮记录 1,154 条实际结果不符、295 条编译器拒绝、14 条辅助代码编译失败、20 条执行失败和 8 条适配失败。将默认运行时预算提高到 10 秒后，6 条缓慢用例通过。16 分片运行耗时 12.6 分钟，此前 8 分片为 22.6 分钟。同一轮 Windows 验收通过。 [全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/49773450665)
 
+Windows 修订 `42added` 通过 39,006／39,977 条（97.57%），比 `811b6c0` 净增 520 条。剩余 971 条包括 912 条实际结果不符、26 条编译器拒绝、4 条辅助代码编译失败、21 条执行失败和 8 条适配失败。暂缓项仍计入分母。[全量与 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/50755096139)
+
 固定语料有 16 条用例要求字符串的 `search`、`replace`、`replaceAll` 和 `split` 跳过原始值的符号方法查找。运行时遵循 ES2024，对除 `null` 和 `undefined` 之外的输入执行查找。这 16 条照常计入失败。 [ES2024 字符串方法](https://tc39.es/ecma262/2024/multipage/text-processing.html#sec-string.prototype.replace) · [当前字符串方法](https://tc39.es/ecma262/multipage/text-processing.html#sec-string.prototype.replace)
 
 后续修订 `5a57b61` 修正了 `BigInt.prototype.toString.length` 的描述符，并通过 Windows 差分用例验证了描述符的四个字段。 [修复后的 Windows 验收](https://github.com/phonowell/type-ahk/actions/runs/47546481791)

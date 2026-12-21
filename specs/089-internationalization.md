@@ -37,3 +37,5 @@ Mixed precision requests expose both digit ranges and choose by rounding magnitu
 Canonical locale parsing validates transformed language identifiers and fields, Unicode keys and duplicate singleton extensions before ICU conversion. Language and territory aliases use Windows ICU metadata. Explicit script and region override replacement defaults, and ambiguous territories consult likely subtags.
 
 NumberFormat and DateTimeFormat support legacy call receivers inheriting from their prototypes. Both share a non-writable, non-enumerable, non-configurable fallback symbol. Only format and resolvedOptions unwrap the fallback.
+
+Intl option and supported value keys containing NUL cannot match a shorter valid prefix. Locale variants exclude script and region fields. Transformed fields are sorted by key, and boolean Unicode keywords omit their true value.

@@ -20,13 +20,13 @@ export const intlLocaleRuntime = String.raw`class ts_runtime_IntlLocale {
     ToString(*) => this.Tag
     ts_runtime_toStringMember(*) => this.Tag
     Maximize(*) => ts_runtime_IntlLocale(ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(this.Id, "addLikelySubtags")))
-    Minimize(*) => ts_runtime_IntlLocale(ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(this.Id, "minimizeSubtags")))
+    Minimize(*) => ts_runtime_IntlLocale(ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(ts_runtime_intlLocalePart(this.Id, "addLikelySubtags"), "minimizeSubtags")))
 
     Language => ts_runtime_intlLocalePart(this.Id, "getLanguage")
     Script => ts_runtime_intlLocalePart(this.Id, "getScript")
     Region => ts_runtime_intlLocalePart(this.Id, "getCountry")
     BaseName => ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(this.Id, "getBaseName"))
-    Variants => RegExMatch(this.BaseName, "^(?:[a-z]+)(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?-(.+)$", &variants)
+    Variants => RegExMatch(this.BaseName, "^(?:[a-z]+)(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?-((?:[0-9][a-z0-9]{3}|[a-z0-9]{5,8})(?:-.+)?)$", &variants)
         ? variants[1] : ts_runtime_undefined()
     Calendar => this.Keywords.Get("ca", ts_runtime_undefined())
     Collation => this.Keywords.Get("co", ts_runtime_undefined())
@@ -145,7 +145,7 @@ ts_runtime_intlLanguageTag(id) {
     tag := StrGet(output, size, "UTF-8")
     ; ICU versions differ in whether they elide true-valued Unicode keys.
     if RegExMatch(tag, "\A((?:(?!-x-).)*?-u-)((?:[a-z0-9]{2,8}-)*[a-z0-9]{2,8})(?=-[a-z0-9]-|$)", &extension) {
-        keywords := RegExReplace(extension[2], "(^|-)([a-z0-9]{2})-true(?=-[a-z0-9]{2}-|-[a-z0-9]{2}$|$)", "$1$2")
+        keywords := RegExReplace(extension[2], "(^|-)([a-z0-9]{2})-(?:true|yes)(?=-[a-z0-9]{2}-|-[a-z0-9]{2}$|$)", "$1$2")
         tag := extension[1] . keywords . SubStr(tag, extension.Len + 1)
     }
     if RegExMatch(tag, "\A([a-z]+(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?)((?:-[a-z0-9]{4,8}){2,})(.*)$", &parts)
@@ -311,7 +311,7 @@ ts_runtime_intlOption(options, key, fallback) {
 
 ts_runtime_intlChoice(options, key, fallback, choices) {
     value := ts_runtime_stringCoerce(ts_runtime_intlOption(options, key, fallback))
-    if !choices.Has(value)
+    if ts_runtime_stringHasNul(&value) || !choices.Has(value)
         throw ts_runtime_RangeError("Invalid Intl " . key)
     return value
 }`
