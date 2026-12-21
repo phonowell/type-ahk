@@ -165,9 +165,15 @@ export const byteArrayRuntime = `class ts_runtime_TypedArray {
             this.RequireValid()
             count := Max(0, Min(count, this.Count - first))
             if result.ts_runtime_jsTypedArrayName == this.ts_runtime_jsTypedArrayName {
-                DllCall("ntdll\\RtlMoveMemory", "Ptr", result.Buffer.Storage.Ptr + result.Offset,
-                    "Ptr", this.Buffer.Storage.Ptr + this.Offset + Integer(first) * this.Width,
-                    "UPtr", Integer(count) * this.Width)
+                target := result.Buffer.Storage.Ptr + result.Offset
+                source := this.Buffer.Storage.Ptr + this.Offset + Integer(first) * this.Width
+                bytes := Integer(count) * this.Width
+                if target > source && target < source + bytes {
+                    ; Slice copies forwards, including when species aliases the source.
+                    Loop bytes
+                        NumPut("UChar", NumGet(source, A_Index - 1, "UChar"), target, A_Index - 1)
+                } else
+                    DllCall("ntdll\\RtlMoveMemory", "Ptr", target, "Ptr", source, "UPtr", bytes)
             } else {
                 Loop count
                     result.Write(A_Index - 1, this.Read(first + A_Index - 1))

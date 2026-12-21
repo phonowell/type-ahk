@@ -55,6 +55,7 @@ ts_runtime_iteratorPrototype(kind) {
     } else {
         prototype.PrototypeLink := ts_runtime_iteratorPrototype("Iterator")
         next := ts_runtime_IntrinsicFunction("next", 0.0, ts_runtime_builtinIteratorNext.Bind(kind), false, true)
+        prototype.ts_runtime_originalNext := next
         ts_runtime_intrinsicProperty(prototype, "next", next, true, true)
         ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("toStringTag"), kind, false, true)
     }

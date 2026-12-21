@@ -30,6 +30,29 @@ ts_runtime_arrayFromReceiver(constructor, source := unset, mapper := unset, rece
             throw TypeError("Array.from iterator must be callable")
         values := ts_runtime_arrayAllocate(constructor)
         iterator := ts_runtime_ProtocolIterator(ts_runtime_iteratorResult(ts_runtime_dynamicInvoke(factory, source)))
+        if Type(source) == "Array" && factory == ts_runtime_builtInPrototype("Array").ts_runtime_originalValues
+            && iterator.Advance == ts_runtime_iteratorPrototype("Array Iterator").ts_runtime_originalNext
+            && constructor == ts_runtime_undefined() && callback == ts_runtime_undefined()
+            && !ObjHasOwnProp(source, "ts_runtime_arrayPropertyState") && !ObjHasOwnProp(source, "ts_runtime_prototypeOverride") {
+            ; A dense input has no observable index reads. A hole can trigger
+            ; an inherited getter, which may also change the live length.
+            dense := ObjGetBase(source) == Array.Prototype
+            for key in ObjOwnProps(source) {
+                dense := false
+                break
+            }
+            for index, value in source {
+                if !IsSet(value) {
+                    dense := false
+                    break
+                }
+            }
+            if dense {
+                iterator.Iterator.Index := source.Length
+                iterator.Iterator.Finished := true
+                return source.Clone()
+            }
+        }
         position := 0
         Loop {
             result := iterator.Next()

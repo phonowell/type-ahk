@@ -118,16 +118,6 @@ export class MemberLowering {
       return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     if (kind === 'shared-buffer') {
-      const property = ts.isPropertyAccessExpression(node) ? node.name.text
-        : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined
-      if (property && ['byteLength', 'maxByteLength', 'resizable', 'growable', 'detached'].includes(property)) {
-        return member(receiver, property)
-      }
-      if (ts.isElementAccessExpression(node)) {
-        if (this.context.classes.wellKnownSymbol(node.argumentExpression) === 'toStringTag') {
-          return member(receiver, 'Tag')
-        }
-      }
       return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     }
     if (kind === 'data-view') {

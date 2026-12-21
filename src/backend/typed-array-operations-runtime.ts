@@ -85,6 +85,8 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
 
 ts_runtime_typedArraySearch(view, method, needle, hasStart, start) {
     length := view.Count
+    if !length
+        return method == "includes" ? false : -1.0
     backwards := method == "lastIndexOf"
     index := hasStart ? ts_runtime_toInteger(start) : backwards ? length - 1 : 0
     if index < 0

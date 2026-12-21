@@ -18,6 +18,7 @@ ${installMethods}
         method := ts_runtime_IntrinsicFunction(mode, 0.0, ts_runtime_arrayIteratorMethod.Bind(mode), false, true)
         ts_runtime_intrinsicProperty(prototype, mode, method, true, true)
     }
+    prototype.ts_runtime_originalValues := prototype["values"]
     ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("iterator"), prototype["values"], true, true)
     names := ts_runtime_RecordMap()
     names.PrototypeLink := ts_runtime_null()

@@ -11,3 +11,5 @@
 | RB7 | DataView byteLength and byteOffset return zero while the view is detached or out of bounds, and restore the stored offset and length when a resizable buffer grows back. |
 
 This spec covers buffer operations within one AutoHotkey process. Agent and atomic operations remain in the compatibility inventory.
+
+Typed-array searches on empty views return before coercing fromIndex. Same-type slice copies bytes forward even if a species result overlaps the input. Buffer capacities cannot exceed the process address space. Own buffer metadata descriptors take precedence over inherited native getters. Dense array snapshots require the original iterator and next operations.

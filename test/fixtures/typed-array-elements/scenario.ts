@@ -1,4 +1,7 @@
 export function typedArrayElements(): string {
+  const empty = new Uint8Array(0)
+  const start = { valueOf() { throw new Error("unexpected conversion") } } as any
+  if (empty.includes(1, start) || empty.indexOf(1, start) !== -1 || empty.lastIndexOf(1, start) !== -1) throw new Error("empty search")
   const buffer = new ArrayBuffer(16)
   const words = new Uint16Array(buffer, 2, 4)
   words[0] = 65537

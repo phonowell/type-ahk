@@ -4,6 +4,8 @@ export const sharedBufferRuntime = `class ts_runtime_ByteBuffer {
         maximum := IsSet(options) && options is Map ? ts_runtime_optionalField(options, "maxByteLength") : ts_runtime_undefined()
         this.DynamicLength := maximum != ts_runtime_undefined()
         this.Capacity := this.DynamicLength ? ts_runtime_bufferIndex(maximum) : size
+        if this.Capacity > ts_runtime_bufferAddressLimit()
+            throw ts_runtime_RangeError("Buffer maximum exceeds address space")
         if size > this.Capacity
             throw ts_runtime_RangeError("Buffer length exceeds maxByteLength")
         this.Storage := ts_runtime_allocateBuffer(size)
@@ -80,6 +82,16 @@ class ts_runtime_ArrayBuffer extends ts_runtime_ByteBuffer {
 
     Tag => "ArrayBuffer"
     ts_runtime_toStringMember() => "[object ArrayBuffer]"
+}
+
+ts_runtime_bufferAddressLimit() {
+    static limit := 0
+    if !limit {
+        info := Buffer(48, 0)
+        DllCall("GetSystemInfo", "Ptr", info)
+        limit := NumGet(info, 8 + A_PtrSize, "UPtr") - NumGet(info, 8, "UPtr") + 1
+    }
+    return limit
 }
 
 ts_runtime_bufferIndex(value) {
