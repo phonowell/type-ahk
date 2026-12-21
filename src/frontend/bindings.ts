@@ -57,6 +57,7 @@ function aliasTarget(checker: ts.TypeChecker, symbol: ts.Symbol): ts.Symbol {
 }
 
 export class Bindings {
+  resolution?: import('./module-links.js').ExportResolution
   private readonly iterationScopes = new WeakSet<ts.Node>()
   private readonly allocated = new Set<string>()
   private readonly names = new Map<ts.Symbol, string>()
@@ -80,6 +81,11 @@ export class Bindings {
   ) {}
 
   symbol(node: ts.Identifier): ts.Symbol {
+    if (this.resolution?.imports.size) {
+      const raw = identifierSymbol(this.checker, node)
+      const target = raw && this.resolution.imports.get(raw)
+      if (target) return target
+    }
     const resolved = resolvedSymbol(this.checker, node)
     if (this.scriptFile === node.getSourceFile() && ts.isIdentifier(node) &&
         resolved.valueDeclaration && this.isStandardFile(resolved.valueDeclaration.getSourceFile())) {
@@ -165,6 +171,10 @@ export class Bindings {
     if (ts.isIdentifier(receiver) && receiver.text === 'Intl' && this.isStandard(receiver, 'Intl')) return
     const symbol = this.checker.getSymbolAtLocation(ts.isPropertyAccessExpression(receiver) ? receiver.name : receiver)
     if (!symbol) return
+    if (symbol.declarations?.some(ts.isNamespaceImport)) {
+      const file = this.checker.getAliasedSymbol(symbol).declarations?.find(ts.isSourceFile)
+      if (file && this.resolution?.ambiguous.get(file)?.has(node.name.text)) return
+    }
     if (symbol.declarations?.some(ts.isNamespaceImport)) return writing || !this.checker.getSymbolAtLocation(node.name) ? undefined : node.name
     const namespace = symbol.flags & ts.SymbolFlags.Alias ? this.checker.getAliasedSymbol(symbol) : symbol
     const member = this.checker.getSymbolAtLocation(node.name)
@@ -181,7 +191,10 @@ export class Bindings {
 
   namespaceExports(module: ts.Symbol): [string, ts.Symbol][] {
     const exports = this.checker.getExportsOfModule(module)
+    const file = module.declarations?.find(ts.isSourceFile)
+    const ambiguous = file && this.resolution?.ambiguous.get(file)
     return exports
+      .filter(symbol => !ambiguous?.has(symbol.name))
       .filter((symbol) => !symbol.declarations?.every((node) =>
         ts.isExportSpecifier(node) && (node.isTypeOnly || node.parent.parent.isTypeOnly)))
       .map((symbol): [string, ts.Symbol] => [symbol.name, aliasTarget(this.checker, symbol)])

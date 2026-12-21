@@ -86,7 +86,7 @@ export const recordRuntime = {
             if !setter
                 return false
         }
-        if !(receiver is ts_runtime_RecordMap) || Type(receiver) == "ts_runtime_Proxy"
+        if !(receiver is ts_runtime_RecordMap) || Type(receiver) == "ts_runtime_Proxy" || Type(receiver) == "ts_runtime_ModuleNamespace"
             return ts_runtime_reflectSetOther(receiver, key, value)
         if receiver.HasOwnKey(key) {
             if receiver.Accessors.Has(key) || receiver.Attributes.Has(key) && !receiver.Attributes[key].Writable

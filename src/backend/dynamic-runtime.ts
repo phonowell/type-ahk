@@ -129,8 +129,13 @@ ts_runtime_dynamicWrite(receiver, key, value) {
             return value
         }
     }
-    if !ts_runtime_isObjectValue(receiver) ||
-        (receiver is ts_runtime_BoxedString && ts_runtime_stringGet(receiver, key) != ts_runtime_undefined())
+    if !ts_runtime_isObjectValue(receiver) {
+        prototype := ts_runtime_objectGetPrototype(receiver)
+        if prototype is ts_runtime_RecordMap && prototype.TrySet(key, value, receiver)
+            return value
+        throw TypeError("Cannot assign to a property of this value")
+    }
+    if (receiver is ts_runtime_BoxedString && ts_runtime_stringGet(receiver, key) != ts_runtime_undefined())
         throw TypeError("Cannot assign to a property of this value")
     if receiver is ts_runtime_RecordMap {
         receiver[key] := value

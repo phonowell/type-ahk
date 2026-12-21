@@ -5,9 +5,14 @@ type LinkFailure = { node: ts.Node; message: string }
 type Binding = { file: ts.SourceFile; name: string }
 type Resolved = Binding | 'ambiguous' | undefined
 
+export interface ExportResolution {
+  ambiguous: Map<ts.SourceFile, Set<string>>
+  imports: Map<ts.Symbol, ts.Symbol>
+}
+
 export function moduleLinkFailures(
   requests: ReadonlyMap<ts.SourceFile, ReadonlyMap<Request, ts.SourceFile>>,
-  checker: ts.TypeChecker,
+  checker: ts.TypeChecker, resolution: ExportResolution,
 ): ReadonlyMap<ts.SourceFile, LinkFailure> {
   const local = new Map<ts.SourceFile, Map<string, Binding>>()
   const indirect = new Map<ts.SourceFile, Map<string, Binding>>()
@@ -71,6 +76,20 @@ export function moduleLinkFailures(
     if (result === 'ambiguous') return { node, message: `Module export ${JSON.stringify(name)} is ambiguous.` }
   }
 
+  // The TS checker chooses one star export on ambiguity and can report an
+  // unknown alias when a cycle precedes the unique concrete declaration.
+  for (const [file, targets] of stars) {
+    if (targets.length < 2) continue
+    const module = checker.getSymbolAtLocation(file)
+    if (!module) continue
+    for (const symbol of checker.getExportsOfModule(module)) {
+      if (resolve(file, symbol.name, new Map()) !== 'ambiguous') continue
+      const names = resolution.ambiguous.get(file) ?? new Set<string>()
+      names.add(symbol.name)
+      resolution.ambiguous.set(file, names)
+    }
+  }
+
   const failures = new Map<ts.SourceFile, LinkFailure>()
   for (const [file, edges] of requests) {
     for (const [request, target] of edges) {
@@ -82,6 +101,13 @@ export function moduleLinkFailures(
           for (const value of clause.namedBindings.elements) {
             if (!value.isTypeOnly) failure = check(target, value, (value.propertyName ?? value.name).text)
             if (failure) break
+            const alias = checker.getSymbolAtLocation(value.name)
+            if (!alias || !(alias.flags & ts.SymbolFlags.Alias) || checker.getAliasedSymbol(alias).valueDeclaration) continue
+            const binding = resolve(target, (value.propertyName ?? value.name).text, new Map())
+            if (!binding || binding === 'ambiguous') continue
+            const module = checker.getSymbolAtLocation(binding.file)
+            const leaf = module && checker.getExportsOfModule(module).find(item => item.name === binding.name)
+            if (leaf?.valueDeclaration) resolution.imports.set(alias, leaf)
           }
         }
       } else if (request.exportClause && ts.isNamedExports(request.exportClause)) {

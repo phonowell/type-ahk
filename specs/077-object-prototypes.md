@@ -19,3 +19,5 @@ Own-property checks, spread and rest use own properties. `for…in` includes enu
 | OP5 | Computed record keys run the property-key conversion before evaluating the corresponding value. Conversion honors `Symbol.toPrimitive`, preserves symbols and accepts any primitive that can be converted to a string. |
 
 [ECMAScript fundamental objects](https://tc39.es/ecma262/multipage/fundamental-objects.html#sec-object.setprototypeof)
+
+Primitive receivers consult inherited iterator methods and inherited setters, including proxy set traps. Pass the original primitive as the receiver.

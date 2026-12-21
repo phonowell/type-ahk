@@ -77,6 +77,7 @@ export class Lowering {
     const {
       entry, modules: files, dependencies, dynamicImports, projectImports, projectAliases, components, jsonModules, linkErrors,
     } = graph
+    this.bindings.resolution = graph.resolution
     const indices = new Map(files.map((file, ordinal) => [file, ordinal + 1]))
     if (script) this.bindings.registerScript(entry, varDeclarations(entry))
     this.project = {

@@ -392,7 +392,7 @@ ts_runtime_computedSuperWrite(home, receiver, property, value) {
 
 ts_runtime_superWrite(home, receiver, key, value) {
     base := ObjGetBase(home)
-    if base == Object.Prototype || ObjHasOwnProp(home, "ts_runtime_prototypeOverride") || ts_runtime_classPropertyState(receiver)
+    if receiver is ts_runtime_RecordMap || base == Object.Prototype || ObjHasOwnProp(home, "ts_runtime_prototypeOverride") || ts_runtime_classPropertyState(receiver)
         return ts_runtime_objectSuperWrite(ts_runtime_objectGetPrototype(home), receiver, ts_runtime_classNameTable().Get(key, key), value)
     if !ObjHasOwnProp(base, key) && !(ts_runtime_superFunctionProperty(base, key) is Integer)
         throw TypeError("Cannot assign to a read-only function property")

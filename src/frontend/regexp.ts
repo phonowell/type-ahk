@@ -262,6 +262,16 @@ function matcherPlan(source: string, flags: string): MatcherData | undefined {
   let needed = false
   let supported = true
   const sequence = (body: readonly PatternNode[]): MatcherData => ['seq', body.map(compile)]
+  function nullable(node: PatternNode): boolean {
+    switch (node.type) {
+      case 'anchor': case 'reference': return true
+      case 'quantifier': return !node.min || node.body.every(nullable)
+      case 'group': return node.behavior !== 'normal' && node.behavior !== 'ignore' || node.body.every(nullable)
+      case 'alternative': return node.body.every(nullable)
+      case 'disjunction': return node.body.some(nullable)
+      default: return false
+    }
+  }
   function compile(node: PatternNode): MatcherData {
     switch (node.type) {
       case 'alternative': return sequence(node.body)
@@ -287,7 +297,7 @@ function matcherPlan(source: string, flags: string): MatcherData | undefined {
         const first = names.length
         const child = compile(node.body[0]!)
         if (node.body[0]?.type === 'group' && names.length > first &&
-            (node.min === 0 || names.length > first + 1)) needed = true
+            (names.length > first + 1 || node.min === 0 && nullable(node.body[0]))) needed = true
         return ['repeat', child, node.min, node.max ?? -1, Number(node.greedy), first, names.length - first]
       }
       case 'reference':

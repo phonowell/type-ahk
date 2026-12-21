@@ -8,7 +8,7 @@ import { JavaScriptImports } from './javascript-imports.js'
 import { checkImportAttributes, readJsonModule, type JsonValue } from './json-modules.js'
 import { NativeLibraries } from './libraries.js'
 import { projectSpecifiers, wildcardFiles } from './module-specifiers.js'
-import { moduleLinkFailures } from './module-links.js'
+import { moduleLinkFailures, type ExportResolution } from './module-links.js'
 import { nativeModule } from './program.js'
 
 export interface ModuleGraph {
@@ -20,6 +20,7 @@ export interface ModuleGraph {
   projectAliases: ProjectAliases
   components: ReadonlyMap<ts.SourceFile, number>
   jsonModules: ReadonlyMap<ts.SourceFile, JsonValue>
+  resolution: ExportResolution
   linkErrors: ReadonlyMap<ts.SourceFile, string>
 }
 
@@ -238,7 +239,8 @@ export function loadModules(
       dynamicImports.set(node, targets)
     }
   }
-  const failures = new Map(moduleLinkFailures(staticRequests, checker))
+  const resolution: ExportResolution = { ambiguous: new Map(), imports: new Map() }
+  const failures = new Map(moduleLinkFailures(staticRequests, checker, resolution))
   if (javaScriptGoal) {
     // Imported JavaScript always has the module parse goal, even from a script.
     for (const file of order) {
@@ -265,7 +267,7 @@ export function loadModules(
   const linkErrors = new Map([...failures].map(([file, failure]) => [file, failure.message]))
   for (const file of linkErrors.keys()) dependencies.set(file, [])
   const components = cyclicComponents(order, dependencies)
-  const graph: ModuleGraph = { entry, modules: order, dependencies, dynamicImports, projectImports, projectAliases, components, jsonModules, linkErrors }
+  const graph: ModuleGraph = { resolution, entry, modules: order, dependencies, dynamicImports, projectImports, projectAliases, components, jsonModules, linkErrors }
   return {
     graph, includes: [...libraries.includes.values()], libraryFunctions: new Map([...libraries.functions, ...javaScript?.functions ?? []]),
     javaScript: javaScript?.entries ?? [],

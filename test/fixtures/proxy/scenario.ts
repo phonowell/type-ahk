@@ -1,4 +1,14 @@
 export function proxyOperations(): string {
+  const original = Object.getPrototypeOf(Number.prototype)
+  let observed = false
+  try {
+    Object.setPrototypeOf(Number.prototype, new Proxy({}, {
+      set(_, key, value, receiver) { observed = receiver === 3 && key === 'field' && value === 4; return true },
+    }))
+    const number: any = 3
+    number.field = 4
+    if (!observed) throw new Error('primitive receiver')
+  } finally { Object.setPrototypeOf(Number.prototype, original) }
   const handle = Proxy.revocable(function () {}, {
     get() { handle.revoke(); return undefined },
   })

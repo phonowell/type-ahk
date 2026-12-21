@@ -22,3 +22,5 @@ NS5. Top-level classes with forward references or reassignment use runtime bindi
 Namespace descriptor enumeration checks initialization of each binding. Reading an uninitialized export through its descriptor throws ReferenceError. Direct assignments to namespace imports throw TypeError even for mutable exports.
 
 A missing namespace property evaluates to undefined, even if there is a local variable with that name.
+
+Use the same star-export resolution for namespace keys and import validation. Exclude ambiguous keys. A cyclic re-export may still lead to a unique concrete declaration. A super assignment with a module namespace receiver must check the receiver descriptor, including an export's initialization state.

@@ -8,7 +8,7 @@ export const iteratorRuntime = `ts_runtime_iteratorMethod(receiver, key, member)
 }
 
 ts_runtime_iteratorProperty(receiver, key, member) {
-    if receiver is Map || receiver is Array || Type(receiver) == "String" ||
+    if !ts_runtime_isObjectValue(receiver) || receiver is Map || receiver is Array ||
         receiver is ts_runtime_BoxedString || HasMethod(receiver, "ts_runtime_intrinsicPrototype")
         return ts_runtime_dynamicRead(receiver, key)
     if HasMethod(receiver, member) || HasProp(receiver, member)
