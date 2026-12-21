@@ -5,9 +5,10 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import ts from 'typescript'
+import { javaScriptGrammar } from '../dist/frontend/javascript-grammar.js'
 import { compile } from '../dist/index.js'
 import { inventory, revision } from './test262-scope.js'
-import { adaptDefaultHarness, test262BufferHost } from './test262-harness.js'
+import { adaptDefaultHarness, prependHarness, test262BufferHost } from './test262-harness.js'
 import { verifyParseFailure } from './test262-parse.js'
 
 const args = isMainThread ? parseArgs({
@@ -58,7 +59,7 @@ type_ahk_test262_error(error, *) {
 }
 `
 
-function moduleWorkspace(sourceFile, source, prefix, workspace) {
+function moduleWorkspace(sourceFile, source, prefix, workspace, goal) {
   const testRoot = join(root, 'test')
   const pending = new Map([[sourceFile, source]])
   const loaded = new Set()
@@ -66,7 +67,9 @@ function moduleWorkspace(sourceFile, source, prefix, workspace) {
     loaded.add(file)
     const local = join(workspace, relative(testRoot, file).replace(/\.js$/, '.ts'))
     mkdirSync(dirname(local), { recursive: true })
-    writeFileSync(local, (file === sourceFile ? prefix : '// @ts-nocheck\n') + text)
+    const parsed = text.includes('\\u') ? javaScriptGrammar(file, text, file === sourceFile ? goal : 'module') : text
+    const input = typeof parsed === 'string' ? parsed : text
+    writeFileSync(local, prependHarness(input, file === sourceFile ? prefix : '// @ts-nocheck\n'))
     if (hasComputedImport(file, text)) {
       // Sibling fixtures are available to computed imports even when they
       // have no literal specifier for preProcessFile to discover.
@@ -120,7 +123,7 @@ function execute(test, folder) {
   const workspace = join(folder, 'source')
   const script = join(folder, 'test.ahk')
   rmSync(workspace, { recursive: true, force: true })
-  const entry = moduleWorkspace(file, source, prefix, workspace)
+  const entry = moduleWorkspace(file, source, prefix, workspace, test.mode === 'module' ? 'module' : 'script')
   const result = compile({ entry, output: script, javaScriptSourceType: test.mode === 'module' ? 'module' : 'script' })
   if (test.negative?.phase === 'resolution') {
     if (test.negative.type === 'SyntaxError' && !result.ok && result.diagnostics.some(item => item.code === 'AHK1011')) {

@@ -7,3 +7,7 @@
 | EE3 | A type error, unresolved value or unsupported lowering cannot establish a pass for a JavaScript early error. Reports retain the matched compiler diagnostic for verification. |
 | EE4 | The runner can execute parse-negative cases without an AutoHotkey installation. The full Windows report retains the same applicable corpus and continues to execute runtime cases on AutoHotkey. |
 | EE5 | The disk compiler accepts an explicit ECMAScript source goal for JavaScript input. It reports grammar errors at an original JavaScript source span even when the TypeScript grammar does not report the error. For Test262, an independent JavaScript engine must also reject the source in its declared parse goal. |
+
+Test262 harness insertion preserves a leading hashbang and its original line terminator in scripts, modules and imported fixtures. A hashbang at EOF receives a newline before the harness. Misplaced hashbangs and parse-negative input remain untouched.
+
+EE6. JavaScript scripts and modules preserve automatic semicolon insertion after escaped class field names, including static fields, intervening multiline comments and computed members. The frontend uses JavaScript field boundaries before TypeScript parsing, preserves subsequent source offsets and leaves invalid JavaScript, strings and actual accessors unchanged. Test262 applies the same step before adding its TypeScript harness.

@@ -49,3 +49,14 @@ test('Test262 summaries keep failure messages and compare case sets', () => {
   assert.match(comparison, /language\/fail\.js/)
   assert.match(comparison, /regressed:\s+0/)
 })
+
+test('Test262 script and module prefixes preserve the hashbang and its terminator', async () => {
+  const { prependHarness } = await import('./test262-harness.js')
+  const prefix = '// @ts-nocheck\n"use strict";\n'
+  for (const end of ['\n', '\r', '\r\n', '\u2028', '\u2029']) {
+    const first = '#!host' + end
+    assert.equal(prependHarness(first + 'run()', prefix), first + prefix + 'run()')
+  }
+  assert.equal(prependHarness('#!host', prefix), '#!host\n' + prefix)
+  assert.equal(prependHarness(' #!invalid', prefix), prefix + ' #!invalid')
+})

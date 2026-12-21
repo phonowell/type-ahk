@@ -40,3 +40,11 @@ const $262 = {
 };
 `
 }
+
+// A hashbang is valid only at offset zero, including in imported fixtures.
+export function prependHarness(source, prefix) {
+  const first = /^#![^\r\n\u2028\u2029]*(?:\r\n|[\r\n\u2028\u2029]|$)/u.exec(source)
+  if (!first) return prefix + source
+  const line = first[0]
+  return line + (/[^\r\n\u2028\u2029]$/u.test(line) ? '\n' : '') + prefix + source.slice(line.length)
+}

@@ -32,7 +32,11 @@ export function compileFromFiles(
     const text = files.readFile(path)
     if (text !== undefined) {
       const grammar = javaScriptGrammar(path, text, javaScriptSourceType)
-      if (grammar) return { ok: false, diagnostics: [grammar] }
+      if (typeof grammar !== 'string') return { ok: false, diagnostics: [grammar] }
+      if (grammar !== text) {
+        const original = files
+        files = { ...original, readFile: name => resolve(name) === path ? grammar : original.readFile(name) }
+      }
     }
   } else if (!path.endsWith('.ts') || path.endsWith('.d.ts')) {
     return { ok: false, diagnostics: [{ code: 'AHK1004', file: path, message: 'Expected a .ts source file.' }] }

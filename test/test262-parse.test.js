@@ -24,3 +24,27 @@ test('EE2 and EE5 verify early-error source spans in strict scripts and modules'
   assert.equal(parameter.status, 'passed')
   assert.equal(parameter.diagnostic.line, 1)
 })
+
+test('EE6 escaped contextual class fields retain their JavaScript boundaries', async t => {
+  const { javaScriptGrammar } = await import('../dist/frontend/javascript-grammar.js')
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/fields.js'
+  const source = String.raw`class C {
+    g\u0065t /*
+    */ a = 1
+    static s\u0065t
+    ['b'] = 2
+    st\u0061tic
+    method() {}
+    get x() { return 'g\u0065t' }
+  }`
+  for (const goal of ['script', 'module']) {
+    const result = javaScriptGrammar(entry, source, goal)
+    assert.equal(result, source.replace('g\\u0065t', 'get;    ').replace('s\\u0065t', 'set;    ').replace('st\\u0061tic', 'static;    '))
+    writeFileSync(entry, source)
+    const compiled = compile({ entry, javaScriptSourceType: goal })
+    assert.equal(compiled.ok, true, JSON.stringify(compiled.diagnostics))
+  }
+  assert.equal(javaScriptGrammar(entry, String.raw`class C { g\u0065t x() {} }`, 'script').code, 'AHK1010')
+})
