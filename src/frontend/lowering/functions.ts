@@ -247,6 +247,8 @@ export class FunctionLowering {
   callableReference(symbol: ts.Symbol, label: string, preserveSource = true): Expression {
     const declaration = symbol.declarations?.find((node): node is ts.FunctionDeclaration | ts.FunctionExpression =>
       (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node)) && !!node.body)
+    if (declaration && ts.isFunctionDeclaration(declaration) && this.context.bindings.isMutableFunction(declaration))
+      return name(label)
     return this.declarationReference(declaration, label, preserveSource)
   }
 

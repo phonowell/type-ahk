@@ -409,12 +409,11 @@ export class ExpressionLowering {
     return this.orderedOperands(node, scope, (lhs, rhs) => {
       let equal: Expression
       if (token === ts.SyntaxKind.EqualsEqualsToken || token === ts.SyntaxKind.ExclamationEqualsToken) {
-        if (leftKind === 'null' || leftKind === 'undefined' || rightKind === 'null' || rightKind === 'undefined') {
-          const cached = this.context.bindings.allocate('nullish_match')
-          equal = {
-            kind: 'sequence', first: { kind: 'assign-value', name: cached, value: this.isNullish(lhs) },
-            last: this.binary('&&', this.isNullish(rhs), name(cached)),
-          }
+        const literal = (operand: ts.Expression) => operand.kind === ts.SyntaxKind.NullKeyword ||
+          ts.isIdentifier(operand) && this.context.bindings.isUndefined(operand)
+        if (literal(left) || literal(right)) {
+          this.context.runtime.add('isNullish')
+          equal = call(name('ts_runtime_equalsNull'), [literal(left) ? rhs : lhs])
         } else equal = this.context.runtimeCall('looseEqual', [lhs, rhs])
       } else if (leftKind === rightKind && (leftKind === 'number' || leftKind === 'boolean')) {
         return this.binary(not ? '!==' : '==', lhs, rhs)

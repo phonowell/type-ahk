@@ -71,3 +71,28 @@ test('M8 deleting super evaluates the key without property coercion', async t =>
   assert.ok(result.ok, JSON.stringify(result.diagnostics))
   assert.match(result.code, /return ts_runtime_deleteSuper\(ts_receiver\w*, ts_key\w*\)/)
 })
+
+test('NS4 reassigning a default function updates the module binding', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const dir = workspace(t)
+  const entry = dir + '/entry.ts'
+  writeFileSync(entry, '// @ts-nocheck\nimport("./lib.js").then(m => [m.default(), m.default])')
+  writeFileSync(dir + '/lib.ts', '// @ts-nocheck\nexport default function fn() { fn = 2; return 1 }')
+  const result = compile({ entry, javaScriptSourceType: 'module' })
+  assert.ok(result.ok, JSON.stringify(result.diagnostics))
+  assert.match(result.code, /global ts_default_export := ts_runtime_functionSource\(ts_implementation/)
+  assert.match(result.code, /global ts_default_export\s+ts_default_export := 2\.0/)
+  assert.match(result.code, /return ts_default_export\s*}/)
+})
+
+test('R4 dynamic reads preserve substituted receivers and boxed primitives', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/entry.ts'
+  writeFileSync(entry, '// @ts-nocheck\nvar x = [1]; x = { length: 3 }; x.length; var y = new Object(42); y.m = String.prototype.charAt; y.m(0)')
+  const result = compile({ entry, javaScriptSourceType: 'script' })
+  assert.ok(result.ok, JSON.stringify(result.diagnostics))
+  assert.match(result.code, /dynamicRead\(ts_runtime_scriptRead\("x"\), "length"\)/)
+  assert.match(result.code, /dynamicWrite\(ts_runtime_scriptRead\("y"\), "m"/)
+})

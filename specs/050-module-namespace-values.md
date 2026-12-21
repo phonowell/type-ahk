@@ -12,3 +12,5 @@
 | NS3 | Namespace reflection exposes a null prototype, a nonextensible object, live nonconfigurable export descriptors, and a nonenumerable `Symbol.toStringTag` of `Module`. Assigning and deleting exports fails. A descriptor may still repeat the currently exposed value and attributes. |
 
 [ECMAScript module namespace objects](https://tc39.es/ecma262/2026/multipage/ordinary-and-exotic-objects-behaviours.html#sec-module-namespace-exotic-objects)
+
+NS4. A reassigned top-level function in JavaScript has a mutable binding separate from its implementation. Initialize the binding before evaluating the module body. Namespace reads, including named default functions, observe subsequent assignments.

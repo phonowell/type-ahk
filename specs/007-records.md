@@ -11,3 +11,4 @@ Object literals with required data fields create case-sensitive AutoHotkey Maps.
 | R1 | A collection of nested records runs with equivalent results on Windows and Node. A record retains both `title` and `Title`. Writes through an alias are visible to the original reference. |
 | R2 | Unsupported object operations produce TypeScript source diagnostics. |
 | R3 | The workspace launcher uses an array of typed records for the default catalog. Adding a catalog entry needs only the app and layout data. |
+| R4 | A value typed Object may be a boxed primitive. Use ordinary dynamic reads, writes and calls. A global script array replaced with a record must expose its current indexed properties and length. |

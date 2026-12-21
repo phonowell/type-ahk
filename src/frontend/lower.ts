@@ -85,7 +85,7 @@ export class Lowering {
         [call, targets.map((target) => ({ ...target, index: indices.get(target.file)! }))])),
     }
     for (const file of files) {
-      this.bindings.analyzeIterations(file)
+      this.bindings.analyzeBindings(file)
       this.numericUpdates.analyze(file)
     }
     const asynchronous = files.map((file) => containsSuspension(file, 'await'))
@@ -138,7 +138,7 @@ export class Lowering {
     const script = this.scriptDeclarations(source, scope)
     const hoisted = this.statements.hoistVars(source, scope)
     const body = this.statements.lowerList(source.statements, scope)
-    return [...scope.callbacks, ...script, ...hoisted, ...body]
+    return [...scope.callbacks, ...scope.functionCells ?? [], ...script, ...hoisted, ...body]
   }
 
   private scriptDeclarations(file: ts.SourceFile, scope: Scope): Statement[] {

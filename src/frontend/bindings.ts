@@ -64,6 +64,7 @@ export class Bindings {
   private readonly privateMembers = new Map<ts.ClassLikeDeclaration, Map<string, string>>()
   private readonly nativeBindings = new Map<ts.Symbol, NativeBinding>()
   private scriptFile?: ts.SourceFile
+  private readonly mutableFunctions = new Set<ts.FunctionDeclaration>()
   private readonly scriptBindings = new Set<ts.Symbol>()
   private readonly scriptFunctions = new Map<string, ts.FunctionDeclaration>()
 
@@ -381,6 +382,7 @@ export class Bindings {
 
   isModuleVariable(node: ts.Identifier): boolean {
     let declaration: ts.Node | undefined = this.symbol(node).valueDeclaration
+    if (declaration && ts.isFunctionDeclaration(declaration) && this.isMutableFunction(declaration)) return true
     while (declaration && ts.isBindingElement(declaration)) declaration = declaration.parent.parent
     if (!declaration || !ts.isVariableDeclaration(declaration)) return false
     if (ts.isVariableDeclarationList(declaration.parent) && declaration.parent.flags & ts.NodeFlags.BlockScoped) {
@@ -392,7 +394,11 @@ export class Bindings {
     return ts.isSourceFile(scope)
   }
 
-  analyzeIterations(file: ts.SourceFile): void {
+  isMutableFunction(declaration: ts.FunctionDeclaration): boolean {
+    return this.mutableFunctions.has(declaration)
+  }
+
+  analyzeBindings(file: ts.SourceFile): void {
     const mark = (loop: ts.IterationStatement) => {
       for (let owner: ts.Node = loop; !ts.isFunctionLike(owner); owner = owner.parent) {
         this.iterationScopes.add(owner)
@@ -410,6 +416,16 @@ export class Bindings {
           ts.isVariableDeclarationList(node.initializer) && node.initializer.flags & ts.NodeFlags.Using) mark(node)
       if (ts.isIdentifier(node)) {
         const declaration = this.checker.getSymbolAtLocation(node)?.valueDeclaration
+        if (declaration && ts.isFunctionDeclaration(declaration) && declaration.getSourceFile() === file &&
+            ts.isSourceFile(declaration.parent) && file !== this.scriptFile) {
+          const parent = node.parent
+          if (ts.isBinaryExpression(parent) && node === parent.left &&
+              parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment ||
+              (ts.isPostfixUnaryExpression(parent) || ts.isPrefixUnaryExpression(parent)) &&
+              (parent.operator === ts.SyntaxKind.PlusPlusToken || parent.operator === ts.SyntaxKind.MinusMinusToken)) {
+            this.mutableFunctions.add(declaration)
+          }
+        }
         const loop = declaration && captureOwner(node, declaration)
         if (loop) mark(loop)
       }

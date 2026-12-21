@@ -330,10 +330,18 @@ export class StatementLowering {
     const anchor = scope.kind === 'local' && (!scope.module || !moduleLevel)
       ? scope.closureAnchor ??= this.context.bindings.allocate('closure')
       : undefined
-    const label = node.name ? this.context.bindings.identifier(node.name) : this.context.bindings.defaultExport(node)
+    const binding = node.name ? this.context.bindings.identifier(node.name) : this.context.bindings.defaultExport(node)
+    const mutable = this.context.bindings.isMutableFunction(node)
+    const label = mutable ? this.context.bindings.allocate('implementation') : binding
     const declarations = needsReceiver(node)
       ? this.context.functions.receiverDeclarations(label, node, node.body, anchor)
       : [this.context.functions.lower(label, node, node.body, { ...(anchor && { anchor }) })]
+    if (mutable) {
+      const cell: Statement = { kind: 'declaration', scope: 'global', name: binding,
+        value: this.context.functions.declarationReference(node, label) }
+      if (scope.module) scope.module.declarations.push(cell)
+      else (scope.functionCells ??= []).push(cell)
+    }
     if (!scope.module && !isBlockFunction(node)) return declarations
     if (scope.module && moduleLevel) scope.module.declarations.push(...declarations)
     else scope.callbacks.push(...declarations)

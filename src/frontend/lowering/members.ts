@@ -195,6 +195,9 @@ export class MemberLowering {
       return this.context.runtimeCall('optionalField', [target.object, target.index])
     }
     if (kind === 'array') {
+      // A global script binding may be replaced with an unrelated array-like object.
+      if (ts.isIdentifier(node.expression) && this.context.bindings.isScriptBinding(node.expression))
+        return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
       if (this.isArrayLength(node)) return call(name('Float'), [member(receiver, 'Length')])
       if (ts.isElementAccessExpression(node)) {
         if (this.context.values.kind(node.argumentExpression) !== 'number') {

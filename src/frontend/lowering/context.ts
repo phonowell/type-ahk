@@ -16,6 +16,7 @@ interface FunctionEnvironment {
 
 export interface Scope extends FunctionEnvironment {
   kind: 'global' | 'local'
+  functionCells?: Statement[]
   callbacks: FunctionDeclaration[]
   globals: Set<string>
   closureAnchor?: string

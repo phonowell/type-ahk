@@ -355,7 +355,11 @@ ts_runtime_arrayCanCreateIndex(position) {
   immutableBinding: `ts_runtime_immutableBinding(identifier, *) {
     throw TypeError("Cannot assign to immutable binding " . identifier)
 }`,
-  isNullish: `ts_runtime_isNullish(value) {
+  isNullish: `ts_runtime_equalsNull(value) {
+    return Type(value) == "ts_runtime_HTMLDDA" || ts_runtime_isNullish(value)
+}
+
+ts_runtime_isNullish(value) {
     return IsObject(value) && (value == ts_runtime_null() || value == ts_runtime_undefined())
 }`,
   strictEqual: `ts_runtime_strictEqual(left, right) {
