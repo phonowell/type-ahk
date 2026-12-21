@@ -1,3 +1,10 @@
+{
+  let called = false
+  const invoke = () => Number({ valueOf() { called = true; return 1 } })
+  invoke()
+  if (!called) throw new Error('top-level block write')
+}
+
 const top: (() => number)[] = []
 for (let number = 10; number < 12; number++) top.push(() => number)
 

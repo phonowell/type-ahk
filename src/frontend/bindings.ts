@@ -428,7 +428,10 @@ export class Bindings {
     if (!declaration || !ts.isVariableDeclaration(declaration)) return false
     if (ts.isVariableDeclarationList(declaration.parent) && declaration.parent.flags & ts.NodeFlags.BlockScoped) {
       const statement = declaration.parent.parent
-      return ts.isVariableStatement(statement) && (ts.isSourceFile(statement.parent) || ts.isModuleBlock(statement.parent))
+      if (!ts.isVariableStatement(statement)) return false
+      let owner = statement.parent
+      while (ts.isBlock(owner)) owner = owner.parent
+      return ts.isSourceFile(owner) || ts.isModuleBlock(owner)
     }
     let scope: ts.Node = declaration.parent
     while (!ts.isSourceFile(scope) && !ts.isFunctionLike(scope)) scope = scope.parent
