@@ -17,3 +17,7 @@ A literal eval script accepts a hashbang comment only at the beginning of the so
 A literal eval in a class field or static block rejects arguments references inside nested arrows before executing any statement. Regular function bodies have their own arguments binding.
 
 Allocate a new template-site cache per literal evaluation, shared with nested closures. Check indirect eval var declarations against global lexical names. Guard precompiled calls through mutable aliases by the callee identity, preserving replacements and argument evaluation.
+
+Direct eval can interpolate one UTF-16 unit into a static comment when it cannot
+close a block comment. A line terminator in a line comment runs the precompiled
+suffix. The argument is evaluated once and other lengths are rejected.

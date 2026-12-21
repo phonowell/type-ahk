@@ -590,6 +590,14 @@ export class ExpressionLowering {
     if ('evaluation' in site) {
       const environment = site.direct ? scope : { ...scope, receiver: this.context.runtimeCall('globalObject', []) }
       const evaluation = call({ kind: 'group', value: this.context.functions.callback(site.evaluation, environment) }, [])
+      if (site.comment) {
+        const [offset, tail, line] = site.comment
+        const test = call(name('ts_runtime_commentBreak'), [
+          this.lower(node.arguments![0]!, scope), { kind: 'number', value: offset },
+          { kind: 'number', value: tail }, { kind: 'boolean', value: line },
+        ])
+        return { kind: 'conditional', test, yes: evaluation, no: this.context.runtimeCall('undefined', []) }
+      }
       return site.direct ? evaluation : { kind: 'sequence', first: this.lower(node.expression, scope), last: evaluation }
     }
     const value = this.lowerFunctionSource(site, scope)

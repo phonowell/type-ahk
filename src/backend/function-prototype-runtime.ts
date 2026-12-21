@@ -105,6 +105,15 @@ ts_runtime_evalIntrinsic() {
     return method
 }
 
+ts_runtime_commentBreak(source, offset, tail, line) {
+    if StrLen(source) != offset + tail + 1
+        throw TypeError("Expected one comment code unit")
+    if !line
+        return false
+    unit := NumGet(StrPtr(source), offset * 2, "UShort")
+    return unit == 10 || unit == 13 || unit == 0x2028 || unit == 0x2029
+}
+
 ts_runtime_evalValue(value := unset, *) {
     if !IsSet(value)
         return ts_runtime_undefined()

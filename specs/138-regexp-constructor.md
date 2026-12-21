@@ -20,3 +20,4 @@ Dynamic patterns remain subject to AutoHotkey engine differences in grammar and 
 Runtime Unicode character classes reject escaped B, k and NUL. Raw NUL code units are encoded for the host pattern engine without truncating the pattern.
 
 RegExp subclasses inherit the Symbol.species getter with the subclass as receiver.
+Unicode singleton astral patterns compiled at runtime skip unpaired surrogates.

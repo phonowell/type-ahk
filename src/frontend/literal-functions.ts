@@ -15,7 +15,7 @@ type SpecialKind = 'Async' | 'Generator' | 'AsyncGenerator'
 export type LiteralFunction = FunctionSource
   | { readonly viaCall: FunctionSource }
   | { readonly special: SpecialKind | 'Function'; readonly derived?: true; readonly compiled: FunctionSource }
-  | { readonly evaluation: ts.ArrowFunction; readonly direct: boolean }
+  | { readonly evaluation: ts.ArrowFunction; readonly direct: boolean; readonly comment?: [number, number, boolean] }
   | { readonly alternatives: readonly { readonly arguments: readonly string[]; readonly function: FunctionSource }[] }
 
 const templateCaches = new WeakMap<ts.SourceFile, ts.Identifier>()
@@ -82,6 +82,24 @@ export function literalFunctions(
         ts.isStringLiteralLike(node.arguments[0]!)) {
       const kind = evalKind(node.expression)
       if (kind) prepareEval(node, (node.arguments[0] as ts.StringLiteralLike).text, kind === 'direct')
+    }
+    if (ts.isCallExpression(node) && !node.questionDotToken && node.arguments.length === 1 &&
+        ts.isBinaryExpression(node.arguments[0]!) && evalKind(node.expression) === 'direct') {
+      const arg = node.arguments[0] as ts.BinaryExpression
+      if (arg.operatorToken.kind === ts.SyntaxKind.PlusToken && ts.isStringLiteralLike(arg.right) &&
+          ts.isBinaryExpression(arg.left) && arg.left.operatorToken.kind === ts.SyntaxKind.PlusToken &&
+          ts.isStringLiteralLike(arg.left.left)) {
+        const prefix = arg.left.left.text, suffix = arg.right.text
+        const line = /^\/\/[^\r\n\u2028\u2029]*$/u.test(prefix) && !/[\r\n\u2028\u2029]/u.test(suffix)
+        const block = prefix.startsWith('/*') && !prefix.endsWith('*') && !prefix.includes('*/') &&
+          !suffix.startsWith('/') && suffix.endsWith('*/') && suffix.indexOf('*/') === suffix.length - 2
+        if (line || block) {
+          prepareEval(node, line ? suffix : '', true)
+          const site = sites.get(node)
+          if (site && 'evaluation' in site) sites.set(node, { ...site, comment: [prefix.length, suffix.length, line] })
+          else sites.delete(node)
+        }
+      }
     }
     if ((ts.isCallExpression(node) || ts.isNewExpression(node)) && ts.isIdentifier(node.expression) &&
         node.expression.text === 'Function' && !(ts.isCallExpression(node) && node.questionDotToken) &&

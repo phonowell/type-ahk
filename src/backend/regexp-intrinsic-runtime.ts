@@ -98,7 +98,14 @@ ts_runtime_regexpCreate(pattern, flags := unset, isPattern := false) {
         && Float(large[1]) > 0x7fffffff && (large[2] == "" || Float(large[2]) >= Float(large[1]))
         return ts_runtime_RegExp(source, flags, ["(?!)"])
     prepared := ts_runtime_regexpRuntimePattern(source, flags)
-    regex := ts_runtime_RegExp(ts_runtime_regexpEscapeSource(source), flags, [prepared])
+    plan := false
+    if InStr(flags, "u", true) && !InStr(flags, "i", true) {
+        literal := StrLen(source) == 4 && SubStr(source, 1, 1) == "[" && SubStr(source, -1) == "]"
+            ? SubStr(source, 2, 2) : source
+        if StrLen(literal) == 2 && (point := Ord(literal)) > 0xffff
+            plan := [[Format("{:06X}{:06X}", point, point)], 1, 1, true, false, false]
+    }
+    regex := ts_runtime_RegExp(ts_runtime_regexpEscapeSource(source), flags, [prepared], 0, plan)
     try RegExMatch("", regex.Pattern)
     catch Error as failure
         return ts_runtime_regexpSyntax(failure.Message)
