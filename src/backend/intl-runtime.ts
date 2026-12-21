@@ -165,6 +165,22 @@ ts_runtime_intlLanguageTag(id, original := "") {
 }
 
 ts_runtime_intlLocalePart(id, operation) {
+    if operation == "addLikelySubtags" && RegExMatch(id, "^([a-z]*)(?:_([A-Z][a-z]{3}))?(?:_([A-Z]{2}|[0-9]{3}))?(.*)$", &fields) {
+        language := fields[1] == "" ? "und" : fields[1]
+        if ts_runtime_intlLikelyTag(language) != "" {
+            script := fields[2] == "" ? "" : "-" . fields[2]
+            region := fields[3] == "" ? "" : "-" . fields[3]
+            for candidate in [language . script . region, language . script, language . region, language] {
+                expansion := ts_runtime_intlLikelyTag(candidate)
+                if expansion != "" {
+                    pieces := StrSplit(expansion, "-")
+                    tail := RegExReplace(fields[4], "^__", "_")
+                    return pieces[1] . "_" . (fields[2] == "" ? pieces[2] : fields[2]) . "_"
+                        . (fields[3] == "" ? pieces[3] : fields[3]) . tail
+                }
+            }
+        }
+    }
     capacity := Max(256, StrLen(id) + 1)
     output := Buffer(capacity)
     status := 0

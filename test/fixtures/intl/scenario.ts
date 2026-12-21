@@ -2,6 +2,9 @@ export function internationalization(): string {
   const locale = new Intl.Locale('zH-hAnt-tw')
   const changed = new Intl.Locale('en-u-ca-gregory', { region: 'GB', numeric: true, hourCycle: 'h23' })
   const expanded = new Intl.Locale('en').maximize()
+  if (new Intl.Locale('und-150').maximize().baseName !== 'en-Latn-150' ||
+      new Intl.Locale('hy-arevmda').maximize().baseName !== 'hyw-Armn-AM' ||
+      Intl.getCanonicalLocales('de-t-m0-names')[0] !== 'de-t-m0-prprname') throw new Error('locale aliases')
   let rejectsNul = false
   try { new Intl.Segmenter('en', { granularity: 'word\0' as any }) } catch (error) { rejectsNul = error instanceof RangeError }
   const order = new Intl.Collator('de-u-co-phonebk-kf-upper-kn').resolvedOptions()

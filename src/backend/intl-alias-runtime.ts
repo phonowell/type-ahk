@@ -1,4 +1,28 @@
-export const intlAliasRuntime = String.raw`ts_runtime_intlAlias(category, key) {
+import { extensionAliases, likelySubtags, variantAliases } from './locale-data.js'
+
+function lookup(name: string, data: Record<string, string>): string {
+  const entries = Object.entries(data)
+  const chunks: string[] = []
+  for (let start = 0; start < entries.length; start += 48) {
+    const items = entries.slice(start, start + 48).flat().map(value => JSON.stringify(value))
+    chunks.push(`        values.Set(${items.join(', ')})`)
+  }
+  return `ts_runtime_${name}(key) {
+    static values := Map()
+    if !values.Count {
+${chunks.join('\n')}
+    }
+    return values.Get(StrLower(key), "")
+}`
+}
+
+export const intlAliasRuntime = String.raw`${lookup('intlExtensionAlias', extensionAliases)}
+
+${lookup('intlVariantAlias', variantAliases)}
+
+${lookup('intlLikelyTag', likelySubtags)}
+
+ts_runtime_intlAlias(category, key) {
     static aliases := Map()
     id := category . "/" . key
     if aliases.Has(id)
@@ -28,13 +52,24 @@ ts_runtime_intlCanonicalBase(base) {
     static languageId := "^([a-z]{2,3}|[a-z]{5,8})(?:-([a-z]{4}))?(?:-([a-z]{2}|[0-9]{3}))?((?:-(?:[0-9][a-z0-9]{3}|[a-z0-9]{5,8}))*)$"
     if !RegExMatch(base, languageId, &parts)
         throw ts_runtime_RangeError("Invalid language identifier")
-    ; ICU preserves this grandfathered input as a private-use suffix.
-    if base == "cel-gaulish"
-        return "xtg"
     language := parts[1]
     script := parts[2]
     region := StrUpper(parts[3])
     variants := parts[4]
+    if variants != "" {
+        seen := Map()
+        for variant in StrSplit(SubStr(variants, 2), "-") {
+            if seen.Has(variant)
+                throw ts_runtime_RangeError("Duplicate locale variant")
+            seen[variant] := true
+        }
+        for variant in seen {
+            if (aliasTag := ts_runtime_intlVariantAlias(language . "-" . variant)) {
+                language := aliasTag
+                variants := RegExReplace(variants, "-" . variant . "(?=-|$)")
+            }
+        }
+    }
     if variants != "" && (replacement := ts_runtime_intlAlias("language", StrReplace(base, "-", "_")))
         return StrReplace(replacement, "_", "-")
     replacement := ts_runtime_intlAlias("language", language)
@@ -75,10 +110,15 @@ ts_runtime_intlCanonicalInput(tag) {
         if key == "u" {
             if RegExMatch(value, "-[a-z0-9][0-9](?=-|$)")
                 throw ts_runtime_RangeError("Invalid Unicode extension key")
-            if RegExMatch(value, "-(sd|rg)-([a-z0-9]{3,8})(?=-|$)", &subdivision) {
-                replacement := ts_runtime_intlAlias("subdivision", subdivision[2])
-                if replacement != ""
-                    value := StrReplace(value, subdivision[0], "-" . subdivision[1] . "-" . StrSplit(replacement, " ")[1])
+            cursor := 1
+            while RegExMatch(value, "-(sd|rg|tz)-([a-z0-9]{3,8})(?=-[a-z0-9]{2}-|-[a-z0-9]{2}$|$)", &field, cursor) {
+                replacement := ts_runtime_intlExtensionAlias(SubStr(field[0], 2))
+                if replacement == "" {
+                    cursor := field.Pos + field.Len
+                    continue
+                }
+                value := SubStr(value, 1, field.Pos - 1) . "-" . field[1] . "-" . replacement . SubStr(value, field.Pos + field.Len)
+                cursor := field.Pos + 4 + StrLen(replacement)
             }
         } else if key == "t" {
             fields := RegExMatch(value, "-[a-z][0-9](?=-|$)")
@@ -91,7 +131,8 @@ ts_runtime_intlCanonicalInput(tag) {
             ordered := ""
             while tail != "" {
                 RegExMatch(tail, "^-[a-z][0-9](?:-[a-z0-9]{3,8})+", &field)
-                ordered .= (ordered == "" ? "" : "|") . field[0]
+                replacement := ts_runtime_intlExtensionAlias(SubStr(field[0], 2))
+                ordered .= (ordered == "" ? "" : "|") . (replacement == "" ? field[0] : SubStr(field[0], 1, 4) . replacement)
                 tail := SubStr(tail, field.Len + 1)
             }
             value := language . StrReplace(Sort(ordered, "D|"), "|")

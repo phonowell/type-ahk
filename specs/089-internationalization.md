@@ -51,3 +51,5 @@ Segments share branded containing and iterator methods. Borrowing containing rea
 Gregorian dates use a proleptic calendar. Equal formatted endpoints collapse to a single date with shared parts. Short styles preserve the locale year width. On older ICU hosts relative times use the locale NumberFormat grouping defaults.
 
 Date intervals compare visible fractional seconds. Distinct endpoints survive whole-second ICU interval merging. Interior literals between fields of the same endpoint retain that endpoint's source. English long automatic relative time uses “this minute” and “this hour” at either signed zero.
+
+Use CLDR 46.1 for BCP 47 timezone and transform aliases, subdivision replacements, language variant aliases and likely subtags for und and variant replacement languages. Preserve explicit scripts, regions, variants and extensions. Regenerate the tables with `node tools/generate-locale-data.js`.
