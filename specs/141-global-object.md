@@ -12,3 +12,5 @@
 A script var inferred as boolean still uses runtime truth conversion because it can hold undefined before its initializer runs or be replaced through the global object.
 
 GO7. A var declaration with the name of a simple catch parameter still hoists to the surrounding variable scope. The initializer and loop assignments update the catch parameter until the catch exits.
+
+When a script variable first holds a record and later holds an array, member reads follow the current value, including length.

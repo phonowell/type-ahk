@@ -181,6 +181,10 @@ export class MemberLowering {
       const target = this.context.classes.classAccess(node, receiver)
       return receiver.kind === 'name' && receiver.text === 'super' ? target : this.readClassMethod(target)
     }
+    // A global script binding may have changed shape since its declaration.
+    if ((kind === 'array' || kind === 'record') && ts.isIdentifier(node.expression) &&
+        this.context.bindings.isScriptBinding(node.expression))
+      return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
     if (kind === 'record') {
       if (this.context.values.builtInPrototype(node.expression) || this.isObjectPrototypeAccess(node) ||
           ts.isElementAccessExpression(node) && this.context.values.kind(node.argumentExpression) === 'symbol') {
@@ -192,9 +196,6 @@ export class MemberLowering {
       return this.context.runtimeCall('optionalField', [target.object, target.index])
     }
     if (kind === 'array') {
-      // A global script binding may be replaced with an unrelated array-like object.
-      if (ts.isIdentifier(node.expression) && this.context.bindings.isScriptBinding(node.expression))
-        return this.dynamicOperation('Read', [receiver, this.dynamicKey(node, scope)])
       if (this.isArrayLength(node)) return call(name('Float'), [this.context.runtimeCall('arraySize', [receiver])])
       if (ts.isElementAccessExpression(node)) {
         if (this.context.values.kind(node.argumentExpression) !== 'number') {

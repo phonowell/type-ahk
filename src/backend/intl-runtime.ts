@@ -19,8 +19,8 @@ export const intlLocaleRuntime = String.raw`class ts_runtime_IntlLocale {
 
     ToString(*) => this.Tag
     ts_runtime_toStringMember(*) => this.Tag
-    Maximize(*) => ts_runtime_IntlLocale(ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(this.Id, "addLikelySubtags")))
-    Minimize(*) => ts_runtime_IntlLocale(ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(ts_runtime_intlLocalePart(this.Id, "addLikelySubtags"), "minimizeSubtags")))
+    Maximize(*) => ts_runtime_IntlLocale(ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(this.Id, "addLikelySubtags"), this.Tag))
+    Minimize(*) => ts_runtime_IntlLocale(ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(ts_runtime_intlLocalePart(this.Id, "addLikelySubtags"), "minimizeSubtags"), this.Tag))
 
     Language => ts_runtime_intlLocalePart(this.Id, "getLanguage")
     Script => ts_runtime_intlLocalePart(this.Id, "getScript")
@@ -147,7 +147,9 @@ ts_runtime_intlLanguageTag(id, original := "") {
     if RegExMatch(tag, "\A((?:(?!-x-).)*?-u-)((?:[a-z0-9]{2,8}-)*[a-z0-9]{2,8})(?=-[a-z0-9]-|$)", &extension) {
         keywords := RegExReplace(extension[2], "(^|-)(k[bchkn])-yes(?=-[a-z0-9]{2}-|-[a-z0-9]{2}$|$)", "$1$2")
         ; Older ICU emits yes for a bare key. Preserve explicitly supplied yes for non-boolean keys.
-        if InStr(keywords, "-yes") {
+        if original == ""
+            keywords := RegExReplace(keywords, "(^|-)([a-z0-9]{2})-yes(?=-[a-z0-9]{2}-|-[a-z0-9]{2}$|$)", "$1$2")
+        else if InStr(keywords, "-yes") {
             supplied := ts_runtime_intlKeywords(StrLower(original))
             for key, value in supplied {
                 if value == "" || value == "true"

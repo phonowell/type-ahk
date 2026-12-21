@@ -199,11 +199,15 @@ test('GO6 script writes use global descriptors and class methods can replace ear
 Object = 12; const after = Object; NaN = 4;
 if (false) var visited = true;
 const empty = !visited;
+var values = {length: 2}
+var values = []
+const size = values.length;
 class C { ['constructor']() {} ['constructor']() {} }`)
   const result = compile({ entry, javaScriptSourceType: 'script' })
   assert.ok(result.ok, JSON.stringify(result.diagnostics))
   assert.match(result.code, /ts_runtime_scriptWrite\("NaN", true, 4\.0\)/)
   assert.match(result.code, /ts_runtime_truthy\(ts_runtime_scriptRead\("visited"\)\)/)
+  assert.match(result.code, /ts_runtime_dynamicRead\(ts_runtime_scriptRead\("values"\), "length"\)/)
   assert.match(result.code, /ts_after := ts_runtime_scriptRead\("Object"\)/)
   assert.equal(result.code.match(/ts_runtime_defineClassMethod\(ts_C.Prototype, "ts_runtime_constructorMember"/g)?.length, 2)
 })
