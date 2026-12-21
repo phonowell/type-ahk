@@ -10,3 +10,5 @@
 | GO6 | Script assignment to a standard global goes through the global object's descriptors. Reassignment updates subsequent identifier reads. Strict writes to immutable numeric globals throw TypeError. |
 
 A script var inferred as boolean still uses runtime truth conversion because it can hold undefined before its initializer runs or be replaced through the global object.
+
+GO7. A var declaration with the name of a simple catch parameter still hoists to the surrounding variable scope. The initializer and loop assignments update the catch parameter until the catch exits.

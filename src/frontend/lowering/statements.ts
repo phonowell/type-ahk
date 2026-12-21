@@ -313,6 +313,7 @@ export class StatementLowering {
 
   bindVar(node: ts.BindingName, value: Expression, scope: Scope): Statement[] {
     return this.context.assignments.lowerBindingPattern(node, value, scope, (target, value) => {
+      target = this.context.bindings.varInitializerTarget(target)
       if (this.context.bindings.isScriptBinding(target)) {
         return { kind: 'expression', expression: this.context.expressions.scriptAccess(target, 'Write', [value]) }
       }

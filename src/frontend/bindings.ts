@@ -98,6 +98,18 @@ export class Bindings {
     return this.scriptFile === file
   }
 
+  varInitializerTarget(node: ts.Identifier): ts.Identifier {
+    // A simple catch parameter shadows the hoisted var during initialization.
+    for (let scope = node.parent; scope; scope = scope.parent) {
+      if (ts.isFunctionLike(scope) || ts.isClassStaticBlockDeclaration(scope)) break
+      if (ts.isCatchClause(scope)) {
+        const parameter = scope.variableDeclaration?.name
+        if (parameter && ts.isIdentifier(parameter) && parameter.text === node.text) return parameter
+      }
+    }
+    return node
+  }
+
   isScriptBinding(node: ts.Identifier): boolean {
     const symbol = identifierSymbol(this.checker, node)
     if (!symbol) return false

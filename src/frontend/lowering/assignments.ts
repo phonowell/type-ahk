@@ -421,6 +421,7 @@ export class AssignmentLowering {
     return [...declarations, ...this.context.suspension.suspensionExpression(scope, (phase) =>
       this.patternExpression(pattern, value, phase, (target, value, scope) => {
         if (!ts.isIdentifier(target)) return unsupported(target)
+        if (!blockScoped) target = this.context.bindings.varInitializerTarget(target)
         if (this.context.bindings.isScriptBinding(target)) return this.context.expressions.scriptAccess(target, 'Write', [value])
         return { kind: 'assign-value', name: this.assignmentTarget(target, scope), value }
       }), (result, resumed) => [this.context.statements.expressionEffect(node, result, resumed), ...then(resumed)])]
