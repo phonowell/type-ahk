@@ -279,7 +279,7 @@ export class AssignmentLowering {
     }
     if (ts.isIdentifier(node)) {
       if (this.context.bindings.isScriptReference(node) || this.context.bindings.isStandard(node, node.text) ||
-          this.context.bindings.isGlobalThis(node)) return this.context.expressions.scriptAccess(node, 'Write', [value])
+          this.context.bindings.isGlobalThis(node) || this.context.bindings.isUndefined(node)) return this.context.expressions.scriptAccess(node, 'Write', [value])
       if (this.context.bindings.isRuntimeUnbound(node)) return this.context.expressions.unboundName(node, [value])
       const declaration = this.context.bindings.lexicalDeclaration(node)
       const immutable = this.context.bindings.isImmutableBinding(node)

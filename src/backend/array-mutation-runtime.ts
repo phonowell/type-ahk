@@ -48,7 +48,10 @@ ts_runtime_arrayToSpliced(items, arguments*) {
     count := ts_runtime_spliceCount(arguments, length - start)
     values := ts_runtime_spliceValues(arguments)
     result := []
-    ts_runtime_setArrayLength(result, Float(length - count + values.Length))
+    size := length - count + values.Length
+    if size > 9007199254740991
+        throw TypeError("Invalid array-like length")
+    ts_runtime_setArrayLength(result, Float(size))
     Loop start
         result[A_Index] := ts_runtime_arrayLikeGet(items, A_Index - 1)
     for index, value in values

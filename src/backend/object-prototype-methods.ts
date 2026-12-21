@@ -59,9 +59,10 @@ ts_runtime_objectPrototypeString(receiver, *) {
     if receiver == ts_runtime_null()
         return "[object Null]"
     object := ts_runtime_objectConvert(receiver)
+    array := ts_runtime_arrayIsArray(object)
     tag := ts_runtime_dynamicRead(object, ts_runtime_wellKnownSymbol("toStringTag"))
     if Type(tag) != "String" {
-        if object is Array || object == ts_runtime_builtInPrototype("Array")
+        if array
             tag := "Array"
         else if object is Error
             tag := "Error"

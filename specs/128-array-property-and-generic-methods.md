@@ -11,3 +11,5 @@
 Array species allocation and exotic-object descriptor mutation are covered separately.
 
 [ECMAScript 2024 indexed collections](https://tc39.es/ecma262/2024/multipage/indexed-collections.html)
+
+Array.prototype.toLocaleString snapshots length, invokes each non-nullish element's current method with its original receiver and forwards locale options. Generic array iterators check typed-array bounds on each next before exhaustion. Object.prototype.toString determines array identity before observing a proxy's tag. Array.prototype.flat has length zero. toSpliced rejects unsafe integer lengths before array allocation.

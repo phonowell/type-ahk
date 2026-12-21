@@ -96,7 +96,14 @@ class ts_runtime_ArrayIterator {
     }
 
     Next(*) {
-        if this.Finished || this.Index >= ts_runtime_arrayLikeLength(this.Source) {
+        if this.Finished
+            return this.Close()
+        if this.Source is ts_runtime_TypedArray {
+            this.Source.RequireValid()
+            length := this.Source.Count
+        } else
+            length := ts_runtime_arrayLikeLength(this.Source)
+        if this.Index >= length {
             this.Finished := true
             return this.Close()
         }

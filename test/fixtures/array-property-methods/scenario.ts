@@ -1,4 +1,6 @@
 export function arrayPropertyMethods(): string {
+  const localized = [{ toLocaleString() { return "custom" } }, null, undefined].toLocaleString()
+  if (localized !== "custom,," || Array.prototype.flat.length !== 0) throw new Error("array method contract")
   const source = { 0: 'a', 2: 'b', length: 3 }
   const visited: string[] = []
   const callbacks = { tag: 'R' }
