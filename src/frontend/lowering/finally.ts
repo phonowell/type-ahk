@@ -51,11 +51,14 @@ export function lowerFinally(region: Region, scope: 'global' | 'local', allocate
       node.kind === 'return' ? node : { ...node, depth: (node.depth ?? 1) - depth }, result),
       { kind: 'break', depth: depth + 1 }]
   })
+  // An unconditional final jump makes every saved completion unreachable.
+  const last = cleanup.at(-1)
+  const terminal = last && ['return', 'throw', 'break', 'continue'].includes(last.kind)
   const failed = save({ kind: 'throw', value: name(value) }, name(error))
   return [
     { kind: 'declaration', scope, name: state, value: number(0) },
     { kind: 'declaration', scope, name: value },
     { kind: 'try', body: [{ kind: 'once', body }], catch: { binding: error, body: failed } },
-    ...cleanup, ...resume,
+    ...cleanup, ...(terminal ? [] : resume),
   ]
 }

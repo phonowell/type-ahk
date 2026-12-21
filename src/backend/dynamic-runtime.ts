@@ -245,7 +245,11 @@ ts_runtime_ordinaryHasInstance(target, value := unset, *) {
     return ts_runtime_objectIsPrototypeOf(target.Prototype, value)
 }`
 
-export const dynamicDeleteRuntime = `ts_runtime_dynamicDelete(receiver, key) {
+export const dynamicDeleteRuntime = `ts_runtime_deleteSuper(*) {
+    throw UnsetError("Cannot delete a super property")
+}
+
+ts_runtime_dynamicDelete(receiver, key) {
     if ts_runtime_isNullish(receiver)
         throw TypeError("Cannot delete a property of null or undefined")
     key := ts_runtime_propertyKey(key)

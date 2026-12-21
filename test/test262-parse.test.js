@@ -61,3 +61,13 @@ test('AW4 optional constructor probes and atomic index coercion', async t => {
   const wait = result.code.slice(result.code.indexOf('ts_runtime_atomicWait(method,'))
   assert.match(wait, /length := view.Count\s+position := ts_runtime_bufferIndex[^\n]*\s+if position >= length/)
 })
+
+test('M8 deleting super evaluates the key without property coercion', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/delete.ts'
+  writeFileSync(entry, '// @ts-nocheck\nconst obj = { m(key) { return delete super[key] } }')
+  const result = compile({ entry, javaScriptSourceType: 'script' })
+  assert.ok(result.ok, JSON.stringify(result.diagnostics))
+  assert.match(result.code, /return ts_runtime_deleteSuper\(ts_receiver\w*, ts_key\w*\)/)
+})

@@ -233,6 +233,12 @@ export class ExpressionLowering {
       const target = this.context.assignments.unwrapAssignmentTarget(node.expression)
       if (ts.isIdentifier(target) && this.context.bindings.isScriptReference(target)) return this.scriptAccess(target, 'Delete')
       if (!ts.isPropertyAccessExpression(target) && !ts.isElementAccessExpression(target)) return unsupported(target)
+      if (target.expression.kind === ts.SyntaxKind.SuperKeyword && scope.receiver) {
+        this.context.runtime.add('dynamicDelete')
+        const args = [scope.receiver]
+        if (ts.isElementAccessExpression(target)) args.push(this.lower(target.argumentExpression, scope))
+        return call(name('ts_runtime_deleteSuper'), args)
+      }
       const kind = this.context.values.kind(target.expression)
       if (usesDynamicProperties(kind)) {
         return this.context.runtimeCall('dynamicDelete', [this.lower(target.expression, scope), this.context.members.dynamicKey(target, scope)])
