@@ -13,3 +13,5 @@
 Nonempty runtime-computed source and sloppy indirect `var` and function declarations require further runtime support.
 
 A literal eval script accepts a hashbang comment only at the beginning of the source, including for indirect calls.
+
+A literal eval in a class field or static block rejects arguments references inside nested arrows before executing any statement. Regular function bodies have their own arguments binding.

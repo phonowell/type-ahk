@@ -81,6 +81,11 @@ function evalEnvironment(): string {
     unknown() { return eval('this.#missing') }
   }
   const instance = new PrivateExample()
+  let executed = false
+  let syntax = false
+  try { new (class { field = eval('executed = true; () => arguments') })() }
+  catch (error) { syntax = error instanceof SyntaxError }
+  if (executed || !syntax) throw new Error('class initializer arguments')
   let classErrors = 0
   try { instance.unknown() } catch (error) { if (error instanceof SyntaxError) classErrors++ }
   try { new (class { field = eval('arguments') })() } catch (error) { if (error instanceof SyntaxError) classErrors++ }

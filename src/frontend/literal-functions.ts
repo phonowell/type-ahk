@@ -168,6 +168,12 @@ export function literalFunctions(
     const statement = generated.statements.at(-1)
     if (!statement || !ts.isExportAssignment(statement) || !ts.isParenthesizedExpression(statement.expression) ||
         !ts.isArrowFunction(statement.expression.expression)) return
+    const context = direct && enclosingEvalContext(node)
+    if (context && (ts.isPropertyDeclaration(context) || ts.isClassStaticBlockDeclaration(context)) &&
+        containsArguments(statement.expression.expression.body)) {
+      sites.set(node, { syntaxError: 'arguments is not allowed in a class initializer' })
+      return
+    }
     sources.set(path, generated)
     lexicalSources.set(generated, names)
     sites.set(node, { evaluation: statement.expression.expression, direct })
@@ -176,6 +182,22 @@ export function literalFunctions(
       directEvalSources.set(generated, node)
     }
   }
+}
+
+// Arrows inherit the class initializer's arguments restriction. Regular functions
+// introduce their own arguments binding, except in a computed method name.
+function containsArguments(node: ts.Node): true | undefined {
+  if (ts.isFunctionLike(node) && !ts.isArrowFunction(node)) {
+    return node.name && ts.isComputedPropertyName(node.name) ? containsArguments(node.name.expression) : undefined
+  }
+  if (ts.isIdentifier(node) && node.text === 'arguments') {
+    const parent = node.parent
+    if ((ts.isPropertyAccessExpression(parent) || ts.isPropertyAssignment(parent) ||
+        ts.isPropertyDeclaration(parent)) && parent.name === node) return
+    if (ts.isLabeledStatement(parent) || ts.isBreakStatement(parent) || ts.isContinueStatement(parent)) return
+    return true
+  }
+  return ts.forEachChild(node, containsArguments)
 }
 
 function enclosingEvalContext(node: ts.Node): ts.FunctionLikeDeclaration | ts.ClassStaticBlockDeclaration | ts.PropertyDeclaration | undefined {

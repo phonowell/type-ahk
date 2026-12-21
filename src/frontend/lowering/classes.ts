@@ -200,7 +200,10 @@ export class ClassLowering {
     const parentValue = parent && this.context.assignments.unwrapAssignmentTarget(parent)
     const nullPrototype = parentValue?.kind === ts.SyntaxKind.NullKeyword
     const builtin = parentValue && this.classBuiltinBase(parentValue)
-    const base = builtin ?? (!parentValue || nullPrototype ? name('Object') : this.context.expressions.lower(parentValue, scope))
+    const selfReference = parentValue && ts.isIdentifier(parentValue) && node.name &&
+      parentValue.text === node.name.text && this.context.bindings.symbol(parentValue).valueDeclaration === node
+    const base = selfReference ? this.context.expressions.unboundName(parentValue)
+      : builtin ?? (!parentValue || nullPrototype ? name('Object') : this.context.expressions.lower(parentValue, scope))
     const classValue = name(className)
     const suspensionKind = this.context.suspension.suspensionKind(scope)
     const hasSuspendedElements = scope.suspensionSites && node.members.some((member) => {

@@ -237,3 +237,13 @@ const after = outer`)
   assert.equal(result.code.match(/ts_runtime_scriptWrite\("outer"/g)?.length, 1)
   assert.match(result.code, /ts_after := ts_runtime_scriptRead\("outer"\)/)
 })
+
+test('named class expressions cannot read their own name as their base', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/entry.ts'
+  writeFileSync(entry, '// @ts-nocheck\nconst C = class X extends (X) {}')
+  const result = compile({ entry, javaScriptSourceType: 'script' })
+  assert.ok(result.ok, JSON.stringify(result.diagnostics))
+  assert.match(result.code, /ts_runtime_createClass\(ts_runtime_unboundName\("X"\)/)
+})
