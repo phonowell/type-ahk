@@ -156,8 +156,14 @@ ts_runtime_arrayFill(items, value := unset, start := unset, finish := unset, ext
     if last <= first
         return items
     replacement := value ?? ts_runtime_undefined()
-    Loop last - first
-        ts_runtime_dynamicWrite(items, String(Integer(first + A_Index - 1)), replacement)
+    if Type(items) == "Array" && last <= items.Length && !ObjHasOwnProp(items, "ts_runtime_arrayPropertyState")
+        && !ObjHasOwnProp(items, "ts_runtime_prototypeOverride") && !ts_runtime_arrayHasIndexedPrototype() {
+        Loop last - first
+            items[Integer(first) + A_Index] := replacement
+    } else {
+        Loop last - first
+            ts_runtime_dynamicWrite(items, String(Integer(first + A_Index - 1)), replacement)
+    }
     return items
 }
 

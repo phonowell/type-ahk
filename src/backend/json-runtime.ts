@@ -221,7 +221,7 @@ ts_runtime_jsonDelete(holder, key) {
 }
 
 ts_runtime_jsonGet(holder, key) {
-    return holder is Array ? ts_runtime_arrayAt(holder, Integer(key)) : ts_runtime_dynamicRead(holder, key)
+    return ts_runtime_dynamicRead(holder, key)
 }
 
 ts_runtime_jsonStringify(value := unset, replacer := unset, space := unset, extra*) {
@@ -229,21 +229,23 @@ ts_runtime_jsonStringify(value := unset, replacer := unset, space := unset, extr
     callback := false
     keys := false
     if IsSet(replacer) {
-        if replacer is Array {
+        if ts_runtime_typeOf(replacer) == "function"
+            callback := replacer
+        else if ts_runtime_jsonIsArray(replacer) {
             keys := []
             seen := Map()
-            Loop replacer.Length {
-                entry := ts_runtime_jsonUnbox(ts_runtime_arrayAt(replacer, A_Index - 1))
-                if Type(entry) != "String" && Type(entry) != "Float"
+            Loop ts_runtime_arrayLikeLength(replacer) {
+                entry := ts_runtime_arrayLikeGet(replacer, A_Index - 1)
+                if Type(entry) != "String" && Type(entry) != "Float" && !(entry is ts_runtime_BoxedString)
+                    && !(entry is ts_runtime_PrimitiveBox && (Type(entry.Value) == "Float" || Type(entry.Value) == "String"))
                     continue
-                key := ts_runtime_toString(entry)
+                key := ts_runtime_stringCoerce(entry)
                 if !seen.Has(key) {
                     seen[key] := true
                     keys.Push(key)
                 }
             }
-        } else if ts_runtime_typeOf(replacer) == "function"
-            callback := replacer
+        }
     }
     space := IsSet(space) ? ts_runtime_jsonUnbox(space) : ""
     gap := ""
@@ -255,10 +257,20 @@ ts_runtime_jsonStringify(value := unset, replacer := unset, space := unset, extr
 }
 
 ts_runtime_jsonUnbox(value) {
-    switch Type(value) {
-    case "ts_runtime_BoxedString", "ts_runtime_PrimitiveBox": return value.Value
-    default: return value
+    if value is ts_runtime_BoxedString
+        return ts_runtime_stringCoerce(value)
+    if value is ts_runtime_PrimitiveBox {
+        switch Type(value.Value) {
+        case "Float":
+            number := ts_runtime_toNumeric(value)
+            if Type(number) != "Float"
+                throw TypeError("Cannot convert BigInt to Number")
+            return number
+        case "String": return ts_runtime_stringCoerce(value)
+        case "Integer", "ts_runtime_BigInt": return value.Value
+        }
     }
+    return value
 }
 
 ts_runtime_jsonSerialize(holder, key, state, indent) {
@@ -289,9 +301,9 @@ ts_runtime_jsonSerialize(holder, key, state, indent) {
 
 ts_runtime_jsonSerializeContainer(value, state, indent) {
     next := indent . state.Gap
-    if value is Array {
+    if ts_runtime_jsonIsArray(value) {
         elements := []
-        Loop value.Length {
+        Loop ts_runtime_arrayLikeLength(value) {
             encoded := ts_runtime_jsonSerialize(value, String(A_Index - 1), state, next)
             elements.Push(encoded == ts_runtime_undefined() ? "null" : encoded)
         }

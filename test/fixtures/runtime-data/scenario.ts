@@ -1,5 +1,5 @@
 export function runtimeData(): string {
-  return [jsonCases(), stringCases(), sortCases(), binaryCases()].join('\n')
+  return [jsonCases(), jsonCoercion(), stringCases(), sortCases(), binaryCases()].join('\n')
 }
 
 function jsonCases(): string {
@@ -223,4 +223,13 @@ function wordByteOrders(): string {
     Object.is(view.getFloat64(7), -0), view.getFloat64(7, true) > 0, view.getFloat32(15),
     Array.from(new Uint8Array(buffer)).join(','),
   ].join('|')
+}
+
+function jsonCoercion(): string {
+  const keys = new Proxy(['b'], {})
+  const array = [1, 2]
+  Object.defineProperty(array, 1, { get() { return 5 } })
+  const number = new Number(1)
+  number.valueOf = () => 8
+  return [JSON.stringify({ a: 1, b: 2 }, keys), JSON.stringify(new Proxy(array, {})), JSON.stringify(number)].join('/')
 }
