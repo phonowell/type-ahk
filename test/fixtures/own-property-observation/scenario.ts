@@ -1,6 +1,13 @@
 import { uncheckedOperations, uncheckedRecordExtension } from './unchecked.ts'
 
 export function ownPropertyObservation(): string {
+  const boxed = new String('abc')
+  Object.defineProperty(boxed, '5', { value: 'de' })
+  if (Object.getOwnPropertyNames(boxed).join() !== '0,1,2,5,length') throw new Error('string index order')
+  const callable: any = () => 1
+  callable.a = 1
+  Object.defineProperty(callable, 'length', { enumerable: true })
+  if (Object.keys(callable).join() !== 'length,a') throw new Error('callable key order')
   const array = [10, , 30]
   const typed = Uint8Array.of(5, 8)
   const regexp = /x/g

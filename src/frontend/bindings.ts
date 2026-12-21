@@ -452,6 +452,17 @@ export class Bindings {
     }
     const visit = (node: ts.Node): void => {
       if (ts.isTypeNode(node)) return
+      // A script can receive an alias of the global object from a function.
+      // A same-named property write invalidates the builtin reference shortcut.
+      if (file === this.scriptFile && ts.isBinaryExpression(node) &&
+          node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
+        const target = node.left
+        const key = ts.isPropertyAccessExpression(target) ? target.name.text :
+          ts.isElementAccessExpression(target) && ts.isStringLiteralLike(target.argumentExpression) ? target.argumentExpression.text : undefined
+        const symbol = key && this.checker.resolveName(key, file, ts.SymbolFlags.Value, false)
+        if (symbol && symbol.declarations?.some(declaration => this.isStandardFile(declaration.getSourceFile())))
+          this.scriptBindings.add(symbol)
+      }
       if (ts.isFunctionDeclaration(node) && node.body) {
         for (let owner = node.parent; !ts.isSourceFile(owner) && !ts.isFunctionLike(owner); owner = owner.parent) {
           if (ts.isIterationStatement(owner, false)) mark(owner)

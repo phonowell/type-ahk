@@ -48,13 +48,15 @@ export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols :=
     }
     if ts_runtime_isObjectValue(source) {
         own := ts_runtime_classOwnKeys(source, true)
-        if ts_runtime_classPropertyTarget(source) && ObjHasOwnProp(source, "Prototype") {
+        if ts_runtime_classPropertyTarget(source) && (ObjHasOwnProp(source, "Prototype") ||
+            ObjHasOwnProp(source, "ts_runtime_sourceConstructor") || ts_runtime_canStringifyFunction(source)) {
             ordered := ts_runtime_RecordMap()
             for key in ["length", "name"] {
                 if own.HasOwnKey(key) || !(ts_runtime_sourceFunctionProperty(source, key) is Integer)
                     ordered.SetData(key, 0)
             }
-            ordered.SetData("prototype", 0)
+            if ObjHasOwnProp(source, "Prototype") || ObjHasOwnProp(source, "ts_runtime_sourceConstructor")
+                ordered.SetData("prototype", 0)
             for key in own.Order
                 ordered.SetData(key, 0)
             return ts_runtime_ownRecordKeys(ordered, symbols)
@@ -62,6 +64,14 @@ export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols :=
         for key in ["length", "name"] {
             if !(ts_runtime_sourceFunctionProperty(source, key) is Integer) && !own.HasOwnKey(key)
                 keys.Push(key)
+        }
+        if source is ts_runtime_BoxedString {
+            ordered := ts_runtime_RecordMap()
+            for key in keys
+                ordered.SetData(key, 0)
+            for key in own.Order
+                ordered.SetData(key, 0)
+            return ts_runtime_ownRecordKeys(ordered, symbols)
         }
         keys.Push(ts_runtime_ownRecordKeys(own, symbols)*)
     }

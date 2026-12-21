@@ -13,3 +13,5 @@ Nonwritable properties reject assignment. Nonconfigurable properties reject effe
 | PD3 | CLI and offline preview emit equivalent AHK for the same descriptor operations. |
 
 [ECMAScript property descriptors](https://tc39.es/ecma262/multipage/fundamental-objects.html#sec-object.defineproperty)
+
+Boxed strings enumerate all index keys before length. Redefining a function name or length preserves its original order. An indexed write on Array.prototype extends its length.

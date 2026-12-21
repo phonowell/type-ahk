@@ -157,9 +157,17 @@ export const recordRuntime = {
     }
 
     NoteIndexedProperty(key) {
-        if ObjHasOwnProp(this, "ArrayIndexWritesObserved") && !this.ArrayIndexWritesObserved
-            && Type(key) == "String" && ts_runtime_arrayKey(key)
-            this.ArrayIndexWritesObserved := true
+        if !ObjHasOwnProp(this, "ArrayIndexWritesObserved") || Type(key) != "String"
+            return
+        index := ts_runtime_arrayKey(key)
+        if !index
+            return
+        this.ArrayIndexWritesObserved := true
+        if this == ts_runtime_builtInPrototype("Array") && index > super["length"] {
+            if !this.Attributes["length"].Writable
+                throw TypeError("Cannot extend the array prototype")
+            super["length"] := Float(index)
+        }
     }
 
     Delete(key) {
