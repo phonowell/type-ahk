@@ -75,6 +75,16 @@ ts_runtime_reflectConstruct(target := unset, list := unset, newTarget := unset, 
     return ts_runtime_constructWithTarget(target, newTarget, arguments*)
 }
 
+ts_runtime_objectSuperRead(home, receiver, key) {
+    return ts_runtime_reflect("get", ts_runtime_objectGetPrototype(home), key, receiver)
+}
+
+ts_runtime_objectSuperWrite(base, receiver, key, value) {
+    if !ts_runtime_reflect("set", base, key, value, receiver)
+        throw TypeError("Cannot write inherited property")
+    return value
+}
+
 ts_runtime_reflect(method, target := unset, first := unset, second := unset, receiver := unset, extra*) {
     hasSecond := IsSet(second)
     target := target ?? ts_runtime_undefined()

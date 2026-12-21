@@ -51,6 +51,7 @@ export class FunctionLowering {
     const scope: Scope = {
       kind: 'local', callbacks: [], globals: new Set(), ...(options.receiver && { receiver: options.receiver }),
       ...(options.superHome && { superHome: options.superHome }),
+      ...(options.objectHome && { objectHome: options.objectHome }),
       ...(options.newTarget && { newTarget: options.newTarget }),
       ...(options.runSuper && { runSuper: options.runSuper }),
     }
@@ -334,6 +335,7 @@ export class FunctionLowering {
     scope.callbacks.push(this.lower(callback, node, node.body, {
       ...(receiver && { receiver }), ...(superHome && { superHome }), ...(newTarget && { newTarget }),
       ...(argumentsObject && { argumentsObject }),
+      ...(ts.isArrowFunction(node) && scope.objectHome && { objectHome: scope.objectHome }),
       ...(runSuper && { runSuper }),
     }))
     const reference: Expression = { kind: 'bind', name: callback }

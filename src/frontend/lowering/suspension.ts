@@ -90,6 +90,7 @@ export class SuspensionLowering {
       ...(outer.receiver && { receiver: outer.receiver }),
       ...(outer.argumentsObject && { argumentsObject: outer.argumentsObject }),
       ...(outer.superHome && { superHome: outer.superHome }),
+      ...(outer.objectHome && { objectHome: outer.objectHome }),
       ...(outer.newTarget && { newTarget: outer.newTarget }),
       ...(outer.suspensionJumps && { suspensionJumps: outer.suspensionJumps }),
       ...(outer.sharedBindings && { sharedBindings: outer.sharedBindings }),

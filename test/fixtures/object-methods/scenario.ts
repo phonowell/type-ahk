@@ -21,7 +21,22 @@ export function objectMethods(): string {
   }
   const fromOptional = optional(true)?.describe('+') ?? 'missing'
   const fromAbsent = optional(false)?.describe('+') ?? 'missing'
-  return initial + '/' + object.describe('?') + '/' + object.label + '/' +
+  const inherited = {
+    value: 'local',
+    read() { return super.describe() },
+    get tag() { return super.label },
+    set tag(value: string) { super.label = value },
+  }
+  const base = {
+    describe(this: { value: string }) { return this.value },
+    get label() { return this.value },
+    set label(value: string) { this.value = value },
+    value: 'base',
+  }
+  Object.setPrototypeOf(inherited, base)
+  inherited.tag = 'updated'
+  const borrowed = inherited.read.call({ value: 'other' })
+  return borrowed + '/' + inherited.tag + '/' + initial + '/' + object.describe('?') + '/' + object.label + '/' +
     snapshot.label + '/' + object.plain('ok') + '/' + fromOptional + '/' + fromAbsent + '/' + receivers()
 }
 

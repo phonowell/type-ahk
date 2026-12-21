@@ -1,4 +1,5 @@
 import ts from 'typescript'
+import { findInElementScope } from './classes.js'
 import { call, member, name } from '../../ahk.js'
 import type { Expression, IndexedValue } from '../../ahk.js'
 import { rejectDecorators } from '../classes.js'
@@ -83,17 +84,22 @@ export class RecordLowering {
         rejectDecorators(property)
         const thisValue = this.context.bindings.allocate('receiver')
         const callback = this.context.bindings.allocate('object_method')
-        scope.callbacks.push(this.context.functions.lower(callback, property, property.body, {
-          receiver: name(thisValue), receiverParameter: thisValue,
-        }))
+        const usesSuper = findInElementScope(property, child => child.kind === ts.SyntaxKind.SuperKeyword)
+        const home = usesSuper ? this.context.bindings.allocate('home') : undefined
+        const methodBody = this.context.functions.lower(callback, property, property.body, {
+          receiver: name(thisValue), receiverParameter: thisValue, ...(home && { objectHome: name(home) }),
+        })
+        // Bind the literal instance, not the temporary reused by the next loop iteration.
+        scope.callbacks.push(home ? { ...methodBody, parameters: [{ name: home }, ...methodBody.parameters] } : methodBody)
+        const implementation = home ? call(member(name(callback), 'Bind'), [receiver]) : name(callback)
         if (ts.isMethodDeclaration(property)) {
           this.context.runtime.add('recordCall')
-          const method = call(name('ts_runtime_RecordMethod'), [name(callback)])
+          const method = call(name('ts_runtime_RecordMethod'), [implementation])
           steps.push(call(member(receiver, 'SetData'), [key, this.context.functions.withFunctionSource(method, property, key)]))
         } else {
           const kind = ts.isGetAccessorDeclaration(property) ? 'get' : 'set'
           const label = call(name('ts_runtime_functionDisplayName'), [key, { kind: 'string', value: kind + ' ' }])
-          const callbackValue = this.context.runtimeCall('functionArity', [name(callback), { kind: 'number', value: functionLength(property) }, label])
+          const callbackValue = this.context.runtimeCall('functionArity', [implementation, { kind: 'number', value: functionLength(property) }, label])
           steps.push(call(member(receiver, 'SetAccessor'), [key, { kind: 'string', value: kind }, callbackValue]))
         }
       } else if (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) {

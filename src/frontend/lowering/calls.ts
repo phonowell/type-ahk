@@ -89,6 +89,12 @@ export class CallLowering {
     if (node.questionDotToken) return unsupported(node)
     const errorClass = this.errorClass(calleeNode)
     if (errorClass) return this.errorOperation('createError', [errorClass, ...this.arguments(node, scope)])
+    if (scope.objectHome && (ts.isPropertyAccessExpression(calleeNode) || ts.isElementAccessExpression(calleeNode)) &&
+        calleeNode.expression.kind === ts.SyntaxKind.SuperKeyword) {
+      return this.context.members.dynamicOperation('Invoke', [
+        this.context.expressions.lower(calleeNode, scope), scope.receiver!, ...this.arguments(node, scope),
+      ])
+    }
     if (scope.superHome && (ts.isPropertyAccessExpression(calleeNode) || ts.isElementAccessExpression(calleeNode)) &&
         calleeNode.expression.kind === ts.SyntaxKind.SuperKeyword) {
       return call({ kind: 'group', value: this.context.expressions.lower(calleeNode, scope) }, this.arguments(node, scope))

@@ -450,6 +450,7 @@ export class AssignmentLowering {
             kind: 'local', globals: new Set(), callbacks: [],
             ...(targetScope.receiver && { receiver: targetScope.receiver }),
             ...(targetScope.superHome && { superHome: targetScope.superHome }),
+            ...(targetScope.objectHome && { objectHome: targetScope.objectHome }),
           }
           consume(name(cursor), operations(effects, inner))
           targetScope.callbacks.push({

@@ -16,7 +16,7 @@ interface ElementDecorators {
   initializers?: Expression
 }
 
-function findInElementScope(
+export function findInElementScope(
   node: ts.ClassElement | ts.FunctionExpression, test: (child: ts.Node) => boolean,
 ): ts.Node | undefined {
   const visit = (child: ts.Node): ts.Node | undefined => {
@@ -502,15 +502,21 @@ export class ClassLowering {
   }
 
   runtimeSuper(scope: Scope, property: Expression): Expression {
+    if (scope.objectHome) {
+      this.context.runtime.add('reflect')
+      return call(name('ts_runtime_objectSuperRead'), [scope.objectHome, scope.receiver!, property])
+    }
     return call(name('ts_runtime_superMethod'), [
       scope.superHome!, scope.receiver!, property,
     ])
   }
 
   runtimeSuperKey(node: ts.Expression, scope: Scope): Expression | undefined {
-    if (!scope.superHome ||
+    if ((!scope.superHome && !scope.objectHome) ||
         (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) ||
         node.expression.kind !== ts.SyntaxKind.SuperKeyword) return undefined
+    if (scope.objectHome) return ts.isPropertyAccessExpression(node)
+      ? { kind: 'string', value: node.name.text } : this.context.expressions.lower(node.argumentExpression, scope)
     if (ts.isElementAccessExpression(node) && this.isDynamicClassKey(node.argumentExpression)) {
       return this.classKeyValue(node.argumentExpression, scope)
     }
@@ -518,6 +524,12 @@ export class ClassLowering {
   }
 
   runtimeSuperWrite(scope: Scope, property: Expression, value: Expression): Expression {
+    if (scope.objectHome) {
+      this.context.runtime.add('reflect')
+      return call(name('ts_runtime_objectSuperWrite'), [
+        call(name('ts_runtime_objectGetPrototype'), [scope.objectHome]), scope.receiver!, property, value,
+      ])
+    }
     return call(name('ts_runtime_superWrite'), [scope.superHome!, scope.receiver!, property, value])
   }
 

@@ -10,3 +10,4 @@
 | M4 | A Node and Windows fixture compares method receiver, method parameters, getters, setter writes and computed method names. |
 | M5 | The same fixture compares data copied from a getter and subsequently updated source properties. |
 | M6 | The same fixture compares receiver-aware declarations and expressions, nested closure identity, explicit receivers, and class methods used as template tags. |
+| M7 | Object methods and accessors resolve super through the current prototype of their original object. A borrowed method supplies the actual receiver to inherited calls and accessors. |

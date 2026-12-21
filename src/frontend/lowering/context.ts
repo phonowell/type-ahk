@@ -9,6 +9,7 @@ interface FunctionEnvironment {
   receiver?: Expression
   argumentsObject?: Expression
   superHome?: Expression
+  objectHome?: Expression
   newTarget?: Expression
   runSuper?: (args: readonly Expression[]) => Expression
 }
