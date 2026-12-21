@@ -9,7 +9,11 @@ export type FunctionSource =
   | { readonly syntaxError: string; readonly indirect?: true }
   | { readonly expression: ts.FunctionExpression; readonly source: string; readonly strict: boolean }
 
+type SpecialKind = 'Async' | 'Generator' | 'AsyncGenerator'
+
 export type LiteralFunction = FunctionSource
+  | { readonly viaCall: FunctionSource }
+  | { readonly special: SpecialKind; readonly compiled: FunctionSource }
   | { readonly evaluation: ts.ArrowFunction; readonly direct: boolean }
   | { readonly alternatives: readonly { readonly arguments: readonly string[]; readonly function: FunctionSource }[] }
 
@@ -81,13 +85,46 @@ export function literalFunctions(
         })) })
       }
     }
+    if ((ts.isCallExpression(node) || ts.isNewExpression(node)) && ts.isIdentifier(node.expression) &&
+        !(ts.isCallExpression(node) && node.questionDotToken) && node.arguments?.length && node.arguments.every(ts.isStringLiteralLike)) {
+      const special = constructorKind(node.expression)
+      if (special) {
+        const args = node.arguments.map(arg => (arg as ts.StringLiteralLike).text)
+        sites.set(node, { special, compiled: prepareFunction(node, args, 0, special) })
+      }
+    }
+    if (ts.isCallExpression(node) && !ts.isOptionalChain(node) && ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === 'call' && ts.isIdentifier(node.expression.expression) &&
+        node.expression.expression.text === 'Function' && node.arguments.length > 1 &&
+        !ts.isSpreadElement(node.arguments[0]!) && node.arguments.slice(1).every(ts.isStringLiteralLike) &&
+        checker.getSymbolAtLocation(node.expression.expression)?.declarations?.some(declaration =>
+          program.isSourceFileDefaultLibrary(declaration.getSourceFile()))) {
+      sites.set(node, { viaCall: prepareFunction(node, node.arguments.slice(1).map(arg => (arg as ts.StringLiteralLike).text), 0) })
+    }
     ts.forEachChild(node, visit)
   }
 
-  function prepareFunction(node: ts.Node, strings: readonly string[], index: number): FunctionSource {
+  function constructorKind(identifier: ts.Identifier): SpecialKind | undefined {
+    const declaration = checker.getSymbolAtLocation(identifier)?.valueDeclaration
+    if (!declaration || !ts.isVariableDeclaration(declaration)) return
+    const access = declaration.initializer
+    if (!access || !ts.isPropertyAccessExpression(access) || access.name.text !== 'constructor') return
+    let value: ts.Node = access.expression
+    if (ts.isCallExpression(value) && ts.isPropertyAccessExpression(value.expression) &&
+        value.expression.name.text === 'getPrototypeOf' && value.arguments.length === 1) value = value.arguments[0]!
+    while (ts.isParenthesizedExpression(value)) value = value.expression
+    if (ts.isIdentifier(value)) value = checker.getSymbolAtLocation(value)?.valueDeclaration ?? value
+    if (!ts.isFunctionExpression(value) && !ts.isArrowFunction(value) && !ts.isFunctionDeclaration(value)) return
+    const async = value.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.AsyncKeyword)
+    return value.asteriskToken ? async ? 'AsyncGenerator' : 'Generator' : async ? 'Async' : undefined
+  }
+
+  function prepareFunction(node: ts.Node, strings: readonly string[], index: number, special?: SpecialKind): FunctionSource {
     const parameters = strings.slice(0, -1).join(',')
     const body = strings.at(-1) ?? ''
-    const head = `function anonymous(${parameters}\n) {`
+    const keyword = special === 'Async' ? 'async function' : special === 'Generator' ? 'function*'
+      : special === 'AsyncGenerator' ? 'async function*' : 'function'
+    const head = `${keyword} anonymous(${parameters}\n) {`
     const source = `${head}\n${body}\n}`
     try {
       const parsed = parse(source, { ecmaVersion: 'latest' })
@@ -97,7 +134,7 @@ export function literalFunctions(
         throw new SyntaxError('Invalid Function parameter list or body')
       }
       const strict = hasUseStrict(functionNode.body.body)
-      const text = `// @ts-nocheck\nexport default (function (${parameters}\n) {\n${body}\n})\n`
+      const text = `// @ts-nocheck\nexport default (${keyword} (${parameters}\n) {\n${body}\n})\n`
       const path = `${node.getSourceFile().fileName}.__function_${node.getStart()}_${index}.ts`
       const generated = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
       setGeneratedOrigin(generated, node)

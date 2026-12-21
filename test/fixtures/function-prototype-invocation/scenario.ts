@@ -219,6 +219,15 @@ function generatorFunctionPrototypes(): string {
   function* ordinary() { yield 1 }
   async function* asynchronous() { yield 1 }
   const make = () => function* () { yield 2 }
+  let effects = 0
+  const viaCall = Function.call(++effects, 'x', 'return x + 2')
+  if (effects !== 1 || viaCall(4) !== 6) throw new Error('Function.call arguments')
+  let Generator = Object.getPrototypeOf(ordinary).constructor
+  const generated = Generator('x', 'y', 'yield x + y')
+  if (generated.name !== 'anonymous' || generated.length !== 2 || generated(2, 3).next().value !== 5)
+    throw new Error('literal generator')
+  Generator = () => 42
+  if (Generator('yield 1') !== 42) throw new Error('replaced constructor')
   const first = make()
   const second = make()
   const old = (asynchronous as any).prototype

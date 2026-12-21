@@ -10,6 +10,7 @@ ts_runtime_installFunctionPrototype(prototype) {
         prototype.StoreDescriptor(key, Map("get", restricted, "set", restricted, "enumerable", false, "configurable", true))
     ts_runtime_intrinsicProperty(prototype, "call",
         ts_runtime_IntrinsicFunction("call", 1.0, ts_runtime_functionCall, false, true), true, true)
+    prototype.ts_runtime_originalCall := prototype["call"]
     ts_runtime_intrinsicProperty(prototype, "apply",
         ts_runtime_IntrinsicFunction("apply", 2.0, ts_runtime_functionApply, false, true), true, true)
     ts_runtime_intrinsicProperty(prototype, "bind",
@@ -23,6 +24,8 @@ ts_runtime_installFunctionPrototype(prototype) {
     ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
     prototype.ts_runtime_functionConstructor := constructor
 }
+
+ts_runtime_isFunctionCall(ctor, method) => ctor == ts_runtime_functionIntrinsic() && method == ts_runtime_builtInPrototype("Function").ts_runtime_originalCall
 
 ts_runtime_functionIntrinsic() => ts_runtime_builtInPrototype("Function").ts_runtime_functionConstructor
 
@@ -183,6 +186,7 @@ export const specialFunctionRuntime = `ts_runtime_specialFunctionPrototype(kind)
         prototype.PrototypeLink := ts_runtime_builtInPrototype("Function")
         create := ts_runtime_emptySpecialFunction.Bind(kind)
         constructor := ts_runtime_IntrinsicFunction(kind . "Function", 1.0, create, create)
+        prototype.ts_runtime_originalConstructor := constructor
         constructor.PrototypeLink := ts_runtime_functionIntrinsic()
         ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
         ts_runtime_intrinsicProperty(prototype, "constructor", constructor, false, true)
@@ -194,6 +198,16 @@ export const specialFunctionRuntime = `ts_runtime_specialFunctionPrototype(kind)
         }
     }
     return prototypes[kind]
+}
+
+ts_runtime_isSpecialConstructor(value, kind) => value == ts_runtime_specialFunctionPrototype(kind).ts_runtime_originalConstructor
+
+ts_runtime_specialSource(callback, fragments) {
+    text := ""
+    for fragment in fragments
+        text .= fragment
+    callback.ts_runtime_sourceText := text
+    return callback
 }
 
 ts_runtime_specialFunction(callback, kind) {

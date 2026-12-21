@@ -516,6 +516,43 @@ export class ExpressionLowering {
     const site = this.context.literalFunctions.get(node)
     if (!site) return
     this.context.runtime.add('functionPrototype')
+    if ('viaCall' in site) {
+      if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return
+      const ctor = this.context.bindings.allocate('function_constructor')
+      const method = this.context.bindings.allocate('function_call')
+      const args = this.context.calls.arguments(node, scope)
+      const test = call(name('ts_runtime_isFunctionCall'), [name(ctor), name(method)])
+      const invoke: Expression = {
+        kind: 'conditional', test,
+        yes: { kind: 'sequence', first: args[0]!, last: this.lowerFunctionSource(site.viaCall, scope) },
+        no: this.context.members.dynamicOperation('Invoke', [name(method), name(ctor), ...args]),
+      }
+      return {
+        kind: 'sequence', first: { kind: 'assign-value', name: ctor, value: this.lower(node.expression.expression, scope) },
+        last: { kind: 'sequence', first: { kind: 'assign-value', name: method,
+          value: this.context.members.dynamicOperation('Read', [name(ctor), { kind: 'string', value: 'call' }]) }, last: invoke },
+      }
+    }
+    if ('special' in site) {
+      this.context.runtime.add('specialFunction')
+      const target = this.context.bindings.allocate('special_constructor')
+      const current = name(target)
+      const args = this.context.calls.arguments(node, scope)
+      const fallback = ts.isNewExpression(node) ? this.context.runtimeCall('construct', [current, ...args])
+        : this.context.members.dynamicOperation('Invoke', [current, this.context.runtimeCall('undefined', []), ...args])
+      const compiled = site.compiled
+      const result = 'syntaxError' in compiled ? this.lowerFunctionSource(compiled, scope)
+        : call(name('ts_runtime_specialSource'), [
+          this.context.functions.callback(compiled.expression, scope, { kind: 'string', value: 'anonymous' }),
+          { kind: 'array', elements: (compiled.source.match(/[\s\S]{1,2048}/gu) ?? []).map(value => ({ kind: 'string', value })) },
+        ])
+      return {
+        kind: 'sequence', first: { kind: 'assign-value', name: target, value: this.lower(node.expression, scope) },
+        last: { kind: 'conditional', test: call(name('ts_runtime_isSpecialConstructor'), [
+          current, { kind: 'string', value: site.special },
+        ]), yes: result, no: fallback },
+      }
+    }
     if ('alternatives' in site) {
       const argumentBinding = this.context.bindings.allocate('function_source_arguments')
       const args = name(argumentBinding)

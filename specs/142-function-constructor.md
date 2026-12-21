@@ -12,3 +12,7 @@
 The compiler accepts literal source and source alternatives it can discover while compiling. The runtime accepts an empty body through an indirect call and reports a TypeError for nonempty source without a compiled body.
 
 FC7. Static source discovery includes primitive literals, variable initializers, boxed literals and simple object coercion methods. Candidate selection compares the actual strings after evaluating each argument once. A mutated value cannot select a stale compiled body. Arbitrary runtime source remains deferred.
+
+Literal string arguments to a constructor obtained from an async or generator function can be compiled in the corresponding grammar goal. Calls check constructor identity at runtime and respect alias reassignment. Runtime-generated source remains deferred.
+
+Function.call with literal parameters and body reads the method before evaluating thisArg exactly once. A replaced call method receives the original receiver and all arguments.
