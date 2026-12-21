@@ -187,8 +187,11 @@ export const specialFunctionRuntime = `ts_runtime_specialFunctionPrototype(kind)
         ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
         ts_runtime_intrinsicProperty(prototype, "constructor", constructor, false, true)
         ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("toStringTag"), kind . "Function", false, true)
-        if kind != "Async"
-            ts_runtime_intrinsicProperty(prototype, "prototype", ts_runtime_generatorPrototype(kind), false, true)
+        if kind != "Async" {
+            generator := ts_runtime_generatorPrototype(kind)
+            ts_runtime_intrinsicProperty(prototype, "prototype", generator, false, true)
+            ts_runtime_intrinsicProperty(generator, "constructor", prototype, false, true)
+        }
     }
     return prototypes[kind]
 }

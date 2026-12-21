@@ -14,3 +14,5 @@
 | Z2 | The same fixture compares delegated yields and closing a generator when a loop breaks. |
 | Z11 | The same fixture supplies keys to an object method and getter across consecutive yields. |
 | Z12 | Reassigning a named generator expression's self-binding in strict code evaluates the right-hand side and then throws TypeError. |
+
+The shared sync and async generator prototypes have a non-writable, configurable constructor pointing to the respective generator function prototype.

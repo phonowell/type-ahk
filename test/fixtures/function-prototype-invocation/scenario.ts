@@ -212,6 +212,7 @@ function generatorFunctionPrototypes(): string {
   const ordinaryInstance = ordinary()
   ;(asynchronous as any).prototype = null
   const asyncInstance = asynchronous()
+  if (Object.getPrototypeOf(old).constructor !== Object.getPrototypeOf(asynchronous)) throw new Error("generator constructor")
   const replacement = { value: 3 }
   ;(ordinary as any).prototype = replacement
   const empty = (ordinary as any).constructor('')

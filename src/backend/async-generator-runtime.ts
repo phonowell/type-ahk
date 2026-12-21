@@ -34,9 +34,11 @@ export const asyncGeneratorRuntime = `class ts_runtime_AsyncGenerator {
                 operation := request.Operation
                 if !IsObject(this.Step) || (!this.Started && operation) {
                     this.Step := 0
-                    if operation == 1
-                        ts_runtime_promiseResolve(request.Value).Subscribe(ObjBindMethod(this, "CompleteReturn"))
-                    else if operation == 2
+                    if operation == 1 {
+                        try ts_runtime_promiseResolve(request.Value).Subscribe(ObjBindMethod(this, "CompleteReturn"))
+                        catch Any as error
+                            this.Reject(error)
+                    } else if operation == 2
                         this.Reject(request.Value)
                     else
                         this.Resolve(this.Finish(ts_runtime_undefined()))
@@ -67,8 +69,11 @@ export const asyncGeneratorRuntime = `class ts_runtime_AsyncGenerator {
         }
 
         resumeYield(frame, operation, value) {
-            if operation == 1
-                return ts_runtime_awaitValue(value, this, unwrapReturn)
+            if operation == 1 {
+                try return ts_runtime_awaitValue(value, this, unwrapReturn)
+                catch Any as error
+                    return resume.Call(frame, 2, error)
+            }
             return resume.Call(frame, operation, value)
         }
 
@@ -108,12 +113,12 @@ ts_runtime_asyncIterator(source) {
     return ts_runtime_AsyncFromSync(ts_runtime_syncIterator(source))
 }
 
-ts_runtime_iteratorRequest(iterator, operation, value) {
+ts_runtime_iteratorRequest(iterator, operation, value := unset) {
     if operation == 1
-        return iterator.Close(value)
+        return iterator.Close(value?)
     if operation == 2
         return iterator.Raise(value)
-    return iterator.Next(value)
+    return iterator.Next(value?)
 }
 
 class ts_runtime_AsyncFromSync {
@@ -121,21 +126,28 @@ class ts_runtime_AsyncFromSync {
         this.Source := source
     }
 
-    Next(value := unset) => this.Request(0, IsSet(value) ? value : ts_runtime_undefined())
+    Next(value := unset) => this.Request(0, value?)
 
-    Close(value := unset) => this.Request(1, IsSet(value) ? value : ts_runtime_undefined())
+    Close(value := unset) => this.Request(1, value?)
 
-    Raise(value := unset) => this.Request(2, IsSet(value) ? value : ts_runtime_undefined())
+    Raise(value := unset) => this.Request(2, value?)
 
-    Request(operation, value) {
+    Request(operation, value := unset) {
         try {
-            result := ts_runtime_iteratorRequest(this.Source, operation, value)
+            result := ts_runtime_iteratorRequest(this.Source, operation, value?)
             done := ts_runtime_iteratorDone(result)
             item := ts_runtime_iteratorValue(result)
         } catch Any as error {
             return ts_runtime_promiseReject(error)
         }
-        return ts_runtime_promiseThen(ts_runtime_promiseResolve(item), fulfilled, rejected)
+        try promise := ts_runtime_promiseResolve(item)
+        catch Any as error {
+            if !done && operation != 1 {
+                try this.Source.Close()
+            }
+            return ts_runtime_promiseReject(error)
+        }
+        return ts_runtime_promiseThen(promise, fulfilled, rejected)
 
         fulfilled(value) => ts_runtime_createIteratorResult(value, done)
 

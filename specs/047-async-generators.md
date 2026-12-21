@@ -14,3 +14,5 @@
 | AG5 | An invalid iterator hook or result rejects with the ECMAScript error. Errors when reading delegated result properties resume the generator's active catch or finally region. |
 
 [ECMAScript generator semantics](https://tc39.es/ecma262/2026/multipage/control-abstraction-objects.html#sec-asyncgenerator-abstract-operations)
+
+Async-from-sync next and return preserve absence of the argument. Wrapping a yielded value that throws during PromiseResolve closes the unfinished iterator before rejecting. Async generator return rejects for a poisoned promise constructor even before start or after completion. When suspended at yield, the exception re-enters the generator's catch handler.
