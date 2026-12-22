@@ -228,6 +228,9 @@ importers:
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.7
+      '@unicode/unicode-17.0.0':
+        specifier: 2.1.1
+        version: 2.1.1
       cldr-bcp47:
         specifier: 46.1.0
         version: 46.1.0
@@ -476,6 +479,10 @@ packages:
 
   '@types/node@22.20.7':
     resolution: {integrity: sha512-F/Mcc4pD3YwXQCG50hb8BjB5RmrOere6hge7n2XHf0V8tpkZOVEjwYv9Ql7n0MpMn8Bv7+q12P9w6UHsBm0Sfw==}
+
+  '@unicode/unicode-17.0.0@2.1.1':
+    resolution: {integrity: sha512-QXNwnQtpEkPPwXYIBTH1DSrRA1w18+nqKJSfUbZZJyoxTsZ9JMzth5rgTSUNg38YMOI3sjmn3hrXxK4KJQu8HA==}
+    engines: {node: '>=12'}
 
   acorn@8.19.0:
     resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
@@ -766,6 +773,8 @@ snapshots:
   '@types/node@22.20.7':
     dependencies:
       undici-types: 6.21.0
+
+  '@unicode/unicode-17.0.0@2.1.1': {}
 
   acorn@8.19.0: {}
 

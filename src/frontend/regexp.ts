@@ -1,4 +1,4 @@
-import unicodeFolds from 'regexpu-core/data/iu-foldings.js'
+import { unicodeFolds, legacyFolds } from './regexp-folding.js'
 import rewritePattern from 'regexpu-core'
 import regjsparser, { type RootNode } from 'regjsparser'
 import type ts from 'typescript'
@@ -57,20 +57,8 @@ function invertRanges(sorted: readonly Range[], limit: number): Range[] {
   return output
 }
 
-// Legacy Canonicalize uppercases individual UTF-16 units, excluding
-// expansions and mappings from non-ASCII to ASCII. Unicode uses simple folding.
-let legacyFolds: Map<number, number> | undefined
 function caseFolds(unicode: boolean): ReadonlyMap<number, number> {
-  if (unicode) return unicodeFolds
-  if (!legacyFolds) {
-    legacyFolds = new Map()
-    for (let unit = 0; unit <= 0xffff; unit++) {
-      const upper = String.fromCharCode(unit).toUpperCase()
-      const target = upper.charCodeAt(0)
-      if (upper.length === 1 && target !== unit && (unit < 128 || target >= 128)) legacyFolds.set(unit, target)
-    }
-  }
-  return legacyFolds
+  return unicode ? unicodeFolds : legacyFolds
 }
 
 function caseClosure(ranges: readonly Range[], folds?: ReadonlyMap<number, number>): readonly Range[] {

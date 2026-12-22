@@ -913,3 +913,14 @@ test('PI4 script files without module symbols support dynamic import tables', (t
   assert.equal(result.ok, true, JSON.stringify(result.diagnostics))
   assert.match(result.code, /ts_runtime_getModuleNamespace\("ts_module_namespace\w*"\)/)
 })
+
+test('UR10 directional folds match Unicode 17 common and simple mappings', async () => {
+  const { legacyFolds, unicodeFolds } = await import('../dist/frontend/regexp-folding.js')
+  const { default: common } = await import('@unicode/unicode-17.0.0/Case_Folding/C/code-points.mjs')
+  const { default: simple } = await import('@unicode/unicode-17.0.0/Case_Folding/S/code-points.mjs')
+  assert.deepEqual(unicodeFolds, new Map([...common, ...simple]))
+  assert.equal(unicodeFolds.get(0x212a), 0x6b)
+  assert.equal(legacyFolds.has(0x212a), false)
+  assert.equal(legacyFolds.has(0xdf), false)
+  assert.equal(legacyFolds.get(0x3c2), 0x3a3)
+})

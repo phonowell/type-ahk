@@ -36,3 +36,6 @@ Anchored nonempty repetitions of Unicode string properties can use iterative rea
 Directional assertions and numeric backreferences use Unicode simple case folding
 in iu mode. Apply case closure before complementing classes. Legacy i canonicalizes
 one UTF-16 unit without multi-unit expansions or non-ASCII mappings to ASCII.
+
+UR10 pins both tables to Unicode 17.0.0. Regenerate the offline compiler data
+with `node tools/generate-regexp-folds.js` after updating the Unicode version.
