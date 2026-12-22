@@ -132,7 +132,11 @@ pnpm exec type-ahk src/main.ts --exe -o app.exe
 
 ## 语言支持与诊断
 
-编译器使用固定的严格 TypeScript 检查规则和 ES 模块语义。从入口就近读取 `tsconfig.json` 中的项目路径和别名，也可用 `-p` 选用其他配置。TypeScript 6.0.3 合规测试语料中符合编译条件的 1,212 个用例全部通过。 [语法覆盖](docs/syntax-coverage.zh.md) · [运行时 API 覆盖](docs/runtime-coverage.zh.md) · [验收规范索引](specs/README.zh.md)
+type-ahk 已基本实现严格模式和 ES 模块下的现代 TypeScript 核心语言特性及 ECMAScript 2024 运行时语义。TypeScript 6.0.3 合规语料中，符合项目编译条件的 1,212 条用例全部编译通过。
+
+在项目固定的 39,977 条 Test262 适用用例中，除四类暂缓能力涉及的 333 条外，其余 **39,644 条均已在 Windows 上通过验证**，其中 1 条经单独复测通过。暂缓范围为运行时生成源码的 `eval`、动态 `Function` 构造、跨 agent 共享内存与原子同步，以及独立 Realm。语料之外仍有已知限制。 [语法覆盖](docs/syntax-coverage.zh.md) · [运行时结果与限制](docs/runtime-coverage.zh.md) · [验收规范](specs/README.zh.md)
+
+编译器使用固定的严格 TypeScript 检查规则，从入口就近读取 `tsconfig.json` 中的项目路径和别名，也可用 `-p` 选用其他配置。
 
 使用 `--source-map` 生成用于调试的脚本，再运行 `pnpm exec type-ahk --locate script.ahk 42`，即可将 AutoHotkey 报出的行号映射回 TypeScript 源码。 [运行时错误定位](specs/008-runtime-source-locations.md)
 

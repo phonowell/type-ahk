@@ -4,7 +4,21 @@
 
 The strict TypeScript conformance corpus measures compilation. The Windows runtime suite compares the same scenarios compiled by type-ahk and executed by Node.js, including sparse arrays, callback mutations, UTF-16 strings, binary views and exceptions. [Syntax coverage](syntax-coverage.md) · [Windows differential suite](../test/windows.js)
 
+## Current verification results
+
+Revision `96066b6` passed Windows engineering acceptance. The pinned corpus uses strict scripts and ES modules. The table preserves the full run and reports the rerun separately.
+
+| Scope | Passed | Details |
+| --- | ---: | --- |
+| [Full Test262 run](https://github.com/phonowell/type-ahk/actions/runs/50957716489) | 39,643 of 39,977 (99.16%) | 333 unexpected outcomes and one timeout caused the workflow to report failure |
+| [Isolated rerun](https://github.com/phonowell/type-ahk/actions/runs/50959212441) | 1 of 1 | `intl402/supportedLocalesOf-consistent-with-resolvedOptions.js` finished in 7.176 seconds under the original 10-second limit |
+| Non-deferred cases including the rerun | **39,644 of 39,644** | All non-deferred paths passed, counting each path once |
+
+The 333 unexpected outcomes match the failing paths at `5c0cfde`. They cover separate realms (175), cross-agent operations (112), dynamic `eval` (44) and dynamic `Function` (2). These results apply only to the pinned corpus. Projects may still need to verify Promise job ordering, weak collection garbage collection, dynamic RegExp syntax, built-in subclassing and reflection, time zones and internationalization.
+
 Deferred work includes evaluating runtime-generated source through `eval` and the `Function` constructor, shared memory and atomic waiting and notification across agents, and creating and interacting with separate realms. Existing literal evaluation, literal function construction, single-process atomic operations and regression tests remain in place. Failures still count toward the fixed Test262 denominator. Other host interfaces and ordinary function semantics remain in scope. Revisit these priorities when an AHK migration needs them.
+
+## Supported behavior and known limitations
 
 | Family | Covered behavior | Gaps identified in the audit |
 | --- | --- | --- |
@@ -91,7 +105,7 @@ In a [targeted rerun](https://github.com/phonowell/type-ahk/actions/runs/5078964
 
 The baseline at `da60d37` had 443 failing paths. Of these, 340 involved deferred features (175 separate realms, 112 cross-agent operations, 51 dynamic `eval` and two dynamic `Function` cases). The other 103 covered 53 language, 35 built-in, 13 Intl and two Annex B cases. Reruns retain all 39,977 applicable cases and check previously passing paths for regressions.
 
-Windows revision `5c0cfde` passed **39,644 of 39,977 cases (99.17%)**. Compared by path with `da60d37`, all 103 target cases passed, as did seven cases previously attributed to dynamic `eval`. The net gain was 110 with no newly failing paths. All 333 remaining failures were unexpected outcomes involving separate realms (175), cross-agent operations (112), dynamic `eval` (44) or dynamic `Function` (2). Scope and time limits were unchanged.
+Windows revision `5c0cfde` passed 39,644 of 39,977 cases (99.17%). Compared by path with `da60d37`, all 103 target cases passed, as did seven cases previously attributed to dynamic `eval`. The net gain was 110 with no newly failing paths. All 333 remaining failures were unexpected outcomes involving separate realms (175), cross-agent operations (112), dynamic `eval` (44) or dynamic `Function` (2). Scope and time limits were unchanged.
 
 The [combined targeted run](https://github.com/phonowell/type-ahk/actions/runs/50806424461) passed 124 of 124 cases. [Windows engineering acceptance](https://github.com/phonowell/type-ahk/actions/runs/50806431886/job/156793277375) and compiler checks passed. Deferred cases count toward the denominator, so the [full Test262 workflow](https://github.com/phonowell/type-ahk/actions/runs/50806431886) still reports failure.
 

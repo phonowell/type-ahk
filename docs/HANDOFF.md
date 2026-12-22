@@ -13,7 +13,7 @@
 | 当前交付 | 验收入口 |
 | --- | --- |
 | TypeScript 严格语义 | TypeScript 6.0.3 合规语料中符合项目编译条件的 1,212 个用例全部通过，其中装饰器用例 61 个。Windows 差分测试单独验证运行行为。 [语法覆盖与复现](syntax-coverage.zh.md) |
-| ECMAScript 运行时 | 修订 `5c0cfde` 通过 39,644／39,977 条（99.17%）。相较 `da60d37` 净增 110 条，新增失败 0 条。原定 103 条全部通过，剩余 333 条均属四类暂缓项。Windows 工程验收通过。 [范围与结果](runtime-coverage.zh.md) |
+| ECMAScript 运行时 | 修订 `96066b6` 通过 Windows 工程验收。Test262 全量通过 39,643／39,977 条（99.16%），1 条超时用例单独复测通过。含复测，非暂缓用例通过 39,644／39,644 条。其余 333 条均属四类暂缓项。 [结果与已知限制](runtime-coverage.zh.md) |
 | 离线预览与安装包 | 可从 CI 下载 `playground.html`，也可构建单文件 HTML。通过 CLI 导出的项目快照可把已安装包的源码一起带到离线预览。 [离线预览](../specs/012-offline-preview.md) · [源码包与项目快照](../specs/090-source-packages.md) |
 | 运行时数据操作 | 支持 JSON 配置读写、字符串分隔和替换、稳定数组排序和定长 DataView。Windows CI 用工作区配置工具验证 EXE 搬迁后保存并重读。 [规范](../specs/097-runtime-data-operations.md) |
 | WebView2 窗口 | `openWebView()` 按需打包页面资源。Windows CI 验证了双向调用、窗口缩放、迁移后的 EXE 和工作区启动器。 [验收规范](../specs/095-webview.md) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47285548819) |
