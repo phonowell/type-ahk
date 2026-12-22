@@ -2,6 +2,8 @@
 
 English · [中文](README.zh.md)
 
+[Syntax coverage](../docs/syntax-coverage.md) · [Runtime coverage](../docs/runtime-coverage.md) · [Benchmarks](../docs/benchmarks.md)
+
 | Milestone | Specification |
 | --- | --- |
 | 001 | [Native compiler foundation](001-native-compiler.md) |

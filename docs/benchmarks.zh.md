@@ -2,6 +2,8 @@
 
 [English](benchmarks.md) · [编译产物性能研究](runtime-performance-research.zh.md)
 
+以下各节按实验记录排列。每轮使用各自的基线，耗时变化不能跨轮相加。
+
 ## 数组结果写入
 
 [PF39 两组同机对照](runtime-performance-research.zh.md#pf39-数组结果写入)中，40 轮复测的密集和混合数组配对耗时中位数分别下降 15.38% 和 8.08%，密集 Map 增加 0.67%。计算脚本各增 394 B。

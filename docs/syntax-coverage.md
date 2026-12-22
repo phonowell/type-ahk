@@ -2,6 +2,8 @@
 
 English · [中文](syntax-coverage.zh.md)
 
+[Browse acceptance specs](../specs/README.md) · [Check Windows runtime results and limitations](runtime-coverage.md)
+
 The CLI and offline playground use the same TypeScript frontend and AHK emitter. Numbered specs define the supported forms and runtime behavior. The Windows suite runs generated scripts and compares their output to the same scenario executed as JavaScript.
 
 | Area | Supported behavior | Known limits |

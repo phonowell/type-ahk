@@ -134,7 +134,7 @@ Import `RunWait`, `Gui`, monitor queries and typed `DllCall` from `type-ahk/ahk`
 
 type-ahk supports the core features of modern TypeScript and most ECMAScript 2024 runtime semantics for strict scripts and ES modules. All 1,212 eligible cases in the TypeScript 6.0.3 conformance corpus compile successfully.
 
-Of the 39,977 applicable cases in the pinned Test262 corpus, 333 exercise four deferred capabilities. **All 39,644 other cases passed on Windows**, including one on a separate rerun. Deferred work covers runtime-generated source in `eval`, dynamic `Function` construction, cross-agent shared memory and atomic synchronization, and separate realms. Known limitations remain outside this corpus. [Syntax coverage](docs/syntax-coverage.md) · [Runtime results and limitations](docs/runtime-coverage.md) · [Specifications](specs/README.md)
+At revision `96066b6`, of the 39,977 applicable cases in the pinned Test262 corpus, 333 exercise four deferred capabilities. **All 39,644 other cases passed on Windows**, including one on a separate rerun. Deferred work covers runtime-generated source in `eval`, dynamic `Function` construction, cross-agent shared memory and atomic synchronization, and separate realms. Known limitations remain outside this corpus. [Syntax coverage](docs/syntax-coverage.md) · [Runtime results and limitations](docs/runtime-coverage.md) · [Specifications](specs/README.md)
 
 The compiler uses a fixed strict TypeScript profile. It reads project paths and aliases from the nearest `tsconfig.json`. Use `-p` to select a different configuration.
 
@@ -152,4 +152,4 @@ Run `pnpm benchmark` to measure build costs and artifact size. The Windows suite
 
 Use `pnpm test` for compiler, CLI and preview checks. On Windows set `AHK_EXE` and run `pnpm run test:windows` for native acceptance. Setting `AHK2EXE` also exercises EXE packaging. Use the numbered acceptance specs for behavior changes. [Specifications](specs/README.md) · [Developer handoff in Chinese](docs/HANDOFF.md)
 
-Release tags start at `v0.0.1` and increment by one patch. Push the next tag to run acceptance, publish to npm and create a GitHub Release. [Release workflow and npm setup](docs/release.md)
+[Publish a patch or resume an interrupted release](docs/release.md)

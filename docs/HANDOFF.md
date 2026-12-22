@@ -4,28 +4,22 @@
 
 把 TypeScript 编译成可读、可直接运行的 AutoHotkey v2 脚本，让现有 AHK 项目能逐个模块迁移。长期用一个 Windows 工作区启动器验收完整链路。它通过全局热键唤出原生搜索面板，启动并排列指定应用的窗口，最终能分发为 EXE。优先复用 TypeScript、官方 AHK 工具和社区原生库。仓库采用 MIT 许可证。 [GitHub 仓库](https://github.com/phonowell/type-ahk) · [规范索引](../specs/README.zh.md)
 
-## 运行时优先级
+## 验收边界
 
-暂缓支持运行时生成源码的 `eval` 和 `Function` 构造器、跨 agent 共享内存与原子等待及唤醒、多个独立 Realm 的创建与交互。保留已有字面量求值和函数构造、单进程原子操作及其回归测试。相关失败继续计入固定 Test262 分母，其他宿主接口和普通函数语义照常推进。出现实际 AHK 项目迁移需求时再评估。
+[运行时覆盖](runtime-coverage.zh.md)统一记录 Test262 基线、暂缓范围和已知限制。修改集合实现时还需检查[同机性能对照](runtime-performance-research.zh.md)中的数组与 Map 负载。
 
 ## 里程碑
 
 | 当前交付 | 验收入口 |
 | --- | --- |
 | TypeScript 严格语义 | TypeScript 6.0.3 合规语料中符合项目编译条件的 1,212 个用例全部通过，其中装饰器用例 61 个。Windows 差分测试单独验证运行行为。 [语法覆盖与复现](syntax-coverage.zh.md) |
-| ECMAScript 运行时 | 修订 `96066b6` 通过 Windows 工程验收。Test262 全量通过 39,643／39,977 条（99.16%），1 条超时用例单独复测通过。含复测，非暂缓用例通过 39,644／39,644 条。其余 333 条均属四类暂缓项。 [结果与已知限制](runtime-coverage.zh.md) |
+| ECMAScript 运行时 | [Windows 工程验收与 Test262 基线](runtime-coverage.zh.md) |
 | 离线预览与安装包 | 可从 CI 下载 `playground.html`，也可构建单文件 HTML。通过 CLI 导出的项目快照可把已安装包的源码一起带到离线预览。 [离线预览](../specs/012-offline-preview.md) · [源码包与项目快照](../specs/090-source-packages.md) |
 | 运行时数据操作 | 支持 JSON 配置读写、字符串分隔和替换、稳定数组排序和定长 DataView。Windows CI 用工作区配置工具验证 EXE 搬迁后保存并重读。 [规范](../specs/097-runtime-data-operations.md) |
 | WebView2 窗口 | `openWebView()` 按需打包页面资源。Windows CI 验证了双向调用、窗口缩放、迁移后的 EXE 和工作区启动器。 [验收规范](../specs/095-webview.md) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47285548819) |
-| npm 自动发布 | `0.0.1` 创建 npm 包，`0.0.2` 通过 GitHub Actions 可信发布。后续只递增补丁号，推送标签即可触发验收、发布和 GitHub Release。 [npm 包](https://www.npmjs.com/package/type-ahk) · [v0.0.2 发布记录](https://github.com/phonowell/type-ahk/releases/tag/v0.0.2) · [发布手册](release.zh.md) |
-
-完整里程碑和逐项验收条件见[规范索引](../specs/README.zh.md)。
+| npm 自动发布 | [补丁版本、可信发布与失败恢复](release.zh.md) |
 
 里程碑验收提交 `67d2511` 的 Ubuntu 与 Windows CI 独立通过两次，两次构建出的 HTML 与 EXE 各自逐字节一致。Windows runner 实际打开并排列了 Notepad、Paint 和 File Explorer，也运行了预览导出的 AHK 及移到新目录的 EXE。 [验收与下载](https://github.com/phonowell/type-ahk/actions/runs/46832841234) · [独立复验](https://github.com/phonowell/type-ahk/actions/runs/46833234746)
-
-- 库入口 `compile({ entry, output })` 返回生成的脚本文本或带源位置的诊断。`output` 可省略，默认使用入口旁的同名 `.ahk`。CLI 写入带 BOM 的 UTF-8 文件，编译出错时保留已有输出。 [库入口](../src/index.ts) · [CLI](../src/cli.ts)
-- `type-ahk/ahk` 提供热键、定时器、文本、文件和窗口操作的类型声明，生成代码调用 AHK v2 内置函数。 [类型声明](../types/ahk.d.ts)
-- CLI 使用固定的严格 TypeScript 检查规则。受支持的文件、值与语言语义见各份验收规范。 [规范索引](../specs/README.zh.md)
 
 ## 启动与验收
 
@@ -109,6 +103,5 @@ node dist/cli.js examples/workspace/main.ts -o examples/workspace/workspace.ahk
 
 ## 接续点
 
-- 覆盖报告列出已支持的语法、已验收的运行时 API 及剩余缺口。 [TypeScript 语法覆盖](syntax-coverage.zh.md) · [ECMAScript 运行时覆盖](runtime-coverage.zh.md)
 - 类型数据候选为 thqby 的 AHK 声明文件。先验证小范围转换质量，并确认 LGPL-3.0 上游的声明如何分发。 [上游声明](https://github.com/thqby/vscode-autohotkey2-lsp/blob/main/syntaxes/ahk2.d.ahk) · [许可证](https://github.com/thqby/vscode-autohotkey2-lsp/blob/main/LICENSE)
 - 原生库优先复用现有实现，依赖安装参考 `ahkpm`，EXE 打包交给官方 Ahk2Exe。集合兼容性单独用 Node 和 AHK 对照测试，先确定索引、越界和回调语义。 [AHK 社区库](https://github.com/thqby/ahk2_lib) · [ahkpm](https://ahkpm.dev/) · [Ahk2Exe](https://github.com/AutoHotkey/Ahk2Exe)

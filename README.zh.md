@@ -134,7 +134,7 @@ pnpm exec type-ahk src/main.ts --exe -o app.exe
 
 type-ahk 已基本实现严格模式和 ES 模块下的现代 TypeScript 核心语言特性及 ECMAScript 2024 运行时语义。TypeScript 6.0.3 合规语料中，符合项目编译条件的 1,212 条用例全部编译通过。
 
-在项目固定的 39,977 条 Test262 适用用例中，除四类暂缓能力涉及的 333 条外，其余 **39,644 条均已在 Windows 上通过验证**，其中 1 条经单独复测通过。暂缓范围为运行时生成源码的 `eval`、动态 `Function` 构造、跨 agent 共享内存与原子同步，以及独立 Realm。语料之外仍有已知限制。 [语法覆盖](docs/syntax-coverage.zh.md) · [运行时结果与限制](docs/runtime-coverage.zh.md) · [验收规范](specs/README.zh.md)
+在修订 `96066b6` 验证的 39,977 条 Test262 适用用例中，除四类暂缓能力涉及的 333 条外，其余 **39,644 条均已在 Windows 上通过验证**，其中 1 条经单独复测通过。暂缓范围为运行时生成源码的 `eval`、动态 `Function` 构造、跨 agent 共享内存与原子同步，以及独立 Realm。语料之外仍有已知限制。 [语法覆盖](docs/syntax-coverage.zh.md) · [运行时结果与限制](docs/runtime-coverage.zh.md) · [验收规范](specs/README.zh.md)
 
 编译器使用固定的严格 TypeScript 检查规则，从入口就近读取 `tsconfig.json` 中的项目路径和别名，也可用 `-p` 选用其他配置。
 
@@ -152,4 +152,4 @@ type-ahk 已基本实现严格模式和 ES 模块下的现代 TypeScript 核心�
 
 运行 `pnpm test` 检查编译器、CLI 和预览。在 Windows 上设置 `AHK_EXE` 后运行 `pnpm run test:windows` 做原生验收。再设置 `AHK2EXE` 即可同时验收 EXE 打包。变更行为时，请更新对应的编号验收规范。 [验收规范索引](specs/README.zh.md) · [开发交接](docs/HANDOFF.md)
 
-发布标签从 `v0.0.1` 开始，每次递增一位补丁号。推送下一个标签会触发验收、发布到 npm，并创建 GitHub Release。 [发版流程与 npm 配置](docs/release.zh.md)
+[发布补丁版本与恢复中断的发布](docs/release.zh.md)

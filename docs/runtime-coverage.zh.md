@@ -4,9 +4,9 @@
 
 严格 TypeScript 合规语料验证编译行为。Windows 运行时套件用 Node.js 和 type-ahk 编译生成的 AutoHotkey 执行同一份用例，比较稀疏数组、回调修改、UTF-16 字符串、二进制视图和异常行为。 [语法覆盖](syntax-coverage.zh.md) · [Windows 差分套件](../test/windows.js)
 
-## 当前验证结果
+## Windows 工程验收与 Test262 基线
 
-修订 `96066b6` 的 Windows 工程验收通过。项目按严格脚本和 ES 模块语义运行固定语料。下表保留全量结果，单独列出复测。
+[修订 `09de2ca` 的 CI](https://github.com/phonowell/type-ahk/actions/runs/50970710339) 通过了 Windows 工程验收。下表的 Test262 数据来自较早的修订 `96066b6`。项目按严格脚本和 ES 模块语义运行固定语料。下表保留全量结果，单独列出复测。
 
 | 验证范围 | 通过数 | 说明 |
 | --- | ---: | --- |

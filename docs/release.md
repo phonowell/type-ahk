@@ -6,13 +6,16 @@ The first release was `0.0.1`. Each release increments only the patch number by 
 
 ## Publish a patch
 
-Check the current npm version and release tags, then tag the commit to release. These commands illustrate releasing `0.0.3` after `0.0.2`.
+Run from a tested, pushed main checkout. The checks require matching npm and Git versions and the same local and remote commit. The workflow sets the package version during packing. Leave the tracked package.json unchanged.
 
 ```sh
-pnpm view type-ahk version
-git fetch origin main --tags
-git tag -a v0.0.3 origin/main -m 'Release 0.0.3'
-git push origin refs/tags/v0.0.3
+git fetch origin main --tags &&
+current=$(pnpm view type-ahk version) &&
+test "v$current" = "$(git tag --list 'v0.0.*' --sort=-v:refname | head -1)" &&
+test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" &&
+version="0.0.$((${current##*.} + 1))" &&
+git tag -a "v$version" HEAD -m "Release $version" &&
+git push origin "refs/tags/v$version"
 ```
 
 The tag triggers compiler and Windows acceptance tests. The workflow installs the packed CLI in a separate project, publishes that tarball to npm using GitHub Actions OIDC, and attaches it to the GitHub Release. A manually dispatched run performs the checks and uploads the `npm-package` artifact for inspection. [Release workflow](../.github/workflows/release.yml)
@@ -20,8 +23,8 @@ The tag triggers compiler and Windows acceptance tests. The workflow installs th
 Check that the version and its provenance are visible in npm and the GitHub Release has the tarball.
 
 ```sh
-pnpm view type-ahk@0.0.3 version dist.integrity dist.attestations --json
-gh release view v0.0.3
+pnpm view "type-ahk@$version" version dist.integrity dist.attestations --json
+gh release view "v$version"
 ```
 
 ## Resume an interrupted release

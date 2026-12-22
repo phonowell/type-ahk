@@ -6,13 +6,16 @@
 
 ## 发布补丁版本
 
-先检查 npm 上的当前版本和发布标签，再给要发布的提交打标签。以下命令以 `0.0.2` 之后发布 `0.0.3` 为例。
+在已推送且通过测试的 main 上执行。确认 npm 与 Git 最新版本一致，且 HEAD 等于远端 main。工作流打包时写入版本号，无需修改仓库中的 package.json。
 
 ```sh
-pnpm view type-ahk version
-git fetch origin main --tags
-git tag -a v0.0.3 origin/main -m 'Release 0.0.3'
-git push origin refs/tags/v0.0.3
+git fetch origin main --tags &&
+current=$(pnpm view type-ahk version) &&
+test "v$current" = "$(git tag --list 'v0.0.*' --sort=-v:refname | head -1)" &&
+test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" &&
+version="0.0.$((${current##*.} + 1))" &&
+git tag -a "v$version" HEAD -m "Release $version" &&
+git push origin "refs/tags/v$version"
 ```
 
 推送标签会触发编译器测试和 Windows 验收。工作流在独立项目中安装并检查打包后的 CLI，使用 GitHub Actions OIDC 将同一个压缩包发布到 npm，再附加到 GitHub Release。手动触发工作流时，工作流会执行检查并上传 `npm-package` 构建产物供查验。 [发布工作流](../.github/workflows/release.yml)
@@ -20,8 +23,8 @@ git push origin refs/tags/v0.0.3
 确认在 npm 上可以查到版本及其来源证明，并且 GitHub Release 附有压缩包。
 
 ```sh
-pnpm view type-ahk@0.0.3 version dist.integrity dist.attestations --json
-gh release view v0.0.3
+pnpm view "type-ahk@$version" version dist.integrity dist.attestations --json
+gh release view "v$version"
 ```
 
 ## 恢复中断的发布

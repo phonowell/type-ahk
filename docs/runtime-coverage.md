@@ -4,9 +4,9 @@
 
 The strict TypeScript conformance corpus measures compilation. The Windows runtime suite compares the same scenarios compiled by type-ahk and executed by Node.js, including sparse arrays, callback mutations, UTF-16 strings, binary views and exceptions. [Syntax coverage](syntax-coverage.md) · [Windows differential suite](../test/windows.js)
 
-## Current verification results
+## Windows acceptance and Test262 baseline
 
-Revision `96066b6` passed Windows engineering acceptance. The pinned corpus uses strict scripts and ES modules. The table preserves the full run and reports the rerun separately.
+[Revision `09de2ca`](https://github.com/phonowell/type-ahk/actions/runs/50970710339) passed Windows acceptance. The Test262 figures below come from the earlier revision `96066b6`. The pinned corpus uses strict scripts and ES modules. The table preserves the full run and reports the rerun separately.
 
 | Scope | Passed | Details |
 | --- | ---: | --- |

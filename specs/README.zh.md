@@ -2,6 +2,8 @@
 
 [English](README.md) · 中文
 
+[语法覆盖](../docs/syntax-coverage.zh.md) · [运行时覆盖](../docs/runtime-coverage.zh.md) · [性能实测](../docs/benchmarks.zh.md)
+
 | 里程碑 | 规范 |
 | --- | --- |
 | 001 | [原生编译器基础](001-native-compiler.md) |

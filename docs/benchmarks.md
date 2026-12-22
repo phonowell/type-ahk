@@ -2,6 +2,17 @@
 
 [中文](benchmarks.zh.md)
 
+## Map lookup and array result writes
+
+Each experiment uses its own baseline. Compare elapsed times within each run.
+
+| Change | Paired median change on Windows | Cost per compute script |
+| --- | --- | ---: |
+| [PF39, 40 pairs](benchmark-data/windows-pf39-repeat.json) | Dense arrays −15.38%, mixed arrays −8.08%, dense Map +0.67% | +394 B |
+| [PF38, 20 pairs](runtime-performance-research.zh.md#pf38-实验结果--集合属性读取与动态调用) | Dense Map −19.09%, mixed Map −18.39% | +149 B |
+
+PF39 writes directly to fresh built-in map and filter results within dense storage bounds. Custom species retain observable property definitions. The dense Map slowdown appeared in both runs. Its cause remains unresolved.
+
 ## Intrinsic calls and primitive conversions
 
 Resolved intrinsics call their implementations directly. Safe integers use exact decimal conversion, and writes can update existing numeric slots on plain arrays. On Windows Server 2022, dense and mixed Map medians fell 12.9% and the dense array median fell 4.9%. The mixed array p95 rose 4.36 ms. Compute deployment grew by 522–800 B. [Full results](benchmarks.zh.md#内建函数调用与原始值转换) · [Samples](benchmark-data/windows-intrinsic-and-primitive-compare.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47608364945)
