@@ -75,3 +75,9 @@ or the guard fails, resume ordinary execution at the first uncommitted iteration
 Contiguous number stores to a plain array may be batched before a fixed index
 check. Execute the boundary iteration normally. Recheck the receiver, indexed
 prototypes and numeric inputs after each branch.
+
+PF38. Dynamic reads may classify keyed collections before unrelated receiver
+checks. Convert computed property keys exactly once before checking for own
+members or prototype overrides. Resolve the current descriptor on every read,
+including after a key conversion changes the prototype. Preserve accessors,
+receiver identity, proxy invocation and method lookup before argument evaluation.

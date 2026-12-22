@@ -28,7 +28,7 @@ export function keyedCollections(): string {
   const [[key, value]] = [...set.entries()]
   const [defaultKey] = [...map[Symbol.iterator]()]
   return `${abruptEntry()}/${normalizedZero}/${caseOrder}/${iteratorIdentity}/${dynamicEntry}/${map.get(0)}/${map.get(NaN)}/${map.size}/${removed}/${tail}` +
-    `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}|${sharedSlots()}|${collectionIntrinsics()}|${arraySources()}|${overriddenMethods()}`
+    `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}|${sharedSlots()}|${collectionIntrinsics()}|${arraySources()}|${overriddenMethods()}|${computedCollectionRead()}`
 }
 
 function overriddenMethods(): string {
@@ -165,4 +165,20 @@ function abruptEntry(): string {
   try { new Map(pairs()) }
   catch (error) { if (error instanceof RangeError) trace += '/caught' }
   return trace
+}
+
+function computedCollectionRead(): string {
+  const set = new Set([1])
+  let conversions = 0
+  const key = {
+    toString() {
+      conversions++
+      Object.setPrototypeOf(set, {
+        get custom() { return this === (set as any) ? 'receiver' : 'wrong' },
+      })
+      return 'custom'
+    },
+  }
+  const value = (set as any)[key as any]
+  return [value, conversions].join('/')
 }

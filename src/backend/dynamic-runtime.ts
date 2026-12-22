@@ -4,9 +4,17 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         && (slot := Integer(key)) == key && receiver.Has(slot + 1)
         && !ObjHasOwnProp(receiver, "ts_runtime_arrayPropertyState") && !ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride")
         return receiver[slot + 1]
-    if ts_runtime_isNullish(receiver)
+    keyed := receiver is ts_runtime_KeyedCollection
+    if !keyed && ts_runtime_isNullish(receiver)
         throw TypeError("Cannot read a property of null or undefined")
-    key := ts_runtime_propertyKey(key)
+    if Type(key) != "String"
+        key := ts_runtime_propertyKey(key)
+    if keyed && Type(key) == "String" && key != "length" && key != "name"
+        && !ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride") {
+        member := classKeys.Get(key, "")
+        if member == "" || !HasProp(receiver, member)
+            return receiver.ts_runtime_intrinsicPrototype().ReadProperty(key, receiver)
+    }
     if receiver is ts_runtime_RecordMap
         return receiver[key]
     if IsObject(receiver) && ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride") {
@@ -28,11 +36,6 @@ export const dynamicRuntime = `ts_runtime_dynamicRead(receiver, key) {
         return ts_runtime_errorInstanceProperty(receiver, key)
     if receiver is Map
         return receiver.Get(key, ts_runtime_undefined())
-    if receiver is ts_runtime_KeyedCollection && Type(key) == "String" && key != "length" && key != "name" {
-        member := classKeys.Get(key, "")
-        if member == "" || !HasProp(receiver, member)
-            return receiver.ts_runtime_intrinsicPrototype().ReadProperty(key, receiver)
-    }
     if receiver is ts_runtime_RegExp
         return receiver.ReadProperty(key, receiver)
     if receiver is Array {
@@ -194,9 +197,10 @@ ts_runtime_dynamicHas(key, receiver) {
 }
 
 ts_runtime_dynamicInvoke(callback, receiver, args*) {
-    if Type(callback) == "ts_runtime_Proxy"
+    category := Type(callback)
+    if category == "ts_runtime_Proxy"
         return callback.Invoke(receiver, args*)
-    if Type(callback) == "ts_runtime_IntrinsicFunction" {
+    if category == "ts_runtime_IntrinsicFunction" {
         if ObjHasOwnProp(callback, "ts_runtime_receiverBody")
             return callback.Implementation.Call(receiver, args*)
         return callback.Implementation.Call(args*)
