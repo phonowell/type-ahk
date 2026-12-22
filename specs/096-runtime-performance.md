@@ -81,3 +81,9 @@ checks. Convert computed property keys exactly once before checking for own
 members or prototype overrides. Resolve the current descriptor on every read,
 including after a key conversion changes the prototype. Preserve accessors,
 receiver identity, proxy invocation and method lookup before argument evaluation.
+
+PF39. Array map and filter may write directly into a fresh intrinsic result
+within the runtime's dense storage limit. Resolve species before traversal
+even for empty input. A custom constructor may expose its result to callbacks,
+so define each property against the current result state in that case.
+Keep holes, inherited reads, callback order and abrupt completion observable.

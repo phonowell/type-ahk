@@ -22,7 +22,7 @@ function speciesAllocation(): string {
   }
   const iterated: any = Array.from.call(IterableResult, iterable, value => value)
   return [
-    mapped.requested, mapped[0], 1 in mapped, mapped[2], 'length' in mapped,
+    exposedResult(), mapped.requested, mapped[0], 1 in mapped, mapped[2], 'length' in mapped,
     filtered.requested, filtered[0], flat[1], flatMap[3],
     concatenated.requested, concatenated.length, concatenated[3], 4 in concatenated, concatenated[5],
     sliced.requested, sliced.length, 1 in sliced, removed.requested, removed.length, 1 in removed, items[0],
@@ -66,4 +66,24 @@ export function arrayIntrinsics(): string {
   } finally {
     constructor.isArray = isArray
   }
+}
+
+function exposedResult(): string {
+  const result: number[] = []
+  function Expose() { return result }
+  const source = [2, 3]
+  Object.defineProperty(source, 'constructor', { value: { [Symbol.species]: Expose } })
+  let seen = 0
+  try {
+    source.filter((value, index) => {
+      if (index === 1) {
+        seen = result[0]!
+        Object.defineProperty(result, '1', { value: 99, configurable: false })
+      }
+      return value > 0
+    })
+  } catch (error) {
+    return [error instanceof TypeError, seen, result.join(',')].join('/')
+  }
+  return 'missed exception'
 }

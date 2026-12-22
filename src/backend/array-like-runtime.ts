@@ -95,17 +95,24 @@ ts_runtime_arrayVisit(mode, items, callback := unset, target := unset) {
     callback := ts_runtime_bindReceiver(callback, target ?? ts_runtime_undefined())
     mapping := mode == "map"
     filtering := mode == "filter"
-    result := mapping || filtering ? ts_runtime_arraySpeciesCreate(items, mapping ? length : 0) : ts_runtime_undefined()
+    result := mapping || filtering ? ts_runtime_arraySpeciesCreate(items, mapping ? length : 0, &fresh) : ts_runtime_undefined()
+    direct := (mapping || filtering) && fresh && length <= 16777216
     next := 0
     Loop length {
         index := A_Index - 1
         if !ts_runtime_arrayLikeReadPresent(items, index, &value)
             continue
         mapped := callback.Call(value, Float(index), items)
-        if mapping
-            ts_runtime_arrayDefineElement(result, index, mapped)
-        else if filtering && ts_runtime_truthy(mapped) {
-            ts_runtime_arrayDefineElement(result, next, value)
+        if mapping {
+            if direct
+                result[A_Index] := mapped
+            else
+                ts_runtime_arrayDefineElement(result, index, mapped)
+        } else if filtering && ts_runtime_truthy(mapped) {
+            if direct
+                result.Push(value)
+            else
+                ts_runtime_arrayDefineElement(result, next, value)
             next += 1
         }
     }

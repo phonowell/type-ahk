@@ -2,6 +2,10 @@
 
 [English](benchmarks.md) · [编译产物性能研究](runtime-performance-research.zh.md)
 
+## 数组结果写入
+
+[PF39 两组同机对照](runtime-performance-research.zh.md#pf39-数组结果写入)中，40 轮复测的密集和混合数组配对耗时中位数分别下降 15.38% 和 8.08%，密集 Map 增加 0.67%。计算脚本各增 394 B。
+
 ## 集合属性读取与动态调用
 
 [PF38 同机对照与异常复测](runtime-performance-research.zh.md#pf38-实验结果--集合属性读取与动态调用)中，20 轮密集和混合 Map 配对耗时中位数分别下降 19.09% 和 18.39%。计算脚本各增 149 B。数组和数值循环未见稳定变化。
