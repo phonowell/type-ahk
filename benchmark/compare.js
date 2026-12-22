@@ -114,7 +114,12 @@ export async function compareRuntimes({ fixtures, report, cliBuild, ahk, native,
   const bytes = (path) => statSync(path).size
   const { samples, warmups, idleSeconds } = report.options
   const metrics = ['loop-ms', 'array-ms', 'map-ms']
-  const workloads = ['compute', 'compute-mixed']
+  const workloadMetrics = {
+    compute: metrics,
+    'compute-mixed': metrics,
+    'map-phases': ['insert-ms', 'update-ms', 'hit-ms', 'miss-ms', 'delete-ms'],
+  }
+  const workloads = Object.keys(workloadMetrics)
   const variants = types.map(({ build, args, ...variant }) => {
     const compute = Object.fromEntries(workloads.map((workload) => [workload, build(workload)]))
     const resident = build('resident')
@@ -128,17 +133,26 @@ export async function compareRuntimes({ fixtures, report, cliBuild, ahk, native,
       ...variant, compute: Object.fromEntries(Object.entries(compute).map(([workload, file]) => [workload, args(file)])),
       resident: args(resident), startup: [],
       samples: Object.fromEntries(workloads.map((workload) => [workload,
-        Object.fromEntries(metrics.map((metric) => [metric, []])),
+        Object.fromEntries(workloadMetrics[workload].map((metric) => [metric, []])),
       ])),
     }
   })
+
+  // Exercise an odd prime length outside the timed distribution.
+  for (const variant of variants) {
+    const output = parseMeasurements(run(variant.executable, [...variant.compute['map-phases'], '137']))
+    assert.equal(output.size, workloadMetrics['map-phases'].length)
+    for (const metric of workloadMetrics['map-phases']) {
+      assert.equal(output.get(metric)?.length, 1, 'Missing or repeated ' + metric + ' in validation/' + variant.name)
+    }
+  }
 
   console.log('Compare compute and startup with rotating runtime order')
   for (let index = 0; index < samples + warmups; index++) {
     for (let offset = 0; offset < variants.length; offset++) {
       const variant = variants[(index + offset) % variants.length]
-      for (const workload of workloads) {
-        // Vary the held-out input across rounds. Every variant receives the same seed in a round.
+      for (const [workload, metrics] of Object.entries(workloadMetrics)) {
+        // Every variant receives the same seed in a round.
         const seed = String(17 + index % 7)
         const output = parseMeasurements(run(variant.executable, [...variant.compute[workload], seed]))
         assert.equal(output.size, metrics.length, 'Unexpected metric count for ' + workload + '/' + variant.name)
