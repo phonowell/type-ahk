@@ -38,6 +38,41 @@ export const regexpMatcherRuntime = `class ts_runtime_DirectionalMatch {
         return (this.Unit(first) >> 10 == 54 && this.Unit(first + 1) >> 10 == 55) ? 2 : 1
     }
 
+    SameCapture(first, second, size) {
+        if !size
+            return true
+        if !this.Pattern.IgnoreCase
+            return !DllCall("msvcrt\\memcmp", "Ptr", StrPtr(this.Text) + (first - 1) * 2,
+                "Ptr", StrPtr(this.Text) + (second - 1) * 2, "UPtr", size * 2, "CDecl Int")
+        plan := this.Pattern.Matcher
+        if plan.Length == 3 {
+            folds := Map()
+            for chunk in plan[3] {
+                Loop StrLen(chunk) // 12 {
+                    offset := (A_Index - 1) * 12 + 1
+                    folds[Integer("0x" . SubStr(chunk, offset, 6))] := Integer("0x" . SubStr(chunk, offset + 6, 6))
+                }
+            }
+            plan.Push(folds)
+        }
+        folds := plan[4]
+        while size > 0 {
+            width := this.UnitWidth(first, 1)
+            if width > size || width != this.UnitWidth(second, 1)
+                return false
+            a := this.Point(first, width), b := this.Point(second, width)
+            if folds.Get(a, a) != folds.Get(b, b)
+                return false
+            first += width, second += width, size -= width
+        }
+        return true
+    }
+
+    Point(first, size) {
+        point := this.Unit(first)
+        return size == 1 ? point : 65536 + (point - 55296) * 1024 + this.Unit(first + 1) - 56320
+    }
+
     Accept(ranges, point) {
         Loop ranges.Length // 2 {
             if point >= ranges[2 * A_Index - 1] && point <= ranges[2 * A_Index]
@@ -123,7 +158,7 @@ export const regexpMatcherRuntime = `class ts_runtime_DirectionalMatch {
                 size := pair[2]
                 first := direction == 1 ? position : position - size
                 if first >= 1 && first + size <= this.Size + 1 &&
-                    !StrCompare(SubStr(this.Text, first, size), SubStr(this.Text, pair[1], size), !this.Pattern.IgnoreCase) {
+                    this.SameCapture(first, pair[1], size) {
                     position += direction * size
                     continue
                 }
@@ -137,11 +172,7 @@ export const regexpMatcherRuntime = `class ts_runtime_DirectionalMatch {
                 size := this.UnitWidth(position, direction)
                 first := direction == 1 ? position : position - size
                 if first >= 1 && first + size <= this.Size + 1 {
-                    point := this.Unit(first)
-                    if size == 2
-                        point := 65536 + (point - 55296) * 1024 + this.Unit(first + 1) - 56320
-                    if this.Accept(task[2], point) || (this.Pattern.IgnoreCase && (point | 32) >= 97 &&
-                        (point | 32) <= 122 && this.Accept(task[2], point ^ 32)) {
+                    if this.Accept(task[2], this.Point(first, size)) {
                         position += direction * size
                         continue
                     }

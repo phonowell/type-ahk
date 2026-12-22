@@ -32,3 +32,7 @@ Static regular expressions with backwards assertions, quantified captures or Uni
 
 Case-insensitive BMP singleton patterns use ECMAScript folding for the selected Unicode mode. Simple literal repetitions exceeding the host string limit fail to match without overflowing the host quantifier parser.
 Anchored nonempty repetitions of Unicode string properties can use iterative reachability over all matching sequence lengths and individual code points.
+
+Directional assertions and numeric backreferences use Unicode simple case folding
+in iu mode. Apply case closure before complementing classes. Legacy i canonicalizes
+one UTF-16 unit without multi-unit expansions or non-ASCII mappings to ASCII.

@@ -66,3 +66,7 @@ formatting substitutes digits after splitting fields. Indian English short decim
 compact notation includes lakh and crore. DurationFormat currently resolves locale,
 numbering system and style only. Duration formatting and unit options remain unsupported.
 Date, relative time and range formatting use the same fallback, translating only after field offsets have been resolved.
+
+Short en-IN decimal compact notation uses K, L, Cr, KCr and LCr at exponents
+3, 5, 7, 10 and 12. Retain LCr for larger magnitudes. Promote the scale on
+rounding carry and expose the complete suffix in a single compact part.

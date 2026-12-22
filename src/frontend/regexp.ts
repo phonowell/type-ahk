@@ -1,3 +1,4 @@
+import unicodeFolds from 'regexpu-core/data/iu-foldings.js'
 import rewritePattern from 'regexpu-core'
 import regjsparser, { type RootNode } from 'regjsparser'
 import type ts from 'typescript'
@@ -56,10 +57,39 @@ function invertRanges(sorted: readonly Range[], limit: number): Range[] {
   return output
 }
 
-function atomRanges(node: PatternNode, dotAll: boolean, limit: number): readonly Range[] | undefined {
+// Legacy Canonicalize uppercases individual UTF-16 units, excluding
+// expansions and mappings from non-ASCII to ASCII. Unicode uses simple folding.
+let legacyFolds: Map<number, number> | undefined
+function caseFolds(unicode: boolean): ReadonlyMap<number, number> {
+  if (unicode) return unicodeFolds
+  if (!legacyFolds) {
+    legacyFolds = new Map()
+    for (let unit = 0; unit <= 0xffff; unit++) {
+      const upper = String.fromCharCode(unit).toUpperCase()
+      const target = upper.charCodeAt(0)
+      if (upper.length === 1 && target !== unit && (unit < 128 || target >= 128)) legacyFolds.set(unit, target)
+    }
+  }
+  return legacyFolds
+}
+
+function caseClosure(ranges: readonly Range[], folds?: ReadonlyMap<number, number>): readonly Range[] {
+  if (!folds) return ranges
+  const contains = (point: number) => ranges.some(([lo, hi]) => lo <= point && point <= hi)
+  const targets = new Set<number>()
+  for (const [point, target] of folds) {
+    if (contains(point) || contains(target)) targets.add(target)
+  }
+  const expanded = [...ranges]
+  for (const target of targets) expanded.push([target, target])
+  for (const [point, target] of folds) if (targets.has(target)) expanded.push([point, point])
+  return mergedRanges(expanded)
+}
+
+function atomRanges(node: PatternNode, dotAll: boolean, limit: number, folds?: ReadonlyMap<number, number>): readonly Range[] | undefined {
   switch (node.type) {
     case 'value':
-      return [[node.codePoint, node.codePoint]]
+      return caseClosure([[node.codePoint, node.codePoint]], folds)
     case 'dot':
       return dotAll ? [[0, limit - 1]] : invertRanges(lineRanges, limit)
     case 'characterClassEscape':
@@ -68,8 +98,8 @@ function atomRanges(node: PatternNode, dotAll: boolean, limit: number): readonly
         case 'D': return invertRanges([[48, 57]], limit)
         case 's': return whitespaceRanges
         case 'S': return invertRanges(whitespaceRanges, limit)
-        case 'w': return wordRanges
-        case 'W': return invertRanges(wordRanges, limit)
+        case 'w': return caseClosure(wordRanges, folds)
+        case 'W': return invertRanges(caseClosure(wordRanges, folds), limit)
       }
       return
     case 'characterClass': {
@@ -79,12 +109,12 @@ function atomRanges(node: PatternNode, dotAll: boolean, limit: number): readonly
         if (member.type === 'characterClassRange') {
           ranges.push([member.min.codePoint, member.max.codePoint])
         } else if (member.type !== 'unicodePropertyEscape') {
-          const parts = atomRanges(member, dotAll, limit)
+          const parts = atomRanges(member, dotAll, limit, folds)
           if (!parts) return
           ranges.push(...parts)
         } else return
       }
-      const union = mergedRanges(ranges)
+      const union = caseClosure(mergedRanges(ranges), folds)
       return node.negative ? invertRanges(union, limit) : union
     }
     default:
@@ -122,17 +152,8 @@ function prepareCharacterSet(rewritten: string, flags: string, unicode: boolean)
   if (flags.includes('m') && (emptyStart || minimum !== 1 || maximum !== 1)) return
   let ranges = atomRanges(atom, flags.includes('s'), unicode ? 0x110000 : 0x10000)
   if (flags.includes('i')) {
-    // Derive the BMP singleton closure from ECMAScript's own case rules.
-    // PCRE folds Kelvin sign in legacy mode and can have older Unicode data.
-    if (ranges?.length !== 1 || ranges[0]![0] !== ranges[0]![1] || ranges[0]![1] > 0xffff) return
-    const point = ranges[0]![0]
-    if (point >= 0xd800 && point <= 0xdfff) return
-    const test = new RegExp('\\u' + point.toString(16).padStart(4, '0'), unicode ? 'iu' : 'i')
-    const folded: Range[] = []
-    for (let unit = 0; unit <= 0xffff; unit++) {
-      if (test.test(String.fromCharCode(unit))) folded.push([unit, unit])
-    }
-    ranges = folded
+    if (ranges?.length !== 1 || ranges[0]![0] !== ranges[0]![1]) return
+    ranges = caseClosure(ranges, caseFolds(unicode))
   }
   if (!ranges) return
   const asHex = (value: number) => value.toString(16).padStart(6, '0')
@@ -260,6 +281,8 @@ function matcherPlan(source: string, flags: string): MatcherData | undefined {
   if (flags.includes('v') || !/\(\?<([=!])|\)[*+?{]|\\[1-9]/.test(source)) return
   const tree = regjsparser.parse(source, flags, regexpParserFeatures)
   const names = ['']
+  const folds = flags.includes('i') ? caseFolds(flags.includes('u')) : undefined
+  let hasReference = false
   let needed = false
   let supported = true
   const sequence = (body: readonly PatternNode[]): MatcherData => ['seq', body.map(compile)]
@@ -303,16 +326,14 @@ function matcherPlan(source: string, flags: string): MatcherData | undefined {
       }
       case 'reference':
         if (node.matchIndex !== undefined) {
+          hasReference = true
           if (flags.includes('u')) needed = true
           return ['ref', node.matchIndex]
         }
         break
       default: {
-        const ranges = atomRanges(node, flags.includes('s'), flags.includes('u') ? 0x110000 : 0x10000)
+        const ranges = atomRanges(node, flags.includes('s'), flags.includes('u') ? 0x110000 : 0x10000, folds)
         if (!ranges || ranges.length > 64) break
-        if (flags.includes('i') && (node.type === 'characterClass' && node.negative ||
-            node.type === 'value' && node.codePoint > 127 || node.type === 'characterClass' &&
-            ranges.some(([, hi]) => hi > 127))) break
         return ['unit', ranges.flat()]
       }
     }
@@ -320,7 +341,11 @@ function matcherPlan(source: string, flags: string): MatcherData | undefined {
     return []
   }
   const root = compile(tree)
-  return supported && needed ? [root, names] : undefined
+  if (!supported || !needed) return
+  if (!folds || !hasReference) return [root, names]
+  const hex = (point: number) => point.toString(16).padStart(6, '0')
+  const pairs = [...folds].map(([point, target]) => hex(point) + hex(target)).join('')
+  return [root, names, pairs.match(/.{1,3072}/g) ?? []]
 }
 
 export function prepareRegExpPattern(source: string, flagText: string) {

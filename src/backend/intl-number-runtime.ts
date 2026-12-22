@@ -44,6 +44,15 @@ class ts_runtime_IntlNumberFormat {
         locale := ts_runtime_intlResolveNumberLocale(requested, "unum", system, &tag, &numbering)
         fields := ts_runtime_RecordMap("locale", tag, "numberingSystem", numbering)
         skeleton := ts_runtime_intlNumberSkeleton(settings, fields)
+        this.IndianCompact := fields["notation"] == "compact" && fields["style"] == "decimal"
+            && fields["compactDisplay"] == "short" && RegExMatch(locale, "^en(_Latn)?_IN$")
+        if this.IndianCompact {
+            ; Older ICU uses the Western compact scale. Retain its ordinary
+            ; decimal formatting and choose the compact exponent separately.
+            skeleton := StrReplace(skeleton, " compact-short", "")
+            if fields["roundingPriority"] == "morePrecision" && !RegExMatch(skeleton, " (precision-|[.@])")
+                skeleton .= " precision-integer"
+        }
         this.Digits := ts_runtime_intlFallbackDigits(numbering)
         if this.Digits != "" {
             skeleton := StrReplace(skeleton, "numbering-system/" . numbering, "numbering-system/latn")
@@ -91,7 +100,7 @@ class ts_runtime_IntlNumberFormat {
         status := 0
         static rangeApi := DllCall("GetProcAddress", "Ptr", ts_runtime_loadIcu(),
             "AStr", "unumrf_openForSkeletonWithCollapseAndIdentityFallback", "Ptr")
-        if !rangeApi
+        if !rangeApi || this.IndianCompact
             return this.RangeFromParts(parts, first, last)
         skeleton := this.Skeleton . ts_runtime_intlRoundingToken(this.Options["roundingMode"], ts_runtime_intlNumberNegative(first))
         formatter := DllCall("icu\unumrf_openForSkeletonWithCollapseAndIdentityFallback", "WStr", skeleton, "Int", StrLen(skeleton),
@@ -187,17 +196,58 @@ class ts_runtime_IntlNumberFormat {
 
     FormatValue(value, parts) {
         number := ts_runtime_intlNumberValue(value)
-        if this.Options["notation"] == "compact" && this.Options["style"] == "decimal"
-            && this.Options["compactDisplay"] == "short" && RegExMatch(this.LocaleId, "^en(_Latn)?_IN$")
-            && IsNumber(number) && Abs(number) >= 100000 && Abs(number) < 1e13 {
-            power := Abs(number) >= 1e11 ? 11 : Abs(number) >= 1e9 ? 9 : Abs(number) >= 1e7 ? 7 : 5
-            unit := Map(5, "L", 7, "Cr", 9, "Arab", 11, "Kharab")[power]
-            scaled := this.FormatValue(number / (10 ** power), parts)
-            if !parts
-                return scaled . unit
-            scaled.Push(ts_runtime_RecordMap("type", "compact", "value", unit))
-            return scaled
+        if !this.IndianCompact || (number is Float && !ts_runtime_numberIsFinite(number))
+            return this.FormatNumber(number, parts)
+
+        ; Keep decimal and BigInt input exact by adjusting the decimal exponent.
+        static powers := [0, 3, 5, 7, 10, 12], units := ["", "K", "L", "Cr", "KCr", "LCr"]
+        decimal := number is String ? number : ts_runtime_numberString(number)
+        RegExMatch(decimal, "^([+-]?)([0-9]*)(?:[.]([0-9]*))?(?:[Ee]([-+]?[0-9]+))?$", &pieces)
+        digits := pieces[2] . pieces[3]
+        first := RegExMatch(digits, "[1-9]")
+        if !first || StrLen(pieces[4]) > 8
+            return this.FormatNumber(number, parts)
+        exponent := pieces[4] == "" ? 0 : Integer(pieces[4])
+        magnitude := StrLen(pieces[2]) - first + exponent
+        level := 1
+        while level < powers.Length && powers[level + 1] <= magnitude
+            level++
+        Loop {
+            power := powers[level]
+            scaled := power ? pieces[1] . digits . "e" . (exponent - StrLen(pieces[3]) - power) : number
+            fields := this.FormatNumber(scaled, true)
+            if level == powers.Length
+                break
+            ; Rounding can carry into the next unit. Count significant integer
+            ; digits after ICU rounding, excluding grouping and zero padding.
+            width := 0
+            for field in fields {
+                if field["type"] != "integer"
+                    continue
+                text := field["value"]
+                offset := 0
+                while offset < StrLen(text) {
+                    point := ts_runtime_stringMethod("codePointAt", text, Float(offset))
+                    if width || (point != 0x3007 && DllCall("icu\u_charDigitValue", "Int", Integer(point), "CDecl Int") != 0)
+                        width++
+                    offset += point > 65535 ? 2 : 1
+                }
+            }
+            if width <= powers[level + 1] - power
+                break
+            level++
         }
+        if level > 1
+            fields.Push(ts_runtime_RecordMap("type", "compact", "value", units[level]))
+        if parts
+            return fields
+        text := ""
+        for field in fields
+            text .= field["value"]
+        return text
+    }
+
+    FormatNumber(number, parts) {
         if ts_runtime_numberIsNaN(number) {
             ; ECMAScript formats NaN as unsigned even if its binary64 sign bit is set.
             positiveNaN := Buffer(8, 0)
@@ -253,7 +303,7 @@ class ts_runtime_IntlNumberFormat {
                 return ts_runtime_intlTranslateDigits(text, this.Digits)
             fields := ts_runtime_intlNumberParts(result, text, number, this.Options["style"])
             if suppressNegativeZero && ts_runtime_intlNumberPartsAreZero(fields)
-                return this.FormatValue(0.0, parts)
+                return this.FormatNumber(0.0, parts)
             if strip
                 ts_runtime_intlNumberStripZeros(fields)
             ts_runtime_intlDigitParts(fields, this.Digits)
