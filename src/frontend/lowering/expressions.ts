@@ -8,7 +8,8 @@ import { keyedConstructors } from '../../keyed-collections.js'
 import { fail, unsupported } from '../diagnostic.js'
 import { functionLength } from './function-syntax.js'
 import { arithmeticOperators, compoundOperators, logicalAssignment, relationalOperators, type ArithmeticOperator, type Operator } from '../operators.js'
-import { prepareRegExp, prepareRegExpPattern, type CharacterSetPattern, type MatcherData } from '../regexp.js'
+import { lowerRegExpLiteral, lowerStaticRegExp } from './regexp.js'
+import { prepareRegExp } from '../regexp.js'
 import type { Scope, LoweringContext } from './context.js'
 import { numberConstants } from './builtins.js'
 import { mathConstants } from '../../math-intrinsics.js'
@@ -72,7 +73,7 @@ export class ExpressionLowering {
     if (node.kind === ts.SyntaxKind.SuperKeyword) return scope.receiver ? name('super') : unsupported(node)
     if (node.kind === ts.SyntaxKind.NullKeyword) return this.context.runtimeCall('null', [])
     if (ts.isRegularExpressionLiteral(node)) {
-      return this.regexpLiteral(prepareRegExp(node))
+      return lowerRegExpLiteral(this.context, prepareRegExp(node))
     }
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return this.stringValue(node)
     if (ts.isTemplateExpression(node)) return this.template(node, scope)
@@ -498,26 +499,7 @@ export class ExpressionLowering {
   }
 
   staticRegExp(node: ts.CallExpression | ts.NewExpression, callee: ts.Expression): Expression | undefined {
-    if (!ts.isIdentifier(callee) || !this.context.bindings.isStandard(callee, 'RegExp')) return
-    const [pattern, flags, ...rest] = node.arguments ?? []
-    if (!pattern || !ts.isStringLiteralLike(pattern) || flags && !ts.isStringLiteralLike(flags) || rest.length) return
-    const text = flags?.text ?? ''
-    let source: string
-    try { source = new RegExp(pattern.text, text).source }
-    catch (error) {
-      if (!(error instanceof SyntaxError)) throw error
-      this.context.runtime.add('regexpIntrinsic')
-      return call(name('ts_runtime_regexpSyntax'), [{ kind: 'string', value: error.message }])
-    }
-    try {
-      const compiled = prepareRegExpPattern(pattern.text, text)
-      if (!compiled.chunks && (source !== compiled.source || !compiled.source)) {
-        return this.regexpLiteral({ ...compiled, source, chunks: [compiled.source] })
-      }
-      return this.regexpLiteral({ ...compiled, source })
-    } catch {
-      return undefined
-    }
+    return lowerStaticRegExp(this.context, node, callee)
   }
 
   staticFunction(node: ts.CallExpression | ts.NewExpression, scope: Scope): Expression | undefined {
@@ -614,42 +596,6 @@ export class ExpressionLowering {
       receiver, { kind: 'number', value: functionLength(site.expression) },
       source, { kind: 'boolean', value: site.strict },
     ])
-  }
-
-  private regexpLiteral({ source, flags, chunks, surrogate, set, names, matcher }: {
-    source: string; flags: string; chunks?: readonly string[] | null | undefined; surrogate?: number; set?: CharacterSetPattern
-    matcher?: MatcherData
-    names?: readonly string[] | undefined
-  }): Expression {
-    this.context.runtime.add('regexp')
-    const args: Expression[] = [{ kind: 'string', value: source }, { kind: 'string', value: flags }]
-    if (matcher) {
-      const encode = (data: MatcherData): Expression => typeof data === 'string' ? { kind: 'string', value: data }
-        : typeof data === 'number' ? { kind: 'number', value: data } : { kind: 'array', elements: data.map(encode) }
-      args.push({ kind: 'array', elements: [] }, { kind: 'number', value: 0 },
-        { kind: 'boolean', value: false }, { kind: 'boolean', value: false }, encode(matcher))
-      return call(name('ts_runtime_RegExp'), args)
-    }
-    if (chunks || surrogate !== undefined || set || names?.length) {
-      args.push({ kind: 'array', elements: (chunks ?? []).map((value) => ({ kind: 'string', value })) })
-    }
-    if (surrogate !== undefined || set || names?.length) args.push({ kind: 'number', value: surrogate ?? 0 })
-    if (set) {
-      args.push({
-        kind: 'array', elements: [
-          { kind: 'array', elements: set.ranges.map(value => ({ kind: 'string', value })) },
-          { kind: 'number', value: set.minimum }, { kind: 'number', value: set.maximum },
-          { kind: 'boolean', value: set.greedy }, { kind: 'boolean', value: set.start }, { kind: 'boolean', value: set.end },
-          { kind: 'boolean', value: set.emptyStart }, { kind: 'string', value: set.scanUnits },
-          ...set.sequences ? [{ kind: 'array' as const, elements: set.sequences.map(value => ({ kind: 'string' as const, value })) }] : [],
-        ],
-      })
-    }
-    if (names?.length) {
-      if (!set) args.push({ kind: 'boolean', value: false })
-      args.push({ kind: 'array', elements: names.map(value => ({ kind: 'string', value })) })
-    }
-    return call(name('ts_runtime_RegExp'), args)
   }
 
   reference(node: ts.Identifier, preserveSource = true): Expression {
