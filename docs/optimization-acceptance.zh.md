@@ -1,8 +1,16 @@
 # 自动优化验收台账
 
-[规格 144](../specs/144-automatic-optimization.md) 共 14 项。整体开放。固定基线为 `2436742a`。PF46 以前的增量数据见[研究记录](runtime-performance-research.zh.md)。主线未合并，未发布。
+[规格 144](../specs/144-automatic-optimization.md) 共 14 项。整体开放。固定基线为 `2436742a`。PF46 以前的增量数据见[研究记录](runtime-performance-research.zh.md)。主线提交 `c0aa336` 已合入自动优化与按需链接。整体性能目标仍需同一候选的配对实测。
 
-## 当前候选 Z
+## 证据范围
+
+| 问题 | 可核对的记录 |
+| --- | --- |
+| 哪些方法和数据进入脚本 | AE 的[逐入口报告](benchmark-data/tree-shaking-ae.json)与[依赖图](benchmark-data/runtime-graph-ae.json)，复现命令见[裁剪审计](benchmarks.zh.md#运行时裁剪审计) |
+| 运行时语义是否回退 | [AE 的 Test262 对照](benchmark-data/windows-ao-test262-ae.json)，分母、超时与复测见[运行时覆盖](runtime-coverage.zh.md) |
+| 部署体积和耗时是否达标 | [逐项检查](#逐项检查)保留各轮基线。AE 的脚本审计不能代替 Windows 部署实测 |
+
+## 历史候选 Z
 
 `4c01ce21c38b30261a5adc3cdcd67f533bd2c279`。[规格 149](../specs/149-automatic-intrinsic-demand.md) 使用 Y 为体积增量基线。默认从模块图中的属性访问、解构、字面量键和隐式协议推导方法需求。未知键、反射、全局脚本、外部宿主等未能证明安全时保留兼容路径。没有用户开关。
 
@@ -114,7 +122,7 @@
 | 环内有向边 | 1115 | 1075 |
 | 环内声明正文 B | 340844 | 305374 |
 
-剩余 304 个声明涉及动态读、转换和原型安装，31 个涉及二进制视图与构造器，12 个涉及 Promise 身份和能力创建。两组 JSON 双向递归各 2 个声明。另有 29 个声明在正文中引用自身，包括类的品牌判断。旧功能装配表还有 77、6、4 个模块的三个环。按默认、协议、私有存储、两者组合及功能装配分别[锁定内部边](../test/runtime-cycles.json)。
+剩余 304 个声明涉及动态读、转换和原型安装，31 个涉及二进制视图与构造器，12 个涉及 Promise 身份和能力创建。两组 JSON 双向递归各 2 个声明。另有 29 个声明在正文中引用自身，包括类的品牌判断。旧功能装配表还有 77、6、4 个模块的三个环。按默认、协议、私有存储、两者组合及功能装配分别锁定内部边。后续检查见[依赖图测试](../test/runtime-graph.test.js)。
 
 [单边移除模拟](benchmark-data/runtime-cuts-u.json)由 `node benchmark/runtime-cuts.js` 生成。304 个声明的分量有 987 条内部边，单独移除其中 264 条中的任一条可拆分它。影响最大的一条由 builtInPrototype 指向 installArrayPrototype，模拟后 65 个声明退出环，最大分量剩 239 个。后续须在数组原型首次可见前保证安装，并处理重入。直接删除调用会丢失方法。模拟数据不计入实际收益。
 

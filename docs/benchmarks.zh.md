@@ -6,15 +6,15 @@
 
 ## 运行时裁剪审计
 
-执行 `pnpm test` 后运行 `node benchmark/tree-shaking.js > audit.json`。按[规格 145](../specs/145-runtime-tree-shaking.md)比较固定参考和本地默认编译器。[逐入口结果](benchmark-data/tree-shaking-z.json)记录生成代码字节、全局运行时定义数、重复及未解析引用。探针与项目入口分开统计。部署口径和实际耗时见[验收台账](optimization-acceptance.zh.md)。
+AE 审计包括[含探针的 163 个入口](benchmark-data/tree-shaking-ae.json)和[依赖图](benchmark-data/runtime-graph-ae.json)。按 `receiverBaseline` 核对 `receiverDelta`，探针单列。国际化和启动字节可能重叠。动态回退见[规范 149](../specs/149-automatic-intrinsic-demand.md)。
 
-按[规格 149](../specs/149-automatic-intrinsic-demand.md)验证国际化默认按需激活。对照 Y 查看每项的 `demandDelta`、`previousIntlBytes`、`graph.intlBytes` 和 `graph.startupBytes`。后两项存在重叠。
+通过 `pnpm test` 后在仓库根目录运行以下命令。最后一项依赖 [tree-shaking.js](../benchmark/tree-shaking.js) 中列出的历史 Git 对象。缺少这些对象时可直接查阅归档报告。
 
-运行 `node benchmark/runtime-graph.js > graph.json` 获取[符号依赖与组件](benchmark-data/runtime-graph-z.json)。[规格 146](../specs/146-runtime-dependency-graph.md)说明如何追溯依赖、比较 145 参考与 R 两个版本、区分固定模板和宿主代码。原有 142 个入口、新增 Windows 入口和探针分开统计。
-
-按[规格 148](../specs/148-runtime-cycle-elimination.md)检查装配表、四种模板组合和默认产物。运行 `node benchmark/runtime-cuts.js` 复现[逐边拆环模拟](benchmark-data/runtime-cuts-z.json)。模拟不代表实际节省。
-
-[规格 147](../specs/147-intrinsic-protocols.md)新增 S 对照。`baselineBytes` 是 S 默认代码字节，`delta` 是相对 S 减少的字节。运行时图另列固定协议版本 `protocol`，可与 `generic`、`privateStorage` 比较相同根的可达范围。原有 142 个入口、新增两个 Windows 入口和 18 个探针分开统计。
+```sh
+node benchmark/runtime-graph.js > graph.json
+node benchmark/runtime-cuts.js > cuts.json
+node benchmark/tree-shaking.js > audit.json
+```
 
 ## 固定优化基线
 

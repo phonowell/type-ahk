@@ -10,7 +10,8 @@ Run from a tested, pushed main checkout. The checks require matching npm and Git
 
 ```sh
 git fetch origin main --tags &&
-current=$(pnpm view type-ahk version) &&
+test "$(git branch --show-current)" = main &&
+current=$(npm view type-ahk version --registry=https://registry.npmjs.org) &&
 test "v$current" = "$(git tag --list 'v0.0.*' --sort=-v:refname | head -1)" &&
 test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" &&
 version="0.0.$((${current##*.} + 1))" &&
@@ -24,7 +25,8 @@ Check that the version and its provenance are visible in npm and the GitHub Rele
 
 ```sh
 pnpm view "type-ahk@$version" version dist.integrity dist.attestations --json
-gh release view "v$version"
+git ls-remote origin refs/heads/main "refs/tags/v$version^{}"
+gh release view "v$version" --json url,assets
 ```
 
 ## Resume an interrupted release
@@ -34,5 +36,3 @@ After an accepted upload, the workflow allows about three minutes for npm to exp
 ## Restore npm trusted publishing
 
 The project uses the trusted publisher activated by `0.0.2`. To restore the connection if it is removed, open the package's **Settings** and select **Trusted publishing** → **GitHub Actions**. Enter `phonowell` as the owner, `type-ahk` as the repository, and `release.yml` as the workflow filename. Leave the environment blank and enable **Allow npm publish**. Save the configuration when the next release is ready. npm requires the first successful workflow publish within two days of creating a connection. [npm package settings](https://www.npmjs.com/package/type-ahk/access) · [npm trusted publisher expiry](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry)
-
-The `0.0.1` tarball was published manually to create the npm package. The `v0.0.1` workflow verified its integrity and created the GitHub Release. [First release](https://github.com/phonowell/type-ahk/releases/tag/v0.0.1)

@@ -2,7 +2,7 @@
 
 [返回基准测试](benchmarks.zh.md) · [English](benchmarks.md)
 
-以下各节按实验记录排列。每轮使用各自的基线，耗时变化不能跨轮相加。
+按实验保留 Windows 原始对照，固定基线的结论见[验收台账](optimization-acceptance.zh.md)。每轮使用各自的基线，耗时变化不能跨轮相加。
 
 ## 数组结果写入
 

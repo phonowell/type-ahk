@@ -4,15 +4,15 @@
 
 ## Runtime pruning audit
 
-Run `pnpm test` and then `node benchmark/tree-shaking.js > audit.json` from a checkout containing the [frozen reference](../specs/145-runtime-tree-shaking.md). The [entry report](benchmark-data/tree-shaking-z.json) records UTF-8 output bytes, runtime definitions, duplicates and unresolved references. Count probes separately. The [acceptance ledger](optimization-acceptance.zh.md) measures deployed bytes including dependencies and Windows execution time.
+The AE audit covers [163 entries including probes](benchmark-data/tree-shaking-ae.json) and a [dependency graph](benchmark-data/runtime-graph-ae.json). Compare `receiverDelta` against `receiverBaseline`. Report probes separately. Internationalization and startup bytes can overlap. See [spec 149](../specs/149-automatic-intrinsic-demand.md) for fallback behavior.
 
-[Spec 149](../specs/149-automatic-intrinsic-demand.md) checks default activation of internationalization. Compare each entry with Y using `demandDelta`, `previousIntlBytes`, `graph.intlBytes` and `graph.startupBytes`. The last two metrics overlap.
+After `pnpm test`, run the following from the repository root. The last command needs the historical Git objects listed in [tree-shaking.js](../benchmark/tree-shaking.js). If they are missing, use the archived report.
 
-Run `node benchmark/runtime-graph.js > graph.json` for the [symbol and component report](benchmark-data/runtime-graph-z.json). [Spec 146](../specs/146-runtime-dependency-graph.md) explains dependency paths and the extra comparison against R. Keep the original 142 entries separate from the new Windows fixture and probes.
-
-Follow [spec 148](../specs/148-runtime-cycle-elimination.md) to audit assembly, four template combinations and emitted declarations. Run `node benchmark/runtime-cuts.js` to reproduce the [single-edge simulations](benchmark-data/runtime-cuts-z.json). These estimates exclude actual deployment measurements.
-
-[Spec 147](../specs/147-intrinsic-protocols.md) adds a comparison with S. Each row reports S output as `baselineBytes` and bytes saved as `delta`. Compare the graph's `protocol` closure with `generic` and `privateStorage` for the same roots. Count the two extra Windows entries and 18 probes separately from the original 142 entries.
+```sh
+node benchmark/runtime-graph.js > graph.json
+node benchmark/runtime-cuts.js > cuts.json
+node benchmark/tree-shaking.js > audit.json
+```
 
 ## Fixed optimization reference
 

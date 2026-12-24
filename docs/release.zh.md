@@ -10,7 +10,8 @@
 
 ```sh
 git fetch origin main --tags &&
-current=$(pnpm view type-ahk version) &&
+test "$(git branch --show-current)" = main &&
+current=$(npm view type-ahk version --registry=https://registry.npmjs.org) &&
 test "v$current" = "$(git tag --list 'v0.0.*' --sort=-v:refname | head -1)" &&
 test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" &&
 version="0.0.$((${current##*.} + 1))" &&
@@ -24,7 +25,8 @@ git push origin "refs/tags/v$version"
 
 ```sh
 pnpm view "type-ahk@$version" version dist.integrity dist.attestations --json
-gh release view "v$version"
+git ls-remote origin refs/heads/main "refs/tags/v$version^{}"
+gh release view "v$version" --json url,assets
 ```
 
 ## 恢复中断的发布
@@ -34,5 +36,3 @@ npm 接受上传后，工作流会等待约三分钟，直到新版本可从公�
 ## 恢复 npm 可信发布
 
 项目使用由 `0.0.2` 激活的可信发布配置。如果连接被删除，在 npm 包的 **Settings** 中进入 **Trusted publishing**，选择 **GitHub Actions**。所有者填 `phonowell`，仓库填 `type-ahk`，工作流文件填 `release.yml`。环境留空，启用 **Allow npm publish**。在下一个版本准备就绪时保存配置。npm 要求新建连接后两天内完成首次工作流发布。 [npm 包设置](https://www.npmjs.com/package/type-ahk/access) · [可信发布配置的有效期](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry)
-
-`0.0.1` 的压缩包通过手动发布创建了 npm 包。随后 `v0.0.1` 工作流验证了包的完整性，并创建 GitHub Release。 [首个版本](https://github.com/phonowell/type-ahk/releases/tag/v0.0.1)
