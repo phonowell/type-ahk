@@ -149,6 +149,11 @@ English · [中文](README.zh.md)
 | 141 | [Global object](141-global-object.md) |
 | 142 | [Function constructor](142-function-constructor.md) |
 | 143 | [Literal eval](143-literal-eval.md) |
+| 144 | [Automatic optimization and acceptance](144-automatic-optimization.md) |
+| 145 | [Runtime tree shaking](145-runtime-tree-shaking.md) |
+| 146 | [Runtime dependency graph and assembly](146-runtime-dependency-graph.md) |
+| 147 | [Intrinsic protocols and public methods](147-intrinsic-protocols.md) |
+| 148 | [Runtime cycle elimination](148-runtime-cycle-elimination.md) |
 
 The Windows workspace launcher exercises multi-file TypeScript input, typed native GUI events, monitor selection, window placement, and EXE packaging together. [Example](../examples/workspace/main.ts)
 

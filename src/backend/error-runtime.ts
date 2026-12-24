@@ -66,9 +66,9 @@ ts_runtime_errorProperty(error, key) {
         member := error.ts_runtime_errorFields.Get(key, "")
         return member != "" && HasProp(error, member) ? error.%member% : ts_runtime_undefined()
     }
-    member := ts_runtime_classKey(key)
+    member := ts_runtime_memberKey(key)
     if ts_runtime_classStoredDescriptor(error, member)
-        return ts_runtime_classRead(error, member)
+        return ts_runtime_readClassSlot(error, member)
     if ObjHasOwnProp(error, "ts_runtime_prototypeOverride") && key != "stack"
         return ts_runtime_overriddenProperty(error, key, error)
     if key == "name" {
@@ -99,9 +99,9 @@ ts_runtime_errorSet(error, key, value) {
     }
     if HasProp(error, "ts_runtime_errorFields")
         member := error.ts_runtime_errorFields[key]
-    else if ts_runtime_classStoredDescriptor(error, ts_runtime_classKey(key)) ||
+    else if ts_runtime_classStoredDescriptor(error, ts_runtime_memberKey(key)) ||
         ObjHasOwnProp(error, "ts_runtime_prototypeOverride")
-        return ts_runtime_classWrite(error, ts_runtime_classKey(key), value)
+        return ts_runtime_classWrite(error, ts_runtime_memberKey(key), value)
     else if key == "errors"
         member := "Errors"
     else

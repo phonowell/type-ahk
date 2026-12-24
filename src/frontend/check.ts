@@ -12,7 +12,6 @@ export interface CompilerSession {
   host: ts.CompilerHost
   files: SourceFiles
   nativeDeclarations: string
-  nativeNumbers?: boolean
   javaScriptSourceType?: JavaScriptSourceType | undefined
   configErrors?: readonly ts.Diagnostic[]
   moduleFiles(): readonly string[]

@@ -13,14 +13,14 @@ const singletons = {
 } satisfies Record<string, RuntimeFunction>
 
 const families = [
-  [['Boolean', 'Number'], 'scalarIntrinsic', 'scalarIntrinsic'],
-  [Object.keys(errorConstructors), 'errorIntrinsic', 'errorIntrinsic'],
-  [binaryStorageConstructors, 'binaryIntrinsic', 'binaryIntrinsic'],
-  [keyedConstructors, 'keyedIntrinsic', 'keyedIntrinsic'],
-  [['WeakRef', 'FinalizationRegistry'], 'weakReferences', 'weakReferenceIntrinsic'],
-  [Object.keys(typedArrays), 'typedArrayIntrinsic', 'typedArrayIntrinsic'],
-  [['isFinite', 'isNaN', 'parseFloat', 'parseInt'], 'scalarIntrinsic', 'globalNumberIntrinsic'],
-  [uriGlobals, 'uri', 'uriIntrinsic'],
+  [['Boolean', 'Number'], 'scalarIntrinsic'],
+  [Object.keys(errorConstructors), 'errorIntrinsic'],
+  [binaryStorageConstructors, 'binaryIntrinsic'],
+  [keyedConstructors, 'keyedIntrinsic'],
+  [['WeakRef', 'FinalizationRegistry'], 'weakReferenceIntrinsic'],
+  [Object.keys(typedArrays), 'typedArrayIntrinsic'],
+  [['isFinite', 'isNaN', 'parseFloat', 'parseInt'], 'globalNumberIntrinsic'],
+  [uriGlobals, 'uriIntrinsic'],
 ] as const
 
 const globals = [
@@ -28,12 +28,7 @@ const globals = [
   ['eval', 'ts_runtime_evalIntrinsic()'] as const,
   ['Reflect', 'ts_runtime_reflectIntrinsic()'] as const,
   ...Object.entries(singletons).map(([key, helper]) => [key, `ts_runtime_${helper}()`] as const),
-  ...families.flatMap(([keys, , helper]) => [...keys].map(key => [key, `ts_runtime_${helper}("${key}")`] as const)),
-]
-
-export const globalObjectDependencies: RuntimeFunction[] = [
-  'intrinsicFunction', 'numberSpecial', 'reflect', 'functionPrototype',
-  ...new Set([...Object.values(singletons), ...families.map(([, helper]) => helper)]),
+  ...families.flatMap(([keys, helper]) => [...keys].map(key => [key, `ts_runtime_${helper}("${key}")`] as const)),
 ]
 
 export const globalObjectRuntime = `ts_runtime_globalObject() {
@@ -43,12 +38,12 @@ export const globalObjectRuntime = `ts_runtime_globalObject() {
 
 ts_runtime_createGlobalObject() {
     object := ts_runtime_RecordMap()
-    ts_runtime_intrinsicProperty(object, "globalThis", object, true, true)
+    ts_runtime_intrinsicProperty(object, "globalThis", object)
     ts_runtime_intrinsicProperty(object, "undefined", ts_runtime_undefined(), false, false)
     ts_runtime_intrinsicProperty(object, "NaN", ts_runtime_numberConstant("nan"), false, false)
     ts_runtime_intrinsicProperty(object, "Infinity", ts_runtime_numberConstant("positiveInfinity"), false, false)
 ${globals.map(([key, expression]) =>
-  `    ts_runtime_intrinsicProperty(object, "${key}", ${expression}, true, true)`).join('\n')}
+  `    ts_runtime_intrinsicProperty(object, "${key}", ${expression})`).join('\n')}
     return object
 }`
 

@@ -80,118 +80,118 @@ export const intlDateFormatRuntime = String.raw`class ts_runtime_IntlDateTimeFor
         if this.HasOwnProp("Interval") && this.Interval
             DllCall("icu\udtitvfmt_close", "Ptr", this.Interval, "CDecl")
     }
+}
 
-    ResolvedOptions(*) => this.Options.Clone()
-    Format(value := unset, extra*) => ts_runtime_intlTranslateDigits(this.Read(ts_runtime_intlDateTime(value?), 0), this.Digits)
+ts_runtime_IntlDateTimeFormat_ResolvedOptions(self, *) => self.Options.Clone()
+ts_runtime_IntlDateTimeFormat_Format(self, value := unset, extra*) => ts_runtime_intlTranslateDigits(ts_runtime_IntlDateTimeFormat_Read(self, ts_runtime_intlDateTime(value?), 0), self.Digits)
 
-    FormatToParts(value := unset, extra*) {
-        return ts_runtime_intlDigitParts(this.Parts(ts_runtime_intlDateTime(value?)), this.Digits)
-    }
+ts_runtime_IntlDateTimeFormat_FormatToParts(self, value := unset, extra*) {
+    return ts_runtime_intlDigitParts(ts_runtime_IntlDateTimeFormat_Parts(self, ts_runtime_intlDateTime(value?)), self.Digits)
+}
 
-    FormatRange(first := unset, last := unset, extra*) {
-        if !IsSet(first) || !IsSet(last) || first == ts_runtime_undefined() || last == ts_runtime_undefined()
-            throw TypeError("Date interval endpoints are required")
-        start := ts_runtime_intlDateTime(first, true)
-        finish := ts_runtime_intlDateTime(last, true)
-        return ts_runtime_intlTranslateDigits(start == finish ? this.Read(start, 0) : this.RangeText(start, finish), this.Digits)
-    }
+ts_runtime_IntlDateTimeFormat_FormatRange(self, first := unset, last := unset, extra*) {
+    if !IsSet(first) || !IsSet(last) || first == ts_runtime_undefined() || last == ts_runtime_undefined()
+        throw TypeError("Date interval endpoints are required")
+    start := ts_runtime_intlDateTime(first, true)
+    finish := ts_runtime_intlDateTime(last, true)
+    return ts_runtime_intlTranslateDigits(start == finish ? ts_runtime_IntlDateTimeFormat_Read(self, start, 0) : ts_runtime_IntlDateTimeFormat_RangeText(self, start, finish), self.Digits)
+}
 
-    FormatRangeToParts(first := unset, last := unset, extra*) {
-        if !IsSet(first) || !IsSet(last) || first == ts_runtime_undefined() || last == ts_runtime_undefined()
-            throw TypeError("Date interval endpoints are required")
-        start := ts_runtime_intlDateTime(first, true)
-        finish := ts_runtime_intlDateTime(last, true)
-        text := start == finish ? this.Read(start, 0) : this.RangeText(start, finish)
-        return ts_runtime_intlDigitParts(ts_runtime_intlDateRangeParts(text, this.Parts(start), this.Parts(finish)), this.Digits)
-    }
+ts_runtime_IntlDateTimeFormat_FormatRangeToParts(self, first := unset, last := unset, extra*) {
+    if !IsSet(first) || !IsSet(last) || first == ts_runtime_undefined() || last == ts_runtime_undefined()
+        throw TypeError("Date interval endpoints are required")
+    start := ts_runtime_intlDateTime(first, true)
+    finish := ts_runtime_intlDateTime(last, true)
+    text := start == finish ? ts_runtime_IntlDateTimeFormat_Read(self, start, 0) : ts_runtime_IntlDateTimeFormat_RangeText(self, start, finish)
+    return ts_runtime_intlDigitParts(ts_runtime_intlDateRangeParts(text, ts_runtime_IntlDateTimeFormat_Parts(self, start), ts_runtime_IntlDateTimeFormat_Parts(self, finish)), self.Digits)
+}
 
-    Read(time, fields) {
+ts_runtime_IntlDateTimeFormat_Read(self, time, fields) {
+    status := 0
+    capacity := 128
+    Loop {
+        output := Buffer(capacity * 2)
+        size := DllCall("icu\udat_formatForFields", "Ptr", self.Handle, "Double", time, "Ptr", output,
+            "Int", capacity, "Ptr", fields, "Int*", &status, "CDecl Int")
+        if status != 15 {
+            ts_runtime_intlCheck(status, "format a date")
+            return size ? StrGet(output, size, "UTF-16") : ""
+        }
+        capacity := size + 1
         status := 0
-        capacity := 128
-        Loop {
-            output := Buffer(capacity * 2)
-            size := DllCall("icu\udat_formatForFields", "Ptr", this.Handle, "Double", time, "Ptr", output,
-                "Int", capacity, "Ptr", fields, "Int*", &status, "CDecl Int")
-            if status != 15 {
-                ts_runtime_intlCheck(status, "format a date")
-                return size ? StrGet(output, size, "UTF-16") : ""
-            }
-            capacity := size + 1
-            status := 0
-        }
     }
+}
 
-    Parts(time) {
+ts_runtime_IntlDateTimeFormat_Parts(self, time) {
+    status := 0
+    fields := DllCall("icu\ufieldpositer_open", "Int*", &status, "CDecl Ptr")
+    try {
+        ts_runtime_intlCheck(status, "open a date field iterator")
+        text := ts_runtime_IntlDateTimeFormat_Read(self, time, fields)
+        spans := Map()
+        start := 0
+        finish := 0
+        while (field := DllCall("icu\ufieldpositer_next", "Ptr", fields, "Int*", &start, "Int*", &finish, "CDecl Int")) >= 0 {
+            if start < finish
+                spans[start] := [finish, ts_runtime_intlDateField(field)]
+        }
+        parts := []
+        index := 0
+        for start, span in spans {
+            if start < index
+                continue
+            if start > index
+                parts.Push(ts_runtime_RecordMap("type", "literal", "value", SubStr(text, index + 1, start - index)))
+            parts.Push(ts_runtime_RecordMap("type", span[2], "value", SubStr(text, start + 1, span[1] - start)))
+            index := span[1]
+        }
+        if index < StrLen(text)
+            parts.Push(ts_runtime_RecordMap("type", "literal", "value", SubStr(text, index + 1)))
+        return parts
+    } finally {
+        if fields
+            DllCall("icu\ufieldpositer_close", "Ptr", fields, "CDecl")
+    }
+}
+
+ts_runtime_IntlDateTimeFormat_RangeText(self, first, last) {
+    single := ts_runtime_IntlDateTimeFormat_Read(self, first, 0)
+    ending := ts_runtime_IntlDateTimeFormat_Read(self, last, 0)
+    if single == ending
+        return single
+    text := ts_runtime_IntlDateTimeFormat_IntervalText(self, first, last)
+    if text != single && text != ending
+        return text
+    ; Older ICU compares only whole seconds when selecting an interval pattern.
+    probe := first + 10000
+    other := ts_runtime_IntlDateTimeFormat_Read(self, probe, 0)
+    sample := ts_runtime_IntlDateTimeFormat_IntervalText(self, first, probe)
+    separator := " – "
+    if SubStr(sample, 1, StrLen(single)) == single && SubStr(sample, -StrLen(other)) == other &&
+        StrLen(sample) > StrLen(single) + StrLen(other)
+        separator := SubStr(sample, StrLen(single) + 1, StrLen(sample) - StrLen(single) - StrLen(other))
+    return single . separator . ending
+}
+
+ts_runtime_IntlDateTimeFormat_IntervalText(self, first, last) {
+    if !self.HasOwnProp("Interval") {
         status := 0
-        fields := DllCall("icu\ufieldpositer_open", "Int*", &status, "CDecl Ptr")
-        try {
-            ts_runtime_intlCheck(status, "open a date field iterator")
-            text := this.Read(time, fields)
-            spans := Map()
-            start := 0
-            finish := 0
-            while (field := DllCall("icu\ufieldpositer_next", "Ptr", fields, "Int*", &start, "Int*", &finish, "CDecl Int")) >= 0 {
-                if start < finish
-                    spans[start] := [finish, ts_runtime_intlDateField(field)]
-            }
-            parts := []
-            index := 0
-            for start, span in spans {
-                if start < index
-                    continue
-                if start > index
-                    parts.Push(ts_runtime_RecordMap("type", "literal", "value", SubStr(text, index + 1, start - index)))
-                parts.Push(ts_runtime_RecordMap("type", span[2], "value", SubStr(text, start + 1, span[1] - start)))
-                index := span[1]
-            }
-            if index < StrLen(text)
-                parts.Push(ts_runtime_RecordMap("type", "literal", "value", SubStr(text, index + 1)))
-            return parts
-        } finally {
-            if fields
-                DllCall("icu\ufieldpositer_close", "Ptr", fields, "CDecl")
-        }
+        self.Interval := DllCall("icu\udtitvfmt_open", "AStr", self.LocaleId, "WStr", self.Skeleton, "Int", -1,
+            "WStr", self.Zone, "Int", -1, "Int*", &status, "CDecl Ptr")
+        ts_runtime_intlCheck(status, "open a date interval formatter")
     }
-
-    RangeText(first, last) {
-        single := this.Read(first, 0)
-        ending := this.Read(last, 0)
-        if single == ending
-            return single
-        text := this.IntervalText(first, last)
-        if text != single && text != ending
-            return text
-        ; Older ICU compares only whole seconds when selecting an interval pattern.
-        probe := first + 10000
-        other := this.Read(probe, 0)
-        sample := this.IntervalText(first, probe)
-        separator := " – "
-        if SubStr(sample, 1, StrLen(single)) == single && SubStr(sample, -StrLen(other)) == other &&
-            StrLen(sample) > StrLen(single) + StrLen(other)
-            separator := SubStr(sample, StrLen(single) + 1, StrLen(sample) - StrLen(single) - StrLen(other))
-        return single . separator . ending
-    }
-
-    IntervalText(first, last) {
-        if !this.HasOwnProp("Interval") {
-            status := 0
-            this.Interval := DllCall("icu\udtitvfmt_open", "AStr", this.LocaleId, "WStr", this.Skeleton, "Int", -1,
-                "WStr", this.Zone, "Int", -1, "Int*", &status, "CDecl Ptr")
-            ts_runtime_intlCheck(status, "open a date interval formatter")
+    status := 0
+    capacity := 128
+    Loop {
+        output := Buffer(capacity * 2)
+        size := DllCall("icu\udtitvfmt_format", "Ptr", self.Interval, "Double", first, "Double", last,
+            "Ptr", output, "Int", capacity, "Ptr", 0, "Int*", &status, "CDecl Int")
+        if status != 15 {
+            ts_runtime_intlCheck(status, "format a date interval")
+            return size ? StrGet(output, size, "UTF-16") : ""
         }
+        capacity := size + 1
         status := 0
-        capacity := 128
-        Loop {
-            output := Buffer(capacity * 2)
-            size := DllCall("icu\udtitvfmt_format", "Ptr", this.Interval, "Double", first, "Double", last,
-                "Ptr", output, "Int", capacity, "Ptr", 0, "Int*", &status, "CDecl Int")
-            if status != 15 {
-                ts_runtime_intlCheck(status, "format a date interval")
-                return size ? StrGet(output, size, "UTF-16") : ""
-            }
-            capacity := size + 1
-            status := 0
-        }
     }
 }
 
@@ -202,7 +202,7 @@ ts_runtime_intlDateTimeFormatSupportedLocales(locales := unset, options := unset
 ts_runtime_intlDateString(defaults, value, locales := unset, options := unset, extra*) {
     if !ts_runtime_numberIsFinite(value.Time)
         return "Invalid Date"
-    return ts_runtime_IntlDateTimeFormat(locales?, options?, defaults).Format(value)
+    return ts_runtime_IntlDateTimeFormat_Format(ts_runtime_IntlDateTimeFormat(locales?, options?, defaults), value)
 }
 
 ts_runtime_intlDateTime(value := unset, required := false) {

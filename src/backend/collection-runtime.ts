@@ -267,7 +267,17 @@ ts_runtime_arraySearch(items, reverse, includes, searched := unset, start := uns
         ; Native enumeration avoids two slot lookups per element. A string
         ; inequality rejects a candidate cheaply, while equality still needs
         ; the complete UTF-16 comparison for embedded NULs.
-        if !reverse && position == 0 && searched is String {
+        if !reverse && position == 0 && searched is Float && searched == searched && items.Length == length {
+            position := length
+            for slot, value in items {
+                if !IsSet(value) {
+                    position := slot - 1
+                    break
+                }
+                if value is Float && value == searched
+                    return includes ? true : Float(slot - 1)
+            }
+        } else if !reverse && position == 0 && searched is String {
             for slot, value in items {
                 if slot > length
                     return includes ? false : -1.0
@@ -358,7 +368,22 @@ export const arraySliceRuntime = `ts_runtime_arraySlice(items, start := unset, f
     first := ts_runtime_relativeIndex(first, length)
     last := ts_runtime_relativeIndex(last, length)
     count := Max(0, last - first)
-    result := ts_runtime_arraySpeciesCreate(items, count)
+    constructor := ts_runtime_arrayIsArray(items) ? ts_runtime_arraySpeciesConstructor(items, &fresh) : 0
+    ; Check after species resolution. Argument conversions and the constructor
+    ; can change the source, its prototype and its length.
+    if constructor && fresh && Type(items) == "Array" && !ObjOwnPropCount(items) && !ts_runtime_arrayHasIndexedPrototype()
+        && first + count <= items.Length && count <= 16777216 {
+        if first == 0 && count == items.Length
+            return items.Clone()
+        result := ts_runtime_arrayCreate(Float(count))
+        base := Integer(first)
+        Loop count {
+            if items.Has(base + A_Index)
+                result[A_Index] := items[base + A_Index]
+        }
+        return result
+    }
+    result := constructor ? ts_runtime_construct(constructor, Float(count)) : ts_runtime_arrayCreate(Float(count))
     Loop count {
         index := Integer(first) + A_Index - 1
         if ts_runtime_arrayLikeReadPresent(items, index, &value)

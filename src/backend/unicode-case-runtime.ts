@@ -1,7 +1,33 @@
 import { casedData, caseIgnorableData, lowercaseData, unicodeCaseLicense, uppercaseData } from './unicode-case-data.js'
 
+// Encode runs of single-code-point mappings with a constant stride
+// and delta. Keep full expansions and isolated entries verbatim.
+function packMappings(data: string): string {
+  const rows = data.split(';').filter(Boolean).map(row => {
+    const [key, value] = row.split(':')
+    const point = parseInt(key!, 16)
+    return { row, point, delta: value!.includes(' ') ? NaN : parseInt(value!, 16) - point }
+  })
+  const result: string[] = []
+  for (let i = 0; i < rows.length;) {
+    const first = rows[i]!
+    const stride = (rows[i + 1]?.point ?? 0) - first.point
+    let end = i + 1
+    while (end < rows.length && rows[end]!.delta === first.delta &&
+      rows[end]!.point === first.point + (end - i) * stride) end++
+    if (end - i >= 3) {
+      result.push([first.point, stride, end - i, first.delta].join(':'))
+      i = end
+    } else {
+      result.push(first.row)
+      i++
+    }
+  }
+  return result.join(';')
+}
+
 function dataLoader(name: string, parse: string, data: string): string {
-  const chunks = data.match(/.{1,1024}/g)!
+  const chunks = (parse === 'caseMappings' ? packMappings(data) : data).match(/.{1,1024}/g)!
   return [
     'ts_runtime_' + name + '() {',
     ...chunks.map((chunk, index) => '    data ' + (index === 0 ? ':=' : '.=') + ' "' + chunk + '"'),
@@ -56,6 +82,14 @@ ts_runtime_caseMappings(data) {
     result := Map()
     for row in StrSplit(RTrim(data, ";"), ";") {
         parts := StrSplit(row, ":")
+        if parts.Length == 4 {
+            point := Integer(parts[1])
+            Loop Integer(parts[3]) {
+                result[point] := Chr(point + parts[4])
+                point += parts[2]
+            }
+            continue
+        }
         text := ""
         for point in StrSplit(parts[2], " ")
             text .= Chr(Integer("0x" . point))

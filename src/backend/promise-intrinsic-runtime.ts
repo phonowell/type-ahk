@@ -1,33 +1,30 @@
+import { installMethods } from './method-table.js'
 const staticMethods = [
   ['all', 1], ['allSettled', 1], ['any', 1], ['race', 1],
   ['reject', 1], ['resolve', 1], ['withResolvers', 0],
 ] as const
-const methodDefinitions = staticMethods.map(([key, length]) => {
-  return `    ts_runtime_intrinsicProperty(constructor, "${key}", ts_runtime_IntrinsicFunction("${key}", ${length}.0, ts_runtime_promiseStatic.Bind("${key}"), false, true), true, true)`
-}).join('\n')
+const methodDefinitions = installMethods('constructor', staticMethods.map(([key, length]) =>
+  [key, length, `ts_runtime_promiseStatic.Bind("${key}")`]), true)
 
-export const promiseIntrinsicRuntime = `ts_runtime_promiseIntrinsic() {
-    static constructor := ts_runtime_newPromiseIntrinsic()
-    return constructor
-}
+export const promiseIntrinsicRuntime = `ts_runtime_promiseIntrinsic() => ts_runtime_installedPrototype("Promise").ts_runtime_originalConstructor
 
-ts_runtime_newPromiseIntrinsic() {
+ts_runtime_installPromise() {
     constructor := ts_runtime_IntrinsicFunction("Promise", 1.0, ts_runtime_callPromise, ts_runtime_newPromise)
     constructor.NativeClass := ts_runtime_Promise
     constructor.ts_runtime_validateArguments := ts_runtime_validatePromiseExecutor
-    constructor.ts_runtime_classBaseFactory := ts_runtime_promiseClassBase
+    constructor.ts_runtime_classBaseFactory := ts_runtime_promiseClassBase.Bind(constructor)
     prototype := ts_runtime_builtInPrototype("Promise")
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
 ${methodDefinitions}
     species := ts_runtime_IntrinsicFunction("get [Symbol.species]", 0.0, ts_runtime_promiseSpecies, false, true)
     constructor.StoreDescriptor(ts_runtime_wellKnownSymbol("species"),
         Map("get", species, "set", ts_runtime_undefined(), "enumerable", false, "configurable", true))
-    ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
-    ts_runtime_intrinsicProperty(prototype, "then", ts_runtime_IntrinsicFunction("then", 2.0, ts_runtime_promiseInvokeThen, false, true), true, true)
-    ts_runtime_intrinsicProperty(prototype, "catch", ts_runtime_IntrinsicFunction("catch", 1.0, ts_runtime_promiseInvokeCatch, false, true), true, true)
-    ts_runtime_intrinsicProperty(prototype, "finally", ts_runtime_IntrinsicFunction("finally", 1.0, ts_runtime_promiseInvokeFinally, false, true), true, true)
+    ts_runtime_intrinsicProperty(prototype, "constructor", constructor)
+    ts_runtime_intrinsicProperty(prototype, "then", ts_runtime_IntrinsicFunction("then", 2.0, ts_runtime_promiseInvokeThen, false, true))
+    ts_runtime_intrinsicProperty(prototype, "catch", ts_runtime_IntrinsicFunction("catch", 1.0, ts_runtime_promiseInvokeCatch, false, true))
+    ts_runtime_intrinsicProperty(prototype, "finally", ts_runtime_IntrinsicFunction("finally", 1.0, ts_runtime_promiseInvokeFinally, false, true))
     ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("toStringTag"), "Promise", false, true)
-    return constructor
+    prototype.ts_runtime_originalConstructor := constructor
 }
 
 ts_runtime_callPromise(*) {
@@ -36,17 +33,17 @@ ts_runtime_callPromise(*) {
 
 ts_runtime_promiseSpecies(receiver, *) => receiver
 
-ts_runtime_promiseClassBase() {
-    static adapter := ts_runtime_createPromiseClassBase()
+ts_runtime_promiseClassBase(ctor) {
+    static adapter := ts_runtime_createPromiseClassBase(ctor)
     return adapter
 }
 
-ts_runtime_createPromiseClassBase() {
-    adapter := ts_runtime_createClass(ts_runtime_Promise)
-    adapter.Prototype.DefineProp("ts_runtime_builtinPrototype", {Value: "Promise"})
-    adapter.DefineProp("ts_runtime_builtinConstructor", {Value: ts_runtime_promiseIntrinsic()})
-    ts_runtime_defineClassMethod(adapter.Prototype, "__New", ts_runtime_superPromise)
-    return adapter
+ts_runtime_createPromiseClassBase(ctor) {
+    base := ts_runtime_allocateClass(ctor.NativeClass)
+    base.Prototype.DefineProp("ts_runtime_builtinPrototype", {Value: "Promise"})
+    base.DefineProp("ts_runtime_builtinConstructor", {Value: ctor})
+    ts_runtime_defineClassMethod(base.Prototype, "__New", ts_runtime_superPromise)
+    return base
 }
 
 ts_runtime_superPromise(receiver, executor := unset, *) {

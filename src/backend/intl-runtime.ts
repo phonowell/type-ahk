@@ -1,6 +1,26 @@
 import { languageGroups, numberingDigits } from './locale-data.js'
 import { intlAliasRuntime } from './intl-alias-runtime.js'
 
+const languages = Object.entries(languageGroups).map(([suffix, codes]) => {
+  const label = suffix.slice(0, 1).toUpperCase() + suffix.slice(1, 5) + suffix.slice(5).toUpperCase()
+  if (!/^[a-z]{3}( [a-z]{3})*$/.test(codes)) throw new Error('Unexpected CLDR language code')
+  // Base 30, least significant digit first. Lowercase range continues,
+  // uppercase range terminates. Both avoid AHK quotes and escape marks.
+  let last = -1
+  return label + ':' + codes.split(' ').map(code => {
+    const index = [...code].reduce((n, c) => n * 26 + c.charCodeAt(0) - 97, 0)
+    let gap = index - last
+    if (gap <= 0) throw new Error('Unsorted CLDR language group')
+    last = index
+    let encoded = ''
+    while (gap >= 30) {
+      encoded += String.fromCharCode(97 + gap % 30)
+      gap = Math.floor(gap / 30)
+    }
+    return encoded + String.fromCharCode(65 + gap)
+  }).join('')
+}).join(';')
+
 export const intlLocaleRuntime = String.raw`class ts_runtime_IntlLocale {
     __New(tag := unset, options := unset, extra*) {
         tag := ts_runtime_intlUnwrap(tag ?? ts_runtime_undefined())
@@ -18,35 +38,36 @@ export const intlLocaleRuntime = String.raw`class ts_runtime_IntlLocale {
         this.Keywords := ts_runtime_intlKeywords(this.Tag)
     }
 
-    ToString(*) => this.Tag
     ts_runtime_toStringMember(*) => this.Tag
-    Maximize(*) => ts_runtime_IntlLocale(ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(this.Id, "addLikelySubtags"), this.Tag))
-
-    Minimize(*) {
-        maximal := this.Maximize()
-        if !RegExMatch(maximal.Tag, "^([a-z]+)-([A-Z][a-z]{3})-([A-Z]{2}|[0-9]{3})(.*)$", &fields)
-            return maximal
-        for suffix in ["", "-" . fields[3], "-" . fields[2]] {
-            trial := ts_runtime_IntlLocale(fields[1] . suffix . fields[4])
-            if trial.Maximize().Tag == maximal.Tag
-                return trial
-        }
-        return maximal
-    }
-
-    Language => ts_runtime_intlLocalePart(this.Id, "getLanguage")
-    Script => ts_runtime_intlLocalePart(this.Id, "getScript")
-    Region => ts_runtime_intlLocalePart(this.Id, "getCountry")
-    BaseName => ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(this.Id, "getBaseName"))
-    Variants => RegExMatch(this.BaseName, "^(?:[a-z]+)(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?-((?:[0-9][a-z0-9]{3}|[a-z0-9]{5,8})(?:-.+)?)$", &variants)
-        ? variants[1] : ts_runtime_undefined()
-    Calendar => this.Keywords.Get("ca", ts_runtime_undefined())
-    Collation => this.Keywords.Get("co", ts_runtime_undefined())
-    HourCycle => this.Keywords.Get("hc", ts_runtime_undefined())
-    CaseFirst => this.Keywords.Get("kf", ts_runtime_undefined())
-    Numeric => this.Keywords.Get("kn", "false") == ""
-    NumberingSystem => this.Keywords.Get("nu", ts_runtime_undefined())
 }
+
+ts_runtime_IntlLocale_ToString(self, *) => self.Tag
+ts_runtime_IntlLocale_Maximize(self, *) => ts_runtime_IntlLocale(ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(self.Id, "addLikelySubtags"), self.Tag))
+
+ts_runtime_IntlLocale_Minimize(self, *) {
+    maximal := ts_runtime_IntlLocale_Maximize(self)
+    if !RegExMatch(maximal.Tag, "^([a-z]+)-([A-Z][a-z]{3})-([A-Z]{2}|[0-9]{3})(.*)$", &fields)
+        return maximal
+    for suffix in ["", "-" . fields[3], "-" . fields[2]] {
+        trial := ts_runtime_IntlLocale(fields[1] . suffix . fields[4])
+        if ts_runtime_IntlLocale_Maximize(trial).Tag == maximal.Tag
+            return trial
+    }
+    return maximal
+}
+
+ts_runtime_IntlLocale_Language(self, *) => ts_runtime_intlLocalePart(self.Id, "getLanguage")
+ts_runtime_IntlLocale_Script(self, *) => ts_runtime_intlLocalePart(self.Id, "getScript")
+ts_runtime_IntlLocale_Region(self, *) => ts_runtime_intlLocalePart(self.Id, "getCountry")
+ts_runtime_IntlLocale_BaseName(self, *) => ts_runtime_intlLanguageTag(ts_runtime_intlLocalePart(self.Id, "getBaseName"))
+ts_runtime_IntlLocale_Variants(self, *) => RegExMatch(ts_runtime_IntlLocale_BaseName(self), "^(?:[a-z]+)(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?-((?:[0-9][a-z0-9]{3}|[a-z0-9]{5,8})(?:-.+)?)$", &variants)
+    ? variants[1] : ts_runtime_undefined()
+ts_runtime_IntlLocale_Calendar(self, *) => self.Keywords.Get("ca", ts_runtime_undefined())
+ts_runtime_IntlLocale_Collation(self, *) => self.Keywords.Get("co", ts_runtime_undefined())
+ts_runtime_IntlLocale_HourCycle(self, *) => self.Keywords.Get("hc", ts_runtime_undefined())
+ts_runtime_IntlLocale_CaseFirst(self, *) => self.Keywords.Get("kf", ts_runtime_undefined())
+ts_runtime_IntlLocale_Numeric(self, *) => self.Keywords.Get("kn", "false") == ""
+ts_runtime_IntlLocale_NumberingSystem(self, *) => self.Keywords.Get("nu", ts_runtime_undefined())
 
 ts_runtime_intlKeywords(tag, &other := unset, &attributes := unset) {
     keys := Map()
@@ -133,9 +154,12 @@ ${intlAliasRuntime}
 
 ts_runtime_intlLocaleId(tag) {
     ts_runtime_loadIcu()
-    if !RegExMatch(tag, "\A(?:[a-zA-Z]{2,3}|[a-zA-Z]{5,8})(?:-[a-zA-Z]{4})?(?:-[a-zA-Z]{2}|-[0-9]{3})?(?:-(?:[a-zA-Z0-9]{5,8}|[0-9][a-zA-Z0-9]{3}))*(?:-[a-zA-Z0-9](?:-[a-zA-Z0-9]{1,8})+)?\z")
+    if !RegExMatch(tag, "\A[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*\z")
         throw ts_runtime_RangeError("Invalid language tag")
-    tag := ts_runtime_intlCanonicalInput(tag)
+    return ts_runtime_icuId(ts_runtime_intlCanonicalInput(tag))
+}
+
+ts_runtime_icuId(tag) {
     capacity := Max(256, StrLen(tag) * 2 + 1)
     output := Buffer(capacity)
     parsed := 0
@@ -177,12 +201,30 @@ ts_runtime_intlLanguageTag(id, original := "") {
 }
 
 ts_runtime_intlLanguageDefault(language) {
-    static defaults := Map()
-    if !defaults.Count {
-${Object.entries(languageGroups).map(([suffix, codes]) =>
-    `        for code in StrSplit("${codes}", " ")\n            defaults[code] := "${suffix.slice(0, 1).toUpperCase() + suffix.slice(1, 5) + suffix.slice(5).toUpperCase()}"`).join('\n')}
+    static defaults := []
+    if !defaults.Length {
+${languages.match(/.{1,1024}/g)!.map((chunk, i) => `        data ${i ? '.=' : ':='} "${chunk}"`).join('\n')}
+        table := []
+        table.Length := 17576
+        for row in StrSplit(data, ";") {
+            pair := StrSplit(row, ":")
+            slot := 0, scale := 1
+            Loop Parse pair[2] {
+                digit := Ord(A_LoopField)
+                if digit >= 97 {
+                    slot += (digit - 97) * scale
+                    scale *= 30
+                } else {
+                    slot += (digit - 65) * scale
+                    table[slot] := pair[1]
+                    scale := 1
+                }
+            }
+        }
+        defaults := table
     }
-    return defaults.Get(language, "")
+    slot := (Ord(language) - 97) * 676 + (Ord(SubStr(language, 2)) - 97) * 26 + Ord(SubStr(language, 3)) - 96
+    return defaults.Has(slot) ? defaults[slot] : ""
 }
 
 ts_runtime_intlLocalePart(id, operation) {
@@ -229,8 +271,26 @@ ts_runtime_loadIcu() {
     return handle
 }`
 
+const digitSets = Object.entries(numberingDigits).map(([system, digits]) => {
+  const first = digits.codePointAt(0)!
+  const contiguous = [...digits].length === 10 && [...digits].every((c, i) => c.codePointAt(0) === first + i)
+  return JSON.stringify(system) + ',' + (contiguous ? first : JSON.stringify(digits))
+}).join(',')
+
 export const intlLocalesRuntime = String.raw`ts_runtime_intlDigitSets() {
-    static digits := Map(${Object.entries(numberingDigits).flat().map(value => JSON.stringify(value)).join(', ')})
+    static digits := 0
+    if !digits {
+        sets := Map(${digitSets})
+        for system, first in sets {
+            if first is Integer {
+                text := ""
+                Loop 10
+                    text .= Chr(first + A_Index - 1)
+                sets[system] := text
+            }
+        }
+        digits := sets
+    }
     return digits
 }
 
@@ -393,36 +453,36 @@ export const intlSegmenterRuntime = String.raw`class ts_runtime_IntlSegmenter {
         this.Granularity := ts_runtime_intlChoice(options ?? ts_runtime_undefined(), "granularity", "grapheme", types)
         this.BreakType := types[this.Granularity]
     }
+}
 
-    ResolvedOptions(*) {
-        return ts_runtime_RecordMap("locale", ts_runtime_intlLanguageTag(this.LocaleId), "granularity", this.Granularity)
-    }
+ts_runtime_IntlSegmenter_ResolvedOptions(self, *) {
+    return ts_runtime_RecordMap("locale", ts_runtime_intlLanguageTag(self.LocaleId), "granularity", self.Granularity)
+}
 
-    Segment(value := unset, extra*) {
-        input := ts_runtime_stringCoerce(value ?? ts_runtime_undefined())
-        status := 0
-        boundaries := []
-        iterator := DllCall("icu\ubrk_open", "Int", this.BreakType, "AStr", this.LocaleId,
-            "Ptr", StrPtr(input), "Int", StrLen(input), "Int*", &status, "CDecl Ptr")
-        try {
-            ts_runtime_intlCheck(status, "create a text break iterator")
-            start := DllCall("icu\ubrk_first", "Ptr", iterator, "CDecl Int")
-            while (finish := DllCall("icu\ubrk_next", "Ptr", iterator, "CDecl Int")) >= 0 {
-                isWord := this.BreakType == 1 && DllCall("icu\ubrk_getRuleStatus", "Ptr", iterator, "CDecl Int") >= 100
-                boundaries.Push([start, finish, isWord])
-                start := finish
-            }
-        } finally {
-            if iterator
-                DllCall("icu\ubrk_close", "Ptr", iterator, "CDecl")
+ts_runtime_IntlSegmenter_Segment(self, value := unset, extra*) {
+    input := ts_runtime_stringCoerce(value ?? ts_runtime_undefined())
+    status := 0
+    boundaries := []
+    iterator := DllCall("icu\ubrk_open", "Int", self.BreakType, "AStr", self.LocaleId,
+        "Ptr", StrPtr(input), "Int", StrLen(input), "Int*", &status, "CDecl Ptr")
+    try {
+        ts_runtime_intlCheck(status, "create a text break iterator")
+        start := DllCall("icu\ubrk_first", "Ptr", iterator, "CDecl Int")
+        while (finish := DllCall("icu\ubrk_next", "Ptr", iterator, "CDecl Int")) >= 0 {
+            isWord := self.BreakType == 1 && DllCall("icu\ubrk_getRuleStatus", "Ptr", iterator, "CDecl Int") >= 100
+            boundaries.Push([start, finish, isWord])
+            start := finish
         }
-        word := this.BreakType == 1
-        static prototype := ts_runtime_segmentsPrototype()
-        segments := ts_runtime_RecordMap()
-        segments.PrototypeLink := prototype
-        segments.ts_runtime_segments := {Input: input, Boundaries: boundaries, Word: word}
-        return segments
+    } finally {
+        if iterator
+            DllCall("icu\ubrk_close", "Ptr", iterator, "CDecl")
     }
+    word := self.BreakType == 1
+    static prototype := ts_runtime_segmentsPrototype()
+    segments := ts_runtime_RecordMap()
+    segments.PrototypeLink := prototype
+    segments.ts_runtime_segments := {Input: input, Boundaries: boundaries, Word: word}
+    return segments
 }
 
 ts_runtime_intlSegmenterSupportedLocales(locales := unset, options := unset, extra*) {
@@ -502,43 +562,43 @@ export const intlListFormatRuntime = String.raw`class ts_runtime_IntlListFormat 
         for field in ["2", "start", "middle", "end"]
             this.Patterns[field] := ts_runtime_intlListPattern(this.LocaleId, style, field)
     }
+}
 
-    ResolvedOptions(*) => ts_runtime_RecordMap("locale", ts_runtime_intlLanguageTag(this.LocaleId),
-        "type", this.Type, "style", this.Style)
+ts_runtime_IntlListFormat_ResolvedOptions(self, *) => ts_runtime_RecordMap("locale", ts_runtime_intlLanguageTag(self.LocaleId),
+    "type", self.Type, "style", self.Style)
 
-    Format(list := unset, extra*) {
-        output := ""
-        for part in this.FormatToParts(list?)
-            output .= part["value"]
-        return output
-    }
+ts_runtime_IntlListFormat_Format(self, list := unset, extra*) {
+    output := ""
+    for part in ts_runtime_IntlListFormat_FormatToParts(self, list?)
+        output .= part["value"]
+    return output
+}
 
-    FormatToParts(list := unset, extra*) {
-        if !IsSet(list) || list == ts_runtime_undefined()
-            return []
-        iterator := ts_runtime_syncIterator(list)
-        elements := []
-        Loop {
-            item := iterator.Next()
-            if ts_runtime_iteratorDone(item)
-                break
-            value := ts_runtime_iteratorValue(item)
-            if Type(value) != "String" {
-                error := TypeError("Intl.ListFormat expects an iterable of strings")
-                try iterator.Close()
-                throw error
-            }
-            elements.Push([ts_runtime_RecordMap("type", "element", "value", value)])
+ts_runtime_IntlListFormat_FormatToParts(self, list := unset, extra*) {
+    if !IsSet(list) || list == ts_runtime_undefined()
+        return []
+    iterator := ts_runtime_syncIterator(list)
+    elements := []
+    Loop {
+        item := iterator.Next()
+        if ts_runtime_iteratorDone(item)
+            break
+        value := ts_runtime_iteratorValue(item)
+        if Type(value) != "String" {
+            error := TypeError("Intl.ListFormat expects an iterable of strings")
+            try iterator.Close()
+            throw error
         }
-        if elements.Length <= 1
-            return elements.Length ? elements[1] : []
-        if elements.Length == 2
-            return ts_runtime_intlApplyListPattern(this.Patterns["2"], elements[1], elements[2])
-        parts := ts_runtime_intlApplyListPattern(this.Patterns["start"], elements[1], elements[2])
-        Loop elements.Length - 3
-            parts := ts_runtime_intlApplyListPattern(this.Patterns["middle"], parts, elements[A_Index + 2])
-        return ts_runtime_intlApplyListPattern(this.Patterns["end"], parts, elements[elements.Length])
+        elements.Push([ts_runtime_RecordMap("type", "element", "value", value)])
     }
+    if elements.Length <= 1
+        return elements.Length ? elements[1] : []
+    if elements.Length == 2
+        return ts_runtime_intlApplyListPattern(self.Patterns["2"], elements[1], elements[2])
+    parts := ts_runtime_intlApplyListPattern(self.Patterns["start"], elements[1], elements[2])
+    Loop elements.Length - 3
+        parts := ts_runtime_intlApplyListPattern(self.Patterns["middle"], parts, elements[A_Index + 2])
+    return ts_runtime_intlApplyListPattern(self.Patterns["end"], parts, elements[elements.Length])
 }
 
 ts_runtime_intlListFormatSupportedLocales(locales := unset, options := unset, extra*) {

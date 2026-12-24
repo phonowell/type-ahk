@@ -1,21 +1,14 @@
-export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(method, view, args*) {
-    if !(view is ts_runtime_TypedArray)
-        throw TypeError("Expected a typed array receiver")
-    view.RequireValid()
-    length := view.Count
-    first := args.Length ? args[1] : ts_runtime_undefined()
-    second := args.Length > 1 ? args[2] : ts_runtime_undefined()
-    switch method {
-    case "join":
-        separator := first == ts_runtime_undefined() ? "," : ts_runtime_stringCoerce(first)
+import { typedArrayOperations } from '../typed-arrays.js'
+
+const operations = [
+  { keys: ['join'], body: `        separator := first == ts_runtime_undefined() ? "," : ts_runtime_stringCoerce(first)
         text := ""
         Loop length {
             value := view.Read(A_Index - 1)
             text .= (A_Index == 1 ? "" : separator) . (ts_runtime_isNullish(value) ? "" : ts_runtime_stringCoerce(value))
         }
-        return text
-    case "toLocaleString":
-        text := ""
+        return text` },
+  { keys: ['toLocaleString'], body: `        text := ""
         Loop length {
             value := view.Read(A_Index - 1)
             if A_Index > 1
@@ -25,20 +18,17 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
             methodValue := ts_runtime_dynamicRead(value, "toLocaleString")
             text .= ts_runtime_stringCoerce(ts_runtime_dynamicInvoke(methodValue, value, first, second))
         }
-        return text
-    case "includes", "indexOf", "lastIndexOf":
-        return ts_runtime_typedArraySearch(view, method, first, args.Length > 1, second)
-    case "fill":
-        converted := view.Convert(first)
+        return text` },
+  { keys: ['includes', 'indexOf', 'lastIndexOf'], body: `        return ts_runtime_typedArraySearch(view, method, first, args.Length > 1, second)` },
+  { keys: ['fill'], body: `        converted := view.Convert(first)
         start := ts_runtime_relativeIndex(ts_runtime_toInteger(second), length)
         finish := args.Length > 2 && args[3] != ts_runtime_undefined()
             ? ts_runtime_relativeIndex(ts_runtime_toInteger(args[3]), length) : length
         view.RequireValid()
         Loop Max(0, Min(finish, view.Count) - start)
             view.Store(start + A_Index - 1, converted)
-        return view
-    case "copyWithin":
-        target := ts_runtime_relativeIndex(ts_runtime_toInteger(first), length)
+        return view` },
+  { keys: ['copyWithin'], body: `        target := ts_runtime_relativeIndex(ts_runtime_toInteger(first), length)
         start := ts_runtime_relativeIndex(ts_runtime_toInteger(second), length)
         finish := args.Length > 2 && args[3] != ts_runtime_undefined()
             ? ts_runtime_relativeIndex(ts_runtime_toInteger(args[3]), length) : length
@@ -49,10 +39,9 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
         limit := view.Count
         count := Min(count, limit - target, limit - start)
         if count > 0
-            view.Move(target, start, count)
-        return view
-    case "with":
-        index := ts_runtime_toInteger(first)
+            ts_runtime_TypedArray_Move(view, target, start, count)
+        return view` },
+  { keys: ['with'], body: `        index := ts_runtime_toInteger(first)
         if index < 0
             index += length
         replacement := view.Convert(second)
@@ -66,9 +55,8 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
             else
                 output.Write(position, view.Read(position))
         }
-        return output
-    case "reverse", "toReversed":
-        output := method == "reverse" ? view : view.Create(view)
+        return output` },
+  { keys: ['reverse', 'toReversed'], body: `        output := method == "reverse" ? view : view.Create(view)
         Loop length // 2 {
             low := A_Index - 1
             high := length - A_Index
@@ -76,11 +64,27 @@ export const typedArrayOperationsRuntime = `ts_runtime_typedArrayOperation(metho
             output.Write(low, output.Read(high))
             output.Write(high, value)
         }
-        return output
-    case "sort", "toSorted":
-        return ts_runtime_typedArraySort(view, method == "toSorted", first)
-    }
-    return ts_runtime_typedArrayCallback(view, method, args*)
+        return output` },
+  { keys: ['sort', 'toSorted'], body: `        return ts_runtime_typedArraySort(view, method == "toSorted", first)` },
+]
+const specialized = new Set(operations.flatMap(item => item.keys))
+export function typedOperations(keys?: ReadonlySet<string>) {
+  const wants = (key: string) => !keys || key === 'join' || keys.has(key)
+  const cases = operations.flatMap(({ keys, body }) => {
+    const labels = keys.filter(wants).map(key => JSON.stringify(key))
+    return labels.length ? [`    case ${labels.join(', ')}:\n${body}`] : []
+  })
+  const callbacks = [...typedArrayOperations].some(key => !specialized.has(key) && wants(key))
+  return `ts_runtime_typedArrayOperation(method, view, args*) {
+    if !(view is ts_runtime_TypedArray)
+        throw TypeError("Expected a typed array receiver")
+    view.RequireValid()
+    length := view.Count
+    first := args.Length ? args[1] : ts_runtime_undefined()
+    second := args.Length > 1 ? args[2] : ts_runtime_undefined()
+    switch method {
+${cases.join('\n')}
+    }${callbacks ? '\n    return ts_runtime_typedArrayCallback(view, method, args*)' : ''}
 }
 
 ts_runtime_typedArraySearch(view, method, needle, hasStart, start) {
@@ -120,10 +124,10 @@ ts_runtime_typedArrayCallback(view, method, args*) {
     if reduces && !initial && !length
         throw TypeError("Reduce of empty typed array with no initial value")
     bound := ts_runtime_bindReceiver(callback, reduces ? ts_runtime_undefined() : next)
-    if method == "map"
-        output := ts_runtime_typedSpeciesCreate(view, Float(length))
-    else if method == "filter"
-        kept := []
+${wants('map') ? `    if method == "map"
+        output := ts_runtime_typedSpeciesCreate(view, Float(length))` : ''}
+${wants('filter') ? `    if method == "filter"
+        kept := []` : ''}
     Loop length {
         index := backwards ? length - A_Index : A_Index - 1
         value := view.Read(index)
@@ -133,10 +137,10 @@ ts_runtime_typedArrayCallback(view, method, args*) {
             continue
         }
         result := bound.Call(value, Float(index), view)
-        if method == "map" {
+${wants('map') ? `        if method == "map" {
             output.Write(index, result)
             continue
-        }
+        }` : ''}
         if method == "forEach"
             continue
         found := ts_runtime_truthy(result)
@@ -153,18 +157,18 @@ ts_runtime_typedArrayCallback(view, method, args*) {
         case "findIndex", "findLastIndex":
             if found
                 return Float(index)
-        case "filter":
+${wants('filter') ? `        case "filter":
             if found
-                kept.Push(value)
+                kept.Push(value)` : ''}
         }
     }
     switch method {
-    case "map": return output
-    case "filter":
+${wants('map') ? `    case "map": return output` : ''}
+${wants('filter') ? `    case "filter":
         output := ts_runtime_typedSpeciesCreate(view, Float(kept.Length))
         for index, value in kept
             output.Write(index - 1, value)
-        return output
+        return output` : ''}
     case "reduce", "reduceRight": return next
     case "every": return true
     case "some": return false
@@ -199,3 +203,6 @@ ts_runtime_typedArrayOrder(first, second) {
         return Float(ts_runtime_numberNegative(second) - ts_runtime_numberNegative(first))
     return first < second ? -1.0 : first > second ? 1.0 : 0.0
 }`
+}
+
+export const typedArrayOperationsRuntime = typedOperations()

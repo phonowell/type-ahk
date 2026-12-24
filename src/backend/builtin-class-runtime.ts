@@ -99,7 +99,7 @@ ts_runtime_builtinArrayPop(receiver, *) {
 }`
 
 export const builtinRegExpClassRuntime = String.raw`ts_runtime_superRegExp(receiver, pattern := unset, flags := unset, extra*) {
-    receiver.CopyPattern(ts_runtime_regexpConstruct(pattern?, flags?))
+    ts_runtime_RegExpData_CopyPattern(receiver, ts_runtime_regexpConstruct(pattern?, flags?))
     receiver.IndexValue := 0.0
 }
 

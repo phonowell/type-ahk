@@ -1,15 +1,31 @@
-import { dataViewTypes } from '../../binary-storage.js'
+import { inlineArrayCall } from './array-inline.js'
+import { bufferMethods, dataViewTypes } from '../../binary-storage.js'
 import ts from 'typescript'
 import { arrayMethods, arrayMutationMethods } from '../../array-methods.js'
 import { call, member as memberExpression, name } from '../../ahk.js'
 import type { Expression } from '../../ahk.js'
-import { typedArrayOperations } from '../../typed-arrays.js'
+import { typedArrayOperations, typedArrayDirectMethods } from '../../typed-arrays.js'
 import type { NativeCall } from '../bindings.js'
 import { directEvalOrigin } from '../literal-functions.js'
 import { unsupported } from '../diagnostic.js'
 import type { Scope, LoweringContext } from './context.js'
 import { errorConstructors } from './builtins.js'
 import { usesDynamicDispatch, usesDynamicProperties } from '../values.js'
+
+// Native numeric conversion of a plain operand cannot write a JS
+// binding. The operand itself can still contain a call or assignment.
+function inertOperand(value: Expression): boolean {
+  switch (value.kind) {
+    case 'name': case 'number': case 'boolean': case 'string': return true
+    case 'group': return inertOperand(value.value)
+    case 'unary': return inertOperand(value.operand)
+    case 'binary': return inertOperand(value.left) && inertOperand(value.right)
+    case 'array': return value.elements.every(inertOperand)
+    case 'call': return value.callee.kind === 'name' && ['Integer', 'Float'].includes(value.callee.text) &&
+      value.args.length === 1 && inertOperand(value.args[0]!)
+    default: return false
+  }
+}
 
 const stringMethods = new Set([
   'toString', 'valueOf', 'trim', 'at', 'charAt', 'charCodeAt', 'codePointAt',
@@ -158,8 +174,11 @@ export class CallLowering {
         if (receiver === 'byte-array') {
           return this.byteArrayCall(node, member.name.text, this.context.expressions.lower(member.expression, scope), scope)
         }
-        if (receiver === 'shared-buffer' && ['slice', 'resize', 'grow', 'transfer', 'transferToFixedLength'].includes(member.name.text)) {
-          return call(memberExpression(this.context.expressions.lower(member.expression, scope), member.name.text), this.arguments(node, scope))
+        if (receiver === 'shared-buffer') {
+          const implementation = bufferMethods.get(member.name.text)
+          if (implementation) return call(name(implementation), [
+            this.context.expressions.lower(member.expression, scope), ...this.arguments(node, scope),
+          ])
         }
         if (usesDynamicDispatch(receiver) || receiver === 'symbol') {
           return this.context.members.callDynamicMember(member, this.arguments(node, scope), this.context.expressions.lower(member.expression, scope), scope)
@@ -290,6 +309,7 @@ export class CallLowering {
     const args = this.arguments(node, scope, native)
     if (native?.runtime === 'webView') args[0] = this.context.webViewPage(node)
     const result = call(callee, args)
+    if (target && !native?.runtime && result.kind === 'call' && this.context.values.scalarHostResult(node)) result.scalarHost = true
     return native && this.context.values.kind(node) === 'number' ? call(name('Float'), [result]) : result
   }
 
@@ -398,7 +418,7 @@ export class CallLowering {
       if (native) return unsupported(spread)
       return [{ kind: 'spread', value: this.arrayElements(args, scope) }]
     }
-    return args.map((argument, index) => {
+    const lowered = args.map((argument, index) => {
       const value = this.context.expressions.lower(argument, scope)
       if (native?.callbackParameters.has(index)) return this.context.runtimeCall('nativeCallback', [value])
       if (native?.outputParameters.has(index)) {
@@ -408,6 +428,28 @@ export class CallLowering {
       return native?.integerParameters.has(index) && this.context.values.kind(argument) === 'number'
         ? call(name('Integer'), [value]) : value
     })
+    return this.orderedValues(lowered, args, scope)
+  }
+
+  // AHK can read a bare variable when the call starts, after evaluating
+  // later arguments. A by-value return fixes its value at the JS read site
+  // without keeping a temporary reference alive beyond the expression.
+  private orderedValues(values: Expression[], nodes: readonly ts.Expression[], scope: Scope) {
+    if (scope.suspensionSites) return values
+    let effect = false
+    for (let i = values.length - 1; i >= 0; --i) {
+      let value = values[i]!
+      while (value.kind === 'group') value = value.value
+      if (value.kind === 'name' && value.text && effect) {
+        const node = nodes[i]!
+        const decl = ts.isIdentifier(node) && this.context.bindings.isInitializedLocal(node)
+          ? this.context.bindings.symbol(node).valueDeclaration : undefined
+        if (!decl || !ts.isVariableDeclarationList(decl.parent) || !(decl.parent.flags & ts.NodeFlags.Const))
+          values[i] = this.context.runtimeCall('snapshot', [value])
+      }
+      if (!effect && !inertOperand(value)) effect = true
+    }
+    return values
   }
 
   arrayElements(nodes: readonly ts.Expression[], scope: Scope): Expression {
@@ -430,6 +472,7 @@ export class CallLowering {
       return hasSpread ? { kind: 'array', elements: [value] } : value
     })
     if (hasSpread) return this.context.runtimeCall('arrayConcat', parts)
+    this.orderedValues(parts, nodes, scope)
     const array: Expression = { kind: 'array', elements: parts }
     return holes.length ? this.context.runtimeCall('arrayWithHoles', [array, ...holes]) : array
   }
@@ -451,7 +494,11 @@ export class CallLowering {
       else if (method === 'sort' || method === 'toSorted') this.context.runtime.add('arraySort')
       else this.context.runtime.add('arrayMethods')
       const args = this.arguments(node, scope)
-      if (receiver.kind !== 'name' || !args.length) return call(name(helper), [receiver, ...args])
+      const inline = inlineArrayCall(method, node, receiver, args, scope)
+      if (inline) return inline
+      const constantSlice = method === 'slice' && args.every(arg => arg.kind === 'number' ||
+        (arg.kind === 'unary' && arg.operator === '-' && arg.operand.kind === 'number'))
+      if (receiver.kind !== 'name' || !args.length || constantSlice) return call(name(helper), [receiver, ...args])
       const saved = this.context.bindings.allocate('array_receiver')
       return {
         kind: 'sequence', first: { kind: 'assign-value', name: saved, value: receiver },
@@ -481,7 +528,7 @@ export class CallLowering {
     this.context.runtime.add('dataView')
     const [type, width] = format
     const receiver = this.context.expressions.lower(object, scope)
-    return call(memberExpression(receiver, setter ? 'Write' : 'Read'), [
+    return call(name(setter ? 'ts_runtime_DataView_Write' : 'ts_runtime_DataView_Read'), [receiver,
       { kind: 'string', value: type }, { kind: 'number', value: width }, ...this.arguments(node, scope),
     ])
   }
@@ -495,9 +542,10 @@ export class CallLowering {
         { kind: 'string', value: method }, receiver, ...this.arguments(node, scope),
       ])
     }
-    if (!['at', 'slice', 'subarray', 'set', 'keys', 'values', 'entries'].includes(method)) return unsupported(node.expression)
+    const implementation = typedArrayDirectMethods.get(method)
+    if (!implementation) return unsupported(node.expression)
     this.context.runtime.add('byteArray')
-    return call(memberExpression(receiver, method), this.arguments(node, scope))
+    return call(name(implementation), [receiver, ...this.arguments(node, scope)])
   }
 
   errorClass(node: ts.Expression): Expression | undefined {

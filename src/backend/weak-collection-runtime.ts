@@ -6,34 +6,6 @@ class ts_runtime_WeakCollection {
     __New() {
         this.Token := Object()
     }
-
-    EntriesFor(key) {
-        if !ts_runtime_canBeHeldWeakly(key) || !ObjHasOwnProp(key, "ts_runtime_weakEntries")
-            return false
-        return key.ts_runtime_weakEntries
-    }
-
-    Has(key) {
-        entries := this.EntriesFor(key)
-        return !!entries && entries.Has(this.Token)
-    }
-
-    Delete(key) {
-        entries := this.EntriesFor(key)
-        if !entries || !entries.Has(this.Token)
-            return false
-        entries.Delete(this.Token)
-        return true
-    }
-
-    Store(key, value) {
-        if !ts_runtime_canBeHeldWeakly(key)
-            throw TypeError("Invalid weak collection key")
-        if !ObjHasOwnProp(key, "ts_runtime_weakEntries")
-            key.DefineProp("ts_runtime_weakEntries", {Value: Map()})
-        key.ts_runtime_weakEntries[this.Token] := value
-        return this
-    }
 }
 
 class ts_runtime_JSWeakMap extends ts_runtime_WeakCollection {
@@ -43,13 +15,6 @@ class ts_runtime_JSWeakMap extends ts_runtime_WeakCollection {
     }
 
     ts_runtime_intrinsicPrototype() => ts_runtime_keyedIntrinsic("WeakMap")["prototype"]
-
-    Get(key) {
-        entries := this.EntriesFor(key)
-        return entries ? entries.Get(this.Token, ts_runtime_undefined()) : ts_runtime_undefined()
-    }
-
-    Set(key, value) => this.Store(key, value)
 }
 
 class ts_runtime_JSWeakSet extends ts_runtime_WeakCollection {
@@ -59,5 +24,37 @@ class ts_runtime_JSWeakSet extends ts_runtime_WeakCollection {
     }
 
     ts_runtime_intrinsicPrototype() => ts_runtime_keyedIntrinsic("WeakSet")["prototype"]
-    Add(key) => this.Store(key, true)
+}
+
+ts_runtime_WeakCollection_EntriesFor(self, key) {
+    if !ts_runtime_canBeHeldWeakly(key) || !ObjHasOwnProp(key, "ts_runtime_weakEntries")
+        return false
+    return key.ts_runtime_weakEntries
+}
+
+ts_runtime_WeakCollection_Has(self, key) {
+    entries := ts_runtime_WeakCollection_EntriesFor(self, key)
+    return !!entries && entries.Has(self.Token)
+}
+
+ts_runtime_WeakCollection_Delete(self, key) {
+    entries := ts_runtime_WeakCollection_EntriesFor(self, key)
+    if !entries || !entries.Has(self.Token)
+        return false
+    entries.Delete(self.Token)
+    return true
+}
+
+ts_runtime_WeakCollection_Store(self, key, value) {
+    if !ts_runtime_canBeHeldWeakly(key)
+        throw TypeError("Invalid weak collection key")
+    if !ObjHasOwnProp(key, "ts_runtime_weakEntries")
+        key.DefineProp("ts_runtime_weakEntries", {Value: Map()})
+    key.ts_runtime_weakEntries[self.Token] := value
+    return self
+}
+
+ts_runtime_WeakCollection_Get(self, key) {
+    entries := ts_runtime_WeakCollection_EntriesFor(self, key)
+    return entries ? entries.Get(self.Token, ts_runtime_undefined()) : ts_runtime_undefined()
 }`

@@ -144,7 +144,7 @@ type-ahk 已基本实现严格模式和 ES 模块下的现代 TypeScript 核心�
 
 ## 基准测试
 
-运行 `pnpm exec type-ahk main.ts --native-numbers`，符合条件的数值函数在 Windows x64 上可执行原生代码。生成脚本保留 AutoHotkey 实现以供回退。 [原生数值构建选项](specs/098-native-numeric-functions.md)
+符合条件的数值函数和固定次数的标量循环会在支持的 Windows x64 环境中自动执行原生代码。生成脚本保留 AutoHotkey 实现以供回退。 [原生数值优化](specs/098-native-numeric-functions.md)
 
 运行 `pnpm benchmark` 测量构建开销和产物体积。Windows 套件还测量启动、工作区交互、常驻资源以及 QuickJS 调用。 [实测结论与复现方法](docs/benchmarks.zh.md)
 

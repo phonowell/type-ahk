@@ -1,3 +1,5 @@
+import { installMethods } from './method-table.js'
+
 const strings = new Map<string, number>([
   ['toString', 0], ['valueOf', 0], ['concat', 1], ['trim', 0], ['repeat', 1],
   ['padStart', 1], ['padEnd', 1], ['at', 1], ['charAt', 1], ['charCodeAt', 1],
@@ -17,22 +19,51 @@ const html = [
   ['sub', 'sub', ''], ['sup', 'sup', ''],
 ] as const
 
-function install(key: string, length: number, implementation: string): string {
-  return `    ts_runtime_intrinsicProperty(prototype, "${key}", ts_runtime_IntrinsicFunction("${key}", ${length}.0, ${implementation}, false, true), true, true)`
-}
-
-const definitions = [
-  ...[...lengths].map(([key, length]) => install(key, length,
-    `ts_runtime_stringPrototypeMethod.Bind("${key}", ${strings.has(key) ? 'true' : 'false'})`)),
-  ...html.map(([key, tag, attribute]) => install(key, attribute ? 1 : 0, `ts_runtime_stringHtml.Bind("${tag}", "${attribute}")`)),
-].join('\n')
-
-export const stringPrototypeRuntime = `ts_runtime_installStringPrototype(prototype) {
-${definitions}
-    ts_runtime_intrinsicProperty(prototype, "trimLeft", prototype["trimStart"], true, true)
-    ts_runtime_intrinsicProperty(prototype, "trimRight", prototype["trimEnd"], true, true)
+export function stringPrototype(keys?: ReadonlySet<string>) {
+  const wants = (key: string) => !keys || keys.has(key) ||
+    (key === 'trimStart' && keys.has('trimLeft')) || (key === 'trimEnd' && keys.has('trimRight'))
+  const selected = [...lengths].filter(([key]) => wants(key))
+  const tags = html.filter(([key]) => wants(key))
+  const definitions = `    for spec in [
+${selected.map(([key, length]) => `        ["${key}", ${length}.0, ${strings.has(key)}]`).join(',\n')}
+    ] {
+        callback := ts_runtime_stringPrototypeMethod.Bind(spec[1], spec[3])
+        method := ts_runtime_IntrinsicFunction(spec[1], spec[2], callback, false, true)
+        ts_runtime_intrinsicProperty(prototype, spec[1], method)
+    }${tags.length ? `
+    for spec in [
+${tags.map(([key, tag, attribute]) => `        ["${key}", "${tag}", "${attribute}"]`).join(',\n')}
+    ] {
+        callback := ts_runtime_stringHtml.Bind(spec[2], spec[3])
+        method := ts_runtime_IntrinsicFunction(spec[1], spec[3] == "" ? 0.0 : 1.0, callback, false, true)
+        ts_runtime_intrinsicProperty(prototype, spec[1], method)
+    }` : ''}`
+  const simple = selected.every(([key]) => key === 'toString' || key === 'valueOf') && !tags.length
+  const registrations = simple ? installMethods('prototype', [
+    ['toString', 0, 'ts_runtime_stringSource'], ['valueOf', 0, 'ts_runtime_stringSource'],
+  ]) : definitions + [['trimLeft', 'trimStart'], ['trimRight', 'trimEnd']].map(([alias, key]) =>
+    wants(alias!) ? `\n    ts_runtime_intrinsicProperty(prototype, "${alias}", prototype["${key}"])` : '').join('')
+  const cases = (rows: [string[], string][], fallback?: string) => {
+    const branches = rows.filter(([names]) => names.some(wants)).map(([names, body]) =>
+      `    case ${names.map(name => JSON.stringify(name)).join(', ')}: return ${body}`)
+    if (fallback) {
+      if (!branches.length) return '    return ' + fallback
+      branches.push('    default: return ' + fallback)
+    }
+    return branches.length ? `    switch method {\n${branches.join('\n')}\n    }` : ''
+  }
+  const patterns = cases(['split', 'replace', 'replaceAll', 'search'].map(key =>
+    [[key], `ts_runtime_string${key[0]!.toUpperCase() + key.slice(1)}(receiver, args*)`]))
+  const conversions = cases([
+    [['toUpperCase', 'toLowerCase'], 'ts_runtime_unicodeCase(text, method == "toUpperCase", args*)'],
+    [['toLocaleUpperCase', 'toLocaleLowerCase'], 'ts_runtime_intlCase(method == "toLocaleUpperCase", text, args*)'],
+    [['localeCompare'], 'ts_runtime_intlCompare(text, args*)'],
+  ], ['trimStart', 'trimEnd', 'normalize', 'isWellFormed', 'toWellFormed'].some(wants)
+    ? 'ts_runtime_stringUnicode(method, text, args*)' : undefined)
+  return `ts_runtime_installStringPrototype(prototype) {
+${registrations}
     iterator := ts_runtime_IntrinsicFunction("[Symbol.iterator]", 0.0, ts_runtime_stringPrototypeIterator, false, true)
-    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("iterator"), iterator, true, true)
+    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("iterator"), iterator)
 }
 
 ts_runtime_stringReceiver(value) {
@@ -48,23 +79,13 @@ ts_runtime_stringPrototypeIterator(receiver, *) {
 ts_runtime_stringPrototypeMethod(method, basic, receiver, args*) {
     if method == "toString" || method == "valueOf"
         return ts_runtime_stringSource(receiver)
-    if method == "match" || method == "matchAll"
-        return ts_runtime_stringMatch(method, receiver, args*)
-    switch method {
-    case "split": return ts_runtime_stringSplit(receiver, args*)
-    case "replace": return ts_runtime_stringReplace(receiver, args*)
-    case "replaceAll": return ts_runtime_stringReplaceAll(receiver, args*)
-    case "search": return ts_runtime_stringSearch(receiver, args*)
-    }
+${wants('match') || wants('matchAll') ? `    if method == "match" || method == "matchAll"
+        return ts_runtime_stringMatch(method, receiver, args*)` : ''}
+${patterns}
     text := ts_runtime_stringReceiver(receiver)
-    if basic
-        return ts_runtime_stringMethod(method, text, args*)
-    switch method {
-    case "toUpperCase", "toLowerCase": return ts_runtime_unicodeCase(text, method == "toUpperCase", args*)
-    case "toLocaleUpperCase", "toLocaleLowerCase": return ts_runtime_intlCase(method == "toLocaleUpperCase", text, args*)
-    case "localeCompare": return ts_runtime_intlCompare(text, args*)
-    default: return ts_runtime_stringUnicode(method, text, args*)
-    }
+${selected.some(([key]) => strings.has(key) && key !== 'toString' && key !== 'valueOf') ? `    if basic
+        return ts_runtime_stringMethod(method, text, args*)` : ''}
+${conversions}
 }
 
 ts_runtime_stringHtml(tag, attribute, receiver, argument := unset, *) {
@@ -77,3 +98,8 @@ ts_runtime_stringHtml(tag, attribute, receiver, argument := unset, *) {
     }
     return opening . ">" . text . "</" . tag . ">"
 }`
+
+}
+
+export const stringPrototypeRuntime = stringPrototype()
+export const stringProtocolRuntime = stringPrototype(new Set(['toString', 'valueOf']))

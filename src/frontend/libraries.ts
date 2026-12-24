@@ -6,6 +6,9 @@ import { canonicalPath } from './files.js'
 import type { SourceFiles } from './files.js'
 
 export class NativeLibraries {
+  // External AHK can resolve private helpers dynamically or include further files.
+  // In that case the generated program alone cannot establish reachability.
+  opaqueRuntime = false
   readonly includes = new Map<string, string>()
   readonly functions = new Map<ts.Symbol, string>()
   private readonly owners = new Map<string, { file: string; name: string }>()
@@ -49,6 +52,8 @@ export class NativeLibraries {
       if (parts.some((part) => /[\x00-\x1f<>:"/\\|?*%`]|\p{Surrogate}/u.test(part))) {
         return fail(specifier, 'The library path cannot be represented in an AutoHotkey include.', 'AHK1005')
       }
+      const source = this.files.readFile(path)
+      if (source === undefined || /ts_runtime_|^\s*#include|\x00/im.test(source)) this.opaqueRuntime = true
       this.includes.set(identity, parts.join('\\'))
     }
 

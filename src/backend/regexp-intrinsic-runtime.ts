@@ -1,18 +1,16 @@
-export const regexpIntrinsicRuntime = String.raw`ts_runtime_regexpIntrinsic() {
-    static instance := ts_runtime_newRegExpIntrinsic()
-    return instance
-}
+export const regexpIntrinsicRuntime = String.raw`ts_runtime_regexpIntrinsic() => ts_runtime_installedPrototype("RegExp").ts_runtime_originalConstructor
 
-ts_runtime_newRegExpIntrinsic() {
+ts_runtime_installRegExp() {
     prototype := ts_runtime_builtInPrototype("RegExp")
+    ts_runtime_installRegExpPrototype(prototype)
     constructor := ts_runtime_IntrinsicFunction("RegExp", 2.0, ts_runtime_regexpCall, ts_runtime_regexpConstruct)
     constructor.NativeClass := ts_runtime_RegExp
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
-    ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
+    ts_runtime_intrinsicProperty(prototype, "constructor", constructor)
     getter := ts_runtime_IntrinsicFunction("get [Symbol.species]", 0.0, ts_runtime_regexpSpecies, false, true)
     constructor.StoreDescriptor(ts_runtime_wellKnownSymbol("species"),
         Map("get", getter, "set", ts_runtime_undefined(), "enumerable", false, "configurable", true))
-    return constructor
+    prototype.ts_runtime_originalConstructor := constructor
 }
 
 ts_runtime_regexpSpecies(receiver, *) => receiver
@@ -21,7 +19,7 @@ ts_runtime_regexpIsPattern(value) {
     if !ts_runtime_isObjectValue(value)
         return false
     marker := ts_runtime_dynamicRead(value, ts_runtime_wellKnownSymbol("match"))
-    return marker == ts_runtime_undefined() ? value is ts_runtime_RegExp : ts_runtime_truthy(marker)
+    return marker == ts_runtime_undefined() ? value is ts_runtime_RegExpState : ts_runtime_truthy(marker)
 }
 
 ts_runtime_stringPatternMethod(receiver, pattern, method, requireGlobal := false) {

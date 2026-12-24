@@ -28,7 +28,7 @@ export function keyedCollections(): string {
   const [[key, value]] = [...set.entries()]
   const [defaultKey] = [...map[Symbol.iterator]()]
   return `${abruptEntry()}/${normalizedZero}/${caseOrder}/${iteratorIdentity}/${dynamicEntry}/${map.get(0)}/${map.get(NaN)}/${map.size}/${removed}/${tail}` +
-    `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}|${sharedSlots()}|${collectionIntrinsics()}|${arraySources()}|${overriddenMethods()}|${computedCollectionRead()}`
+    `${seen}/${key}/${value}/${defaultKey?.[1]}/${keyEdgeCases()}|${sharedSlots()}|${collectionIntrinsics()}|${arraySources()}|${overriddenMethods()}|${computedCollectionRead()}|${turnover()}|${directKeys()}|${mapLoops()}|${privateMapChecks()}`
 }
 
 function overriddenMethods(): string {
@@ -181,4 +181,159 @@ function computedCollectionRead(): string {
   }
   const value = (set as any)[key as any]
   return [value, conversions].join('/')
+}
+
+function turnover(): string {
+  const map = new Map<number, number>()
+  const set = new Set<number>()
+  for (let i = 0; i < 160; i++) {
+    map.set(i, i)
+    set.add(i)
+  }
+  const cursor = map.keys()
+  for (let i = 0; i < 8; i++) cursor.next()
+  let seen = ''
+  set.forEach(value => {
+    seen += value + ','
+    if (value === 0 && set.size === 160) {
+      for (let i = 0; i < 160; i++) {
+        if (i === 3 || i === 10 || i === 159) continue
+        map.delete(i)
+        set.delete(i)
+      }
+      map.set(7, 1)
+      set.add(0)
+    }
+  })
+  const resumed = [cursor.next().value, cursor.next().value, cursor.next().value, cursor.next().done]
+  map.clear()
+  map.set(42, 9)
+  const replace = () => {
+    map.delete = () => false
+    return 42
+  }
+  const removed = map.delete(replace())
+  return seen + '/' + resumed.join(',') + '/' + cursor.next().done + '/' + removed + '/' + map.delete(42) + '/' + map.size
+}
+
+function directKeys(): string {
+  const keys = [-0, '0', false, 'false', 1, '1', 1n, 1.25, NaN, Infinity,
+    Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER + 1, -Number.MAX_SAFE_INTEGER, {}]
+  const map = new Map<unknown, number>()
+  for (let i = 0; i < keys.length; i++) map.set(keys[i], i)
+  // Retain every key type while discarded entries force multiple compactions.
+  for (let i = 0; i < 256; i++) {
+    map.set(i + 100, i)
+    map.delete(i + 100)
+  }
+  const trace: string[] = []
+  const change = () => {
+    trace.push('arg')
+    map.set = () => { trace.push('override'); return map }
+    return 0
+  }
+  map.set(change(), 90)
+  map.set(1, 91)
+  return [map.size, Object.is(map.keys().next().value, 0), trace.join(','), keys.map(k => map.get(k)).join(',')].join('/')
+}
+
+function mapLoops(): string {
+  const keys = [1, 2, 3]
+  const entries = new Map<number, number>()
+  for (const key of keys) entries.set(key, key * 3)
+  let sum = 0
+  for (const key of keys) sum += entries.get(key)!
+  const trace: number[] = [sum]
+  const replace = {
+    valueOf() {
+      trace.push(7)
+      entries.get = () => 100
+      return 9
+    },
+  }
+  entries.set(2, replace as unknown as number)
+  for (const key of keys) sum += entries.get(key)!
+  trace.push(sum)
+  let reads = 0
+  Object.defineProperty(entries, 'get', {
+    get() { reads++; return (key: number) => key + reads },
+  })
+  const empty: number[] = []
+  for (const key of empty) sum += entries.get(key)!
+  trace.push(reads)
+  for (const key of keys) sum += entries.get(key)!
+  trace.push(sum, reads)
+  const sparse = [1, 2, 3]
+  delete sparse[1]
+  const second = new Map<number, number>()
+  for (const key of sparse) second.set(key, 1)
+  trace.push(second.size)
+  for (const key of keys) second.delete(key)
+  trace.push(second.size)
+  const special = new Map<number, number>([[0, 10], [1.5, 20], [1, 30], [NaN, 40], [Infinity, 50]])
+  let folded = 0
+  for (const k of [-0, 1, 1.5, NaN, Infinity]) folded += special.get(k)!
+  trace.push(folded)
+  for (const k of [0, 100, 1]) folded += special.get(k)!
+  trace.push(Number.isNaN(folded) ? 1 : 0)
+  return trace.join(',')
+}
+
+function privateTotals(input: number[]): number {
+  const table = new Map<number, number>()
+  const alias = table
+  let total = 7
+  for (const key of input) alias.set(key, key * 3)
+  for (const key of input) total += table.get(key)!
+  return total
+}
+
+function privateMapChecks(): string {
+  const results = [roundedLookups([2, 2, 3, 4], [1, 2, 4, 4]), indexedTotals([1, -0, 1, 2], ['1', '0', '1', '2']),
+    indexedTotals([1.25, NaN, Infinity, NaN], ['A', 'a', 'A', 'A']),
+    indexedTotals([1, 2], ['a', 'b']), privateTotals([3, -0, 3, 4]), privateTotals([1.5, 2]), privateTotals([])]
+  const source = [1, 2, 3]
+  let reads = 0
+  Object.defineProperty(source, '1', { get() { reads++; return 4 } })
+  results.push(privateTotals(source), reads, indexedTotals(source, ['A', 'A', 'B', 'C']), reads)
+  const old = Map.prototype.get
+  try {
+    Map.prototype.get = function () { return 11 } as any
+    results.push(privateTotals([2, 5]))
+  } finally {
+    Map.prototype.get = old
+  }
+  return results.join(',')
+}
+
+function indexedTotals(numbers: number[], names: string[]): number {
+  const table = new Map<number | string, number>()
+  const alias = table
+  let sum = 0
+  for (let round = 0; round < 3; round++) {
+    table.clear()
+    for (let i = 0; i < 4; i++) {
+      table.set(numbers[i]!, 5)
+      alias.set(names[i]!, 7)
+    }
+    for (let i = 0; i < 4; i++) sum += table.get(numbers[i]!)! + alias.get(names[i]!)!
+    for (let i = 0; i < 4; i += 2) table.delete(names[i]!)
+    sum += alias.size
+  }
+  return sum
+}
+
+function roundedLookups(a: number[], b: number[]): number {
+  const table = new Map<number, number>()
+  let sum = 9007199254740992
+  for (let r = 0; r < 5; r++) {
+    table.clear()
+    for (let i = 0; i < 4; i++) {
+      table.set(a[i]!, 1)
+      table.set(b[i]!, 3)
+    }
+    for (let i = 0; i < 4; i++) sum += table.get(a[i]!)!
+    sum -= table.size
+  }
+  return sum
 }

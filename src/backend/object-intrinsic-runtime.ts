@@ -24,11 +24,21 @@ const methods = [
   ['values', 1, 'ts_runtime_objectEnumerable.Bind("values")'],
 ] as const
 
-const installMethods = methods.map(([key, arity, implementation, variadic]) =>
-  `    ts_runtime_intrinsicProperty(constructor, "${key}", ts_runtime_IntrinsicFunction("${key}", ${arity}.0,
-        ${variadic ? implementation : `ts_runtime_objectFixedArity.Bind(${implementation}, ${arity})`}), true, true)`).join('\n')
+export function objectStatics(keys?: ReadonlySet<string>) {
+  const selected = methods.filter(([key]) => !keys || keys.has(key))
+  if (!selected.length) return objectConstructor('')
+  return objectConstructor(`    for spec in [
+${selected.map(([key, arity, implementation, variadic]) =>
+  `        ["${key}", ${arity}, ${implementation}, ${!!variadic}]`).join(',\n')}
+    ] {
+        callback := spec[4] ? spec[3] : ts_runtime_objectFixedArity.Bind(spec[3], spec[2])
+        method := ts_runtime_IntrinsicFunction(spec[1], spec[2] + 0.0, callback)
+        ts_runtime_intrinsicProperty(constructor, spec[1], method)
+    }`)
+}
 
-export const objectIntrinsicRuntime = `ts_runtime_objectIntrinsic() {
+function objectConstructor(statics: string) {
+  return `ts_runtime_objectIntrinsic() {
     return ts_runtime_objectPrototype().ts_runtime_objectConstructor
 }
 
@@ -36,8 +46,8 @@ ts_runtime_newObjectIntrinsic(prototype) {
     constructor := ts_runtime_IntrinsicFunction("Object", 1.0, ts_runtime_objectConvert, ts_runtime_objectConvert)
     constructor.DefineProp("ts_runtime_objectConstructor", {Value: true})
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
-    ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
-${installMethods}
+    ts_runtime_intrinsicProperty(prototype, "constructor", constructor)
+${statics}
     return constructor
 }
 
@@ -47,3 +57,8 @@ ts_runtime_objectFixedArity(implementation, arity, args*) {
         values.Push(args.Has(A_Index) ? args[A_Index] : ts_runtime_undefined())
     return implementation.Call(values*)
 }`
+
+}
+
+export const objectIntrinsicRuntime = objectStatics()
+export const objectProtocolRuntime = objectConstructor('')

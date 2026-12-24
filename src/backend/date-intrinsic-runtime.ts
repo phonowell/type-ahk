@@ -1,17 +1,18 @@
+import { installMethods } from './method-table.js'
 const fields = ['FullYear', 'Month', 'Date', 'Hours', 'Minutes', 'Seconds', 'Milliseconds', 'Day']
 const setterWidths = [3, 2, 1, 4, 3, 2, 1]
 const dateMethods: [string, number, string][] = [
-  ['toString', 0, 'ts_runtime_dateMethod.Bind("FormatDate", "toString")'],
-  ['toDateString', 0, 'ts_runtime_dateMethod.Bind("FormatDate", "toDateString")'],
-  ['toTimeString', 0, 'ts_runtime_dateMethod.Bind("FormatDate", "toTimeString")'],
-  ['toISOString', 0, 'ts_runtime_dateMethod.Bind("ToISOString")'],
-  ['toUTCString', 0, 'ts_runtime_dateMethod.Bind("FormatDate", "toUTCString")'],
-  ['getTime', 0, 'ts_runtime_dateMethod.Bind("GetTime")'],
-  ['valueOf', 0, 'ts_runtime_dateMethod.Bind("GetTime")'],
-  ['setTime', 1, 'ts_runtime_dateMethod.Bind("SetTime")'],
-  ['getTimezoneOffset', 0, 'ts_runtime_dateMethod.Bind("DateField", 0, true)'],
+  ['toString', 0, 'ts_runtime_dateFormatMethod.Bind("toString")'],
+  ['toDateString', 0, 'ts_runtime_dateFormatMethod.Bind("toDateString")'],
+  ['toTimeString', 0, 'ts_runtime_dateFormatMethod.Bind("toTimeString")'],
+  ['toISOString', 0, 'ts_runtime_dateMethod.Bind(ts_runtime_Date_ToISOString)'],
+  ['toUTCString', 0, 'ts_runtime_dateFormatMethod.Bind("toUTCString")'],
+  ['getTime', 0, 'ts_runtime_dateMethod.Bind(ts_runtime_Date_GetTime)'],
+  ['valueOf', 0, 'ts_runtime_dateMethod.Bind(ts_runtime_Date_GetTime)'],
+  ['setTime', 1, 'ts_runtime_dateMethod.Bind(ts_runtime_Date_SetTime)'],
+  ['getTimezoneOffset', 0, 'ts_runtime_dateFieldMethod.Bind(0, true)'],
   ['getYear', 0, 'ts_runtime_dateGetYear'],
-  ['setYear', 1, 'ts_runtime_dateMethod.Bind("SetYear")'],
+  ['setYear', 1, 'ts_runtime_dateMethod.Bind(ts_runtime_Date_SetYear)'],
   ['toJSON', 1, 'ts_runtime_dateToJSON'],
   ['toLocaleString', 0, 'ts_runtime_dateLocale.Bind("all")'],
   ['toLocaleDateString', 0, 'ts_runtime_dateLocale.Bind("date")'],
@@ -20,18 +21,17 @@ const dateMethods: [string, number, string][] = [
 for (const [index, field] of fields.entries()) {
   for (const local of [true, false]) {
     const label = local ? field : 'UTC' + field
-    dateMethods.push(['get' + label, 0, `ts_runtime_dateMethod.Bind("DateField", ${index + 1}, ${local})`])
+    dateMethods.push(['get' + label, 0, `ts_runtime_dateFieldMethod.Bind(${index + 1}, ${local})`])
     const width = setterWidths[index]
     if (width !== undefined) {
-      dateMethods.push(['set' + label, width, `ts_runtime_dateMethod.Bind("SetFields", ${index + 1}, ${width}, ${local})`])
+      dateMethods.push(['set' + label, width, `ts_runtime_dateSetFieldsMethod.Bind(${index + 1}, ${width}, ${local})`])
     }
   }
 }
-const methodDefinitions = dateMethods.map(([key, length, method]) =>
-  `    ts_runtime_intrinsicProperty(prototype, "${key}", ts_runtime_IntrinsicFunction("${key}", ${length}.0, ${method}, false, true), true, true)`,
-).join('\n')
+export function dateIntrinsic(keys?: ReadonlySet<string>) {
+  const methodDefinitions = installMethods('prototype', dateMethods.filter(([key]) => !keys || keys.has(key)))
 
-export const dateIntrinsicRuntime = `ts_runtime_dateIntrinsic() {
+  return `ts_runtime_dateIntrinsic() {
     static constructor := ts_runtime_newDateIntrinsic()
     return constructor
 }
@@ -41,19 +41,19 @@ ts_runtime_newDateIntrinsic() {
     constructor.NativeClass := ts_runtime_Date
     prototype := ts_runtime_builtInPrototype("Date")
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
-    ts_runtime_intrinsicProperty(constructor, "now", ts_runtime_IntrinsicFunction("now", 0.0, ts_runtime_dateNow), true, true)
-    ts_runtime_intrinsicProperty(constructor, "parse", ts_runtime_IntrinsicFunction("parse", 1.0, ts_runtime_dateParse), true, true)
-    ts_runtime_intrinsicProperty(constructor, "UTC", ts_runtime_IntrinsicFunction("UTC", 7.0, ts_runtime_dateUTC), true, true)
-    ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
+${!keys || keys.has('now') ? '    ts_runtime_intrinsicProperty(constructor, "now", ts_runtime_IntrinsicFunction("now", 0.0, ts_runtime_dateNow))' : ''}
+${!keys || keys.has('parse') ? '    ts_runtime_intrinsicProperty(constructor, "parse", ts_runtime_IntrinsicFunction("parse", 1.0, ts_runtime_dateParse))' : ''}
+${!keys || keys.has('UTC') ? '    ts_runtime_intrinsicProperty(constructor, "UTC", ts_runtime_IntrinsicFunction("UTC", 7.0, ts_runtime_dateUTC))' : ''}
+    ts_runtime_intrinsicProperty(prototype, "constructor", constructor)
 ${methodDefinitions}
-    ts_runtime_intrinsicProperty(prototype, "toGMTString", prototype["toUTCString"], true, true)
+${!keys || keys.has('toGMTString') ? '    ts_runtime_intrinsicProperty(prototype, "toGMTString", prototype["toUTCString"])' : ''}
     toPrimitive := ts_runtime_IntrinsicFunction("[Symbol.toPrimitive]", 1.0, ts_runtime_dateToPrimitive, false, true)
     ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("toPrimitive"), toPrimitive, false, true)
     return constructor
 }
 
 ts_runtime_callDate(*) {
-    return ts_runtime_Date().FormatDate("toString")
+    return ts_runtime_Date_FormatDate(ts_runtime_Date(), "toString")
 }
 
 ts_runtime_requireDate(receiver) {
@@ -61,33 +61,24 @@ ts_runtime_requireDate(receiver) {
         throw TypeError("Date method requires a Date receiver")
 }
 
-ts_runtime_dateMethod(method, args*) {
-    switch method {
-        case "DateField": return ts_runtime_dateFieldMethod(args*)
-        case "SetFields": return ts_runtime_dateSetFieldsMethod(args*)
-        case "FormatDate": return ts_runtime_dateFormatMethod(args*)
-        default:
-            receiver := args[1]
-            ts_runtime_requireDate(receiver)
-            tail := args.Clone()
-            tail.RemoveAt(1)
-            return receiver.%method%(tail*)
-    }
+ts_runtime_dateMethod(method, receiver, args*) {
+    ts_runtime_requireDate(receiver)
+    return method(receiver, args*)
 }
 
 ts_runtime_dateFieldMethod(field, localTime, receiver, extra*) {
     ts_runtime_requireDate(receiver)
-    return receiver.DateField(field, localTime)
+    return ts_runtime_Date_DateField(receiver, field, localTime)
 }
 
 ts_runtime_dateSetFieldsMethod(field, width, localTime, receiver, values*) {
     ts_runtime_requireDate(receiver)
-    return receiver.SetFields(field, width, localTime, values*)
+    return ts_runtime_Date_SetFields(receiver, field, width, localTime, values*)
 }
 
 ts_runtime_dateFormatMethod(format, receiver, extra*) {
     ts_runtime_requireDate(receiver)
-    return receiver.FormatDate(format)
+    return ts_runtime_Date_FormatDate(receiver, format)
 }
 
 ts_runtime_dateLocale(mode, receiver, values*) {
@@ -97,7 +88,7 @@ ts_runtime_dateLocale(mode, receiver, values*) {
 
 ts_runtime_dateGetYear(receiver, *) {
     ts_runtime_requireDate(receiver)
-    return receiver.DateField(1, true) - 1900.0
+    return ts_runtime_Date_DateField(receiver, 1, true) - 1900.0
 }
 
 ts_runtime_dateToJSON(receiver, *) {
@@ -129,3 +120,6 @@ ts_runtime_dateToPrimitive(receiver, hint := unset, *) {
     }
     throw TypeError("Cannot convert the object to a primitive")
 }`
+}
+
+export const dateIntrinsicRuntime = dateIntrinsic()

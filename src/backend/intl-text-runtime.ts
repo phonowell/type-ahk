@@ -70,25 +70,25 @@ export const intlCollatorRuntime = String.raw`class ts_runtime_IntlCollator {
         if this.HasOwnProp("Handle") && this.Handle
             DllCall("icu\ucol_close", "Ptr", this.Handle, "CDecl")
     }
-
-    Compare(left := unset, right := unset, extra*) {
-        first := ts_runtime_stringCoerce(left ?? ts_runtime_undefined())
-        last := ts_runtime_stringCoerce(right ?? ts_runtime_undefined())
-        return Float(DllCall("icu\ucol_strcoll", "Ptr", this.Handle, "Ptr", StrPtr(first), "Int", StrLen(first),
-            "Ptr", StrPtr(last), "Int", StrLen(last), "CDecl Int"))
-    }
-
-    ResolvedOptions(*) => ts_runtime_RecordMap("locale", this.Locale,
-        "usage", this.Usage, "sensitivity", this.Sensitivity, "ignorePunctuation", this.IgnorePunctuation,
-        "collation", this.Collation, "numeric", this.Numeric, "caseFirst", this.CaseFirst)
 }
+
+ts_runtime_IntlCollator_Compare(self, left := unset, right := unset, extra*) {
+    first := ts_runtime_stringCoerce(left ?? ts_runtime_undefined())
+    last := ts_runtime_stringCoerce(right ?? ts_runtime_undefined())
+    return Float(DllCall("icu\ucol_strcoll", "Ptr", self.Handle, "Ptr", StrPtr(first), "Int", StrLen(first),
+        "Ptr", StrPtr(last), "Int", StrLen(last), "CDecl Int"))
+}
+
+ts_runtime_IntlCollator_ResolvedOptions(self, *) => ts_runtime_RecordMap("locale", self.Locale,
+    "usage", self.Usage, "sensitivity", self.Sensitivity, "ignorePunctuation", self.IgnorePunctuation,
+    "collation", self.Collation, "numeric", self.Numeric, "caseFirst", self.CaseFirst)
 
 ts_runtime_intlCollatorSupportedLocales(locales := unset, options := unset, extra*) {
     return ts_runtime_intlSupported(locales ?? ts_runtime_undefined(), ts_runtime_intlAvailable("ucol"), options?)
 }
 
 ts_runtime_intlCompare(receiver, compared := unset, locales := unset, options := unset, extra*) {
-    return ts_runtime_IntlCollator(locales?, options?).Compare(receiver, compared?)
+    return ts_runtime_IntlCollator_Compare(ts_runtime_IntlCollator(locales?, options?), receiver, compared?)
 }`
 
 export const intlCaseRuntime = String.raw`ts_runtime_intlCase(upper, receiver, locales := unset, extra*) {
@@ -155,81 +155,81 @@ export const intlPluralRulesRuntime = String.raw`class ts_runtime_IntlPluralRule
                 DllCall("icu\unumf_close", "Ptr", handle, "CDecl")
         }
     }
+}
 
-    ResolvedOptions(*) {
-        status := 0
-        keywords := DllCall("icu\uplrules_getKeywords", "Ptr", this.Handle, "Int*", &status, "CDecl Ptr")
-        available := Map()
-        try {
-            ts_runtime_intlCheck(status, "read plural rule categories")
-            while address := DllCall("icu\uenum_next", "Ptr", keywords, "Ptr", 0, "Int*", &status, "CDecl Ptr")
-                available[StrGet(address, "UTF-8")] := true
-            ts_runtime_intlCheck(status, "enumerate plural rule categories")
-        } finally {
-            if keywords
-                DllCall("icu\uenum_close", "Ptr", keywords, "CDecl")
+ts_runtime_IntlPluralRules_ResolvedOptions(self, *) {
+    status := 0
+    keywords := DllCall("icu\uplrules_getKeywords", "Ptr", self.Handle, "Int*", &status, "CDecl Ptr")
+    available := Map()
+    try {
+        ts_runtime_intlCheck(status, "read plural rule categories")
+        while address := DllCall("icu\uenum_next", "Ptr", keywords, "Ptr", 0, "Int*", &status, "CDecl Ptr")
+            available[StrGet(address, "UTF-8")] := true
+        ts_runtime_intlCheck(status, "enumerate plural rule categories")
+    } finally {
+        if keywords
+            DllCall("icu\uenum_close", "Ptr", keywords, "CDecl")
+    }
+    for category in self.Rules
+        available[category] := true
+    categories := []
+    for category in ["zero", "one", "two", "few", "many", "other"] {
+        if available.Has(category)
+            categories.Push(category)
+    }
+    fields := self.Options.Clone()
+    fields.SetData("pluralCategories", categories)
+    return fields
+}
+
+ts_runtime_IntlPluralRules_Select(self, value := unset, extra*) {
+    return ts_runtime_IntlPluralRules_SelectNumber(self, ts_runtime_intlPluralNumber(value ?? ts_runtime_undefined()), &text)
+}
+
+ts_runtime_IntlPluralRules_SelectNumber(self, number, &text) {
+    text := ts_runtime_toString(number)
+    if !ts_runtime_numberIsFinite(number)
+        return "other"
+    rounding := ts_runtime_intlRoundingToken(self.Options["roundingMode"], ts_runtime_numberNegative(number))
+    if !self.Formatters.Has(rounding)
+        self.Formatters[rounding] := ts_runtime_intlOpenNumberFormatter("en", self.Skeleton . rounding)
+    status := 0
+    result := DllCall("icu\unumf_openResult", "Int*", &status, "CDecl Ptr")
+    try {
+        ts_runtime_intlCheck(status, "allocate a formatted plural value")
+        DllCall("icu\unumf_formatDouble", "Ptr", self.Formatters[rounding], "Double", number,
+            "Ptr", result, "Int*", &status, "CDecl")
+        ts_runtime_intlCheck(status, "format a plural value")
+        text := LTrim(ts_runtime_intlFormattedNumberString(result), "-")
+        if self.Options["trailingZeroDisplay"] == "stripIfInteger" && RegExMatch(text, "\.0+$")
+            text := SubStr(text, 1, InStr(text, ".") - 1)
+        exponent := 0
+        if self.Options["notation"] == "compact" && Abs(number) >= 1000 {
+            ; Decimal compact formats use powers of 1000 in the Romance
+            ; locales whose cardinal rules depend on the compact exponent.
+            exponent := 3 * Floor(Log(Abs(number)) / 3)
         }
-        for category in this.Rules
-            available[category] := true
-        categories := []
-        for category in ["zero", "one", "two", "few", "many", "other"] {
-            if available.Has(category)
-                categories.Push(category)
-        }
-        fields := this.Options.Clone()
-        fields.SetData("pluralCategories", categories)
-        return fields
+        return ts_runtime_intlSelectPlural(self.Rules, text, exponent)
+    } finally {
+        if result
+            DllCall("icu\unumf_closeResult", "Ptr", result, "CDecl")
     }
+}
 
-    Select(value := unset, extra*) {
-        return this.SelectNumber(ts_runtime_intlPluralNumber(value ?? ts_runtime_undefined()), &text)
-    }
-
-    SelectNumber(number, &text) {
-        text := ts_runtime_toString(number)
-        if !ts_runtime_numberIsFinite(number)
-            return "other"
-        rounding := ts_runtime_intlRoundingToken(this.Options["roundingMode"], ts_runtime_numberNegative(number))
-        if !this.Formatters.Has(rounding)
-            this.Formatters[rounding] := ts_runtime_intlOpenNumberFormatter("en", this.Skeleton . rounding)
-        status := 0
-        result := DllCall("icu\unumf_openResult", "Int*", &status, "CDecl Ptr")
-        try {
-            ts_runtime_intlCheck(status, "allocate a formatted plural value")
-            DllCall("icu\unumf_formatDouble", "Ptr", this.Formatters[rounding], "Double", number,
-                "Ptr", result, "Int*", &status, "CDecl")
-            ts_runtime_intlCheck(status, "format a plural value")
-            text := LTrim(ts_runtime_intlFormattedNumberString(result), "-")
-            if this.Options["trailingZeroDisplay"] == "stripIfInteger" && RegExMatch(text, "\.0+$")
-                text := SubStr(text, 1, InStr(text, ".") - 1)
-            exponent := 0
-            if this.Options["notation"] == "compact" && Abs(number) >= 1000 {
-                ; Decimal compact formats use powers of 1000 in the Romance
-                ; locales whose cardinal rules depend on the compact exponent.
-                exponent := 3 * Floor(Log(Abs(number)) / 3)
-            }
-            return ts_runtime_intlSelectPlural(this.Rules, text, exponent)
-        } finally {
-            if result
-                DllCall("icu\unumf_closeResult", "Ptr", result, "CDecl")
-        }
-    }
-
-    SelectRange(start := unset, finish := unset, extra*) {
-        undefined := ts_runtime_undefined()
-        if !IsSet(start) || !IsSet(finish) || start == undefined || finish == undefined
-            throw TypeError("Intl.PluralRules.selectRange requires two numbers")
-        first := ts_runtime_intlPluralNumber(start)
-        last := ts_runtime_intlPluralNumber(finish)
-        if ts_runtime_numberIsNaN(first) || ts_runtime_numberIsNaN(last)
-            throw ts_runtime_RangeError("Invalid plural range")
-        category := this.SelectNumber(first, &firstText)
-        this.SelectNumber(last, &lastText)
-        if firstText == lastText
-            return category
-        rounding := ts_runtime_intlRoundingToken(this.Options["roundingMode"], ts_runtime_numberNegative(first))
-        return ts_runtime_intlPluralRange(this.Handle, this.LocaleId, this.Skeleton . rounding, first, last)
-    }
+ts_runtime_IntlPluralRules_SelectRange(self, start := unset, finish := unset, extra*) {
+    undefined := ts_runtime_undefined()
+    if !IsSet(start) || !IsSet(finish) || start == undefined || finish == undefined
+        throw TypeError("Intl.PluralRules.selectRange requires two numbers")
+    first := ts_runtime_intlPluralNumber(start)
+    last := ts_runtime_intlPluralNumber(finish)
+    if ts_runtime_numberIsNaN(first) || ts_runtime_numberIsNaN(last)
+        throw ts_runtime_RangeError("Invalid plural range")
+    category := ts_runtime_IntlPluralRules_SelectNumber(self, first, &firstText)
+    ts_runtime_IntlPluralRules_SelectNumber(self, last, &lastText)
+    if firstText == lastText
+        return category
+    rounding := ts_runtime_intlRoundingToken(self.Options["roundingMode"], ts_runtime_numberNegative(first))
+    return ts_runtime_intlPluralRange(self.Handle, self.LocaleId, self.Skeleton . rounding, first, last)
 }
 
 ts_runtime_intlPluralNumber(value) {
@@ -394,107 +394,107 @@ export const intlRelativeTimeRuntime = String.raw`class ts_runtime_IntlRelativeT
         if this.HasOwnProp("Handle") && this.Handle
             DllCall("icu\ureldatefmt_close", "Ptr", this.Handle, "CDecl")
     }
+}
 
-    ResolvedOptions(*) => ts_runtime_RecordMap("locale", this.Locale, "style", this.Style,
-        "numeric", this.Numeric, "numberingSystem", this.NumberingSystem)
+ts_runtime_IntlRelativeTimeFormat_ResolvedOptions(self, *) => ts_runtime_RecordMap("locale", self.Locale, "style", self.Style,
+    "numeric", self.Numeric, "numberingSystem", self.NumberingSystem)
 
-    Format(value := unset, unit := unset, extra*) => this.FormatValue(value?, unit?, false)
+ts_runtime_IntlRelativeTimeFormat_Format(self, value := unset, unit := unset, extra*) => ts_runtime_IntlRelativeTimeFormat_FormatValue(self, value?, unit?, false)
 
-    FormatToParts(value := unset, unit := unset, extra*) => this.FormatValue(value?, unit?, true)
+ts_runtime_IntlRelativeTimeFormat_FormatToParts(self, value := unset, unit := unset, extra*) => ts_runtime_IntlRelativeTimeFormat_FormatValue(self, value?, unit?, true)
 
-    FormatValue(value := unset, unit := unset, parts := false) {
-        static units := Map("year", 0, "quarter", 1, "month", 2, "week", 3,
-            "day", 4, "hour", 5, "minute", 6, "second", 7)
-        amount := ts_runtime_toNumeric(value ?? ts_runtime_undefined())
-        if Type(amount) != "Float"
-            throw TypeError("Intl.RelativeTimeFormat expects a Number")
-        name := ts_runtime_stringCoerce(unit ?? ts_runtime_undefined())
-        if !ts_runtime_numberIsFinite(amount)
-            throw ts_runtime_RangeError("Invalid relative time")
-        if SubStr(name, -1) == "s"
-            name := SubStr(name, 1, -1)
-        if !units.Has(name)
-            throw ts_runtime_RangeError("Invalid relative time unit")
-        ; Older English ICU data lacks relative zero for sub-day units.
-        if this.Numeric == "auto" && amount == 0 && this.Style == "long" && (name == "minute" || name == "hour") &&
-            RegExMatch(this.Locale, "^en(-|$)") {
-            text := "this " . name
-            return parts ? [ts_runtime_RecordMap("type", "literal", "value", text)] : text
+ts_runtime_IntlRelativeTimeFormat_FormatValue(self, value := unset, unit := unset, parts := false) {
+    static units := Map("year", 0, "quarter", 1, "month", 2, "week", 3,
+        "day", 4, "hour", 5, "minute", 6, "second", 7)
+    amount := ts_runtime_toNumeric(value ?? ts_runtime_undefined())
+    if Type(amount) != "Float"
+        throw TypeError("Intl.RelativeTimeFormat expects a Number")
+    name := ts_runtime_stringCoerce(unit ?? ts_runtime_undefined())
+    if !ts_runtime_numberIsFinite(amount)
+        throw ts_runtime_RangeError("Invalid relative time")
+    if SubStr(name, -1) == "s"
+        name := SubStr(name, 1, -1)
+    if !units.Has(name)
+        throw ts_runtime_RangeError("Invalid relative time unit")
+    ; Older English ICU data lacks relative zero for sub-day units.
+    if self.Numeric == "auto" && amount == 0 && self.Style == "long" && (name == "minute" || name == "hour") &&
+        RegExMatch(self.Locale, "^en(-|$)") {
+        text := "this " . name
+        return parts ? [ts_runtime_RecordMap("type", "literal", "value", text)] : text
+    }
+    static formattedResult := DllCall("GetProcAddress", "Ptr", ts_runtime_loadIcu(), "AStr", "ureldatefmt_openResult", "Ptr")
+    if !formattedResult {
+        text := ts_runtime_IntlRelativeTimeFormat_LegacyFormat(self, amount, units[name])
+        ; The older relative date API uses legacy grouping defaults. Keep
+        ; its localized affixes, but format the digits with NumberFormat.
+        if RegExMatch(text, "\p{Nd}(?:[\p{Nd}\p{Zs}.,'’\x{066B}\x{066C}]*\p{Nd})?", &digits) {
+            if !self.HasOwnProp("NumberFormat")
+                self.NumberFormat := ts_runtime_IntlNumberFormat(self.Locale, ts_runtime_RecordMap("numberingSystem", self.NumberingSystem))
+            text := SubStr(text, 1, digits.Pos - 1) . ts_runtime_IntlNumberFormat_Format(self.NumberFormat, Abs(amount)) . SubStr(text, digits.Pos + digits.Len)
         }
-        static formattedResult := DllCall("GetProcAddress", "Ptr", ts_runtime_loadIcu(), "AStr", "ureldatefmt_openResult", "Ptr")
-        if !formattedResult {
-            text := this.LegacyFormat(amount, units[name])
-            ; The older relative date API uses legacy grouping defaults. Keep
-            ; its localized affixes, but format the digits with NumberFormat.
-            if RegExMatch(text, "\p{Nd}(?:[\p{Nd}\p{Zs}.,'’\x{066B}\x{066C}]*\p{Nd})?", &digits) {
-                if !this.HasOwnProp("NumberFormat")
-                    this.NumberFormat := ts_runtime_IntlNumberFormat(this.Locale, ts_runtime_RecordMap("numberingSystem", this.NumberingSystem))
-                text := SubStr(text, 1, digits.Pos - 1) . this.NumberFormat.Format(Abs(amount)) . SubStr(text, digits.Pos + digits.Len)
-            }
-            return parts ? this.LegacyParts(text, amount, name) : text
+        return parts ? ts_runtime_IntlRelativeTimeFormat_LegacyParts(self, text, amount, name) : text
+    }
+    entry := self.Numeric == "always" ? "icu\ureldatefmt_formatNumericToResult" : "icu\ureldatefmt_formatToResult"
+    status := 0
+    result := DllCall("icu\ureldatefmt_openResult", "Int*", &status, "CDecl Ptr")
+    try {
+        ts_runtime_intlCheck(status, "allocate a formatted relative time")
+        DllCall(entry, "Ptr", self.Handle, "Double", amount, "Int", units[name],
+            "Ptr", result, "Int*", &status, "CDecl")
+        formatted := DllCall("icu\ureldatefmt_resultAsValue", "Ptr", result, "Int*", &status, "CDecl Ptr")
+        text := ts_runtime_intlFormattedValueString(formatted, &status)
+        if !parts
+            return ts_runtime_intlTranslateDigits(text, self.Digits)
+        fields := ts_runtime_intlFormattedNumberFields(formatted, StrLen(text))
+        resultParts := ts_runtime_intlReadNumberParts(fields, text, Abs(amount), "decimal")
+        for part in resultParts {
+            if part["type"] != "literal"
+                part.SetData("unit", name)
         }
-        entry := this.Numeric == "always" ? "icu\ureldatefmt_formatNumericToResult" : "icu\ureldatefmt_formatToResult"
+        return ts_runtime_intlDigitParts(resultParts, self.Digits)
+    } finally {
+        if result
+            DllCall("icu\ureldatefmt_closeResult", "Ptr", result, "CDecl")
+    }
+}
+
+ts_runtime_IntlRelativeTimeFormat_LegacyFormat(self, amount, unit) {
+    entry := self.Numeric == "always" ? "icu\ureldatefmt_formatNumeric" : "icu\ureldatefmt_format"
+    capacity := 128
+    Loop {
         status := 0
-        result := DllCall("icu\ureldatefmt_openResult", "Int*", &status, "CDecl Ptr")
-        try {
-            ts_runtime_intlCheck(status, "allocate a formatted relative time")
-            DllCall(entry, "Ptr", this.Handle, "Double", amount, "Int", units[name],
-                "Ptr", result, "Int*", &status, "CDecl")
-            formatted := DllCall("icu\ureldatefmt_resultAsValue", "Ptr", result, "Int*", &status, "CDecl Ptr")
-            text := ts_runtime_intlFormattedValueString(formatted, &status)
-            if !parts
-                return ts_runtime_intlTranslateDigits(text, this.Digits)
-            fields := ts_runtime_intlFormattedNumberFields(formatted, StrLen(text))
-            resultParts := ts_runtime_intlReadNumberParts(fields, text, Abs(amount), "decimal")
-            for part in resultParts {
-                if part["type"] != "literal"
-                    part.SetData("unit", name)
-            }
-            return ts_runtime_intlDigitParts(resultParts, this.Digits)
-        } finally {
-            if result
-                DllCall("icu\ureldatefmt_closeResult", "Ptr", result, "CDecl")
+        output := Buffer(capacity * 2)
+        length := DllCall(entry, "Ptr", self.Handle, "Double", amount, "Int", unit,
+            "Ptr", output, "Int", capacity, "Int*", &status, "CDecl Int")
+        if status != 15 {
+            ts_runtime_intlCheck(status, "format relative time")
+            return length ? StrGet(output, length, "UTF-16") : ""
         }
+        capacity := length + 1
     }
+}
 
-    LegacyFormat(amount, unit) {
-        entry := this.Numeric == "always" ? "icu\ureldatefmt_formatNumeric" : "icu\ureldatefmt_format"
-        capacity := 128
-        Loop {
-            status := 0
-            output := Buffer(capacity * 2)
-            length := DllCall(entry, "Ptr", this.Handle, "Double", amount, "Int", unit,
-                "Ptr", output, "Int", capacity, "Int*", &status, "CDecl Int")
-            if status != 15 {
-                ts_runtime_intlCheck(status, "format relative time")
-                return length ? StrGet(output, length, "UTF-16") : ""
-            }
-            capacity := length + 1
-        }
+ts_runtime_IntlRelativeTimeFormat_LegacyParts(self, text, amount, unit) {
+    if !self.HasOwnProp("NumberFormat")
+        self.NumberFormat := ts_runtime_IntlNumberFormat(self.Locale, ts_runtime_RecordMap("numberingSystem", self.NumberingSystem))
+    numeric := ts_runtime_IntlNumberFormat_FormatToParts(self.NumberFormat, Abs(amount))
+    formatted := ""
+    for part in numeric
+        formatted .= part["value"]
+    start := InStr(text, formatted, true)
+    if !start
+        return [ts_runtime_RecordMap("type", "literal", "value", text)]
+    parts := []
+    if start > 1
+        parts.Push(ts_runtime_RecordMap("type", "literal", "value", SubStr(text, 1, start - 1)))
+    for part in numeric {
+        part.SetData("unit", unit)
+        parts.Push(part)
     }
-
-    LegacyParts(text, amount, unit) {
-        if !this.HasOwnProp("NumberFormat")
-            this.NumberFormat := ts_runtime_IntlNumberFormat(this.Locale, ts_runtime_RecordMap("numberingSystem", this.NumberingSystem))
-        numeric := this.NumberFormat.FormatToParts(Abs(amount))
-        formatted := ""
-        for part in numeric
-            formatted .= part["value"]
-        start := InStr(text, formatted, true)
-        if !start
-            return [ts_runtime_RecordMap("type", "literal", "value", text)]
-        parts := []
-        if start > 1
-            parts.Push(ts_runtime_RecordMap("type", "literal", "value", SubStr(text, 1, start - 1)))
-        for part in numeric {
-            part.SetData("unit", unit)
-            parts.Push(part)
-        }
-        finish := start + StrLen(formatted)
-        if finish <= StrLen(text)
-            parts.Push(ts_runtime_RecordMap("type", "literal", "value", SubStr(text, finish)))
-        return parts
-    }
+    finish := start + StrLen(formatted)
+    if finish <= StrLen(text)
+        parts.Push(ts_runtime_RecordMap("type", "literal", "value", SubStr(text, finish)))
+    return parts
 }
 
 ts_runtime_intlRelativeTimeFormatSupportedLocales(locales := unset, options := unset, extra*) {

@@ -439,6 +439,7 @@ export class StatementLowering {
     // AHK's counted loop index is one-based. The body has only scalar operations.
     const offset: Expression = { kind: 'binary', operator: '-', left: name('A_Index'), right: { kind: 'number', value: 1 } }
     return {
+      counter,
       kind: 'counted-loop', count, source: sourcePosition(condition),
       body: [this.initializeBinding(counter, offset, scope), ...body],
     }
@@ -446,7 +447,11 @@ export class StatementLowering {
 
   expressionEffect(node: ts.Node, value: Expression, scope: Scope): Statement {
     const source = sourcePosition(node)
-    if (value.kind === 'call') return { kind: 'expression', expression: value, source }
+    if (value.kind === 'call' ||
+        (value.kind === 'sequence' && value.first.kind === 'assign-value' &&
+          (value.last.kind === 'call' || value.last.kind === 'assign-value'))) {
+      return { kind: 'expression', expression: value, source }
+    }
     if (value.kind === 'assign-value') return { ...value, kind: 'assignment', source }
     if (value.kind === 'indexed-write') return { kind: 'indexed-assignment', target: value.target, value: value.value, source }
     if (value.kind === 'member-write') return { kind: 'member-assignment', target: value.target, value: value.value, source }
@@ -607,6 +612,10 @@ export class StatementLowering {
       (binding.flags & ts.NodeFlags.Let || binding.flags & ts.NodeFlags.Const) &&
       !(binding.flags & ts.NodeFlags.Using) && ts.isIdentifier(declaration.name) ? declaration.name : undefined
     const itemName = identifier ? this.context.bindings.identifier(identifier) : this.context.bindings.allocate('item')
+    const body = [
+      ...(identifier ? [] : this.iterationBinding(binding, name(itemName), scope)),
+      ...this.branch(node.statement, scope),
+    ]
     return {
       kind: 'array-loop', scope: scope.kind, items: kind === 'string' ? this.context.runtimeCall('stringItems', [value]) : value,
       valueName: this.context.bindings.allocate('loop_value'),
@@ -615,10 +624,7 @@ export class StatementLowering {
         slotName: this.context.bindings.allocate('loop_slot'),
         missing: this.context.runtimeCall('undefined', []),
       } }),
-      itemName, body: [
-        ...(identifier ? [] : this.iterationBinding(binding, name(itemName), scope)),
-        ...this.branch(node.statement, scope),
-      ],
+      itemName, body, ...(identifier && !scope.suspensionSites && { simpleBinding: true }),
     }
   }
 }

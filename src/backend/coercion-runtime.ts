@@ -46,7 +46,7 @@ ts_runtime_isObjectValue(value) {
 ts_runtime_toPrimitive(value, hint := "default") {
     if !ts_runtime_isObjectValue(value)
         return value
-    callback := ts_runtime_dynamicRead(value, ts_runtime_wellKnownSymbol("toPrimitive"))
+    callback := ts_runtime_readKey(value, ts_runtime_wellKnownSymbol("toPrimitive"))
     if !ts_runtime_isNullish(callback) {
         if ts_runtime_typeOf(callback) != "function"
             throw TypeError("Symbol.toPrimitive must be callable")
@@ -57,7 +57,7 @@ ts_runtime_toPrimitive(value, hint := "default") {
     }
     methods := hint == "string" ? ["toString", "valueOf"] : ["valueOf", "toString"]
     for method in methods {
-        callback := ts_runtime_dynamicRead(value, method)
+        callback := ts_runtime_readKey(value, method)
         if ts_runtime_typeOf(callback) == "function" {
             result := ts_runtime_dynamicInvoke(callback, value)
             if !ts_runtime_isObjectValue(result)

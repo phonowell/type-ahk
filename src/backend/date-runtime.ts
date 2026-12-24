@@ -1,5 +1,5 @@
 export const dateRuntime = String.raw`class ts_runtime_Date {
-    ts_runtime_intrinsicPrototype() => ts_runtime_dateIntrinsic()["prototype"]
+    ts_runtime_intrinsicPrototype() => ts_runtime_builtInPrototype("Date")
     ts_runtime_symbol_toPrimitive(hint) => ts_runtime_dateToPrimitive(this, hint)
 
     __New(values*) {
@@ -18,102 +18,100 @@ export const dateRuntime = String.raw`class ts_runtime_Date {
             this.Time := ts_runtime_dateClip(ts_runtime_dateLocalToUTC(ts_runtime_datePartsTime(values)))
     }
 
-    GetTime(*) => this.Time
-    SetTime(value := unset, *) => this.Time := ts_runtime_dateClip(ts_runtime_dateNumber(value ?? ts_runtime_undefined()))
-
-    SetYear(value := unset, *) {
-        year := ts_runtime_dateNumber(value ?? ts_runtime_undefined())
-        if ts_runtime_numberIsFinite(year) {
-            year := year < 0 ? Ceil(year) : Floor(year)
-            if year >= 0 && year < 100
-                year += 1900
-        }
-        return this.SetFields(1, 1, true, year)
-    }
-
-    ToISOString(*) {
-        if !ts_runtime_numberIsFinite(this.Time)
-            throw ts_runtime_RangeError("Invalid time value")
-        parts := ts_runtime_dateFields(this.Time)
-        year := parts[1]
-        yearText := year >= 0 && year <= 9999 ? Format("{:04}", year)
-            : (year < 0 ? "-" : "+") . Format("{:06}", Abs(year))
-        return yearText . Format("-{:02}-{:02}T{:02}:{:02}:{:02}.{:03}Z", parts[2], parts[3],
-            parts[4], parts[5], parts[6], parts[7])
-    }
-
-    ToJSON(*) => ts_runtime_numberIsFinite(this.Time) ? this.ToISOString() : ts_runtime_null()
-
-    DateField(field, useLocalTime, *) {
-        if !ts_runtime_numberIsFinite(this.Time)
-            return this.Time
-        time := useLocalTime ? ts_runtime_dateUTCToLocal(this.Time) : this.Time
-        if field == 0
-            return Float((this.Time - time) / 60000)
-        if !ts_runtime_numberIsFinite(time)
-            return time
-        parts := ts_runtime_dateFields(time)
-        return Float(field == 2 ? parts[2] - 1 : parts[field])
-    }
-
-    SetFields(field, count, useLocalTime, values*) {
-        time := this.Time
-        invalid := !ts_runtime_numberIsFinite(time)
-        changes := []
-        finite := true
-        Loop Max(1, Min(count, values.Length)) {
-            number := ts_runtime_dateNumber(values.Has(A_Index) ? values[A_Index] : ts_runtime_undefined())
-            finite := finite && ts_runtime_numberIsFinite(number)
-            changes.Push(number)
-        }
-        if invalid && field != 1
-            return ts_runtime_numberConstant("nan")
-        if finite && ts_runtime_numberIsFinite(time)
-            time := useLocalTime ? ts_runtime_dateUTCToLocal(time) : time
-        else if finite && field == 1
-            time := 0.0
-        else
-            time := ts_runtime_numberConstant("nan")
-        if ts_runtime_numberIsFinite(time) {
-            parts := ts_runtime_dateFields(time)
-            parts[2] -= 1
-            for index, changed in changes
-                parts[field + index - 1] := changed
-            time := ts_runtime_datePartsTime(parts, false)
-            if useLocalTime
-                time := ts_runtime_dateLocalToUTC(time)
-        }
-        this.Time := ts_runtime_dateClip(time)
-        return this.Time
-    }
-
-    FormatDate(method, *) {
-        if !ts_runtime_numberIsFinite(this.Time)
-            return "Invalid Date"
-        useLocalTime := method != "toUTCString"
-        time := useLocalTime ? ts_runtime_dateUTCToLocal(this.Time) : this.Time
-        if !ts_runtime_numberIsFinite(time)
-            return "Invalid Date"
-        static weekdays := ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-        static months := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-        parts := ts_runtime_dateFields(time)
-        day := weekdays[parts[8] + 1]
-        month := months[parts[2]]
-        year := (parts[1] < 0 ? "-" : "") . Format("{:04}", Abs(parts[1]))
-        clock := Format("{:02}:{:02}:{:02}", parts[4], parts[5], parts[6])
-        if !useLocalTime
-            return day . ", " . Format("{:02}", parts[3]) . " " . month . " " . year . " " . clock . " GMT"
-        offset := Round((time - this.Time) / 60000)
-        suffix := " GMT" . (offset < 0 ? "-" : "+") . Format("{:02}{:02}", Abs(offset) // 60, Mod(Abs(offset), 60))
-        calendar := day . " " . month . " " . Format("{:02}", parts[3]) . " " . year
-        switch method {
-        case "toDateString": return calendar
-        case "toTimeString": return clock . suffix
-        default: return calendar . " " . clock . suffix
-        }
-    }
-
     ts_runtime_valueOfMember() => this.Time
+}
+
+ts_runtime_Date_GetTime(self, *) => self.Time
+ts_runtime_Date_SetTime(self, value := unset, *) => self.Time := ts_runtime_dateClip(ts_runtime_dateNumber(value ?? ts_runtime_undefined()))
+
+ts_runtime_Date_SetYear(self, value := unset, *) {
+    year := ts_runtime_dateNumber(value ?? ts_runtime_undefined())
+    if ts_runtime_numberIsFinite(year) {
+        year := year < 0 ? Ceil(year) : Floor(year)
+        if year >= 0 && year < 100
+            year += 1900
+    }
+    return ts_runtime_Date_SetFields(self, 1, 1, true, year)
+}
+
+ts_runtime_Date_ToISOString(self, *) {
+    if !ts_runtime_numberIsFinite(self.Time)
+        throw ts_runtime_RangeError("Invalid time value")
+    parts := ts_runtime_dateFields(self.Time)
+    year := parts[1]
+    yearText := year >= 0 && year <= 9999 ? Format("{:04}", year)
+        : (year < 0 ? "-" : "+") . Format("{:06}", Abs(year))
+    return yearText . Format("-{:02}-{:02}T{:02}:{:02}:{:02}.{:03}Z", parts[2], parts[3],
+        parts[4], parts[5], parts[6], parts[7])
+}
+
+ts_runtime_Date_DateField(self, field, useLocalTime, *) {
+    if !ts_runtime_numberIsFinite(self.Time)
+        return self.Time
+    time := useLocalTime ? ts_runtime_dateUTCToLocal(self.Time) : self.Time
+    if field == 0
+        return Float((self.Time - time) / 60000)
+    if !ts_runtime_numberIsFinite(time)
+        return time
+    parts := ts_runtime_dateFields(time)
+    return Float(field == 2 ? parts[2] - 1 : parts[field])
+}
+
+ts_runtime_Date_SetFields(self, field, count, useLocalTime, values*) {
+    time := self.Time
+    invalid := !ts_runtime_numberIsFinite(time)
+    changes := []
+    finite := true
+    Loop Max(1, Min(count, values.Length)) {
+        number := ts_runtime_dateNumber(values.Has(A_Index) ? values[A_Index] : ts_runtime_undefined())
+        finite := finite && ts_runtime_numberIsFinite(number)
+        changes.Push(number)
+    }
+    if invalid && field != 1
+        return ts_runtime_numberConstant("nan")
+    if finite && ts_runtime_numberIsFinite(time)
+        time := useLocalTime ? ts_runtime_dateUTCToLocal(time) : time
+    else if finite && field == 1
+        time := 0.0
+    else
+        time := ts_runtime_numberConstant("nan")
+    if ts_runtime_numberIsFinite(time) {
+        parts := ts_runtime_dateFields(time)
+        parts[2] -= 1
+        for index, changed in changes
+            parts[field + index - 1] := changed
+        time := ts_runtime_datePartsTime(parts, false)
+        if useLocalTime
+            time := ts_runtime_dateLocalToUTC(time)
+    }
+    self.Time := ts_runtime_dateClip(time)
+    return self.Time
+}
+
+ts_runtime_Date_FormatDate(self, method, *) {
+    if !ts_runtime_numberIsFinite(self.Time)
+        return "Invalid Date"
+    useLocalTime := method != "toUTCString"
+    time := useLocalTime ? ts_runtime_dateUTCToLocal(self.Time) : self.Time
+    if !ts_runtime_numberIsFinite(time)
+        return "Invalid Date"
+    static weekdays := ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+    static months := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    parts := ts_runtime_dateFields(time)
+    day := weekdays[parts[8] + 1]
+    month := months[parts[2]]
+    year := (parts[1] < 0 ? "-" : "") . Format("{:04}", Abs(parts[1]))
+    clock := Format("{:02}:{:02}:{:02}", parts[4], parts[5], parts[6])
+    if !useLocalTime
+        return day . ", " . Format("{:02}", parts[3]) . " " . month . " " . year . " " . clock . " GMT"
+    offset := Round((time - self.Time) / 60000)
+    suffix := " GMT" . (offset < 0 ? "-" : "+") . Format("{:02}{:02}", Abs(offset) // 60, Mod(Abs(offset), 60))
+    calendar := day . " " . month . " " . Format("{:02}", parts[3]) . " " . year
+    switch method {
+    case "toDateString": return calendar
+    case "toTimeString": return clock . suffix
+    default: return calendar . " " . clock . suffix
+    }
 }
 
 ts_runtime_dateNow(*) {

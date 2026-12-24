@@ -1,19 +1,16 @@
-export const stringIntrinsicRuntime = `ts_runtime_stringIntrinsic() {
-    static instance := ts_runtime_newStringIntrinsic()
-    return instance
-}
+export const stringIntrinsicRuntime = `ts_runtime_stringIntrinsic() => ts_runtime_installedPrototype("String").ts_runtime_originalConstructor
 
-ts_runtime_newStringIntrinsic() {
+ts_runtime_installString() {
     stringFunction := ts_runtime_IntrinsicFunction("String", 1.0, ts_runtime_stringConvert, ts_runtime_BoxedString)
     prototype := ts_runtime_builtInPrototype("String")
     ts_runtime_intrinsicProperty(stringFunction, "prototype", prototype, false, false)
-    ts_runtime_intrinsicProperty(prototype, "constructor", stringFunction, true, true)
+    ts_runtime_intrinsicProperty(prototype, "constructor", stringFunction)
     ts_runtime_installStringPrototype(prototype)
     for method, arity in Map("fromCharCode", 1.0, "fromCodePoint", 1.0, "raw", 1.0)
         ts_runtime_intrinsicProperty(stringFunction, method,
             ts_runtime_IntrinsicFunction(method, arity, ts_runtime_stringConstruct.Bind(method)), true, true)
     stringFunction.OriginalCharCode := stringFunction["fromCharCode"]
-    return stringFunction
+    prototype.ts_runtime_originalConstructor := stringFunction
 }
 
 ts_runtime_originalCharCode() {

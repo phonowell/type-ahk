@@ -150,6 +150,11 @@ export class Values {
       !!constructor.declarations?.some(declaration => this.isStandardFile(declaration.getSourceFile()))
   }
 
+  scalarHostResult(node: ts.Node): boolean {
+    return !!(this.typeAt(node).flags & ts.TypeFlags.Void) ||
+      ['number', 'string', 'boolean', 'undefined'].includes(this.kind(node))
+  }
+
   kind(node: ts.Node, omitNullish = false): ValueKind {
     const declared = this.typeAt(node)
     if (this.builtInPrototype(node)) return 'record'

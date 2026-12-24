@@ -1,27 +1,30 @@
-export const functionPrototypeRuntime = `class ts_runtime_FunctionPrototype extends ts_runtime_RecordMap {
+import { installMethods, type Method } from './method-table.js'
+
+const methods: Method[] = [
+  ['call', 1, 'ts_runtime_functionCall'],
+  ['apply', 2, 'ts_runtime_functionApply'],
+  ['bind', 1, 'ts_runtime_functionBind'],
+  ['toString', 0, 'ts_runtime_functionToString'],
+]
+
+export function functionPrototype(keys?: ReadonlySet<string>) {
+  return `class ts_runtime_FunctionPrototype extends ts_runtime_RecordMap {
     Call(*) => ts_runtime_undefined()
 }
 
-ts_runtime_installFunctionPrototype(prototype) {
+ts_runtime_installFunctionPrototype() {
+    prototype := ts_runtime_builtInPrototype("Function")
     ts_runtime_intrinsicProperty(prototype, "length", 0.0, false, true)
     ts_runtime_intrinsicProperty(prototype, "name", "", false, true)
     restricted := ts_runtime_throwTypeErrorIntrinsic()
     for key in ["arguments", "caller"]
         prototype.StoreDescriptor(key, Map("get", restricted, "set", restricted, "enumerable", false, "configurable", true))
-    ts_runtime_intrinsicProperty(prototype, "call",
-        ts_runtime_IntrinsicFunction("call", 1.0, ts_runtime_functionCall, false, true), true, true)
-    prototype.ts_runtime_originalCall := prototype["call"]
-    ts_runtime_intrinsicProperty(prototype, "apply",
-        ts_runtime_IntrinsicFunction("apply", 2.0, ts_runtime_functionApply, false, true), true, true)
-    ts_runtime_intrinsicProperty(prototype, "bind",
-        ts_runtime_IntrinsicFunction("bind", 1.0, ts_runtime_functionBind, false, true), true, true)
-    ts_runtime_intrinsicProperty(prototype, "toString",
-        ts_runtime_IntrinsicFunction("toString", 0.0, ts_runtime_functionToString, false, true), true, true)
-    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("hasInstance"),
+${installMethods('prototype', methods.filter(([key]) => !keys || key === 'toString' || keys.has(key)))}
+${!keys || keys.has('call') ? '    prototype.ts_runtime_originalCall := prototype["call"]\n' : ''}    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("hasInstance"),
         ts_runtime_IntrinsicFunction("[Symbol.hasInstance]", 1.0, ts_runtime_ordinaryHasInstance, false, true), false, false)
     constructor := ts_runtime_IntrinsicFunction("Function", 1.0, ts_runtime_emptyFunctionConstructor, ts_runtime_emptyFunctionConstructor)
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
-    ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
+    ts_runtime_intrinsicProperty(prototype, "constructor", constructor)
     prototype.ts_runtime_functionConstructor := constructor
 }
 
@@ -91,7 +94,7 @@ ts_runtime_createFunctionObject(implementation, arity, source) {
     functionObject.DefineProp("ts_runtime_sourceConstructor", {Value: 2})
     functionObject.DefineProp("ts_runtime_sourceText", {Value: source})
     prototype := ts_runtime_RecordMap()
-    ts_runtime_intrinsicProperty(prototype, "constructor", functionObject, true, true)
+    ts_runtime_intrinsicProperty(prototype, "constructor", functionObject)
     ts_runtime_intrinsicProperty(functionObject, "prototype", prototype, true, false)
     return functionObject
 }
@@ -195,13 +198,17 @@ ts_runtime_constructBoundFunction(target, bound, args*) {
     return ts_runtime_construct(target, arguments*)
 }`
 
+}
+
+export const functionPrototypeRuntime = functionPrototype()
+
 export const specialFunctionRuntime = `ts_runtime_specialFunctionPrototype(kind) {
     static prototypes := Map()
     if !prototypes.Has(kind) {
         prototype := ts_runtime_builtInPrototype(kind . "Function")
         prototypes[kind] := prototype
         prototype.PrototypeLink := ts_runtime_builtInPrototype("Function")
-        create := ts_runtime_emptySpecialFunction.Bind(kind)
+        create := ts_runtime_emptySpecialFunction.Bind(kind, prototype)
         constructor := ts_runtime_IntrinsicFunction(kind . "Function", 1.0, create, create)
         prototype.ts_runtime_originalConstructor := constructor
         constructor.PrototypeLink := ts_runtime_functionIntrinsic()
@@ -270,7 +277,7 @@ ts_runtime_generatorInstancePrototype(callback, kind) {
     return ts_runtime_isObjectValue(value) ? value : ts_runtime_generatorPrototype(kind)
 }
 
-ts_runtime_emptySpecialFunction(kind, args*) {
+ts_runtime_emptySpecialFunction(kind, functionPrototype, args*) {
     strings := ts_runtime_functionArgumentStrings(args*)
     ts_runtime_checkFunctionHashbang(strings)
     for argument in strings {
@@ -279,7 +286,7 @@ ts_runtime_emptySpecialFunction(kind, args*) {
     }
     callback := ts_runtime_IntrinsicFunction("anonymous", 0.0, false)
     callback.Implementation := ts_runtime_emptySpecialResult.Bind(kind, callback)
-    callback.PrototypeLink := ts_runtime_specialFunctionPrototype(kind)
+    callback.PrototypeLink := functionPrototype
     if kind != "Async" {
         prototype := ts_runtime_RecordMap()
         prototype.PrototypeLink := ts_runtime_generatorPrototype(kind)

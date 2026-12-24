@@ -4,7 +4,7 @@ const constants = [...mathConstants].map(([key, value]) =>
   `    ts_runtime_intrinsicProperty(object, "${key}", Float("${value}"), false, false)`).join('\n')
 
 const methods = [...mathMethods].map(([key, length]) =>
-  `    ts_runtime_intrinsicProperty(object, "${key}", ts_runtime_IntrinsicFunction("${key}", ${length}.0, ts_runtime_math.Bind("${key}")), true, true)`).join('\n')
+  `    ts_runtime_intrinsicProperty(object, "${key}", ts_runtime_IntrinsicFunction("${key}", ${length}.0, ts_runtime_math.Bind("${key}")))`).join('\n')
 
 export const mathObjectRuntime = `ts_runtime_mathObject() {
     static instance := ts_runtime_newMathObject()
@@ -53,7 +53,7 @@ ts_runtime_rejectPrimitiveConstruction(*) {
     throw TypeError("This primitive constructor cannot be invoked with new")
 }
 
-ts_runtime_intrinsicProperty(object, key, value, writable, configurable) {
+ts_runtime_intrinsicProperty(object, key, value, writable := true, configurable := true) {
     object.StoreDescriptor(key, Map("value", value, "writable", writable,
         "enumerable", false, "configurable", configurable))
 }`

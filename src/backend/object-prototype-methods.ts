@@ -1,3 +1,5 @@
+import { installMethods } from './method-table.js'
+
 const methods = [
   ['hasOwnProperty', 1, 'ts_runtime_recordHasOwnProperty'],
   ['isPrototypeOf', 1, 'ts_runtime_objectIsPrototypeOf'],
@@ -7,23 +9,29 @@ const methods = [
   ['valueOf', 0, 'ts_runtime_objectPrototypeValue'],
 ] as const
 
-const definitions = methods.map(([key, length, implementation]) =>
-  `    ts_runtime_intrinsicProperty(root, "${key}", ts_runtime_IntrinsicFunction("${key}", ${length}.0, ${implementation}, false, true), true, true)`,
-).join('\n')
+export function objectPrototypeMethods(keys?: ReadonlySet<string>) {
+  const definitions = installMethods('prototype', methods.filter(([key]) =>
+    !keys || key === 'toString' || key === 'valueOf' || keys.has(key)))
+  const legacy = !keys || [...keys].some(key => /^__(define|lookup)(Getter|Setter)__$/.test(key))
 
-export const objectPrototypeMethodsRuntime = `ts_runtime_installObjectPrototype(root) {
+  return `ts_runtime_installObjectPrototype() {
+    prototype := ts_runtime_RecordMap()
+    prototype.PrototypeLink := ts_runtime_null()
+    prototype.ArrayIndexWritesObserved := false
+    ts_runtime_Realm.Root := prototype
 ${definitions}
-    for suffix, field in Map("Getter__", "get", "Setter__", "set") {
+${legacy ? `    for suffix, field in Map("Getter__", "get", "Setter__", "set") {
         name := "__define" . suffix
         method := ts_runtime_IntrinsicFunction(name, 2.0, ts_runtime_defineLegacyAccessor.Bind(field), false, true)
-        ts_runtime_intrinsicProperty(root, name, method, true, true)
+        ts_runtime_intrinsicProperty(prototype, name, method)
         name := "__lookup" . suffix
         method := ts_runtime_IntrinsicFunction(name, 1.0, ts_runtime_lookupLegacyAccessor.Bind(field), false, true)
-        ts_runtime_intrinsicProperty(root, name, method, true, true)
-    }
+        ts_runtime_intrinsicProperty(prototype, name, method)
+    }` : ''}
     getter := ts_runtime_IntrinsicFunction("get __proto__", 0.0, ts_runtime_objectLegacyGetPrototype, false, true)
     setter := ts_runtime_IntrinsicFunction("set __proto__", 1.0, ts_runtime_objectLegacySetPrototype, false, true)
-    root.StoreDescriptor("__proto__", Map("get", getter, "set", setter, "enumerable", false, "configurable", true))
+    prototype.StoreDescriptor("__proto__", Map("get", getter, "set", setter, "enumerable", false, "configurable", true))
+    prototype.ts_runtime_objectConstructor := ts_runtime_newObjectIntrinsic(prototype)
 }
 
 ts_runtime_defineLegacyAccessor(field, receiver, key := unset, callback := unset, *) {
@@ -121,3 +129,6 @@ ts_runtime_objectLegacySetPrototype(receiver, value := unset, *) {
         ts_runtime_objectSetPrototype(receiver, value)
     return ts_runtime_undefined()
 }`
+}
+
+export const objectPrototypeMethodsRuntime = objectPrototypeMethods()

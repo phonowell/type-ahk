@@ -16,7 +16,7 @@ ts_runtime_recordIntegrity(method, value := unset, extra*) {
     } else if value is Array {
         state := ts_runtime_arrayProperties(value, !query)
         extensible := !state || state.Extensible
-    } else if value is ts_runtime_RegExp {
+    } else if value is ts_runtime_RegExpState {
         state := value.OwnProperties(!query)
         extensible := !state || state.Extensible
     } else if ts_runtime_classPropertyTarget(value) {
@@ -56,7 +56,8 @@ ts_runtime_recordIntegrity(method, value := unset, extra*) {
     return value
 }`
 
-export const reflectRuntime = `ts_runtime_reflectIntrinsic() {
+export function reflectHandlers(regexp: boolean) {
+  return `ts_runtime_reflectIntrinsic() {
     static value := ts_runtime_newReflectIntrinsic()
     return value
 }
@@ -67,8 +68,8 @@ ts_runtime_newReflectIntrinsic() {
         "getOwnPropertyDescriptor", 2, "getPrototypeOf", 1, "has", 2, "isExtensible", 1,
         "ownKeys", 1, "preventExtensions", 1, "set", 3, "setPrototypeOf", 2)
     for method, arity in methods
-        ts_runtime_intrinsicProperty(value, method, ts_runtime_IntrinsicFunction(method, Float(arity), ts_runtime_reflect.Bind(method)), true, true)
-    ts_runtime_intrinsicProperty(value, "construct", ts_runtime_IntrinsicFunction("construct", 2.0, ts_runtime_reflectConstruct), true, true)
+        ts_runtime_intrinsicProperty(value, method, ts_runtime_IntrinsicFunction(method, Float(arity), ts_runtime_reflect.Bind(method)))
+    ts_runtime_intrinsicProperty(value, "construct", ts_runtime_IntrinsicFunction("construct", 2.0, ts_runtime_reflectConstruct))
     ts_runtime_intrinsicProperty(value, ts_runtime_wellKnownSymbol("toStringTag"), "Reflect", false, true)
     return value
 }
@@ -124,7 +125,7 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
     case "get":
         if !hasSecond
             return ts_runtime_dynamicRead(target, key)
-        if target is ts_runtime_RegExp
+        if target is ts_runtime_RegExpState
             return target.ReadProperty(key, second)
         if HasProp(target, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
             return ts_runtime_validTypedIndex(target, index) ? target.Read(index) : ts_runtime_undefined()
@@ -134,7 +135,7 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
             return target.TrySet(key, second, receiver ?? target)
         if target is Array
             return ts_runtime_arraySetProperty(target, key, second, receiver?)
-        if target is ts_runtime_RegExp
+        if target is ts_runtime_RegExpState
             return target.TrySet(key, second, receiver ?? target)
         if HasProp(target, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index) {
             return ts_runtime_typedIndexSet(target, index, second, receiver ?? target)
@@ -146,9 +147,9 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
             return target.Operation("deleteProperty", key)
         if target is Array
             return ts_runtime_arrayDeleteProperty(target, key)
-        if target is ts_runtime_RegExp
-            return target.DeleteProperty(key)
-        if target is ts_runtime_RecordMap && target.Attributes.Has(key) && !target.Attributes[key].Configurable
+${regexp ? `        if target is ts_runtime_RegExpState
+            return ts_runtime_RegExpData_DeleteProperty(target, key)
+` : ''}        if target is ts_runtime_RecordMap && target.Attributes.Has(key) && !target.Attributes[key].Configurable
             return false
         if HasProp(target, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
             return !ts_runtime_validTypedIndex(target, index)
@@ -163,3 +164,6 @@ ts_runtime_reflect(method, target := unset, first := unset, second := unset, rec
         return ts_runtime_tryDefineDescriptor(target, key, ts_runtime_toPropertyDescriptor(second))
     }
 }`
+}
+
+export const reflectRuntime = reflectHandlers(true)

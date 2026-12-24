@@ -28,8 +28,9 @@ class ts_runtime_IntlDurationFormat {
         style := ts_runtime_intlChoice(settings, "style", "short", Map("long", 1, "short", 1, "narrow", 1, "digital", 1))
         this.Options := ts_runtime_RecordMap("locale", tag, "numberingSystem", numbering, "style", style)
     }
-    ResolvedOptions(*) => this.Options.Clone()
 }
+
+ts_runtime_IntlDurationFormat_ResolvedOptions(self, *) => self.Options.Clone()
 
 ts_runtime_intlDurationFormatSupportedLocales(locales := unset, options := unset, extra*) {
     return ts_runtime_intlNumberFormatSupportedLocales(locales?, options?)
@@ -80,243 +81,243 @@ class ts_runtime_IntlNumberFormat {
         if this.HasOwnProp("NegativeHandle") && this.NegativeHandle
             DllCall("icu\unumf_close", "Ptr", this.NegativeHandle, "CDecl")
     }
+}
 
-    ResolvedOptions(*) => this.Options.Clone()
+ts_runtime_IntlNumberFormat_ResolvedOptions(self, *) => self.Options.Clone()
 
-    Format(value := unset, extra*) => this.FormatValue(value ?? ts_runtime_undefined(), false)
+ts_runtime_IntlNumberFormat_Format(self, value := unset, extra*) => ts_runtime_IntlNumberFormat_FormatValue(self, value ?? ts_runtime_undefined(), false)
 
-    FormatToParts(value := unset, extra*) => this.FormatValue(value ?? ts_runtime_undefined(), true)
+ts_runtime_IntlNumberFormat_FormatToParts(self, value := unset, extra*) => ts_runtime_IntlNumberFormat_FormatValue(self, value ?? ts_runtime_undefined(), true)
 
-    FormatRange(first := unset, last := unset, extra*) => this.Range(false, first?, last?)
-    FormatRangeToParts(first := unset, last := unset, extra*) => this.Range(true, first?, last?)
+ts_runtime_IntlNumberFormat_FormatRange(self, first := unset, last := unset, extra*) => ts_runtime_IntlNumberFormat_Range(self, false, first?, last?)
+ts_runtime_IntlNumberFormat_FormatRangeToParts(self, first := unset, last := unset, extra*) => ts_runtime_IntlNumberFormat_Range(self, true, first?, last?)
 
-    Range(parts, first := unset, last := unset) {
-        if !IsSet(first) || !IsSet(last) || first == ts_runtime_undefined() || last == ts_runtime_undefined()
-            throw TypeError("Number range endpoints are required")
-        first := ts_runtime_intlNumberValue(first)
-        last := ts_runtime_intlNumberValue(last)
-        if ts_runtime_numberIsNaN(first) || ts_runtime_numberIsNaN(last)
-            throw ts_runtime_RangeError("Invalid number range")
-        status := 0
-        static rangeApi := DllCall("GetProcAddress", "Ptr", ts_runtime_loadIcu(),
-            "AStr", "unumrf_openForSkeletonWithCollapseAndIdentityFallback", "Ptr")
-        if !rangeApi || this.IndianCompact
-            return this.RangeFromParts(parts, first, last)
-        skeleton := this.Skeleton . ts_runtime_intlRoundingToken(this.Options["roundingMode"], ts_runtime_intlNumberNegative(first))
-        formatter := DllCall("icu\unumrf_openForSkeletonWithCollapseAndIdentityFallback", "WStr", skeleton, "Int", StrLen(skeleton),
-            "Int", 0, "Int", 2, "AStr", this.LocaleId, "Ptr", 0, "Int*", &status, "CDecl Ptr")
-        result := 0
-        try {
-            ts_runtime_intlCheck(status, "open a number range formatter")
-            result := DllCall("icu\unumrf_openResult", "Int*", &status, "CDecl Ptr")
-            ts_runtime_intlCheck(status, "allocate a number range")
-            if Type(first) == "String" || Type(last) == "String" {
-                a := Type(first) == "String" ? first : ts_runtime_numberString(first)
-                b := Type(last) == "String" ? last : ts_runtime_numberString(last)
-                DllCall("icu\unumrf_formatDecimalRange", "Ptr", formatter, "AStr", a, "Int", -1, "AStr", b, "Int", -1,
-                    "Ptr", result, "Int*", &status, "CDecl")
-            } else
-                DllCall("icu\unumrf_formatDoubleRange", "Ptr", formatter, "Double", first, "Double", last,
-                    "Ptr", result, "Int*", &status, "CDecl")
-            formatted := DllCall("icu\unumrf_resultAsValue", "Ptr", result, "Int*", &status, "CDecl Ptr")
-            text := ts_runtime_intlFormattedValueString(formatted, &status)
-            if !parts
-                return ts_runtime_intlTranslateDigits(text, this.Digits)
-            fields := ts_runtime_intlFormattedNumberFields(formatted, StrLen(text))
-            spans := ts_runtime_intlNumberRangeSpans(formatted, StrLen(text))
-            return ts_runtime_intlDigitParts(ts_runtime_intlReadNumberParts(fields, text, first, this.Options["style"], spans, last), this.Digits)
-        } finally {
-            if result
-                DllCall("icu\unumrf_closeResult", "Ptr", result, "CDecl")
-            if formatter
-                DllCall("icu\unumrf_close", "Ptr", formatter, "CDecl")
+ts_runtime_IntlNumberFormat_Range(self, parts, first := unset, last := unset) {
+    if !IsSet(first) || !IsSet(last) || first == ts_runtime_undefined() || last == ts_runtime_undefined()
+        throw TypeError("Number range endpoints are required")
+    first := ts_runtime_intlNumberValue(first)
+    last := ts_runtime_intlNumberValue(last)
+    if ts_runtime_numberIsNaN(first) || ts_runtime_numberIsNaN(last)
+        throw ts_runtime_RangeError("Invalid number range")
+    status := 0
+    static rangeApi := DllCall("GetProcAddress", "Ptr", ts_runtime_loadIcu(),
+        "AStr", "unumrf_openForSkeletonWithCollapseAndIdentityFallback", "Ptr")
+    if !rangeApi || self.IndianCompact
+        return ts_runtime_IntlNumberFormat_RangeFromParts(self, parts, first, last)
+    skeleton := self.Skeleton . ts_runtime_intlRoundingToken(self.Options["roundingMode"], ts_runtime_intlNumberNegative(first))
+    formatter := DllCall("icu\unumrf_openForSkeletonWithCollapseAndIdentityFallback", "WStr", skeleton, "Int", StrLen(skeleton),
+        "Int", 0, "Int", 2, "AStr", self.LocaleId, "Ptr", 0, "Int*", &status, "CDecl Ptr")
+    result := 0
+    try {
+        ts_runtime_intlCheck(status, "open a number range formatter")
+        result := DllCall("icu\unumrf_openResult", "Int*", &status, "CDecl Ptr")
+        ts_runtime_intlCheck(status, "allocate a number range")
+        if Type(first) == "String" || Type(last) == "String" {
+            a := Type(first) == "String" ? first : ts_runtime_numberString(first)
+            b := Type(last) == "String" ? last : ts_runtime_numberString(last)
+            DllCall("icu\unumrf_formatDecimalRange", "Ptr", formatter, "AStr", a, "Int", -1, "AStr", b, "Int", -1,
+                "Ptr", result, "Int*", &status, "CDecl")
+        } else
+            DllCall("icu\unumrf_formatDoubleRange", "Ptr", formatter, "Double", first, "Double", last,
+                "Ptr", result, "Int*", &status, "CDecl")
+        formatted := DllCall("icu\unumrf_resultAsValue", "Ptr", result, "Int*", &status, "CDecl Ptr")
+        text := ts_runtime_intlFormattedValueString(formatted, &status)
+        if !parts
+            return ts_runtime_intlTranslateDigits(text, self.Digits)
+        fields := ts_runtime_intlFormattedNumberFields(formatted, StrLen(text))
+        spans := ts_runtime_intlNumberRangeSpans(formatted, StrLen(text))
+        return ts_runtime_intlDigitParts(ts_runtime_intlReadNumberParts(fields, text, first, self.Options["style"], spans, last), self.Digits)
+    } finally {
+        if result
+            DllCall("icu\unumrf_closeResult", "Ptr", result, "CDecl")
+        if formatter
+            DllCall("icu\unumrf_close", "Ptr", formatter, "CDecl")
+    }
+}
+
+; Earlier Windows ICU releases provide single-value formatting but no unumrf.
+ts_runtime_IntlNumberFormat_RangeFromParts(self, parts, first, last) {
+    a := ts_runtime_IntlNumberFormat_FormatValue(self, first, true)
+    b := ts_runtime_IntlNumberFormat_FormatValue(self, last, true)
+    equal := a.Length == b.Length
+    for i, part in a {
+        if !equal || part["type"] != b[i]["type"] || part["value"] != b[i]["value"] {
+            equal := false
+            break
         }
     }
-
-    ; Earlier Windows ICU releases provide single-value formatting but no unumrf.
-    RangeFromParts(parts, first, last) {
-        a := this.FormatValue(first, true)
-        b := this.FormatValue(last, true)
-        equal := a.Length == b.Length
-        for i, part in a {
-            if !equal || part["type"] != b[i]["type"] || part["value"] != b[i]["value"] {
-                equal := false
-                break
-            }
+    output := []
+    if equal {
+        output.Push(ts_runtime_RecordMap("type", "approximatelySign", "value",
+            ts_runtime_intlNumberSymbol(self.LocaleId, "symbols", "approximatelySign", "~"), "source", "shared"))
+        for part in a {
+            part.SetData("source", "shared")
+            output.Push(part)
         }
-        output := []
-        if equal {
-            output.Push(ts_runtime_RecordMap("type", "approximatelySign", "value",
-                ts_runtime_intlNumberSymbol(this.LocaleId, "symbols", "approximatelySign", "~"), "source", "shared"))
-            for part in a {
-                part.SetData("source", "shared")
-                output.Push(part)
-            }
-        } else {
-            pattern := ts_runtime_intlNumberSymbol(this.LocaleId, "miscPatterns", "range", "{0}–{1}")
-            separator := StrReplace(StrReplace(pattern, "{0}"), "{1}")
-            suffix := []
-            while a.Length && b.Length && a[-1]["type"] == b[-1]["type"] && a[-1]["value"] == b[-1]["value"]
-                && RegExMatch(a[-1]["type"], "^(currency|unit|literal|percentSign)$") {
-                shared := a.Pop()
-                b.Pop()
+    } else {
+        pattern := ts_runtime_intlNumberSymbol(self.LocaleId, "miscPatterns", "range", "{0}–{1}")
+        separator := StrReplace(StrReplace(pattern, "{0}"), "{1}")
+        suffix := []
+        while a.Length && b.Length && a[-1]["type"] == b[-1]["type"] && a[-1]["value"] == b[-1]["value"]
+            && RegExMatch(a[-1]["type"], "^(currency|unit|literal|percentSign)$") {
+            shared := a.Pop()
+            b.Pop()
+            shared.SetData("source", "shared")
+            suffix.InsertAt(1, shared)
+        }
+        if a.Length > 1 && b.Length > 1 && a[1]["type"] == "plusSign" && b[1]["type"] == "plusSign" {
+            while a.Length && b.Length && a[1]["type"] == b[1]["type"] && a[1]["value"] == b[1]["value"]
+                && RegExMatch(a[1]["type"], "^(plusSign|currency|literal)$") {
+                shared := a.RemoveAt(1)
+                b.RemoveAt(1)
                 shared.SetData("source", "shared")
-                suffix.InsertAt(1, shared)
+                output.Push(shared)
             }
-            if a.Length > 1 && b.Length > 1 && a[1]["type"] == "plusSign" && b[1]["type"] == "plusSign" {
-                while a.Length && b.Length && a[1]["type"] == b[1]["type"] && a[1]["value"] == b[1]["value"]
-                    && RegExMatch(a[1]["type"], "^(plusSign|currency|literal)$") {
-                    shared := a.RemoveAt(1)
-                    b.RemoveAt(1)
-                    shared.SetData("source", "shared")
-                    output.Push(shared)
-                }
-            }
-            if b.Length && RegExMatch(b[1]["type"], "^(minusSign|plusSign|currency)$") && Trim(separator) == separator
-                separator := " " . separator . " "
-            for part in a {
-                part.SetData("source", "startRange")
-                output.Push(part)
-            }
-            output.Push(ts_runtime_RecordMap("type", "literal", "value", separator, "source", "shared"))
-            for part in b {
-                part.SetData("source", "endRange")
-                output.Push(part)
-            }
-            for part in suffix
-                output.Push(part)
         }
-        if parts
-            return output
-        text := ""
-        for part in output
-            text .= part["value"]
-        return text
+        if b.Length && RegExMatch(b[1]["type"], "^(minusSign|plusSign|currency)$") && Trim(separator) == separator
+            separator := " " . separator . " "
+        for part in a {
+            part.SetData("source", "startRange")
+            output.Push(part)
+        }
+        output.Push(ts_runtime_RecordMap("type", "literal", "value", separator, "source", "shared"))
+        for part in b {
+            part.SetData("source", "endRange")
+            output.Push(part)
+        }
+        for part in suffix
+            output.Push(part)
     }
+    if parts
+        return output
+    text := ""
+    for part in output
+        text .= part["value"]
+    return text
+}
 
-    FormatValue(value, parts) {
-        number := ts_runtime_intlNumberValue(value)
-        if !this.IndianCompact || (number is Float && !ts_runtime_numberIsFinite(number))
-            return this.FormatNumber(number, parts)
+ts_runtime_IntlNumberFormat_FormatValue(self, value, parts) {
+    number := ts_runtime_intlNumberValue(value)
+    if !self.IndianCompact || (number is Float && !ts_runtime_numberIsFinite(number))
+        return ts_runtime_IntlNumberFormat_FormatNumber(self, number, parts)
 
-        ; Keep decimal and BigInt input exact by adjusting the decimal exponent.
-        static powers := [0, 3, 5, 7, 10, 12], units := ["", "K", "L", "Cr", "KCr", "LCr"]
-        decimal := number is String ? number : ts_runtime_numberString(number)
-        RegExMatch(decimal, "^([+-]?)([0-9]*)(?:[.]([0-9]*))?(?:[Ee]([-+]?[0-9]+))?$", &pieces)
-        digits := pieces[2] . pieces[3]
-        first := RegExMatch(digits, "[1-9]")
-        if !first || StrLen(pieces[4]) > 8
-            return this.FormatNumber(number, parts)
-        exponent := pieces[4] == "" ? 0 : Integer(pieces[4])
-        magnitude := StrLen(pieces[2]) - first + exponent
-        level := 1
-        while level < powers.Length && powers[level + 1] <= magnitude
-            level++
-        Loop {
-            power := powers[level]
-            scaled := power ? pieces[1] . digits . "e" . (exponent - StrLen(pieces[3]) - power) : number
-            fields := this.FormatNumber(scaled, true)
-            if level == powers.Length
-                break
-            ; Rounding can carry into the next unit. Count significant integer
-            ; digits after ICU rounding, excluding grouping and zero padding.
-            width := 0
-            for field in fields {
-                if field["type"] != "integer"
-                    continue
-                text := field["value"]
-                offset := 0
-                while offset < StrLen(text) {
-                    point := ts_runtime_stringMethod("codePointAt", text, Float(offset))
-                    if width || (point != 0x3007 && DllCall("icu\u_charDigitValue", "Int", Integer(point), "CDecl Int") != 0)
-                        width++
-                    offset += point > 65535 ? 2 : 1
-                }
+    ; Keep decimal and BigInt input exact by adjusting the decimal exponent.
+    static powers := [0, 3, 5, 7, 10, 12], units := ["", "K", "L", "Cr", "KCr", "LCr"]
+    decimal := number is String ? number : ts_runtime_numberString(number)
+    RegExMatch(decimal, "^([+-]?)([0-9]*)(?:[.]([0-9]*))?(?:[Ee]([-+]?[0-9]+))?$", &pieces)
+    digits := pieces[2] . pieces[3]
+    first := RegExMatch(digits, "[1-9]")
+    if !first || StrLen(pieces[4]) > 8
+        return ts_runtime_IntlNumberFormat_FormatNumber(self, number, parts)
+    exponent := pieces[4] == "" ? 0 : Integer(pieces[4])
+    magnitude := StrLen(pieces[2]) - first + exponent
+    level := 1
+    while level < powers.Length && powers[level + 1] <= magnitude
+        level++
+    Loop {
+        power := powers[level]
+        scaled := power ? pieces[1] . digits . "e" . (exponent - StrLen(pieces[3]) - power) : number
+        fields := ts_runtime_IntlNumberFormat_FormatNumber(self, scaled, true)
+        if level == powers.Length
+            break
+        ; Rounding can carry into the next unit. Count significant integer
+        ; digits after ICU rounding, excluding grouping and zero padding.
+        width := 0
+        for field in fields {
+            if field["type"] != "integer"
+                continue
+            text := field["value"]
+            offset := 0
+            while offset < StrLen(text) {
+                point := ts_runtime_stringMethod("codePointAt", text, Float(offset))
+                if width || (point != 0x3007 && DllCall("icu\u_charDigitValue", "Int", Integer(point), "CDecl Int") != 0)
+                    width++
+                offset += point > 65535 ? 2 : 1
             }
-            if width <= powers[level + 1] - power
-                break
-            level++
         }
-        if level > 1
-            fields.Push(ts_runtime_RecordMap("type", "compact", "value", units[level]))
+        if width <= powers[level + 1] - power
+            break
+        level++
+    }
+    if level > 1
+        fields.Push(ts_runtime_RecordMap("type", "compact", "value", units[level]))
+    if parts
+        return fields
+    text := ""
+    for field in fields
+        text .= field["value"]
+    return text
+}
+
+ts_runtime_IntlNumberFormat_FormatNumber(self, number, parts) {
+    if ts_runtime_numberIsNaN(number) {
+        ; ECMAScript formats NaN as unsigned even if its binary64 sign bit is set.
+        positiveNaN := Buffer(8, 0)
+        NumPut("UInt", 0x7FF80000, positiveNaN, 4)
+        number := NumGet(positiveNaN, "Double")
+    }
+    handle := self.NegativeHandle && ts_runtime_intlNumberNegative(number) ? self.NegativeHandle : self.Handle
+    if Type(number) == "Float" && !ts_runtime_numberIsFinite(number) {
+        if !self.HasOwnProp("SpecialHandle") {
+            skeleton := RegExReplace(self.Skeleton, " (scientific|engineering)\b", "")
+            if self.Options["signDisplay"] == "exceptZero"
+                skeleton := StrReplace(StrReplace(skeleton, " sign-except-zero", ""), "-except-zero", "")
+            self.SpecialHandle := ts_runtime_intlOpenNumberFormatter(self.LocaleId, skeleton)
+        }
+        handle := self.SpecialHandle
+        if self.Options["signDisplay"] == "exceptZero" && !ts_runtime_numberIsNaN(number) {
+            if !self.HasOwnProp("InfinityHandle") {
+                skeleton := RegExReplace(self.Skeleton, " (scientific|engineering)\b", "")
+                self.InfinityHandle := ts_runtime_intlOpenNumberFormatter(self.LocaleId, StrReplace(skeleton, "-except-zero", "-always"))
+            }
+            handle := self.InfinityHandle
+        }
+    } else if self.Options["roundingPriority"] != "auto" && (InStr(self.Skeleton, " precision-integer") || InStr(self.Skeleton, " ."))
+        && ts_runtime_intlPreferSignificant(number, self.Options) {
+        token := ts_runtime_intlRoundingToken(self.Options["roundingMode"], ts_runtime_intlNumberNegative(number))
+        if !self.HasOwnProp("PrecisionHandles")
+            self.PrecisionHandles := Map()
+        if !self.PrecisionHandles.Has(token) {
+            digits := ts_runtime_intlSignificantPrecision(self.Options["minimumSignificantDigits"], self.Options["maximumSignificantDigits"])
+            skeleton := RegExReplace(self.Skeleton, " (precision-integer|[.][0#]+)", digits)
+            self.PrecisionHandles[token] := ts_runtime_intlOpenNumberFormatter(self.LocaleId, skeleton . token)
+        }
+        handle := self.PrecisionHandles[token]
+    }
+    status := 0
+    result := DllCall("icu\unumf_openResult", "Int*", &status, "CDecl Ptr")
+    try {
+        ts_runtime_intlCheck(status, "allocate a formatted number")
+        if Type(number) == "String" {
+            digits := number
+            DllCall("icu\unumf_formatDecimal", "Ptr", handle, "AStr", digits, "Int", StrLen(digits),
+                "Ptr", result, "Int*", &status, "CDecl")
+        } else
+            DllCall("icu\unumf_formatDouble", "Ptr", handle, "Double", number,
+                "Ptr", result, "Int*", &status, "CDecl")
+        ts_runtime_intlCheck(status, "format a number")
+        text := ts_runtime_intlFormattedNumberString(result)
+        strip := self.Options["trailingZeroDisplay"] == "stripIfInteger"
+        sign := self.Options["signDisplay"]
+        suppressNegativeZero := (sign == "negative" && ts_runtime_intlNumberNegative(number))
+            || (sign == "exceptZero" && (Type(number) == "String" || number != 0 || ts_runtime_intlNumberNegative(number)))
+        if !parts && !strip && !suppressNegativeZero
+            return ts_runtime_intlTranslateDigits(text, self.Digits)
+        fields := ts_runtime_intlNumberParts(result, text, number, self.Options["style"])
+        if suppressNegativeZero && ts_runtime_intlNumberPartsAreZero(fields)
+            return ts_runtime_IntlNumberFormat_FormatNumber(self, 0.0, parts)
+        if strip
+            ts_runtime_intlNumberStripZeros(fields)
+        ts_runtime_intlDigitParts(fields, self.Digits)
         if parts
             return fields
         text := ""
-        for field in fields
-            text .= field["value"]
+        for part in fields
+            text .= part["value"]
         return text
-    }
-
-    FormatNumber(number, parts) {
-        if ts_runtime_numberIsNaN(number) {
-            ; ECMAScript formats NaN as unsigned even if its binary64 sign bit is set.
-            positiveNaN := Buffer(8, 0)
-            NumPut("UInt", 0x7FF80000, positiveNaN, 4)
-            number := NumGet(positiveNaN, "Double")
-        }
-        handle := this.NegativeHandle && ts_runtime_intlNumberNegative(number) ? this.NegativeHandle : this.Handle
-        if Type(number) == "Float" && !ts_runtime_numberIsFinite(number) {
-            if !this.HasOwnProp("SpecialHandle") {
-                skeleton := RegExReplace(this.Skeleton, " (scientific|engineering)\b", "")
-                if this.Options["signDisplay"] == "exceptZero"
-                    skeleton := StrReplace(StrReplace(skeleton, " sign-except-zero", ""), "-except-zero", "")
-                this.SpecialHandle := ts_runtime_intlOpenNumberFormatter(this.LocaleId, skeleton)
-            }
-            handle := this.SpecialHandle
-            if this.Options["signDisplay"] == "exceptZero" && !ts_runtime_numberIsNaN(number) {
-                if !this.HasOwnProp("InfinityHandle") {
-                    skeleton := RegExReplace(this.Skeleton, " (scientific|engineering)\b", "")
-                    this.InfinityHandle := ts_runtime_intlOpenNumberFormatter(this.LocaleId, StrReplace(skeleton, "-except-zero", "-always"))
-                }
-                handle := this.InfinityHandle
-            }
-        } else if this.Options["roundingPriority"] != "auto" && (InStr(this.Skeleton, " precision-integer") || InStr(this.Skeleton, " ."))
-            && ts_runtime_intlPreferSignificant(number, this.Options) {
-            token := ts_runtime_intlRoundingToken(this.Options["roundingMode"], ts_runtime_intlNumberNegative(number))
-            if !this.HasOwnProp("PrecisionHandles")
-                this.PrecisionHandles := Map()
-            if !this.PrecisionHandles.Has(token) {
-                digits := ts_runtime_intlSignificantPrecision(this.Options["minimumSignificantDigits"], this.Options["maximumSignificantDigits"])
-                skeleton := RegExReplace(this.Skeleton, " (precision-integer|[.][0#]+)", digits)
-                this.PrecisionHandles[token] := ts_runtime_intlOpenNumberFormatter(this.LocaleId, skeleton . token)
-            }
-            handle := this.PrecisionHandles[token]
-        }
-        status := 0
-        result := DllCall("icu\unumf_openResult", "Int*", &status, "CDecl Ptr")
-        try {
-            ts_runtime_intlCheck(status, "allocate a formatted number")
-            if Type(number) == "String" {
-                digits := number
-                DllCall("icu\unumf_formatDecimal", "Ptr", handle, "AStr", digits, "Int", StrLen(digits),
-                    "Ptr", result, "Int*", &status, "CDecl")
-            } else
-                DllCall("icu\unumf_formatDouble", "Ptr", handle, "Double", number,
-                    "Ptr", result, "Int*", &status, "CDecl")
-            ts_runtime_intlCheck(status, "format a number")
-            text := ts_runtime_intlFormattedNumberString(result)
-            strip := this.Options["trailingZeroDisplay"] == "stripIfInteger"
-            sign := this.Options["signDisplay"]
-            suppressNegativeZero := (sign == "negative" && ts_runtime_intlNumberNegative(number))
-                || (sign == "exceptZero" && (Type(number) == "String" || number != 0 || ts_runtime_intlNumberNegative(number)))
-            if !parts && !strip && !suppressNegativeZero
-                return ts_runtime_intlTranslateDigits(text, this.Digits)
-            fields := ts_runtime_intlNumberParts(result, text, number, this.Options["style"])
-            if suppressNegativeZero && ts_runtime_intlNumberPartsAreZero(fields)
-                return this.FormatNumber(0.0, parts)
-            if strip
-                ts_runtime_intlNumberStripZeros(fields)
-            ts_runtime_intlDigitParts(fields, this.Digits)
-            if parts
-                return fields
-            text := ""
-            for part in fields
-                text .= part["value"]
-            return text
-        } finally {
-            if result
-                DllCall("icu\unumf_closeResult", "Ptr", result, "CDecl")
-        }
+    } finally {
+        if result
+            DllCall("icu\unumf_closeResult", "Ptr", result, "CDecl")
     }
 }
 
@@ -540,7 +541,7 @@ ts_runtime_intlNumberFormatSupportedLocales(locales := unset, options := unset, 
 }
 
 ts_runtime_intlNumericString(value, locales := unset, options := unset, extra*) {
-    return ts_runtime_IntlNumberFormat(locales?, options?).Format(value)
+    return ts_runtime_IntlNumberFormat_Format(ts_runtime_IntlNumberFormat(locales?, options?), value)
 }
 
 ts_runtime_intlNumberSkeleton(options, fields) {

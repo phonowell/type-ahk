@@ -17,3 +17,8 @@ export const typedArrayOperations = new Set([
   'includes', 'indexOf', 'join', 'lastIndexOf', 'map', 'reduce', 'reduceRight', 'reverse', 'some',
   'sort', 'toLocaleString', 'toReversed', 'toSorted', 'with',
 ])
+
+export const typedArrayDirectMethods = new Map(
+  ['at', 'entries', 'keys', 'set', 'slice', 'subarray', 'values'].map(key =>
+    [key, 'ts_runtime_TypedArray_' + key[0]!.toUpperCase() + key.slice(1)] as const),
+)

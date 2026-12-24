@@ -49,7 +49,6 @@ export class Lowering {
   constructor(
     checker: ts.TypeChecker, libraryFunctions: ReadonlyMap<ts.Symbol, string>,
     nativeDeclarations: string, caseSensitive: boolean, isStandardFile: (file: ts.SourceFile) => boolean,
-    nativeNumbers = false,
     readonly literalFunctions: ReadonlyMap<ts.Node, LiteralFunction> = new Map(),
     lexicalBindings: ReadonlyMap<ts.Symbol, ts.Symbol> = new Map(),
   ) {
@@ -58,7 +57,7 @@ export class Lowering {
     this.numericUpdates = new NumericUpdates(checker, this.bindings)
     this.statements = new StatementLowering(this)
     this.classes = new ClassLowering(this)
-    this.functions = new FunctionLowering(this, nativeNumbers)
+    this.functions = new FunctionLowering(this)
     this.suspension = new SuspensionLowering(this)
     this.suspendedLoops = new SuspendedLoopLowering(this)
     this.expressions = new ExpressionLowering(this)

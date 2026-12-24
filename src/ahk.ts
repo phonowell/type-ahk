@@ -13,13 +13,14 @@ export type Expression =
   | { kind: 'assign-value'; name: string; value: Expression; operator?: FloatUpdateOperator }
   | { kind: 'indexed-write'; target: IndexedValue; value: Expression }
   | { kind: 'member-write'; target: MemberValue; value: Expression }
-  | { kind: 'call'; callee: Expression; args: readonly Expression[] }
+  | { kind: 'call'; callee: Expression; args: readonly Expression[]; scalarHost?: boolean }
   | { kind: 'group'; value: Expression }
   | { kind: 'spread'; value: Expression }
   | { kind: 'array'; elements: readonly Expression[] }
   | { kind: 'record'; fields: readonly { key: string; value: Expression }[] }
   | MemberValue
   | IndexedValue
+  | { kind: 'map-integer-read'; receiver: string; key: string; slot: string }
   | { kind: 'bind'; name: string }
 
 export interface IndexedValue {
@@ -34,9 +35,9 @@ export interface MemberValue {
   property: string
 }
 
-export type RuntimeFunction = 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayLike' | 'arrayCallbacks' | 'arraySize' | 'arrayProperties' | 'typedArrayIndex'
+export type RuntimeFunction = 'localPush' | 'localGet' | 'localSize' | 'localSlice' | 'localRange' | 'snapshot' | 'arrayGet' | 'arraySet' | 'arrayPush' | 'arrayLike' | 'arrayCallbacks' | 'arraySize' | 'arrayProperties' | 'typedArrayIndex'
   | 'arrayFactory' | 'arrayFrom' | 'arrayMethods' | 'arrayMutation' | 'arrayReduce' | 'arraySlice' | 'arrayCallbackCheck' | 'objectEnumerable' | 'objectEntries'
-  | 'keyedCollections' | 'keyedIntrinsic' | 'weakCollections' | 'errors' | 'jsonIntrinsic' | 'atomicsIntrinsic' | 'bigintIntrinsic'
+  | 'keyedCollections' | 'keyedIntrinsic' | 'mapClear' | 'invariantNumbers' | 'privateKeys' | 'integerKeys' | 'mapGet' | 'mapSet' | 'mapDelete' | 'weakCollections' | 'errors' | 'jsonIntrinsic' | 'atomicsIntrinsic' | 'bigintIntrinsic'
   | 'weakReferences'
   | 'nativeCallback' | 'nativeNumberOutput' | 'nativeDllCall' | 'setIconTip'
   | 'javascriptBridge' | 'javascriptValue' | 'webView'
@@ -88,6 +89,9 @@ export interface FunctionDeclaration {
   rest?: string
   globals: readonly string[]
   body: readonly Statement[]
+  liveMap?: { inputs: readonly string[]; value: Expression; prefix?: number; fallback: Expression }
+  arrayPipeline?: readonly { name: string; kernel: NonNullable<FunctionDeclaration['arrayKernel']> }[]
+  arrayKernel?: { method: 'map' | 'filter' | 'reduce'; inputs: readonly string[]; value: Expression; fallback?: Expression }
   nativeNumbers?: NumericFunction
   source?: SourcePosition
 }
@@ -107,7 +111,23 @@ export interface ClassDeclaration {
   members: readonly ClassMember[]
 }
 
+export interface CollectionPlan {
+  methods: ReadonlyMap<string, 'array' | 'map'>
+  readsSize: boolean
+}
+
+export interface ReceiverDemand {
+  constructors: ReadonlySet<string>
+  byFamily: ReadonlyMap<string, ReadonlySet<string>>
+  dynamic: ReadonlySet<string>
+  changed: boolean
+}
+
 export interface Script {
+  receiverDemand?: ReceiverDemand | undefined
+  intrinsicKeys?: ReadonlySet<string> | undefined
+  opaqueRuntime?: boolean
+  closedCollections?: CollectionPlan | false
   includes: readonly string[]
   statements: readonly Statement[]
   runtime: ReadonlySet<RuntimeFunction>
@@ -124,8 +144,10 @@ type StatementBody =
   | { kind: 'expression'; expression: Expression }
   | { kind: 'return'; value?: Expression }
   | { kind: 'if'; test: Expression; then: readonly Statement[]; otherwise?: readonly Statement[] }
-  | { kind: 'while'; test: Expression; body: readonly Statement[] }
-  | { kind: 'counted-loop'; count: number; body: readonly Statement[] }
+  | { kind: 'while'; test: Expression; body: readonly Statement[]
+      batch?: { fallback: Statement; target: string; kernel: NumericFunction; helper: string; result: string; items: string; counter: string; count: number } }
+  | { kind: 'counted-loop'; counter?: string; count: number; body: readonly Statement[]
+      region?: { target: string; kernel: NumericFunction; helper: string; result: string } }
   | { kind: 'once'; body: readonly Statement[] }
   | { kind: 'break' | 'continue'; depth?: number }
   | { kind: 'throw'; value: Expression }
@@ -141,6 +163,8 @@ type StatementBody =
     items: Expression
     valueName: string
     itemName: string
+    simpleBinding?: boolean
+    mapLoop?: { flag: string; integerKey?: string; probes: readonly { receiver: string; helper: string }[]; body: readonly Statement[] }
     array?: { sourceName: string; slotName: string; missing: Expression }
     body: readonly Statement[]
   }

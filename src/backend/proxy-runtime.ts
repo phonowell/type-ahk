@@ -6,7 +6,7 @@ export const proxyRuntime = `ts_runtime_proxyIntrinsic() {
 ts_runtime_createProxyIntrinsic() {
     constructor := ts_runtime_IntrinsicFunction("Proxy", 2.0, ts_runtime_proxyRequiresNew, ts_runtime_newProxy)
     revoke := ts_runtime_IntrinsicFunction("revocable", 2.0, ts_runtime_proxyRevocable)
-    ts_runtime_intrinsicProperty(constructor, "revocable", revoke, true, true)
+    ts_runtime_intrinsicProperty(constructor, "revocable", revoke)
     return constructor
 }
 

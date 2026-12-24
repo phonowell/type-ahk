@@ -1,6 +1,6 @@
 export const arrayPropertyRuntime = `class ts_runtime_ArrayPropertyState {
     __New() {
-        this.Descriptors := ts_runtime_RecordMap()
+        this.Descriptors := ts_runtime_RecordData()
         this.Extensible := true
         this.LengthWritable := true
         this.SparseLength := 0
@@ -68,7 +68,7 @@ ts_runtime_arraySetProperty(items, key, value, receiver := unset) {
     }
     if existing && !state.Descriptors.Attributes[key].Writable
         return false
-    member := ts_runtime_classKey(key)
+    member := ts_runtime_memberKey(key)
     if !own && !HasProp(items, member) {
         prototype := ts_runtime_builtInPrototype("Array")
         inherited := prototype.FindOwner(key)
@@ -103,7 +103,7 @@ ts_runtime_arraySetProperty(items, key, value, receiver := unset) {
     } else if existing
         state.Descriptors.SetData(key, value)
     else
-        ts_runtime_classWrite(items, member, value)
+        ts_runtime_writeClassMember(items, member, value)
     return true
 }
 
@@ -121,7 +121,7 @@ ts_runtime_arrayDeleteProperty(items, key) {
         if index <= items.Length && items.Has(index)
             items.Delete(index)
     } else {
-        member := ts_runtime_classKey(key)
+        member := ts_runtime_memberKey(key)
         if ObjHasOwnProp(items, member)
             items.DeleteProp(member)
     }
@@ -213,7 +213,7 @@ ts_runtime_arrayDefineProperty(items, key, changes) {
     if index && index <= items.Length
         items[index] := next.Get("value", ts_runtime_undefined())
     else {
-        member := ts_runtime_classKey(key)
+        member := ts_runtime_memberKey(key)
         if ObjHasOwnProp(items, member)
             items.DeleteProp(member)
     }

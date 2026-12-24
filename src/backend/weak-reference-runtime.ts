@@ -4,10 +4,10 @@ export const weakReferenceRuntime = `ts_runtime_weakReferenceIntrinsic(kind) {
         return constructors[kind]
     prototype := ts_runtime_RecordMap()
     body := kind == "WeakRef" ? ts_runtime_newWeakRef : ts_runtime_newFinalizationRegistry
-    constructor := ts_runtime_IntrinsicFunction(kind, 1.0, ts_runtime_weakRequiresNew, body)
+    constructor := ts_runtime_IntrinsicFunction(kind, 1.0, ts_runtime_weakRequiresNew, body.Bind(prototype))
     constructors[kind] := constructor
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
-    ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
+    ts_runtime_intrinsicProperty(prototype, "constructor", constructor)
     ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("toStringTag"), kind, false, true)
     if kind == "WeakRef"
         ts_runtime_installWeakMethod(prototype, "deref", 0.0, ts_runtime_weakDeref)
@@ -19,7 +19,7 @@ export const weakReferenceRuntime = `ts_runtime_weakReferenceIntrinsic(kind) {
 }
 
 ts_runtime_installWeakMethod(prototype, key, length, callback) {
-    ts_runtime_intrinsicProperty(prototype, key, ts_runtime_IntrinsicFunction(key, length, callback, false, true), true, true)
+    ts_runtime_intrinsicProperty(prototype, key, ts_runtime_IntrinsicFunction(key, length, callback, false, true))
 }
 
 ts_runtime_weakRequiresNew(*) {
@@ -119,11 +119,11 @@ class ts_runtime_WeakRefObject extends ts_runtime_RecordMap {
     }
 }
 
-ts_runtime_newWeakRef(target := unset, *) {
+ts_runtime_newWeakRef(prototype, target := unset, *) {
     target := target ?? ts_runtime_undefined()
     if !ts_runtime_canBeHeldWeakly(target)
         throw TypeError("Invalid WeakRef target")
-    reference := ts_runtime_WeakRefObject(ts_runtime_weakReferenceIntrinsic("WeakRef")["prototype"],
+    reference := ts_runtime_WeakRefObject(prototype,
         ts_runtime_weakTarget(target))
     ts_runtime_weakKeepAlive(target)
     return reference
@@ -147,10 +147,10 @@ class ts_runtime_FinalizationRegistryObject extends ts_runtime_RecordMap {
     }
 }
 
-ts_runtime_newFinalizationRegistry(callback := unset, *) {
+ts_runtime_newFinalizationRegistry(prototype, callback := unset, *) {
     if !IsSet(callback) || ts_runtime_typeOf(callback) != "function"
         throw TypeError("A finalization callback must be callable")
-    return ts_runtime_FinalizationRegistryObject(ts_runtime_weakReferenceIntrinsic("FinalizationRegistry")["prototype"], callback)
+    return ts_runtime_FinalizationRegistryObject(prototype, callback)
 }
 
 ts_runtime_finalizationRegister(receiver, target := unset, held := unset, token := unset, *) {

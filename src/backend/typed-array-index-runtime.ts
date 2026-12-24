@@ -10,7 +10,7 @@ export const typedArrayIndexRuntime = `ts_runtime_canonicalTypedIndex(key, &inde
         index := Float(direct - 1)
         return true
     }
-    number := ts_runtime_toNumeric(key)
+    number := ts_runtime_primitiveToNumeric(key)
     if ts_runtime_numberString(number) != key
         return false
     index := number

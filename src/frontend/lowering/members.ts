@@ -1,3 +1,4 @@
+import { mapResolvers } from '../../keyed-collections.js'
 import ts from 'typescript'
 import { call, member, name } from '../../ahk.js'
 import type { Expression, IndexedValue, MemberValue } from '../../ahk.js'
@@ -261,7 +262,17 @@ export class MemberLowering {
   ): Expression {
     const receiver = this.context.bindings.allocate('member_receiver')
     const callback = this.dynamicOperation('Read', [name(receiver), this.dynamicKey(member, scope)])
-    const invoke = (value: Expression) => use(this.dynamicOperation('Invoke', [value, name(receiver), ...args]))
+    const method = ts.isPropertyAccessExpression(member) ? member.name.text : undefined
+    const direct = mapResolvers.find(entry => entry.key === method && entry.arity === args.length)
+    const invoke = (value: Expression) => {
+      if (!optional && direct && !args.some(arg => arg.kind === 'spread') &&
+          this.context.values.kind(member.expression) === 'keyed-collection') {
+        this.context.runtime.add(direct.helper)
+        const resolve = call(name('ts_runtime_' + direct.helper), [name(receiver)])
+        return use(call(resolve, [name(receiver), ...args]))
+      }
+      return use(this.dynamicOperation('Invoke', [value, name(receiver), ...args]))
+    }
     return {
       kind: 'sequence', first: { kind: 'assign-value', name: receiver, value: object },
       last: optional ? this.context.expressions.guard(callback, this.context.runtimeCall('undefined', []), invoke) : invoke(callback),

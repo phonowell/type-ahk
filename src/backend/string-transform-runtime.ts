@@ -134,7 +134,7 @@ ts_runtime_replaceMatches(all, receiver, search := unset, replacement := unset) 
         if prototype.Get(ts_runtime_wellKnownSymbol("replace"), false) == prototype.OriginalReplace
             && prototype.Get("exec", false) == ts_runtime_regexpBuiltinExec() {
             search.LastIndex := 0.0
-            return search.FindCharacterSet(receiver, 1, 1, &width) ? replacement : receiver
+            return ts_runtime_RegExp_FindCharacterSet(search, receiver, 1, 1, &width) ? replacement : receiver
         }
     }
     method := ts_runtime_stringPatternMethod(receiver, search, "replace", all)

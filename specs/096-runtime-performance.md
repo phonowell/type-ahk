@@ -87,3 +87,55 @@ within the runtime's dense storage limit. Resolve species before traversal
 even for empty input. A custom constructor may expose its result to callbacks,
 so define each property against the current result state in that case.
 Keep holes, inherited reads, callback order and abrupt completion observable.
+
+PF40. Use tabs for runtime helper indentation, preserving line counts and
+string contents. A discarded sequence of a temporary assignment followed
+by a call or assignment can emit two statements at the same source location.
+Evaluate both in order, stopping on exceptions. Keep sequences used as values
+intact.
+
+PF41. Calls to Map get and set with exact arity may bypass generic invocation
+after normal method resolution when both the receiver and original intrinsic
+identity match. Preserve lookup before argument effects and invoke overrides,
+proxies, borrowed functions and other receivers through ordinary dispatch.
+
+PF42. Inline a directly supplied arithmetic arrow in map, filter and seeded
+reduce only when its lowered return reads exclusively its simple parameters
+and numeric literals. Keep each traversal separate. Resolve species once,
+honor custom result descriptors, observe holes and inherited entries at
+each index, and preserve the original length and arithmetic order.
+
+PF43. Bound deleted Map and Set slots during repeated eviction and reinsertion.
+Release deleted keys and values immediately. Compaction must keep insertion order
+and resume suspended iterators and nested forEach traversals at the first live
+insertion after the last one observed. Completed iterators stay done. Resolve
+Map delete before arguments and respect instance and prototype overrides.
+
+PF44. For an inlined arithmetic callback, traverse a plain numeric prefix
+directly after species construction and only when the length is unchanged.
+Skip holes only when the prototype chain has no indexed properties.
+Resume at the first possible inherited index or non-number with the original length and current
+accumulator or output. Never replay a prefix. Comparisons already produce
+Boolean values. Keep generic remainder semantics outside the guarded path.
+
+PF45. Resolve exact-arity Map get, set and delete calls to their unbound
+implementation only when the receiver and current data property identify
+the original method. Resolve before arguments. Observe getters, non-callable
+replacements, own properties, prototype changes and proxies through normal
+dispatch. Optional calls and spreads retain ordinary evaluation.
+
+Generate only the resolvers used by the program. A resolved built-in or
+dispatch adapter cannot itself be a recursive TypeScript function. Returning
+its result must not introduce a tail-call trampoline.
+
+PF46. Array iteration may resolve stable Map methods once for a straight-line
+body with scalar arguments and no other calls. The probe must not invoke
+accessors. Keep ordinary dispatch on overridden methods, mutable receivers,
+holes, custom array descriptors and nonnumeric inputs. A lookup consumed by
+dynamic arithmetic must execute once. Leave the fast path before coercion can
+run user code. Never replay an iteration or read a method on an empty input.
+
+A guarded read keyed by the iteration variable may use the internal integer
+lookup after exact safe-integer conversion. Missing keys produce undefined.
+Negative zero matches zero. Fractions, infinities, NaN and unsafe integers
+resume normal lookup without truncation or replay.

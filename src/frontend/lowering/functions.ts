@@ -14,7 +14,7 @@ export class FunctionLowering {
   constructor(private readonly context: Pick<LoweringContext,
     'assignments' | 'bindings' | 'expressions' | 'runtime' | 'runtimeCall' | 'statements' |
     'suspension' | 'values'
-  >, private readonly nativeNumbers = false) {}
+  >) {}
 
   private readonly receiverBodies = new Map<ts.Node, string>()
 
@@ -133,6 +133,10 @@ export class FunctionLowering {
         arguments_.push(call(name('ts_runtime_generatorInstancePrototype'), [name(options.generatorOwner ?? functionName), {
           kind: 'string', value: isAsync ? 'AsyncGenerator' : 'Generator',
         }]))
+      } else {
+        arguments_.push(this.context.runtimeCall('generatorPrototype', [{
+          kind: 'string', value: isAsync ? 'AsyncGenerator' : 'Generator',
+        }]))
       }
       if (options.anchor) defaults.unshift({ kind: 'assignment', name: options.anchor, value: name(options.anchor) })
       return {
@@ -193,7 +197,7 @@ export class FunctionLowering {
         ]),
       })
     }
-    const nativeNumbers = this.nativeNumbers && ts.isFunctionDeclaration(node) && ts.isBlock(body) && !options.anchor && !options.receiver
+    const nativeNumbers = ts.isFunctionDeclaration(node) && ts.isBlock(body) && !options.anchor && !options.receiver
       ? lowerNativeNumbers(node, body, this.context.bindings) : undefined
     const lowered: FunctionDeclaration = {
       kind: 'function', name: functionName, parameters, ...(rest && { rest }), ...(nativeNumbers && { nativeNumbers }),

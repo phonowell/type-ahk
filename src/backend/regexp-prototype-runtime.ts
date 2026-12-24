@@ -4,32 +4,36 @@ const flagProperties = [
   ['unicodeSets', 'UnicodeSets', 'v'], ['sticky', 'Sticky', 'y'],
 ] as const
 
-const flagGetters = flagProperties.map(([key, field]) =>
-  `    ts_runtime_installRegExpGetter(prototype, "${key}", ts_runtime_regexpFlag.Bind(prototype, "${field}"))`,
-).join('\n')
-
+const flagGetters = flagProperties.map(([key, field]) => `["${key}", "${field}"]`).join(', ')
 const flagKeys = flagProperties.map(([key]) => `"${key}"`).join(', ')
 const flags = flagProperties.map(([, , flag]) => flag).join('')
 
-export const regexpPrototypeRuntime = `ts_runtime_installRegExpPrototype(prototype) {
-    ts_runtime_intrinsicProperty(prototype, "exec", ts_runtime_regexpBuiltinExec(), true, true)
-    ts_runtime_intrinsicProperty(prototype, "compile",
-        ts_runtime_IntrinsicFunction("compile", 2.0, ts_runtime_regexpCompile, false, true), true, true)
-    for key, implementation in Map("test", ts_runtime_regexpTest, "toString", ts_runtime_regexpString)
+export function regexpPrototype(keys?: ReadonlySet<string>) {
+  // String operations dispatch through the corresponding symbol and read exec.
+  const protocols = ['match', 'matchAll', 'replace', 'search', 'split']
+    .filter(key => !keys || keys.has(key) || key === 'replace' && keys.has('replaceAll'))
+    .map(key => `"${key}", ts_runtime_regexp${key[0]!.toUpperCase() + key.slice(1)}`)
+  const dispatch = protocols.length > 0
+  const exec = !keys || dispatch || keys.has('exec') || keys.has('test')
+  return `ts_runtime_installRegExpPrototype(prototype) {
+${exec ? '    ts_runtime_intrinsicProperty(prototype, "exec", ts_runtime_regexpBuiltinExec())' : ''}
+${!keys || keys.has('compile') ? `    ts_runtime_intrinsicProperty(prototype, "compile",
+        ts_runtime_IntrinsicFunction("compile", 2.0, ts_runtime_regexpCompile, false, true), true, true)` : ''}
+    for key, implementation in Map(${!keys || keys.has('test') ? '"test", ts_runtime_regexpTest, ' : ''}"toString", ts_runtime_regexpString)
         ts_runtime_intrinsicProperty(prototype, key, ts_runtime_IntrinsicFunction(key, key == "toString" ? 0.0 : 1.0,
             implementation, false, true), true, true)
-${flagGetters}
+    for flag in [${flagGetters}]
+        ts_runtime_installRegExpGetter(prototype, flag[1], ts_runtime_regexpFlag.Bind(prototype, flag[2]))
     ts_runtime_installRegExpGetter(prototype, "source", ts_runtime_regexpSource.Bind(prototype))
     ts_runtime_installRegExpGetter(prototype, "flags", ts_runtime_regexpFlags)
     prototype.OriginalFlags := prototype.Accessors.Clone()
-    for key, implementation in Map("match", ts_runtime_regexpMatch, "matchAll", ts_runtime_regexpMatchAll,
-        "replace", ts_runtime_regexpReplace, "search", ts_runtime_regexpSearch, "split", ts_runtime_regexpSplit) {
+${dispatch ? `    for key, implementation in Map(${protocols.join(', ')}) {
         method := ts_runtime_IntrinsicFunction("[Symbol." . key . "]", key == "replace" || key == "split" ? 2.0 : 1.0,
             implementation, false, true)
-        ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol(key), method, true, true)
+        ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol(key), method)
         if key == "replace"
             prototype.OriginalReplace := method
-    }
+    }` : ''}
 }
 
 ts_runtime_installRegExpGetter(prototype, key, implementation) {
@@ -48,7 +52,7 @@ ts_runtime_regexpCompile(receiver, pattern := unset, flags := unset, *) {
     pattern := pattern ?? ts_runtime_undefined()
     if pattern is ts_runtime_RegExp && IsSet(flags) && flags != ts_runtime_undefined()
         throw TypeError("Flags cannot be supplied with a regular expression pattern")
-    receiver.CopyPattern(ts_runtime_regexpCreate(pattern, flags?))
+    ts_runtime_RegExpData_CopyPattern(receiver, ts_runtime_regexpCreate(pattern, flags?))
     receiver.LastIndex := 0.0
     return receiver
 }
@@ -56,7 +60,7 @@ ts_runtime_regexpCompile(receiver, pattern := unset, flags := unset, *) {
 ts_runtime_regexpExec(receiver, input := unset, *) {
     if !(receiver is ts_runtime_RegExp)
         throw TypeError("RegExp.exec requires a regular expression")
-    return receiver.Exec(ts_runtime_stringCoerce(input ?? ts_runtime_undefined()))
+    return ts_runtime_RegExp_Exec(receiver, ts_runtime_stringCoerce(input ?? ts_runtime_undefined()))
 }
 
 ts_runtime_regexpTest(receiver, input := unset, *) {
@@ -65,7 +69,7 @@ ts_runtime_regexpTest(receiver, input := unset, *) {
     text := ts_runtime_stringCoerce(input ?? ts_runtime_undefined())
     exec := ts_runtime_dynamicRead(receiver, "exec")
     if receiver is ts_runtime_RegExp && (exec == ts_runtime_regexpBuiltinExec() || ts_runtime_typeOf(exec) != "function")
-        return receiver.Test(text)
+        return ts_runtime_RegExp_Test(receiver, text)
     return ts_runtime_regexpExecResult(receiver, text, exec) != ts_runtime_null()
 }
 
@@ -133,3 +137,6 @@ ts_runtime_regexpFlags(receiver, *) {
             result .= SubStr("${flags}", index, 1)
     return result
 }`
+}
+
+export const regexpPrototypeRuntime = regexpPrototype()

@@ -1,7 +1,12 @@
-export const functionSourceRuntime = `ts_runtime_functionSource(callback, source, constructorKind, length, label) {
+function functionSource(prototypes: boolean) {
+  return `ts_runtime_functionSource(callback, source, constructorKind, length, label) {
     ts_runtime_functionArity(callback, length, label)
-    if constructorKind && !ObjHasOwnProp(callback, "ts_runtime_sourceConstructor")
-        callback.DefineProp("ts_runtime_sourceConstructor", {Value: constructorKind})
+    if constructorKind && !ObjHasOwnProp(callback, "ts_runtime_sourceConstructor")${prototypes ? ' {' : ''}
+        callback.DefineProp("ts_runtime_sourceConstructor", {Value: constructorKind})${prototypes ? `
+        prototype := ts_runtime_RecordMap()
+        ts_runtime_intrinsicProperty(prototype, "constructor", callback)
+        callback.DefineProp("ts_runtime_sourcePrototypeValue", {Value: prototype})
+    }` : ''}
     if Type(source) != "Integer" && !ObjHasOwnProp(callback, "ts_runtime_sourceText") {
         if source is Array {
             text := ""
@@ -19,6 +24,11 @@ ts_runtime_nativeMethodSource(home, key, slot, length, label, source) {
     prefix := slot == "Get" ? "get " : slot == "Set" ? "set " : ""
     ts_runtime_functionSource(descriptor.%slot%, source, 0, length, ts_runtime_functionDisplayName(label, prefix))
 }`
+
+}
+
+export const functionSourceRuntime = functionSource(true)
+export const functionMetadata = functionSource(false)
 
 export const functionArityRuntime = `ts_runtime_functionArity(callback, length, label := unset) {
     if !ObjHasOwnProp(callback, "ts_runtime_functionArity")

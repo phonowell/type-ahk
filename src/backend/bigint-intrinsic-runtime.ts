@@ -1,19 +1,18 @@
-export const bigintIntrinsicRuntime = `ts_runtime_bigintIntrinsic() {
-    static constructor := ts_runtime_newBigIntIntrinsic()
-    return constructor
-}
+export function bigintIntrinsic(full: boolean, keys?: ReadonlySet<string>) {
+  return `ts_runtime_bigintIntrinsic() => ts_runtime_installedPrototype("BigInt").ts_runtime_originalConstructor
 
-ts_runtime_newBigIntIntrinsic() {
+ts_runtime_installBigInt() {
     constructor := ts_runtime_IntrinsicFunction("BigInt", 1.0, ts_runtime_bigIntConvert, ts_runtime_rejectPrimitiveConstruction)
     prototype := ts_runtime_builtInPrototype("BigInt")
+${full ? '    ts_runtime_installNumericLocaleString(prototype, "BigInt")' : ''}
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
-    ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
-    ts_runtime_intrinsicProperty(prototype, "toString", ts_runtime_IntrinsicFunction("toString", 0.0, ts_runtime_bigIntString, false, true), true, true)
-    ts_runtime_intrinsicProperty(prototype, "valueOf", ts_runtime_IntrinsicFunction("valueOf", 0.0, ts_runtime_bigIntValueOf, false, true), true, true)
+    ts_runtime_intrinsicProperty(prototype, "constructor", constructor)
+    ts_runtime_intrinsicProperty(prototype, "toString", ts_runtime_IntrinsicFunction("toString", 0.0, ts_runtime_bigIntString, false, true))
+    ts_runtime_intrinsicProperty(prototype, "valueOf", ts_runtime_IntrinsicFunction("valueOf", 0.0, ts_runtime_bigIntValueOf, false, true))
     ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("toStringTag"), "BigInt", false, true)
-    ts_runtime_intrinsicProperty(constructor, "asIntN", ts_runtime_IntrinsicFunction("asIntN", 2.0, ts_runtime_bigIntWidth.Bind(true)), true, true)
-    ts_runtime_intrinsicProperty(constructor, "asUintN", ts_runtime_IntrinsicFunction("asUintN", 2.0, ts_runtime_bigIntWidth.Bind(false)), true, true)
-    return constructor
+${!keys || keys.has('asIntN') ? `    ts_runtime_intrinsicProperty(constructor, "asIntN", ts_runtime_IntrinsicFunction("asIntN", 2.0, ts_runtime_bigIntWidth.Bind(true)))
+` : ''}${!keys || keys.has('asUintN') ? `    ts_runtime_intrinsicProperty(constructor, "asUintN", ts_runtime_IntrinsicFunction("asUintN", 2.0, ts_runtime_bigIntWidth.Bind(false)))
+` : ''}    prototype.ts_runtime_originalConstructor := constructor
 }
 
 ts_runtime_bigIntValueOf(receiver, *) {
@@ -42,3 +41,7 @@ ts_runtime_bigIntString(receiver, radix := unset, *) {
     }
     return negative ? "-" . result : result
 }`
+}
+
+export const bigintIntrinsicRuntime = bigintIntrinsic(true)
+export const bigintProtocol = bigintIntrinsic(false)

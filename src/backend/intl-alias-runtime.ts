@@ -1,16 +1,20 @@
 import { extensionAliases, likelySubtags, variantAliases } from './locale-data.js'
 
 function lookup(name: string, data: Record<string, string>): string {
-  const entries = Object.entries(data)
-  const chunks: string[] = []
-  for (let start = 0; start < entries.length; start += 48) {
-    const items = entries.slice(start, start + 48).flat().map(value => JSON.stringify(value))
-    chunks.push(`        values.Set(${items.join(', ')})`)
-  }
+  const packed = Object.entries(data).map(([key, value]) => {
+    if (!/^[A-Za-z0-9-]+$/.test(key) || !/^[A-Za-z0-9-]+$/.test(value)) throw new Error('Unexpected CLDR alias')
+    return key + ':' + value
+  }).join(';')
   return `ts_runtime_${name}(key) {
-    static values := Map()
-    if !values.Count {
-${chunks.join('\n')}
+    static values := 0
+    if !values {
+${packed.match(/.{1,1024}/g)!.map((chunk, i) => `        data ${i ? '.=' : ':='} "${chunk}"`).join('\n')}
+        table := Map()
+        for entry in StrSplit(data, ";") {
+            pair := StrSplit(entry, ":")
+            table[pair[1]] := pair[2]
+        }
+        values := table
     }
     return values.Get(StrLower(key), "")
 }`
@@ -127,7 +131,7 @@ ts_runtime_intlCanonicalInput(tag) {
             if !RegExMatch(tail, "^(?:-[a-z][0-9](?:-[a-z0-9]{3,8})+)*$")
                 throw ts_runtime_RangeError("Invalid transformed extension")
             if language != ""
-                language := "-" . StrLower(ts_runtime_intlLanguageTag(ts_runtime_intlLocaleId(SubStr(language, 2))))
+                language := "-" . StrLower(ts_runtime_intlLanguageTag(ts_runtime_icuId(ts_runtime_intlCanonicalBase(SubStr(language, 2)))))
             ordered := ""
             while tail != "" {
                 RegExMatch(tail, "^-[a-z][0-9](?:-[a-z0-9]{3,8})+", &field)

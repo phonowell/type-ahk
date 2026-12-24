@@ -27,7 +27,36 @@ export const byteArrayRuntime = `ts_runtime_copyElements(source, target) {
     return Float(count)
 }
 
-class ts_runtime_TypedArray {
+class ts_runtime_TypedView {
+    Count {
+        get {
+            if this.OutOfBounds()
+                return 0
+            return this.FixedCount < 0 ? (this.Buffer.Storage.Size - this.Offset) // this.Width : this.FixedCount
+        }
+    }
+
+    Length => Float(this.Count)
+    ByteLength => Float(this.Count * this.Width)
+    ByteOffset => this.OutOfBounds() ? 0.0 : Float(this.Offset)
+    BytesPerElement => Float(this.Width)
+
+    IsBigInteger() => this.Kind == "big-signed" || this.Kind == "big-unsigned"
+
+    OutOfBounds() {
+        if this.Buffer.Detached
+            return true
+        size := this.Buffer.Storage.Size
+        return this.Offset > size || (this.FixedCount >= 0 && this.Offset + this.FixedCount * this.Width > size)
+    }
+
+    RequireValid() {
+        if this.OutOfBounds()
+            throw TypeError("Typed array view is out of bounds")
+    }
+}
+
+class ts_runtime_TypedArray extends ts_runtime_TypedView {
     ts_runtime_intrinsicPrototype() => ts_runtime_typedArrayIntrinsic(this.ts_runtime_jsTypedArrayName)["prototype"]
 
     __New(source := unset, byteOffset := unset, length := unset, extra*) {
@@ -86,33 +115,6 @@ class ts_runtime_TypedArray {
         }
     }
 
-    Count {
-        get {
-            if this.OutOfBounds()
-                return 0
-            return this.FixedCount < 0 ? (this.Buffer.Storage.Size - this.Offset) // this.Width : this.FixedCount
-        }
-    }
-
-    Length => Float(this.Count)
-    ByteLength => Float(this.Count * this.Width)
-    ByteOffset => this.OutOfBounds() ? 0.0 : Float(this.Offset)
-    BytesPerElement => Float(this.Width)
-
-    IsBigInteger() => this.Kind == "big-signed" || this.Kind == "big-unsigned"
-
-    OutOfBounds() {
-        if this.Buffer.Detached
-            return true
-        size := this.Buffer.Storage.Size
-        return this.Offset > size || (this.FixedCount >= 0 && this.Offset + this.FixedCount * this.Width > size)
-    }
-
-    RequireValid() {
-        if this.OutOfBounds()
-            throw TypeError("Typed array view is out of bounds")
-    }
-
     Read(index) {
         if index >= 0 && index < this.Count && index == Floor(index) {
             address := this.Offset + Integer(index) * this.Width
@@ -162,101 +164,102 @@ class ts_runtime_TypedArray {
             NumPut(this.Format, converted, this.Buffer.Storage, address)
     }
 
-    Move(target, source, count) {
-        storage := this.Buffer.Storage.Ptr + this.Offset
-        DllCall("ntdll\\RtlMoveMemory", "Ptr", storage + Integer(target) * this.Width,
-            "Ptr", storage + Integer(source) * this.Width, "UPtr", Integer(count) * this.Width)
-    }
-
-    At(index := unset, extra*) {
-        this.RequireValid()
-        length := this.Count
-        position := ts_runtime_toInteger(index ?? ts_runtime_undefined())
-        if position < 0
-            position += length
-        return position < length ? this.Read(position) : ts_runtime_undefined()
-    }
-
-    Subarray(start := unset, finish := unset, extra*) {
-        length := this.Count
-        first := ts_runtime_relativeIndex(ts_runtime_toInteger(start ?? ts_runtime_undefined()), length)
-        explicitEnd := IsSet(finish) && finish != ts_runtime_undefined()
-        last := explicitEnd
-            ? ts_runtime_relativeIndex(ts_runtime_toInteger(finish), length) : length
-        offset := Float(this.Offset + first * this.Width)
-        return this.FixedCount < 0 && !explicitEnd ? ts_runtime_typedSpeciesCreate(this, this.Buffer, offset)
-            : ts_runtime_typedSpeciesCreate(this, this.Buffer, offset, Float(Max(0, last - first)))
-    }
-
-    Slice(start := unset, finish := unset, extra*) {
-        this.RequireValid()
-        length := this.Count
-        first := ts_runtime_relativeIndex(ts_runtime_toInteger(start ?? ts_runtime_undefined()), length)
-        last := IsSet(finish) && finish != ts_runtime_undefined()
-            ? ts_runtime_relativeIndex(ts_runtime_toInteger(finish), length) : length
-        count := Max(0, last - first)
-        result := ts_runtime_typedSpeciesCreate(this, Float(count))
-        if count {
-            this.RequireValid()
-            count := Max(0, Min(count, this.Count - first))
-            if result.ts_runtime_jsTypedArrayName == this.ts_runtime_jsTypedArrayName {
-                target := result.Buffer.Storage.Ptr + result.Offset
-                source := this.Buffer.Storage.Ptr + this.Offset + Integer(first) * this.Width
-                bytes := Integer(count) * this.Width
-                if target > source && target < source + bytes {
-                    ; Slice copies forwards, including when species aliases the source.
-                    Loop bytes
-                        NumPut("UChar", NumGet(source, A_Index - 1, "UChar"), target, A_Index - 1)
-                } else
-                    DllCall("ntdll\\RtlMoveMemory", "Ptr", target, "Ptr", source, "UPtr", bytes)
-            } else {
-                Loop count
-                    result.Write(A_Index - 1, this.Read(first + A_Index - 1))
-            }
-        }
-        return result
-    }
-
-    Set(source := unset, start := unset, extra*) {
-        source := source ?? ts_runtime_undefined()
-        offset := ts_runtime_toInteger(start ?? ts_runtime_undefined())
-        if offset < 0
-            throw ts_runtime_RangeError("Invalid typed array set bounds")
-        typed := source is ts_runtime_TypedArray
-        this.RequireValid()
-        capacity := this.Count
-        if typed {
-            source.RequireValid()
-            length := source.Count
-        } else {
-            source := ts_runtime_arrayLike(source)
-            length := ts_runtime_arrayLikeLength(source)
-        }
-        if offset > capacity || length > capacity - offset
-            throw ts_runtime_RangeError("Invalid typed array set bounds")
-        if typed && this.IsBigInteger() != source.IsBigInteger()
-            throw TypeError("Cannot mix Number and BigInt typed arrays")
-        if typed && source.ts_runtime_jsTypedArrayName == this.ts_runtime_jsTypedArrayName {
-            if length
-                DllCall("ntdll\\RtlMoveMemory", "Ptr", this.Buffer.Storage.Ptr + this.Offset + Integer(offset) * this.Width,
-                    "Ptr", source.Buffer.Storage.Ptr + source.Offset, "UPtr", Integer(length) * this.Width)
-        } else {
-            if typed && source.Buffer == this.Buffer
-                source := source.Create(source)
-            Loop length {
-                index := A_Index - 1
-                value := typed ? source.Read(index) : ts_runtime_arrayLikeGet(source, index)
-                this.Write(offset + index, value)
-            }
-        }
-        return ts_runtime_undefined()
-    }
-
-    Values(*) => ts_runtime_ByteArrayIterator(this, "values")
-    Keys(*) => ts_runtime_ByteArrayIterator(this, "keys")
-    Entries(*) => ts_runtime_ByteArrayIterator(this, "entries")
-    ts_runtime_symbol_iterator() => this.Values()
+    ts_runtime_symbol_iterator() => ts_runtime_TypedArray_Values(this)
 }
+
+ts_runtime_TypedArray_Move(self, target, source, count) {
+    storage := self.Buffer.Storage.Ptr + self.Offset
+    DllCall("ntdll\\RtlMoveMemory", "Ptr", storage + Integer(target) * self.Width,
+        "Ptr", storage + Integer(source) * self.Width, "UPtr", Integer(count) * self.Width)
+}
+
+ts_runtime_TypedArray_At(self, index := unset, extra*) {
+    self.RequireValid()
+    length := self.Count
+    position := ts_runtime_toInteger(index ?? ts_runtime_undefined())
+    if position < 0
+        position += length
+    return position < length ? self.Read(position) : ts_runtime_undefined()
+}
+
+ts_runtime_TypedArray_Subarray(self, start := unset, finish := unset, extra*) {
+    length := self.Count
+    first := ts_runtime_relativeIndex(ts_runtime_toInteger(start ?? ts_runtime_undefined()), length)
+    explicitEnd := IsSet(finish) && finish != ts_runtime_undefined()
+    last := explicitEnd
+        ? ts_runtime_relativeIndex(ts_runtime_toInteger(finish), length) : length
+    offset := Float(self.Offset + first * self.Width)
+    return self.FixedCount < 0 && !explicitEnd ? ts_runtime_typedSpeciesCreate(self, self.Buffer, offset)
+        : ts_runtime_typedSpeciesCreate(self, self.Buffer, offset, Float(Max(0, last - first)))
+}
+
+ts_runtime_TypedArray_Slice(self, start := unset, finish := unset, extra*) {
+    self.RequireValid()
+    length := self.Count
+    first := ts_runtime_relativeIndex(ts_runtime_toInteger(start ?? ts_runtime_undefined()), length)
+    last := IsSet(finish) && finish != ts_runtime_undefined()
+        ? ts_runtime_relativeIndex(ts_runtime_toInteger(finish), length) : length
+    count := Max(0, last - first)
+    result := ts_runtime_typedSpeciesCreate(self, Float(count))
+    if count {
+        self.RequireValid()
+        count := Max(0, Min(count, self.Count - first))
+        if result.ts_runtime_jsTypedArrayName == self.ts_runtime_jsTypedArrayName {
+            target := result.Buffer.Storage.Ptr + result.Offset
+            source := self.Buffer.Storage.Ptr + self.Offset + Integer(first) * self.Width
+            bytes := Integer(count) * self.Width
+            if target > source && target < source + bytes {
+                ; Slice copies forwards, including when species aliases the source.
+                Loop bytes
+                    NumPut("UChar", NumGet(source, A_Index - 1, "UChar"), target, A_Index - 1)
+            } else
+                DllCall("ntdll\\RtlMoveMemory", "Ptr", target, "Ptr", source, "UPtr", bytes)
+        } else {
+            Loop count
+                result.Write(A_Index - 1, self.Read(first + A_Index - 1))
+        }
+    }
+    return result
+}
+
+ts_runtime_TypedArray_Set(self, source := unset, start := unset, extra*) {
+    source := source ?? ts_runtime_undefined()
+    offset := ts_runtime_toInteger(start ?? ts_runtime_undefined())
+    if offset < 0
+        throw ts_runtime_RangeError("Invalid typed array set bounds")
+    typed := source is ts_runtime_TypedArray
+    self.RequireValid()
+    capacity := self.Count
+    if typed {
+        source.RequireValid()
+        length := source.Count
+    } else {
+        source := ts_runtime_arrayLike(source)
+        length := ts_runtime_arrayLikeLength(source)
+    }
+    if offset > capacity || length > capacity - offset
+        throw ts_runtime_RangeError("Invalid typed array set bounds")
+    if typed && self.IsBigInteger() != source.IsBigInteger()
+        throw TypeError("Cannot mix Number and BigInt typed arrays")
+    if typed && source.ts_runtime_jsTypedArrayName == self.ts_runtime_jsTypedArrayName {
+        if length
+            DllCall("ntdll\\RtlMoveMemory", "Ptr", self.Buffer.Storage.Ptr + self.Offset + Integer(offset) * self.Width,
+                "Ptr", source.Buffer.Storage.Ptr + source.Offset, "UPtr", Integer(length) * self.Width)
+    } else {
+        if typed && source.Buffer == self.Buffer
+            source := source.Create(source)
+        Loop length {
+            index := A_Index - 1
+            value := typed ? source.Read(index) : ts_runtime_arrayLikeGet(source, index)
+            self.Write(offset + index, value)
+        }
+    }
+    return ts_runtime_undefined()
+}
+
+ts_runtime_TypedArray_Values(self, *) => ts_runtime_ByteArrayIterator(self, "values")
+ts_runtime_TypedArray_Keys(self, *) => ts_runtime_ByteArrayIterator(self, "keys")
+ts_runtime_TypedArray_Entries(self, *) => ts_runtime_ByteArrayIterator(self, "entries")
 
 class ts_runtime_ByteArrayIterator {
     ts_runtime_intrinsicPrototype() => ts_runtime_iteratorPrototype("Array Iterator")

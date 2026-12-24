@@ -1,8 +1,14 @@
+const randomBody = `    high := Random(0, 67108863)
+    low := Random(0, 134217727)
+    return (high * 134217728 + low) / Float(9007199254740992)`
+
+export const randomRuntime = `ts_runtime_random() {
+${randomBody}
+}`
+
 export const mathRuntime = `ts_runtime_math(method, args*) {
     if method == "random" {
-        high := Random(0, 67108863)
-        low := Random(0, 134217727)
-        return (high * 134217728 + low) / Float(9007199254740992)
+${randomBody.replace(/^/gm, '    ')}
     }
     if method == "max" || method == "min" || method == "hypot"
         return ts_runtime_mathVariadic(method, args*)

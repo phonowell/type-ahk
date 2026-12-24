@@ -1,31 +1,39 @@
-import { arrayMethods } from '../array-methods.js'
+import { installMethods } from './method-table.js'
+import { arrayPrototypeMethods } from '../array-methods.js'
 
 const arities: Readonly<Record<string, number>> = {
   copyWithin: 2, slice: 2, splice: 2, toSpliced: 2, with: 2,
   flat: 0, toLocaleString: 0, pop: 0, reverse: 0, shift: 0, toReversed: 0,
 }
 
-const methods = { ...arrayMethods, push: 'ts_runtime_arrayPush', toLocaleString: 'ts_runtime_arrayLocaleString' }
-const installMethods = Object.entries(methods).map(([key, target]) =>
-  `    ts_runtime_intrinsicProperty(prototype, "${key}", ts_runtime_IntrinsicFunction("${key}", ${arities[key] ?? 1}.0, ${target}, false, true), true, true)`,
-).join('\n')
-
-export const arrayPrototypeRuntime = `ts_runtime_installArrayPrototype(prototype) {
+// A missing demand set means observable prototypes. Preserve the original
+// order for both complete tables and their demanded subsequences.
+export function arrayPrototype(requested?: ReadonlySet<string>, pipelineGuard = !requested) {
+  const registrations = installMethods('prototype', Object.entries(arrayPrototypeMethods)
+    .filter(([key]) => !requested || key === 'join' || requested.has(key))
+    .map(([key, target]) => [key, arities[key] ?? 1, target!]))
+  const modes = ['entries', 'keys', 'values'].filter(key => !requested || key === 'values' || requested.has(key))
+  const guarded = ['map', 'filter', 'reduce'].filter(key => !requested || requested.has(key))
+  const pipeline = !pipelineGuard ? '' : `
+    prototype.ts_runtime_pipelineMethods := Map(${guarded.map(key => `"${key}", prototype["${key}"]`).join(', ')})`
+  return `ts_runtime_installArrayPrototype() {
+    prototype := ts_runtime_builtInPrototype("Array")
+    prototype.ArrayIndexWritesObserved := false
     ts_runtime_installArrayConstructor(prototype)
-${installMethods}
-    ts_runtime_intrinsicProperty(prototype, "toString", ts_runtime_arrayToStringIntrinsic(), true, true)
-    for mode in ["entries", "keys", "values"] {
+${registrations}${pipeline}
+    ts_runtime_intrinsicProperty(prototype, "toString", ts_runtime_arrayToStringIntrinsic())
+    for mode in [${modes.map(key => `"${key}"`).join(', ')}] {
         method := ts_runtime_IntrinsicFunction(mode, 0.0, ts_runtime_arrayIteratorMethod.Bind(mode), false, true)
-        ts_runtime_intrinsicProperty(prototype, mode, method, true, true)
+        ts_runtime_intrinsicProperty(prototype, mode, method)
     }
     prototype.ts_runtime_originalValues := prototype["values"]
-    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("iterator"), prototype["values"], true, true)
-    names := ts_runtime_RecordMap()
+    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("iterator"), prototype["values"])
+${!requested || requested.has('unscopables') ? `    names := ts_runtime_RecordMap()
     names.PrototypeLink := ts_runtime_null()
     for key in ["at", "copyWithin", "entries", "fill", "find", "findIndex", "findLast", "findLastIndex",
         "flat", "flatMap", "includes", "keys", "toReversed", "toSorted", "toSpliced", "values"]
         names.SetData(key, true)
-    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("unscopables"), names, false, true)
+    ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("unscopables"), names, false, true)` : ''}
 }
 
 ts_runtime_arrayToStringIntrinsic() {
@@ -64,3 +72,8 @@ ts_runtime_arrayToString(receiver, *) {
     return ts_runtime_typeOf(join) == "function" ? ts_runtime_dynamicInvoke(join, object)
         : ts_runtime_objectPrototypeString(object)
 }`
+
+}
+
+export const arrayPrototypeRuntime = arrayPrototype()
+export const arrayProtocolRuntime = arrayPrototype(new Set())

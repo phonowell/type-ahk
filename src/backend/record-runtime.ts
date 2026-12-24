@@ -1,5 +1,5 @@
 export const recordRuntime = {
-  recordMap: `class ts_runtime_RecordMap extends Map {
+  recordMap: `class ts_runtime_RecordData extends Map {
     __New(pairs*) {
         this.Order := []
         this.Accessors := Map()
@@ -12,6 +12,98 @@ export const recordRuntime = {
         }
     }
 
+    ReadOwn(key, receiver) {
+        if this.Accessors.Has(key) {
+            getter := this.Accessors[key].Get
+            return getter == ts_runtime_undefined() ? getter : ts_runtime_callWithReceiver(getter, receiver)
+        }
+        return super[key]
+    }
+
+    HasOwnKey(key) {
+        return this.Accessors.Has(key) || super.Has(key)
+    }
+
+    SetData(key, value) {
+        this.NoteIndexedProperty(key)
+        if this.Accessors.Has(key)
+            this.Accessors.Delete(key)
+        else if !super.Has(key)
+            this.Order.Push(key)
+        super[key] := value
+    }
+
+    IsEnumerable(key) => !this.Attributes.Has(key) || this.Attributes[key].Enumerable
+
+    OwnDescriptor(key) {
+        if !this.HasOwnKey(key)
+            return false
+        flags := this.Attributes.Has(key) ? this.Attributes[key]
+            : {Configurable: true, Enumerable: true, Writable: true}
+        if this.Accessors.Has(key) {
+            access := this.Accessors[key]
+            descriptor := Map("get", access.Get, "set", access.Set)
+        } else
+            descriptor := Map("value", this.ReadOwn(key, this), "writable", flags.Writable)
+        descriptor["enumerable"] := flags.Enumerable
+        descriptor["configurable"] := flags.Configurable
+        return descriptor
+    }
+
+    StoreDescriptor(key, descriptor) {
+        if descriptor.Has("get") {
+            this.NoteIndexedProperty(key)
+            if !this.HasOwnKey(key)
+                this.Order.Push(key)
+            if super.Has(key)
+                super.Delete(key)
+            this.Accessors[key] := {Get: descriptor["get"], Set: descriptor["set"]}
+        } else
+            this.SetData(key, descriptor["value"])
+        this.Attributes[key] := {Configurable: descriptor["configurable"], Enumerable: descriptor["enumerable"],
+            Writable: descriptor.Has("writable") && descriptor["writable"]}
+    }
+
+    NoteIndexedProperty(key) {
+        if !ObjHasOwnProp(this, "ArrayIndexWritesObserved") || Type(key) != "String"
+            return
+        index := ts_runtime_arrayKey(key)
+        if !index
+            return
+        this.ArrayIndexWritesObserved := true
+        if ObjHasOwnProp(this, "ts_runtime_arrayConstructor") && index > super["length"] {
+            if !this.Attributes["length"].Writable
+                throw TypeError("Cannot extend the array prototype")
+            super["length"] := Float(index)
+        }
+    }
+
+    Delete(key) {
+        if this.Attributes.Has(key) {
+            if !this.Attributes[key].Configurable
+                throw TypeError("A nonconfigurable property cannot be deleted")
+            this.Attributes.Delete(key)
+        }
+        for index, item in this.Order {
+            if item == key {
+                this.Order.RemoveAt(index)
+                break
+            }
+        }
+        return this.Accessors.Has(key) ? this.Accessors.Delete(key) : super.Delete(key)
+    }
+}
+
+ts_runtime_RecordData_SetAccessor(self, key, kind, callback) {
+    previous := self.Accessors.Get(key, false)
+    getter := previous ? previous.Get : ts_runtime_undefined()
+    setter := previous ? previous.Set : ts_runtime_undefined()
+    method := ts_runtime_receiverFunction(callback)
+    self.StoreDescriptor(key, Map("get", kind == "get" ? method : getter,
+        "set", kind == "set" ? method : setter, "enumerable", true, "configurable", true))
+}
+
+class ts_runtime_RecordMap extends ts_runtime_RecordData {
     __Item[key] {
         get {
             return this.ReadProperty(key, this)
@@ -53,14 +145,6 @@ export const recordRuntime = {
             }
         }
         return false
-    }
-
-    ReadOwn(key, receiver) {
-        if this.Accessors.Has(key) {
-            getter := this.Accessors[key].Get
-            return getter == ts_runtime_undefined() ? getter : ts_runtime_callWithReceiver(getter, receiver)
-        }
-        return super[key]
     }
 
     TrySet(key, value, receiver) {
@@ -105,96 +189,6 @@ export const recordRuntime = {
         return Type(owner) == "ts_runtime_Proxy" ? owner.Has(key) : !!owner
     }
 
-    HasOwnKey(key) {
-        return this.Accessors.Has(key) || super.Has(key)
-    }
-
-    SetData(key, value) {
-        this.NoteIndexedProperty(key)
-        if this.Accessors.Has(key)
-            this.Accessors.Delete(key)
-        else if !super.Has(key)
-            this.Order.Push(key)
-        super[key] := value
-    }
-
-    SetAccessor(key, kind, callback) {
-        this.NoteIndexedProperty(key)
-        if !this.HasOwnKey(key)
-            this.Order.Push(key)
-        if super.Has(key)
-            super.Delete(key)
-        undefined := ts_runtime_undefined()
-        if !this.Accessors.Has(key)
-            this.Accessors[key] := {Get: undefined, Set: undefined}
-        descriptor := this.Accessors[key]
-        method := ts_runtime_receiverFunction(callback)
-        if kind == "get"
-            descriptor.Get := method
-        else
-            descriptor.Set := method
-    }
-
-    IsEnumerable(key) => !this.Attributes.Has(key) || this.Attributes[key].Enumerable
-
-    OwnDescriptor(key) {
-        if !this.HasOwnKey(key)
-            return false
-        flags := this.Attributes.Has(key) ? this.Attributes[key]
-            : {Configurable: true, Enumerable: true, Writable: true}
-        if this.Accessors.Has(key) {
-            access := this.Accessors[key]
-            descriptor := Map("get", access.Get, "set", access.Set)
-        } else
-            descriptor := Map("value", this.ReadOwn(key, this), "writable", flags.Writable)
-        descriptor["enumerable"] := flags.Enumerable
-        descriptor["configurable"] := flags.Configurable
-        return descriptor
-    }
-
-    StoreDescriptor(key, descriptor) {
-        if descriptor.Has("get") {
-            this.NoteIndexedProperty(key)
-            if !this.HasOwnKey(key)
-                this.Order.Push(key)
-            if super.Has(key)
-                super.Delete(key)
-            this.Accessors[key] := {Get: descriptor["get"], Set: descriptor["set"]}
-        } else
-            this.SetData(key, descriptor["value"])
-        this.Attributes[key] := {Configurable: descriptor["configurable"], Enumerable: descriptor["enumerable"],
-            Writable: descriptor.Has("writable") && descriptor["writable"]}
-    }
-
-    NoteIndexedProperty(key) {
-        if !ObjHasOwnProp(this, "ArrayIndexWritesObserved") || Type(key) != "String"
-            return
-        index := ts_runtime_arrayKey(key)
-        if !index
-            return
-        this.ArrayIndexWritesObserved := true
-        if this == ts_runtime_builtInPrototype("Array") && index > super["length"] {
-            if !this.Attributes["length"].Writable
-                throw TypeError("Cannot extend the array prototype")
-            super["length"] := Float(index)
-        }
-    }
-
-    Delete(key) {
-        if this.Attributes.Has(key) {
-            if !this.Attributes[key].Configurable
-                throw TypeError("A nonconfigurable property cannot be deleted")
-            this.Attributes.Delete(key)
-        }
-        for index, item in this.Order {
-            if item == key {
-                this.Order.RemoveAt(index)
-                break
-            }
-        }
-        return this.Accessors.Has(key) ? this.Accessors.Delete(key) : super.Delete(key)
-    }
-
     Clone(excluded := unset) {
         clone := ts_runtime_RecordMap()
         for key in ts_runtime_ownRecordKeys(this, true) {
@@ -205,19 +199,7 @@ export const recordRuntime = {
     }
 }
 
-ts_runtime_objectPrototype() {
-    static root := ts_runtime_createObjectPrototype()
-    return root
-}
-
-ts_runtime_createObjectPrototype() {
-    root := ts_runtime_RecordMap()
-    root.PrototypeLink := ts_runtime_null()
-    root.ArrayIndexWritesObserved := false
-    ts_runtime_installObjectPrototype(root)
-    root.ts_runtime_objectConstructor := ts_runtime_newObjectIntrinsic(root)
-    return root
-}
+ts_runtime_objectPrototype() => ts_runtime_Realm.Root
 
 ts_runtime_recordHasOwnProperty(receiver, key := unset, extra*) {
     return !!ts_runtime_ownPropertyDescriptor(receiver, ts_runtime_propertyKey(key ?? ts_runtime_undefined()))

@@ -50,21 +50,14 @@ ts_runtime_allocationPrototype(constructor) {
 }
 
 ts_runtime_constructorPrototype(constructor) {
-    if constructor is ts_runtime_RecordMap
+    if constructor is ts_runtime_RecordData
         return constructor["prototype"]
     if ObjHasOwnProp(constructor, "ts_runtime_sourceConstructor")
         return ts_runtime_sourcePrototype(constructor)
     return HasProp(constructor, "Prototype") ? constructor.Prototype : ts_runtime_undefined()
 }
 
-ts_runtime_sourcePrototype(constructor) {
-    if !ObjHasOwnProp(constructor, "ts_runtime_sourcePrototypeValue") {
-        prototype := ts_runtime_RecordMap()
-        prototype.StoreDescriptor("constructor", Map("value", constructor, "writable", true, "enumerable", false, "configurable", true))
-        constructor.DefineProp("ts_runtime_sourcePrototypeValue", {Value: prototype})
-    }
-    return constructor.ts_runtime_sourcePrototypeValue
-}
+ts_runtime_sourcePrototype(constructor) => constructor.ts_runtime_sourcePrototypeValue
 
 ts_runtime_constructWithTarget(constructor, newTarget, args*) {
     if !ts_runtime_isConstructor(constructor) || !ts_runtime_isConstructor(newTarget)
@@ -123,7 +116,11 @@ export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false
         base := Object
         nullPrototype := true
     }
-    base := ts_runtime_classBase(base)
+    base := ts_runtime_classBase(base, ts_runtime_initializeWrappedBase)
+    return ts_runtime_allocateClass(base, nullPrototype, nameKey, className, defaultDerived)
+}
+
+ts_runtime_allocateClass(base, nullPrototype := false, nameKey := "", className := "", defaultDerived := false) {
     if !IsObject(base) || !HasMethod(base, "Call") || !HasProp(base, "Prototype") || !IsObject(base.Prototype)
         throw TypeError("The superclass is not a constructor")
     classValue := Object()
@@ -144,25 +141,25 @@ export const classRuntime = `ts_runtime_createClass(base, nullPrototype := false
 
 ts_runtime_className(value, *) => value
 
-ts_runtime_classBase(constructor) {
+ts_runtime_classBase(constructor, initialize := unset) {
     if IsObject(constructor) && ObjHasOwnProp(constructor, "ts_runtime_sourceConstructor") {
         prototype := ts_runtime_constructorPrototype(constructor)
         if !ts_runtime_isObjectValue(prototype) && prototype != ts_runtime_null()
             throw TypeError("The superclass prototype must be an object or null")
-        adapter := ts_runtime_createClass(Object)
+        adapter := ts_runtime_allocateClass(Object)
         adapter.DefineProp("ts_runtime_sourceBase", {Value: constructor})
         adapter.Prototype.DefineProp("ts_runtime_nativePrototype", {Value: prototype})
         ts_runtime_defineClassMethod(adapter.Prototype, "__New", ts_runtime_initializeFunctionBase.Bind(constructor))
         return adapter
     }
     if Type(constructor) != "ts_runtime_IntrinsicFunction"
-        return Type(constructor) == "ts_runtime_Proxy" ? ts_runtime_wrappedClassBase(constructor) : constructor
+        return Type(constructor) == "ts_runtime_Proxy" ? ts_runtime_wrappedClassBase(constructor, initialize?) : constructor
     if ObjHasOwnProp(constructor, "ts_runtime_classBaseFactory")
         return constructor.ts_runtime_classBaseFactory.Call()
     if !ObjHasOwnProp(constructor, "NativeClass") || constructor.ConstructorBody != constructor.NativeClass
-        return ts_runtime_wrappedClassBase(constructor)
+        return ts_runtime_wrappedClassBase(constructor, initialize?)
     if !ObjHasOwnProp(constructor, "ts_runtime_nativeClassBase") {
-        adapter := ts_runtime_createClass(constructor.NativeClass)
+        adapter := ts_runtime_allocateClass(constructor.NativeClass)
         adapter.DefineProp("ts_runtime_builtinConstructor", {Value: constructor})
         adapter.Prototype.DefineProp("ts_runtime_nativePrototype", {Value: constructor["prototype"]})
         constructor.DefineProp("ts_runtime_nativeClassBase", {Value: adapter})
@@ -170,15 +167,16 @@ ts_runtime_classBase(constructor) {
     return constructor.ts_runtime_nativeClassBase
 }
 
-ts_runtime_wrappedClassBase(constructor) {
+ts_runtime_wrappedClassBase(constructor, initialize?) {
     if !ts_runtime_isConstructor(constructor)
         throw TypeError("The superclass is not a constructor")
     prototype := ts_runtime_constructorPrototype(constructor)
     ts_runtime_requirePrototype(prototype)
-    adapter := ts_runtime_createClass(Object)
+    adapter := ts_runtime_allocateClass(Object)
     adapter.DefineProp("ts_runtime_builtinConstructor", {Value: constructor})
     adapter.Prototype.DefineProp("ts_runtime_nativePrototype", {Value: prototype})
-    ts_runtime_defineClassMethod(adapter.Prototype, "__New", ts_runtime_initializeWrappedBase.Bind(constructor))
+    if IsSet(initialize)
+        ts_runtime_defineClassMethod(adapter.Prototype, "__New", initialize.Bind(constructor))
     return adapter
 }
 
@@ -400,7 +398,7 @@ ts_runtime_computedSuperWrite(home, receiver, property, value) {
 
 ts_runtime_superWrite(home, receiver, key, value) {
     base := ObjGetBase(home)
-    if receiver is ts_runtime_RecordMap || base == Object.Prototype || ObjHasOwnProp(home, "ts_runtime_prototypeOverride") || ts_runtime_classPropertyState(receiver)
+    if receiver is ts_runtime_RecordData || base == Object.Prototype || ObjHasOwnProp(home, "ts_runtime_prototypeOverride") || ts_runtime_classPropertyState(receiver)
         return ts_runtime_objectSuperWrite(ts_runtime_objectGetPrototype(home), receiver, ts_runtime_classNameTable().Get(key, key), value)
     if !ObjHasOwnProp(base, key) && !(ts_runtime_superFunctionProperty(base, key) is Integer)
         throw TypeError("Cannot assign to a read-only function property")
@@ -433,7 +431,7 @@ ts_runtime_superFunctionProperty(base, member) {
 ts_runtime_readClassPrototype(prototype, key, receiver) {
     if ts_runtime_isNullish(prototype)
         return ts_runtime_undefined()
-    return prototype is ts_runtime_RecordMap ? prototype.ReadProperty(key, receiver) : ts_runtime_dynamicRead(prototype, key)
+    return prototype is ts_runtime_RecordData ? prototype.ReadProperty(key, receiver) : ts_runtime_dynamicRead(prototype, key)
 }
 
 ts_runtime_classRead(receiver, key) {
@@ -441,7 +439,7 @@ ts_runtime_classRead(receiver, key) {
         return ts_runtime_overriddenProperty(receiver, ts_runtime_classNameTable()[key], receiver)
     descriptor := ts_runtime_classDescriptor(receiver, key)
     if !descriptor {
-        if receiver is ts_runtime_RecordMap || receiver is ts_runtime_BoxedString || HasProp(receiver, "ts_runtime_staticArrayConstructor") || HasProp(receiver, "ts_runtime_builtinConstructor") ||
+        if receiver is ts_runtime_RecordData || receiver is ts_runtime_StringValue || HasProp(receiver, "ts_runtime_staticArrayConstructor") || HasProp(receiver, "ts_runtime_builtinConstructor") ||
             HasProp(receiver, "ts_runtime_nativePrototype") || HasProp(receiver, "ts_runtime_sourceBase") ||
             HasMethod(receiver, "ts_runtime_intrinsicPrototype") || ts_runtime_canStringifyFunction(receiver) {
             keys := ts_runtime_classNameTable()
@@ -449,6 +447,17 @@ ts_runtime_classRead(receiver, key) {
                 return ts_runtime_dynamicRead(receiver, keys[key])
         }
         return ts_runtime_undefined()
+    }
+    return ts_runtime_readClassSlot(receiver, key, descriptor)
+}
+
+ts_runtime_readClassSlot(receiver, key, descriptor := unset) {
+    if !IsSet(descriptor) {
+        if ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride") && ts_runtime_classNameTable().Has(key)
+            return ts_runtime_overriddenProperty(receiver, ts_runtime_classNameTable()[key], receiver)
+        descriptor := ts_runtime_classDescriptor(receiver, key)
+        if !descriptor
+            return ts_runtime_undefined()
     }
     if descriptor.HasOwnProp("Call")
         return ts_runtime_methodFunction(descriptor.Owner, descriptor.Call)
@@ -482,10 +491,11 @@ ts_runtime_classStringKeys() {
     return keys
 }
 
-ts_runtime_classKey(value) {
+ts_runtime_classKey(value) => ts_runtime_memberKey(ts_runtime_propertyKey(value))
+
+ts_runtime_memberKey(key) {
     static keys := ts_runtime_classStringKeys()
     static nextKey := 0
-    key := ts_runtime_propertyKey(value)
     if Type(key) == "ts_runtime_SymbolValue" {
         ts_runtime_classNameTable()[key.Member] := key
         return key.Member
@@ -500,10 +510,14 @@ ts_runtime_classKey(value) {
 }
 
 ts_runtime_classWrite(receiver, key, value) {
-    if receiver is ts_runtime_RecordMap && ts_runtime_classNameTable().Has(key)
+    if receiver is ts_runtime_RecordData && ts_runtime_classNameTable().Has(key)
         return ts_runtime_dynamicWrite(receiver, ts_runtime_classNameTable()[key], value)
     if ObjHasOwnProp(receiver, "ts_runtime_prototypeOverride") && ts_runtime_classNameTable().Has(key)
         return ts_runtime_dynamicWrite(receiver, ts_runtime_classNameTable()[key], value)
+    return ts_runtime_writeClassMember(receiver, key, value)
+}
+
+ts_runtime_writeClassMember(receiver, key, value) {
     if !ts_runtime_classPropertyTarget(receiver) {
         receiver.%key% := value
         if ObjHasOwnProp(receiver, key)
@@ -534,7 +548,7 @@ ts_runtime_classWrite(receiver, key, value) {
 
 ts_runtime_classDefineField(receiver, member, value) {
     ts_runtime_checkClassDefinition(receiver, member)
-    if receiver is ts_runtime_RecordMap && ts_runtime_classNameTable().Has(member) {
+    if receiver is ts_runtime_RecordData && ts_runtime_classNameTable().Has(member) {
         ts_runtime_defineOwnDescriptor(receiver, ts_runtime_classNameTable()[member], ts_runtime_dataDescriptor(value))
         return
     }
@@ -554,7 +568,7 @@ ts_runtime_classDefineField(receiver, member, value) {
 
 ts_runtime_classPropertyTarget(value) {
     return ts_runtime_isObjectValue(value) && (HasProp(value, "ts_runtime_classPrototype") ||
-        !(value is Map || value is Array || value is ts_runtime_RegExp))
+        !(value is Map || value is Array || value is ts_runtime_RegExpData))
 }
 
 ts_runtime_classPropertyState(value, create := false) {
@@ -599,7 +613,7 @@ ts_runtime_classTrySet(target, member, value, receiver) {
         return false
     if !ts_runtime_isObjectValue(receiver)
         return false
-    if receiver != target && (receiver is Map || receiver is Array || receiver is ts_runtime_RegExp ||
+    if receiver != target && (receiver is Map || receiver is Array || receiver is ts_runtime_RegExpData ||
         HasProp(receiver, "ts_runtime_jsTypedArrayName"))
         return ts_runtime_reflectSetOther(receiver, key, value)
     state := ts_runtime_classPropertyState(receiver)

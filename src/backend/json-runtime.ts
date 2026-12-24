@@ -5,8 +5,8 @@ export const jsonIntrinsicRuntime = `ts_runtime_jsonIntrinsic() {
 
 ts_runtime_newJsonIntrinsic() {
     object := ts_runtime_RecordMap()
-    ts_runtime_intrinsicProperty(object, "parse", ts_runtime_IntrinsicFunction("parse", 2.0, ts_runtime_jsonParse), true, true)
-    ts_runtime_intrinsicProperty(object, "stringify", ts_runtime_IntrinsicFunction("stringify", 3.0, ts_runtime_jsonStringify), true, true)
+    ts_runtime_intrinsicProperty(object, "parse", ts_runtime_IntrinsicFunction("parse", 2.0, ts_runtime_jsonParse))
+    ts_runtime_intrinsicProperty(object, "stringify", ts_runtime_IntrinsicFunction("stringify", 3.0, ts_runtime_jsonStringify))
     ts_runtime_intrinsicProperty(object, ts_runtime_wellKnownSymbol("toStringTag"), "JSON", false, true)
     return object
 }`
@@ -34,12 +34,62 @@ ts_runtime_jsonSyntax(position) {
 }
 
 ts_runtime_jsonRead(&text, &position) {
+    stack := []
+    loop {
+        ts_runtime_jsonWhitespace(&text, &position)
+        token := SubStr(text, position, 1)
+        if token == "[" || token == "{" {
+            array := token == "["
+            value := array ? [] : ts_runtime_RecordMap()
+            closing := array ? "]" : "}"
+            position++
+            ts_runtime_jsonWhitespace(&text, &position)
+            if SubStr(text, position, 1) != closing {
+                stack.Push({Container: value, Closing: closing, Key: array ? "" : ts_runtime_jsonKey(&text, &position)})
+                continue
+            }
+            position++
+        } else
+            value := ts_runtime_jsonScalar(&text, &position, token)
+        loop {
+            if !stack.Length
+                return value
+            frame := stack[stack.Length]
+            if frame.Closing == "]"
+                frame.Container.Push(value)
+            else
+                frame.Container.SetData(frame.Key, value)
+            ts_runtime_jsonWhitespace(&text, &position)
+            separator := SubStr(text, position++, 1)
+            if separator == frame.Closing {
+                value := stack.Pop().Container
+                continue
+            }
+            if separator != ","
+                ts_runtime_jsonSyntax(position - 1)
+            if frame.Closing == "}"
+                frame.Key := ts_runtime_jsonKey(&text, &position)
+            break
+        }
+    }
+}
+
+ts_runtime_jsonKey(&text, &position) {
     ts_runtime_jsonWhitespace(&text, &position)
-    token := SubStr(text, position, 1)
+    if SubStr(text, position, 1) != Chr(34)
+        ts_runtime_jsonSyntax(position)
+    key := ts_runtime_jsonReadString(&text, &position)
+    if ts_runtime_stringHasNul(&key)
+        throw ts_runtime_SyntaxError("JSON property keys containing NUL are unsupported")
+    ts_runtime_jsonWhitespace(&text, &position)
+    if SubStr(text, position++, 1) != ":"
+        ts_runtime_jsonSyntax(position - 1)
+    return key
+}
+
+ts_runtime_jsonScalar(&text, &position, token) {
     switch token {
     case Chr(34): return ts_runtime_jsonReadString(&text, &position)
-    case "[": return ts_runtime_jsonReadContainer(&text, &position, true)
-    case "{": return ts_runtime_jsonReadContainer(&text, &position, false)
     case "f":
         if SubStr(text, position, 5) == "false" {
             position += 5
@@ -67,39 +117,6 @@ ts_runtime_jsonRead(&text, &position) {
         }
     }
     ts_runtime_jsonSyntax(position)
-}
-
-ts_runtime_jsonReadContainer(&text, &position, array) {
-    value := array ? [] : ts_runtime_RecordMap()
-    closing := array ? "]" : "}"
-    position++
-    ts_runtime_jsonWhitespace(&text, &position)
-    if SubStr(text, position, 1) == closing {
-        position++
-        return value
-    }
-    Loop {
-        if array
-            value.Push(ts_runtime_jsonRead(&text, &position))
-        else {
-            if SubStr(text, position, 1) != Chr(34)
-                ts_runtime_jsonSyntax(position)
-            key := ts_runtime_jsonReadString(&text, &position)
-            if ts_runtime_stringHasNul(&key)
-                throw ts_runtime_SyntaxError("JSON property keys containing NUL are unsupported")
-            ts_runtime_jsonWhitespace(&text, &position)
-            if SubStr(text, position++, 1) != ":"
-                ts_runtime_jsonSyntax(position - 1)
-            value.SetData(key, ts_runtime_jsonRead(&text, &position))
-        }
-        ts_runtime_jsonWhitespace(&text, &position)
-        separator := SubStr(text, position++, 1)
-        if separator == closing
-            return value
-        if separator != ","
-            ts_runtime_jsonSyntax(position - 1)
-        ts_runtime_jsonWhitespace(&text, &position)
-    }
 }
 
 ts_runtime_jsonReadString(&text, &position) {
@@ -274,9 +291,60 @@ ts_runtime_jsonUnbox(value) {
 }
 
 ts_runtime_jsonSerialize(holder, key, state, indent) {
+    stack := []
+    loop {
+        encoded := ts_runtime_jsonEncodeItem(holder, key, state)
+        if ts_runtime_isObjectValue(encoded) {
+            if state.Active.Has(encoded)
+                throw TypeError("Cannot serialize a circular structure to JSON")
+            state.Active[encoded] := true
+            array := ts_runtime_jsonIsArray(encoded)
+            keys := array ? false : state.Keys ? state.Keys : ts_runtime_recordKeys(
+                encoded is ts_runtime_RecordMap ? encoded : ts_runtime_classOwnKeys(encoded))
+            stack.Push({Container: encoded, Keys: keys, Index: 0, Items: [], Indent: indent,
+                Count: array ? ts_runtime_arrayLikeLength(encoded) : keys.Length})
+            indent .= state.Gap
+        } else if stack.Length {
+            frame := stack[stack.Length]
+            if !frame.Keys
+                frame.Items.Push(encoded == ts_runtime_undefined() ? "null" : encoded)
+            else if encoded != ts_runtime_undefined()
+                frame.Items.Push(ts_runtime_jsonQuote(key) . (StrLen(indent) ? ": " : ":") . encoded)
+        }
+        loop {
+            if !stack.Length
+                return encoded
+            frame := stack[stack.Length]
+            pending := false
+            while frame.Index < frame.Count {
+                frame.Index++
+                key := frame.Keys ? frame.Keys[frame.Index] : String(frame.Index - 1)
+                if Type(key) == "String" {
+                    pending := true
+                    holder := frame.Container
+                    break
+                }
+            }
+            if pending
+                break
+            stack.Pop()
+            state.Active.Delete(frame.Container)
+            encoded := ts_runtime_jsonJoin(frame.Keys ? "{" : "[", frame.Keys ? "}" : "]", frame.Items, frame.Indent, indent)
+            indent := frame.Indent
+            if !stack.Length
+                return encoded
+            parent := stack[stack.Length]
+            if parent.Keys
+                encoded := ts_runtime_jsonQuote(parent.Keys[parent.Index]) . (StrLen(indent) ? ": " : ":") . encoded
+            parent.Items.Push(encoded)
+        }
+    }
+}
+
+ts_runtime_jsonEncodeItem(holder, key, state) {
     value := ts_runtime_jsonGet(holder, key)
     if ts_runtime_isObjectValue(value) || Type(value) == "ts_runtime_BigInt" {
-        hook := Type(value) == "ts_runtime_Date" ? ObjBindMethod(value, "ToJSON") : ts_runtime_dynamicRead(value, "toJSON")
+        hook := ts_runtime_dynamicRead(value, "toJSON")
         if ts_runtime_typeOf(hook) == "function"
             value := ts_runtime_callWithReceiver(hook, value, key)
     }
@@ -292,39 +360,7 @@ ts_runtime_jsonSerialize(holder, key, state, indent) {
     case "bigint": throw TypeError("Cannot serialize BigInt to JSON")
     case "undefined", "function", "symbol": return ts_runtime_undefined()
     }
-    if state.Active.Has(value)
-        throw TypeError("Cannot serialize a circular structure to JSON")
-    state.Active[value] := true
-    try return ts_runtime_jsonSerializeContainer(value, state, indent)
-    finally state.Active.Delete(value)
-}
-
-ts_runtime_jsonSerializeContainer(value, state, indent) {
-    next := indent . state.Gap
-    if ts_runtime_jsonIsArray(value) {
-        elements := []
-        Loop ts_runtime_arrayLikeLength(value) {
-            encoded := ts_runtime_jsonSerialize(value, String(A_Index - 1), state, next)
-            elements.Push(encoded == ts_runtime_undefined() ? "null" : encoded)
-        }
-        return ts_runtime_jsonJoin("[", "]", elements, indent, next)
-    }
-    if state.Keys
-        properties := state.Keys
-    else if value is ts_runtime_RecordMap
-        properties := ts_runtime_recordKeys(value)
-    else
-        properties := ts_runtime_recordKeys(ts_runtime_classOwnKeys(value))
-    fields := []
-    separator := StrLen(next) ? ": " : ":"
-    for property in properties {
-        if Type(property) != "String"
-            continue
-        encoded := ts_runtime_jsonSerialize(value, property, state, next)
-        if encoded != ts_runtime_undefined()
-            fields.Push(ts_runtime_jsonQuote(property) . separator . encoded)
-    }
-    return ts_runtime_jsonJoin("{", "}", fields, indent, next)
+    return value
 }
 
 ts_runtime_jsonJoin(open, close, items, indent, next) {

@@ -144,7 +144,7 @@ The compiler separates module resolution and type-aware lowering from its AutoHo
 
 ## Benchmarks
 
-Use `pnpm exec type-ahk main.ts --native-numbers` to enable the Windows x64 numeric backend for eligible functions. The generated script includes the ordinary AutoHotkey implementation for fallback. [Native numeric profile](specs/098-native-numeric-functions.md)
+Eligible numeric functions and counted scalar loops automatically use native code on supported Windows x64 systems. The generated script includes the ordinary AutoHotkey implementation for fallback. [Native numeric profile](specs/098-native-numeric-functions.md)
 
 Run `pnpm benchmark` to measure build costs and artifact size. The Windows suite also measures startup, workspace interactions, idle resources and the QuickJS bridge. [Results and reproduction](docs/benchmarks.md)
 

@@ -1,6 +1,9 @@
 class FixtureError extends Error {}
 
 export async function errorIntrinsics(): Promise<string> {
+  if (Error.prototype.constructor !== Error || TypeError.prototype.constructor !== TypeError ||
+      Object.getOwnPropertyDescriptor(RangeError.prototype, 'constructor')?.value !== RangeError.prototype.constructor)
+    throw new Error('error prototype constructor identity')
   const original = Error.prototype.toString
   try {
     Error.prototype.toString = Object.prototype.toString

@@ -59,6 +59,7 @@ export function encodeNumericFunction(kernel: NumericFunction): string | undefin
       case 'slot':
         slot(0x10, register, node.index)
         break
+      case 'double-element':
       case 'byte':
         if (register === 5) throw rejected
         expression(node.index, register)
@@ -72,6 +73,10 @@ export function encodeNumericFunction(kernel: NumericFunction): string | undefin
         jump(exhausted, 0x85) // fractional index
         emit(0x4c, 0x8b, 0x81) // mov r8, [rcx + view]
         integer(node.view * 8)
+        if (node.kind === 'double-element') {
+          emit(0xf2, 0x41, 0x0f, 0x10, 0x04 | (register << 3), 0xc0) // movsd xmm, [r8 + rax*8]
+          break
+        }
         emit(0x41, 0x0f, 0xb6, 0x04, 0x00) // movzx eax, byte [r8 + rax]
         emit(0xf2, 0x0f, 0x2a, 0xc0 | (register << 3))
         break
@@ -184,7 +189,7 @@ export const numericKernelRuntime = `ts_runtime_nativeNumberEntry(code) {
 }
 
 ts_runtime_nativeNumberArchitecture() {
-    if A_PtrSize != 8 || EnvGet("TYPE_AHK_DISABLE_NATIVE_NUMBERS") = "1"
+    if A_PtrSize != 8
         return false
     proc := 0, system := 0
     try {

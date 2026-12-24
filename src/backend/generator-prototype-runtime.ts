@@ -5,7 +5,7 @@ export const generatorPrototypeRuntime = `ts_runtime_generatorPrototype(kind) {
         native := kind == "Generator" ? ts_runtime_Generator : ts_runtime_AsyncGenerator
         for key, operation in Map("next", "Next", "return", "Close", "throw", "Raise") {
             callback := ts_runtime_generatorMethod.Bind(native, operation)
-            ts_runtime_intrinsicProperty(prototype, key, ts_runtime_IntrinsicFunction(key, 1.0, callback, false, true), true, true)
+            ts_runtime_intrinsicProperty(prototype, key, ts_runtime_IntrinsicFunction(key, 1.0, callback, false, true))
         }
         prototype.PrototypeLink := ts_runtime_iteratorPrototype(kind == "Generator" ? "Iterator" : "AsyncIterator")
         ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("toStringTag"), kind, false, true)

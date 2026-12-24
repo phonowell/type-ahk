@@ -4,35 +4,8 @@ export const regexpRuntime = `${regexpMatcherRuntime}
 
 ts_runtime_lineTerminator(unit) => unit == 10 || unit == 13 || unit == 0x2028 || unit == 0x2029
 
-class ts_runtime_RegExp {
-    ts_runtime_intrinsicPrototype() => ts_runtime_regexpIntrinsic()["prototype"]
-
-    __New(source, flags, chunks := unset, surrogate := 0, characterSet := false, captureNames := false, matcher := false) {
-        this.Matcher := matcher
-        this.Source := source
-        this.Flags := flags
-        this.IndexValue := 0.0
-        this.Global := InStr(flags, "g") > 0
-        this.IgnoreCase := InStr(flags, "i") > 0
-        this.Multiline := InStr(flags, "m") > 0
-        this.DotAll := InStr(flags, "s") > 0
-        this.Sticky := InStr(flags, "y") > 0
-        this.Unicode := InStr(flags, "u") > 0
-        this.UnicodeSets := InStr(flags, "v") > 0
-        this.HasIndices := InStr(flags, "d") > 0
-        this.Surrogate := surrogate
-        this.CharacterSet := characterSet
-        this.CharacterTable := false
-        this.CaptureNames := captureNames
-        options := (this.IgnoreCase ? "i" : "") . (this.Multiline ? "m" : "D") . (this.DotAll ? "s" : "")
-        options .= this.Sticky ? "A" : ""
-        this.Pattern := options . ")"
-        if IsSet(chunks) {
-            for chunk in chunks
-                this.Pattern .= chunk
-        } else
-            this.Pattern .= source
-    }
+class ts_runtime_RegExpData {
+    ts_runtime_intrinsicPrototype() => ts_runtime_installedPrototype("RegExp")
 
     LastIndex {
         get => this.IndexValue
@@ -43,18 +16,53 @@ class ts_runtime_RegExp {
         }
     }
 
-    CopyPattern(pattern) {
-        for member in ["Source", "Flags", "Global", "IgnoreCase", "Multiline", "DotAll", "Sticky",
-            "Unicode", "UnicodeSets", "HasIndices", "Surrogate", "Pattern", "CharacterSet", "CharacterTable", "CaptureNames", "Matcher"]
-            this.%member% := pattern.%member%
-    }
-
     OwnProperties(create := false) {
         if this.HasOwnProp("PropertyState")
             return this.PropertyState
-        return create ? (this.PropertyState := ts_runtime_RecordMap()) : false
+        return create ? (this.PropertyState := ts_runtime_RecordData()) : false
     }
 
+    OwnDescriptor(key) {
+        if key == "lastIndex"
+            return ts_runtime_dataDescriptor(this.LastIndex, !this.HasOwnProp("IndexLocked"), false, false)
+        state := this.OwnProperties()
+        return state ? state.OwnDescriptor(key) : false
+    }
+}
+
+ts_runtime_RegExpData_DefineProperty(self, key, changes) {
+    state := self.OwnProperties()
+    descriptor := ts_runtime_mergeDescriptor(self.OwnDescriptor(key), changes, !state || state.Extensible)
+    if !descriptor
+        return false
+    if key == "lastIndex" {
+        self.IndexValue := descriptor["value"]
+        if !descriptor["writable"]
+            self.IndexLocked := true
+    } else
+        self.OwnProperties(true).StoreDescriptor(key, descriptor)
+    return true
+}
+
+ts_runtime_RegExpData_DeleteProperty(self, key) {
+    if key == "lastIndex"
+        return false
+    state := self.OwnProperties()
+    if state && state.HasOwnKey(key) {
+        if state.Attributes.Has(key) && !state.Attributes[key].Configurable
+            return false
+        state.Delete(key)
+    }
+    return true
+}
+
+ts_runtime_RegExpData_CopyPattern(self, pattern) {
+    for member in ["Source", "Flags", "Global", "IgnoreCase", "Multiline", "DotAll", "Sticky",
+        "Unicode", "UnicodeSets", "HasIndices", "Surrogate", "Pattern", "CharacterSet", "CharacterTable", "CaptureNames", "Matcher"]
+        self.%member% := pattern.%member%
+}
+
+class ts_runtime_RegExpState extends ts_runtime_RegExpData {
     ReadProperty(key, receiver) {
         if ObjHasOwnProp(this, "ts_runtime_prototypeOverride")
             return ts_runtime_overriddenProperty(this, key, receiver)
@@ -63,7 +71,7 @@ class ts_runtime_RegExp {
         state := this.OwnProperties()
         if state && state.HasOwnKey(key)
             return state.ReadOwn(key, receiver)
-        member := ts_runtime_classKey(key)
+        member := ts_runtime_memberKey(key)
         descriptor := ts_runtime_classDescriptor(this, member)
         if !descriptor
             return this.ts_runtime_intrinsicPrototype().ReadProperty(key, receiver)
@@ -75,28 +83,9 @@ class ts_runtime_RegExp {
             return descriptor.Value
         return ts_runtime_undefined()
     }
+}
 
-    OwnDescriptor(key) {
-        if key == "lastIndex"
-            return ts_runtime_dataDescriptor(this.LastIndex, !this.HasOwnProp("IndexLocked"), false, false)
-        state := this.OwnProperties()
-        return state ? state.OwnDescriptor(key) : false
-    }
-
-    DefineProperty(key, changes) {
-        state := this.OwnProperties()
-        descriptor := ts_runtime_mergeDescriptor(this.OwnDescriptor(key), changes, !state || state.Extensible)
-        if !descriptor
-            return false
-        if key == "lastIndex" {
-            this.IndexValue := descriptor["value"]
-            if !descriptor["writable"]
-                this.IndexLocked := true
-        } else
-            this.OwnProperties(true).StoreDescriptor(key, descriptor)
-        return true
-    }
-
+class ts_runtime_RegExp extends ts_runtime_RegExpState {
     TrySet(key, value, receiver) {
         if ObjHasOwnProp(this, "ts_runtime_prototypeOverride")
             return ts_runtime_setOverriddenProperty(this, key, value, receiver)
@@ -130,278 +119,293 @@ class ts_runtime_RegExp {
         return true
     }
 
-    DeleteProperty(key) {
-        if key == "lastIndex"
-            return false
-        state := this.OwnProperties()
-        if state && state.HasOwnKey(key) {
-            if state.Attributes.Has(key) && !state.Attributes[key].Configurable
-                return false
-            state.Delete(key)
-        }
-        return true
+    __New(source, flags, chunks := unset, surrogate := 0, characterSet := false, captureNames := false, matcher := false) {
+        this.Matcher := matcher
+        this.Source := source
+        this.Flags := flags
+        this.IndexValue := 0.0
+        this.Global := InStr(flags, "g") > 0
+        this.IgnoreCase := InStr(flags, "i") > 0
+        this.Multiline := InStr(flags, "m") > 0
+        this.DotAll := InStr(flags, "s") > 0
+        this.Sticky := InStr(flags, "y") > 0
+        this.Unicode := InStr(flags, "u") > 0
+        this.UnicodeSets := InStr(flags, "v") > 0
+        this.HasIndices := InStr(flags, "d") > 0
+        this.Surrogate := surrogate
+        this.CharacterSet := characterSet
+        this.CharacterTable := false
+        this.CaptureNames := captureNames
+        options := (this.IgnoreCase ? "i" : "") . (this.Multiline ? "m" : "D") . (this.DotAll ? "s" : "")
+        options .= this.Sticky ? "A" : ""
+        this.Pattern := options . ")"
+        if IsSet(chunks) {
+            for chunk in chunks
+                this.Pattern .= chunk
+        } else
+            this.Pattern .= source
     }
+}
 
-    Exec(input, booleanOnly := false) {
-        stateful := this.Global || this.Sticky
-        index := ts_runtime_toInteger(this.LastIndex)
-        start := stateful ? Max(0, Min(9007199254740991, index)) + 1 : 1
-        length := StrLen(input)
-        if (this.Unicode || this.UnicodeSets) && start > 1 && start <= length {
-            low := NumGet(StrPtr(input), (start - 1) * 2, "UShort")
-            high := NumGet(StrPtr(input), (start - 2) * 2, "UShort")
-            if low >= 0xDC00 && low <= 0xDFFF && high >= 0xD800 && high <= 0xDBFF
-                start -= 1
-        }
-        if this.Matcher {
-            match := ts_runtime_DirectionalMatch(this, input)
-            position := match.Find(start)
-            width := position ? match.Len() : 0
-        } else if this.CharacterSet
-            position := this.FindCharacterSet(input, start, length, &width)
-        else if this.Surrogate {
-            position := this.FindSurrogate(input, start)
-            width := 1
-        } else {
-            subject := this.MatchSubject(input, length)
-            position := start <= length + 1 ? RegExMatch(subject, this.Pattern, &match, start) : 0
-            width := position ? match.Len : 0
-        }
-        if !position {
-            if stateful
-                this.LastIndex := Float(0)
-            return booleanOnly ? false : ts_runtime_null()
-        }
+ts_runtime_RegExp_Exec(self, input, booleanOnly := false) {
+    stateful := self.Global || self.Sticky
+    index := ts_runtime_toInteger(self.LastIndex)
+    start := stateful ? Max(0, Min(9007199254740991, index)) + 1 : 1
+    length := StrLen(input)
+    if (self.Unicode || self.UnicodeSets) && start > 1 && start <= length {
+        low := NumGet(StrPtr(input), (start - 1) * 2, "UShort")
+        high := NumGet(StrPtr(input), (start - 2) * 2, "UShort")
+        if low >= 0xDC00 && low <= 0xDFFF && high >= 0xD800 && high <= 0xDBFF
+            start -= 1
+    }
+    if self.Matcher {
+        match := ts_runtime_DirectionalMatch(self, input)
+        position := match.Find(start)
+        width := position ? match.Len() : 0
+    } else if self.CharacterSet
+        position := ts_runtime_RegExp_FindCharacterSet(self, input, start, length, &width)
+    else if self.Surrogate {
+        position := ts_runtime_RegExp_FindSurrogate(self, input, start)
+        width := 1
+    } else {
+        subject := ts_runtime_RegExp_MatchSubject(self, input, length)
+        position := start <= length + 1 ? RegExMatch(subject, self.Pattern, &match, start) : 0
+        width := position ? match.Len : 0
+    }
+    if !position {
         if stateful
-            this.LastIndex := Float(position - 1 + width)
-        if booleanOnly
-            return true
-        captures := []
-        groups := ts_runtime_undefined()
-        indices := this.HasIndices ? [] : ts_runtime_undefined()
-        namedIndices := ts_runtime_undefined()
-        if this.Surrogate || this.CharacterSet {
-            captures.Push(width ? SubStr(input, position, width) : "")
-            if this.HasIndices
-                indices.Push([Float(position - 1), Float(position - 1 + width)])
-            return this.Result(captures, input, position, groups, indices, namedIndices)
-        }
-        Loop match.Count + 1 {
-            index := A_Index - 1
-            offset := match.Pos(index)
-            value := offset ? SubStr(input, offset, match.Len(index)) : ts_runtime_undefined()
-            captures.Push(value)
-            if this.HasIndices {
-                pair := offset ? [Float(offset - 1), Float(offset - 1 + match.Len(index))] : ts_runtime_undefined()
-                indices.Push(pair)
-            }
-            if captureName := match.Name(index) {
-                if this.CaptureNames
-                    captureName := this.CaptureNames[Integer(SubStr(captureName, 3))]
-                if groups == ts_runtime_undefined()
-                    groups := ts_runtime_objectCreate(ts_runtime_null())
-                if offset || !groups.HasOwnKey(captureName)
-                    groups.SetData(captureName, value)
-                if this.HasIndices {
-                    if namedIndices == ts_runtime_undefined()
-                        namedIndices := ts_runtime_objectCreate(ts_runtime_null())
-                    if offset || !namedIndices.HasOwnKey(captureName)
-                        namedIndices.SetData(captureName, pair)
-                }
-            }
-        }
-        return this.Result(captures, input, position, groups, indices, namedIndices)
+            self.LastIndex := Float(0)
+        return booleanOnly ? false : ts_runtime_null()
     }
+    if stateful
+        self.LastIndex := Float(position - 1 + width)
+    if booleanOnly
+        return true
+    captures := []
+    groups := ts_runtime_undefined()
+    indices := self.HasIndices ? [] : ts_runtime_undefined()
+    namedIndices := ts_runtime_undefined()
+    if self.Surrogate || self.CharacterSet {
+        captures.Push(width ? SubStr(input, position, width) : "")
+        if self.HasIndices
+            indices.Push([Float(position - 1), Float(position - 1 + width)])
+        return ts_runtime_RegExp_Result(self, captures, input, position, groups, indices, namedIndices)
+    }
+    Loop match.Count + 1 {
+        index := A_Index - 1
+        offset := match.Pos(index)
+        value := offset ? SubStr(input, offset, match.Len(index)) : ts_runtime_undefined()
+        captures.Push(value)
+        if self.HasIndices {
+            pair := offset ? [Float(offset - 1), Float(offset - 1 + match.Len(index))] : ts_runtime_undefined()
+            indices.Push(pair)
+        }
+        if captureName := match.Name(index) {
+            if self.CaptureNames
+                captureName := self.CaptureNames[Integer(SubStr(captureName, 3))]
+            if groups == ts_runtime_undefined()
+                groups := ts_runtime_objectCreate(ts_runtime_null())
+            if offset || !groups.HasOwnKey(captureName)
+                groups.SetData(captureName, value)
+            if self.HasIndices {
+                if namedIndices == ts_runtime_undefined()
+                    namedIndices := ts_runtime_objectCreate(ts_runtime_null())
+                if offset || !namedIndices.HasOwnKey(captureName)
+                    namedIndices.SetData(captureName, pair)
+            }
+        }
+    }
+    return ts_runtime_RegExp_Result(self, captures, input, position, groups, indices, namedIndices)
+}
 
-    FindSequences(input, start, length, &width) {
+ts_runtime_RegExp_FindSequences(self, input, start, length, &width) {
+    width := 0
+    if start != 1 || !length
+        return 0
+    plan := self.CharacterSet
+    if plan.Length == 9 {
+        words := Map(), sizes := Map()
+        for chunk in plan[9] {
+            for word in StrSplit(chunk, "|") {
+                words[word] := true
+                sizes[StrLen(word)] := true
+            }
+        }
+        plan.Push(words, sizes)
+    }
+    if !self.CharacterTable
+        self.CharacterTable := ts_runtime_regexpCharacterTable(plan[1], true)
+    reachable := Buffer(length + 1, 0)
+    NumPut("UChar", 1, reachable)
+    Loop length {
+        offset := A_Index - 1
+        if !NumGet(reachable, offset, "UChar")
+            continue
+        point := Ord(SubStr(input, offset + 1, 2))
+        if NumGet(self.CharacterTable, point >> 3, "UChar") & (1 << (point & 7))
+            NumPut("UChar", 1, reachable, offset + (point > 65535 ? 2 : 1))
+        for size in plan[11] {
+            if offset + size <= length && plan[10].Has(SubStr(input, offset + 1, size))
+                NumPut("UChar", 1, reachable, offset + size)
+        }
+    }
+    width := NumGet(reachable, length, "UChar") ? length : 0
+    return width ? 1 : 0
+}
+
+ts_runtime_RegExp_FindCharacterSet(self, input, start, length, &width) {
+    plan := self.CharacterSet
+    if plan.Length >= 9 && plan[9] is Array
+        return ts_runtime_RegExp_FindSequences(self, input, start, length, &width)
+    minimum := plan[2], maximum := plan[3]
+    greedy := plan[4], atStart := plan[5], atEnd := plan[6]
+    unicode := self.Unicode || self.UnicodeSets
+    if plan.Length >= 7 && plan[7] && start == 1 {
         width := 0
-        if start != 1 || !length
-            return 0
-        plan := this.CharacterSet
-        if plan.Length == 9 {
-            words := Map(), sizes := Map()
-            for chunk in plan[9] {
-                for word in StrSplit(chunk, "|") {
-                    words[word] := true
-                    sizes[StrLen(word)] := true
-                }
-            }
-            plan.Push(words, sizes)
-        }
-        if !this.CharacterTable
-            this.CharacterTable := ts_runtime_regexpCharacterTable(plan[1], true)
-        reachable := Buffer(length + 1, 0)
-        NumPut("UChar", 1, reachable)
-        Loop length {
-            offset := A_Index - 1
-            if !NumGet(reachable, offset, "UChar")
-                continue
-            point := Ord(SubStr(input, offset + 1, 2))
-            if NumGet(this.CharacterTable, point >> 3, "UChar") & (1 << (point & 7))
-                NumPut("UChar", 1, reachable, offset + (point > 65535 ? 2 : 1))
-            for size in plan[11] {
-                if offset + size <= length && plan[10].Has(SubStr(input, offset + 1, size))
-                    NumPut("UChar", 1, reachable, offset + size)
-            }
-        }
-        width := NumGet(reachable, length, "UChar") ? length : 0
-        return width ? 1 : 0
+        return 1
     }
-
-    FindCharacterSet(input, start, length, &width) {
-        plan := this.CharacterSet
-        if plan.Length >= 9 && plan[9] is Array
-            return this.FindSequences(input, start, length, &width)
-        minimum := plan[2], maximum := plan[3]
-        greedy := plan[4], atStart := plan[5], atEnd := plan[6]
-        unicode := this.Unicode || this.UnicodeSets
-        if plan.Length >= 7 && plan[7] && start == 1 {
-            width := 0
-            return 1
+    if start > length + 1 || (atStart && !self.Multiline && start != 1)
+        return 0
+    if plan.Length >= 8 && plan[8] != "" && !self.Multiline && !self.Sticky && length - start > 1024 {
+        if plan.Length == 8 {
+            units := ""
+            Loop StrLen(plan[8]) // 6
+                units .= Chr(Integer("0x" . SubStr(plan[8], 6 * A_Index - 5, 6)))
+            plan.Push(units)
         }
-        if start > length + 1 || (atStart && !this.Multiline && start != 1)
-            return 0
-        if plan.Length >= 8 && plan[8] != "" && !this.Multiline && !this.Sticky && length - start > 1024 {
-            if plan.Length == 8 {
-                units := ""
-                Loop StrLen(plan[8]) // 6
-                    units .= Chr(Integer("0x" . SubStr(plan[8], 6 * A_Index - 5, 6)))
-                plan.Push(units)
-            }
-            ; wcspbrk stops at NUL. Resume after each embedded NUL since it
-            ; cannot belong to the nonzero BMP search set.
-            subject := StrPtr(input)
-            offset := start - 1
-            while offset < length {
-                pointer := subject + offset * 2
-                found := DllCall("ucrtbase\\wcspbrk", "Ptr", pointer, "WStr", plan[9], "CDecl Ptr")
-                if found {
-                    width := 1
-                    return atStart ? 0 : (found - subject) // 2 + 1
-                }
-                offset += DllCall("ucrtbase\\wcslen", "Ptr", pointer, "CDecl UPtr") + 1
-            }
-            width := length
-            return atStart ? 1 : 0
-        }
-        if !this.CharacterTable
-            this.CharacterTable := ts_runtime_regexpCharacterTable(plan[1], unicode)
-        table := this.CharacterTable.Ptr
+        ; wcspbrk stops at NUL. Resume after each embedded NUL since it
+        ; cannot belong to the nonzero BMP search set.
         subject := StrPtr(input)
         offset := start - 1
-        candidate := offset
-        count := 0
-        pinned := atStart || this.Sticky
-        Loop {
-            if offset == length || (count >= minimum && (!greedy || count == maximum) && !atEnd) {
-                width := offset - candidate
-                return count >= minimum ? candidate + 1 : 0
+        while offset < length {
+            pointer := subject + offset * 2
+            found := DllCall("ucrtbase\\wcspbrk", "Ptr", pointer, "WStr", plan[9], "CDecl Ptr")
+            if found {
+                width := 1
+                return atStart ? 0 : (found - subject) // 2 + 1
             }
-            if atEnd && pinned && count == maximum
-                return 0
-            point := NumGet(subject, offset * 2, "UShort")
-            units := 1
-            if unicode && point >= 0xD800 && point <= 0xDBFF && offset + 1 < length {
-                lowUnit := NumGet(subject, (offset + 1) * 2, "UShort")
-                if lowUnit >= 0xDC00 && lowUnit <= 0xDFFF {
-                    point := 0x10000 + ((point - 0xD800) << 10) + lowUnit - 0xDC00
-                    units := 2
-                }
+            offset += DllCall("ucrtbase\\wcslen", "Ptr", pointer, "CDecl UPtr") + 1
+        }
+        width := length
+        return atStart ? 1 : 0
+    }
+    if !self.CharacterTable
+        self.CharacterTable := ts_runtime_regexpCharacterTable(plan[1], unicode)
+    table := self.CharacterTable.Ptr
+    subject := StrPtr(input)
+    offset := start - 1
+    candidate := offset
+    count := 0
+    pinned := atStart || self.Sticky
+    Loop {
+        if offset == length || (count >= minimum && (!greedy || count == maximum) && !atEnd) {
+            width := offset - candidate
+            return count >= minimum ? candidate + 1 : 0
+        }
+        if atEnd && pinned && count == maximum
+            return 0
+        point := NumGet(subject, offset * 2, "UShort")
+        units := 1
+        if unicode && point >= 0xD800 && point <= 0xDBFF && offset + 1 < length {
+            lowUnit := NumGet(subject, (offset + 1) * 2, "UShort")
+            if lowUnit >= 0xDC00 && lowUnit <= 0xDFFF {
+                point := 0x10000 + ((point - 0xD800) << 10) + lowUnit - 0xDC00
+                units := 2
             }
-            if this.Multiline && (atStart || atEnd) {
-                if (!atStart || !offset || ts_runtime_lineTerminator(NumGet(subject, offset * 2 - 2, "UShort")))
-                    && (!atEnd || offset + units == length || ts_runtime_lineTerminator(NumGet(subject, (offset + units) * 2, "UShort")))
-                    && (NumGet(table, point >> 3, "UChar") & (1 << (point & 7))) {
-                    width := units
-                    return offset + 1
-                }
-                if this.Sticky
-                    return 0
-                offset += units
-                continue
+        }
+        if self.Multiline && (atStart || atEnd) {
+            if (!atStart || !offset || ts_runtime_lineTerminator(NumGet(subject, offset * 2 - 2, "UShort")))
+                && (!atEnd || offset + units == length || ts_runtime_lineTerminator(NumGet(subject, (offset + units) * 2, "UShort")))
+                && (NumGet(table, point >> 3, "UChar") & (1 << (point & 7))) {
+                width := units
+                return offset + 1
             }
-            if NumGet(table, point >> 3, "UChar") & (1 << (point & 7)) {
-                offset += units
-                if count != maximum
-                    count += 1
-                else if count == 0
-                    candidate := offset
-                else
-                    candidate := ts_runtime_advanceStringIndex(input, candidate, unicode)
-                continue
-            }
-            if count >= minimum && !atEnd {
-                width := offset - candidate
-                return candidate + 1
-            }
-            if pinned
+            if self.Sticky
                 return 0
             offset += units
-            candidate := offset
-            count := 0
+            continue
         }
-    }
-
-    Result(captures, input, position, groups, indices, namedIndices) {
-        properties := ts_runtime_arrayProperties(captures, true).Descriptors
-        properties.StoreDescriptor("index", ts_runtime_dataDescriptor(Float(position - 1)))
-        properties.StoreDescriptor("input", ts_runtime_dataDescriptor(input))
-        properties.StoreDescriptor("groups", ts_runtime_dataDescriptor(groups))
-        if this.HasIndices {
-            ts_runtime_arrayProperties(indices, true).Descriptors.StoreDescriptor("groups", ts_runtime_dataDescriptor(namedIndices))
-            properties.StoreDescriptor("indices", ts_runtime_dataDescriptor(indices))
+        if NumGet(table, point >> 3, "UChar") & (1 << (point & 7)) {
+            offset += units
+            if count != maximum
+                count += 1
+            else if count == 0
+                candidate := offset
+            else
+                candidate := ts_runtime_advanceStringIndex(input, candidate, unicode)
+            continue
         }
-        return captures
+        if count >= minimum && !atEnd {
+            width := offset - candidate
+            return candidate + 1
+        }
+        if pinned
+            return 0
+        offset += units
+        candidate := offset
+        count := 0
     }
+}
 
-    MatchSubject(input, length) {
-        ; PCRE advances by code point. For unescaped ASCII patterns, private-use
-        ; units cannot collide with a literal or backreference in the pattern.
-        if this.Unicode || this.UnicodeSets || InStr(this.Source, "\\") || RegExMatch(this.Source, "[^\\x00-\\x7F]")
-            return input
-        if !InStr(this.Source, ".") && !InStr(this.Source, "[^")
-            return input
-        if !RegExMatch(input, "[^\\x00-\\x{FFFF}]")
-            return input
-        pointer := StrPtr(input)
-        Loop length {
-            offset := (A_Index - 1) * 2
-            unit := NumGet(pointer, offset, "UShort")
-            if unit < 0xD800 || unit > 0xDFFF
+ts_runtime_RegExp_Result(self, captures, input, position, groups, indices, namedIndices) {
+    properties := ts_runtime_arrayProperties(captures, true).Descriptors
+    properties.StoreDescriptor("index", ts_runtime_dataDescriptor(Float(position - 1)))
+    properties.StoreDescriptor("input", ts_runtime_dataDescriptor(input))
+    properties.StoreDescriptor("groups", ts_runtime_dataDescriptor(groups))
+    if self.HasIndices {
+        ts_runtime_arrayProperties(indices, true).Descriptors.StoreDescriptor("groups", ts_runtime_dataDescriptor(namedIndices))
+        properties.StoreDescriptor("indices", ts_runtime_dataDescriptor(indices))
+    }
+    return captures
+}
+
+ts_runtime_RegExp_MatchSubject(self, input, length) {
+    ; PCRE advances by code point. For unescaped ASCII patterns, private-use
+    ; units cannot collide with a literal or backreference in the pattern.
+    if self.Unicode || self.UnicodeSets || InStr(self.Source, "\\") || RegExMatch(self.Source, "[^\\x00-\\x7F]")
+        return input
+    if !InStr(self.Source, ".") && !InStr(self.Source, "[^")
+        return input
+    if !RegExMatch(input, "[^\\x00-\\x{FFFF}]")
+        return input
+    pointer := StrPtr(input)
+    Loop length {
+        offset := (A_Index - 1) * 2
+        unit := NumGet(pointer, offset, "UShort")
+        if unit < 0xD800 || unit > 0xDFFF
+            continue
+        if !IsSet(storage) {
+            storage := Buffer(length * 2)
+            DllCall("ntdll\\RtlMoveMemory", "Ptr", storage.Ptr, "Ptr", pointer, "UPtr", storage.Size)
+        }
+        NumPut("UShort", unit + 0x800, storage, offset)
+    }
+    return IsSet(storage) ? StrGet(storage, length, "UTF-16") : input
+}
+
+ts_runtime_RegExp_FindSurrogate(self, input, start) {
+    length := StrLen(input)
+    high := self.Surrogate <= 0xDBFF
+    Loop Max(0, self.Sticky ? Min(1, length - start + 1) : length - start + 1) {
+        index := start + A_Index - 1
+        if NumGet(StrPtr(input), (index - 1) * 2, "UShort") != self.Surrogate
+            continue
+        if high && index < length {
+            next := NumGet(StrPtr(input), index * 2, "UShort")
+            if next >= 0xDC00 && next <= 0xDFFF
                 continue
-            if !IsSet(storage) {
-                storage := Buffer(length * 2)
-                DllCall("ntdll\\RtlMoveMemory", "Ptr", storage.Ptr, "Ptr", pointer, "UPtr", storage.Size)
-            }
-            NumPut("UShort", unit + 0x800, storage, offset)
-        }
-        return IsSet(storage) ? StrGet(storage, length, "UTF-16") : input
-    }
-
-    FindSurrogate(input, start) {
-        length := StrLen(input)
-        high := this.Surrogate <= 0xDBFF
-        Loop Max(0, this.Sticky ? Min(1, length - start + 1) : length - start + 1) {
-            index := start + A_Index - 1
-            if NumGet(StrPtr(input), (index - 1) * 2, "UShort") != this.Surrogate
+        } else if !high && index > 1 {
+            previous := NumGet(StrPtr(input), (index - 2) * 2, "UShort")
+            if previous >= 0xD800 && previous <= 0xDBFF
                 continue
-            if high && index < length {
-                next := NumGet(StrPtr(input), index * 2, "UShort")
-                if next >= 0xDC00 && next <= 0xDFFF
-                    continue
-            } else if !high && index > 1 {
-                previous := NumGet(StrPtr(input), (index - 2) * 2, "UShort")
-                if previous >= 0xD800 && previous <= 0xDBFF
-                    continue
-            }
-            return index
         }
-        return 0
+        return index
     }
+    return 0
+}
 
-    Test(input) {
-        return this.Exec(input, true)
-    }
+ts_runtime_RegExp_Test(self, input) {
+    return ts_runtime_RegExp_Exec(self, input, true)
 }
 
 ts_runtime_regexpCharacterTable(chunks, unicode) {

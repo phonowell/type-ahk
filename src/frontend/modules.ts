@@ -287,7 +287,7 @@ export function loadModules(
   const components = cyclicComponents(order, dependencies)
   const graph: ModuleGraph = { resolution, entry, modules: order, dependencies, dynamicImports, projectImports, projectAliases, components, jsonModules, linkErrors }
   return {
-    graph, includes: [...libraries.includes.values()], libraryFunctions: new Map([...libraries.functions, ...javaScript?.functions ?? []]),
+    graph, opaqueRuntime: libraries.opaqueRuntime, includes: [...libraries.includes.values()], libraryFunctions: new Map([...libraries.functions, ...javaScript?.functions ?? []]),
     javaScript: javaScript?.entries ?? [],
   }
 }

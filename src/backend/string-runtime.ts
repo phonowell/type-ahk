@@ -12,20 +12,22 @@ ts_runtime_stringConvert(value := unset, extra*) {
     return ts_runtime_stringCoerce(value)
 }`
 
-export const stringOperationsRuntime = String.raw`class ts_runtime_BoxedString {
-    __New(value := unset, extra*) {
-        this.Value := IsSet(value) ? ts_runtime_stringCoerce(value) : ""
-    }
-
+export const stringOperationsRuntime = String.raw`class ts_runtime_StringValue {
     ts_runtime_toStringMember() => this.Value
 
     ts_runtime_valueOfMember() => this.Value
 }
 
+class ts_runtime_BoxedString extends ts_runtime_StringValue {
+    __New(value := unset, extra*) {
+        this.Value := IsSet(value) ? ts_runtime_stringCoerce(value) : ""
+    }
+}
+
 ts_runtime_stringSource(value) {
     if Type(value) == "String"
         return value
-    if value is ts_runtime_BoxedString
+    if value is ts_runtime_StringValue
         return value.Value
     if IsObject(value) && ObjHasOwnProp(value, "ts_runtime_scalarPrototypeKind") && value.ts_runtime_scalarPrototypeKind == "String"
         return ""
@@ -37,8 +39,10 @@ ts_runtime_stringGet(value, key) {
         return SubStr(value, Integer(key) + 1, 1)
     if value is Map
         return ts_runtime_dynamicRead(value, key)
-    text := ts_runtime_stringSource(value)
-    key := ts_runtime_propertyKey(key)
+    return ts_runtime_stringOwn(ts_runtime_stringSource(value), ts_runtime_propertyKey(key))
+}
+
+ts_runtime_stringOwn(text, key) {
     if Type(key) != "String"
         return ts_runtime_undefined()
     if key == "length"

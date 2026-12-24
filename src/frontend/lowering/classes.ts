@@ -65,6 +65,23 @@ export class ClassLowering {
     'suspension' | 'values'
   >) {}
 
+  // Adapter maps are finalized after lowering discovers opaque host boundaries.
+  // Until then they contain all members, including ones used by inherited hooks.
+  private readonly adapters: { kind: string, keys: string[], args: Expression[] }[] = []
+
+  selectBuiltinMethods(keys?: ReadonlySet<string>) {
+    if (!keys) return
+    for (const { kind, keys: names, args } of this.adapters) {
+      for (let i = names.length - 1; i >= 0; i--) {
+        const key = names[i]!
+        if (keys.has(key)) continue
+        if (kind === 'RegExp' && key === 'exec' && ['test', 'match', 'matchAll', 'replace', 'replaceAll', 'search', 'split']
+          .some(operation => keys.has(operation))) continue
+        args.splice(i * 2, 2)
+      }
+    }
+  }
+
   private readonly privateOwners = new Map<ts.ClassLikeDeclaration, string>()
 
   classBinding(node: ts.ClassDeclaration): string {
@@ -424,16 +441,19 @@ export class ClassLowering {
     const kind = node.text
     const literal = (value: string): Expression => ({ kind: 'string', value })
     const adapt = (
-      base: string, initializer: string | undefined, methods: Readonly<Record<string, string | Expression>>,
+      base: string | Expression, initializer: string | undefined, methods: Readonly<Record<string, string | Expression>>,
       fields: Readonly<Record<string, string>> = {},
     ): Expression => {
       this.context.runtime.add('classKey')
-      const entries = (members: Readonly<Record<string, string | Expression>>): Expression => call(name('Map'),
-        Object.entries(members).flatMap(([key, value]) => [
+      const entries = (members: Readonly<Record<string, string | Expression>>): Expression => {
+        const args = Object.entries(members).flatMap(([key, value]) => [
           literal(this.context.bindings.namedClassMember(key)), typeof value === 'string' ? literal(value) : value,
-        ]))
+        ])
+        if (members === methods) this.adapters.push({ kind, keys: Object.keys(members), args })
+        return call(name('Map'), args)
+      }
       return this.context.runtimeCall('builtinClass', [
-        literal(kind), name(base), initializer ? name(initializer) : { kind: 'boolean', value: false },
+        literal(kind), typeof base === 'string' ? name(base) : base, initializer ? name(initializer) : { kind: 'boolean', value: false },
         entries(methods), entries(fields),
       ])
     }
@@ -460,14 +480,14 @@ export class ClassLowering {
         this.context.runtime.add('stringOperations')
         return adapt('ts_runtime_BoxedString', undefined, {}, { length: 'StringLength' })
       case 'Date':
-        this.context.runtime.add('date')
-        return adapt('ts_runtime_Date', undefined, {
-          getTime: 'GetTime', toISOString: 'ToISOString', toJSON: 'ToJSON',
+        return adapt(member(this.context.runtimeCall('dateIntrinsic', []), 'NativeClass'), undefined, {
+          getTime: name('ts_runtime_Date_GetTime'), toISOString: name('ts_runtime_Date_ToISOString'),
+          toJSON: name('ts_runtime_dateToJSON'),
         })
       case 'RegExp':
         this.context.runtime.add('builtinRegExpClass')
         return adapt('ts_runtime_RegExp', 'ts_runtime_superRegExp', {
-          exec: 'Exec', test: 'Test', toString: name('ts_runtime_builtinRegExpString'),
+          exec: name('ts_runtime_regexpExec'), test: name('ts_runtime_regexpTest'), toString: name('ts_runtime_builtinRegExpString'),
         }, {
           source: 'Source', flags: 'Flags', global: 'Global', ignoreCase: 'IgnoreCase', multiline: 'Multiline',
           dotAll: 'DotAll', sticky: 'Sticky', unicode: 'Unicode', unicodeSets: 'UnicodeSets', hasIndices: 'HasIndices',

@@ -100,7 +100,7 @@ export class RecordLowering {
           const kind = ts.isGetAccessorDeclaration(property) ? 'get' : 'set'
           const label = call(name('ts_runtime_functionDisplayName'), [key, { kind: 'string', value: kind + ' ' }])
           const callbackValue = this.context.runtimeCall('functionArity', [implementation, { kind: 'number', value: functionLength(property) }, label])
-          steps.push(call(member(receiver, 'SetAccessor'), [key, { kind: 'string', value: kind }, callbackValue]))
+          steps.push(call(name('ts_runtime_RecordData_SetAccessor'), [receiver, key, { kind: 'string', value: kind }, callbackValue]))
         }
       } else if (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) {
         const value = ts.isPropertyAssignment(property) ? property.initializer : property.name

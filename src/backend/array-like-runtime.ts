@@ -98,9 +98,13 @@ ts_runtime_arrayVisit(mode, items, callback := unset, target := unset) {
     result := mapping || filtering ? ts_runtime_arraySpeciesCreate(items, mapping ? length : 0, &fresh) : ts_runtime_undefined()
     direct := (mapping || filtering) && fresh && length <= 16777216
     next := 0
+    plain := Type(items) == "Array"
     Loop length {
         index := A_Index - 1
-        if !ts_runtime_arrayLikeReadPresent(items, index, &value)
+        ; Every callback may truncate the source or install descriptors.
+        if plain && A_Index <= items.Length && items.Has(A_Index) && !ObjHasOwnProp(items, "ts_runtime_arrayPropertyState")
+            value := items[A_Index]
+        else if !ts_runtime_arrayLikeReadPresent(items, index, &value)
             continue
         mapped := callback.Call(value, Float(index), items)
         if mapping {

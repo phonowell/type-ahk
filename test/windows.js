@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { extensionAliases, languageGroups, likelySubtags, numberingDigits, variantAliases } from '../dist/backend/locale-data.js'
 import { compile } from '../dist/index.js'
 import { installSourcePackages } from './package-fixtures.js'
 import { exercise, exerciseLoops, exerciseRecords } from './fixtures/collections/scenario.ts'
@@ -75,6 +76,7 @@ import { objectPromise } from './fixtures/object-promise/scenario.ts'
 import { collectionText } from './fixtures/collection-text/scenario.ts'
 import { runtimeData } from './fixtures/runtime-data/scenario.ts'
 import { keyedCollections } from './fixtures/keyed-collections/scenario.ts'
+import { arrayInvariants } from './fixtures/array-invariants/scenario.ts'
 import { weakCollections } from './fixtures/weak-collections/scenario.ts'
 import { regex } from './fixtures/regex/scenario.ts'
 import { unicodeRegex } from './fixtures/unicode-regex/scenario.ts'
@@ -141,6 +143,11 @@ const runtimeFileHeader = [header.getUint16(0), header.getUint32(2, true), heade
 writeFileSync(join(temp, 'runtime-data.bin'), runtimeFileBytes)
 
 const cases = [
+  ['closed-arrays', 'ok'],
+  ['tree-shaking', 'ok'],
+  ['finite-dispatch', 'ok'],
+  ['intrinsic-protocols', 'ok'],
+  ['intl-demand', 'ok'],
   ['native-numeric/main', nativeNumeric() + '\n'],
   ['modules/main', 'shared initialized\nloaded left\nloaded right\n'],
   ['closures', 'shadow\nclosures ok\n'],
@@ -206,6 +213,7 @@ const cases = [
   ['disposal/main', disposal()],
   ['async-disposal/main', await asyncDisposal()],
   ['object-methods/main', objectMethods()],
+  ['receiver-demand/probe', 'ok'],
   ['sparse-arrays/main', sparseArrays()],
   ['typed-array-elements/main', typedArrayElements() + '\n' + typedArrayOperations()],
   ['resizable-buffers/main', resizableBuffers()],
@@ -237,6 +245,7 @@ const cases = [
   ['collection-text/main', collectionText()],
   ['runtime-data/main', runtimeData() + '\n' + runtimeFileHeader],
   ['keyed-collections/main', keyedCollections()],
+  ['array-invariants/main', arrayInvariants()],
   ['weak-collections/main', weakCollections()],
   ['weak-references/main', 'true/true/true/true/true/true/true/true/collected'],
   ['regex/main', regex()],
@@ -283,6 +292,60 @@ type_ahk_test_report(error, *) {
 }
 `
 
+// Use a separate process so no earlier locale lookup has populated the tables.
+function checkLocaleData(source) {
+  const expected = new Map()
+  for (const [tag, codes] of Object.entries(languageGroups)) {
+    const label = tag[0].toUpperCase() + tag.slice(1, 5) + tag.slice(5).toUpperCase()
+    for (const code of codes.split(' ')) expected.set(code, label)
+  }
+  const rows = []
+  for (let n = 0; n < 26 ** 3; n++) {
+    const key = String.fromCharCode(97 + Math.floor(n / 676), 97 + Math.floor(n / 26) % 26, 97 + n % 26)
+    rows.push(expected.get(key) ?? '')
+  }
+  const lookups = [
+    ['ts_runtime_intlExtensionAlias(key)', extensionAliases],
+    ['ts_runtime_intlVariantAlias(key)', variantAliases],
+    ['ts_runtime_intlLikelyTag(key)', likelySubtags],
+    ['ts_runtime_intlDigitSets()[key]', numberingDigits],
+  ]
+  const checks = lookups.map(([call, data]) => {
+    rows.push(...Object.values(data))
+    return Object.keys(data).map(key => `    key := "${key}"\n    out .= "|" . ${call}`).join('\n')
+  })
+  const probe = `
+verifyLocaleData() {
+    DllCall("QueryPerformanceFrequency", "Int64*", &freq := 0)
+    DllCall("QueryPerformanceCounter", "Int64*", &start := 0)
+    ts_runtime_intlLanguageDefault("aaa")
+    ts_runtime_intlExtensionAlias("")
+    ts_runtime_intlVariantAlias("")
+    ts_runtime_intlLikelyTag("")
+    ts_runtime_intlDigitSets()
+    DllCall("QueryPerformanceCounter", "Int64*", &finish := 0)
+    out := String(1000.0 * (finish - start) / freq)
+    Loop 17576 {
+        n := A_Index - 1
+        code := Chr(97 + n // 676) . Chr(97 + Mod(n // 26, 26)) . Chr(97 + Mod(n, 26))
+        out .= "|" . ts_runtime_intlLanguageDefault(code)
+    }
+${checks.join('\n')}
+    FileAppend(out, "*", "UTF-8-RAW")
+}
+verifyLocaleData()
+ExitApp()
+`
+  const path = join(temp, 'locale-data.ahk')
+  writeFileSync(path, source.replace('#Requires AutoHotkey v2.0\n', '#Requires AutoHotkey v2.0\n' + probe))
+  const run = spawnSync(interpreter, ['/ErrorStdOut=UTF-8', path], { encoding: 'utf8', timeout: 10000, windowsHide: true })
+  assert.equal(run.status, 0, run.error?.message ?? run.stderr)
+  const [elapsed, ...actual] = run.stdout.split('|')
+  assert.equal(actual.length, rows.length)
+  for (let i = 0; i < rows.length; i++) assert.equal(actual[i], rows[i], 'CLDR entry ' + i)
+  console.log('PASS CLDR tables', rows.length, 'initialization ms', elapsed)
+}
+
 const failures = []
 try {
   for (const [name, expected, exitCode = 0] of cases) {
@@ -299,7 +362,6 @@ try {
     } else {
       const result = compile({
         entry,
-        nativeNumbers: name === 'native-numeric/main',
         ...(name === 'script-globals/main' && { javaScriptSourceType: 'script' }),
       })
       assert.equal(result.ok, true, JSON.stringify(result))
@@ -309,6 +371,7 @@ try {
 
     const source = readFileSync(script, 'utf8').replace('#Requires AutoHotkey v2.0\n', '#Requires AutoHotkey v2.0\n' + reportErrors)
     writeFileSync(script, source, 'utf8')
+    if (name === 'intl/main') checkLocaleData(source)
 
     const run = spawnSync(interpreter, ['/ErrorStdOut=UTF-8', script], {
       encoding: 'utf8',
@@ -331,28 +394,66 @@ try {
       console.error('FAIL ' + name, error.message)
     }
   }
+  for (const file of ['clock.ahk', 'clock.d.ahk.ts']) {
+    cpSync(new URL('../benchmark/fixtures/' + file, import.meta.url), join(temp, file))
+  }
+  for (const group of ['compute', 'compute-mixed', 'array-changing']) {
+    const entry = join(temp, group + '.ts')
+    cpSync(new URL('../benchmark/fixtures/' + group + '.ts', import.meta.url), entry)
+    const output = join(temp, group + '.ahk')
+    const result = compile({ entry, output })
+    assert.equal(result.ok, true, JSON.stringify(result))
+    const clock = readFileSync(new URL('../benchmark/fixtures/clock.ahk', import.meta.url))
+    assert.ok(Buffer.byteLength(result.code) + 3 + clock.length <= 100000, group)
+    const disabled = result.code.replace('static compatible := ts_runtime_nativeNumberArchitecture()', 'static compatible := false')
+    if (group !== 'array-changing') assert.notEqual(disabled, result.code)
+    for (const script of new Set([result.code, disabled])) {
+      writeFileSync(output, '\ufeff' + script)
+      const run = spawnSync(interpreter, ['/ErrorStdOut=UTF-8', output, '137'], { encoding: 'utf8', timeout: 10000 })
+      assert.equal(run.status, 0, [run.error?.message, run.stdout, run.stderr].join('\n'))
+      assert.match(run.stdout, /^array-ms /m)
+    }
+  }
+  if (process.env.AHK2EXE) {
+    const exe = join(temp, 'tree-shaking.exe')
+    const entry = fileURLToPath(new URL('./fixtures/tree-shaking.ts', import.meta.url))
+    const build = spawnSync(process.execPath, [cli, entry, '--exe', '-o', exe], { encoding: 'utf8', timeout: 60000 })
+    assert.equal(build.status, 0, build.stderr)
+    const run = spawnSync(exe, ['/ErrorStdOut=UTF-8'], { encoding: 'utf8', timeout: 10000 })
+    assert.equal(run.status, 0, run.stderr)
+    assert.equal(run.stdout, 'ok')
+  }
+  console.log('PASS linked collection scripts, native fallback and deployment sizes')
+
   const numericEntry = fileURLToPath(new URL('./fixtures/native-numeric/main.ts', import.meta.url))
-  const checkNumeric = (command, args, env = process.env) => {
-    const result = spawnSync(command, args, { env, encoding: 'utf8', timeout: 10_000, windowsHide: true })
+  const checkNumeric = (command, args) => {
+    const result = spawnSync(command, args, { encoding: 'utf8', timeout: 10_000, windowsHide: true })
     assert.equal(result.status, 0, [result.error?.message, result.stdout, result.stderr].join('\n'))
     assert.equal(result.stdout.replace(/\r\n/g, '\n'), nativeNumeric() + '\n')
   }
   const numericScript = join(temp, 'numeric-profile.ahk')
-  const numericBuild = spawnSync(process.execPath, [cli, numericEntry, '--native-numbers', '-o', numericScript], {
+  const numericBuild = spawnSync(process.execPath, [cli, numericEntry, '-o', numericScript], {
     encoding: 'utf8', timeout: 15_000, windowsHide: true,
   })
   assert.equal(numericBuild.status, 0, numericBuild.stderr)
-  assert.match(readFileSync(numericScript, 'utf8'), /ts_runtime_nativeNumberView/)
-  checkNumeric(interpreter, ['/ErrorStdOut=UTF-8', numericScript], { ...process.env, TYPE_AHK_DISABLE_NATIVE_NUMBERS: '1' })
+  const emitted = readFileSync(numericScript, 'utf8')
+  assert.match(emitted, /ts_runtime_nativeNumberView/)
+  assert.match(emitted, /ts_numeric_region/)
+  assert.match(emitted, /storage := Buffer\(items.Length \* 8\)/)
+  checkNumeric(interpreter, ['/ErrorStdOut=UTF-8', numericScript])
+  const fallback = emitted.replace('static compatible := ts_runtime_nativeNumberArchitecture()', 'static compatible := false')
+  assert.notEqual(fallback, emitted)
+  writeFileSync(numericScript, fallback)
+  checkNumeric(interpreter, ['/ErrorStdOut=UTF-8', numericScript])
   if (process.env.AHK2EXE) {
     const numericExe = join(temp, 'numeric-profile.exe')
-    const packed = spawnSync(process.execPath, [cli, numericEntry, '--native-numbers', '--exe', '-o', numericExe], {
+    const packed = spawnSync(process.execPath, [cli, numericEntry, '--exe', '-o', numericExe], {
       encoding: 'utf8', timeout: 60_000, windowsHide: true,
     })
     assert.equal(packed.status, 0, packed.stderr)
     checkNumeric(numericExe, ['/ErrorStdOut=UTF-8'])
   }
-  console.log('PASS native numeric CLI profile and interpreted fallback')
+  console.log('PASS automatic numeric selection and interpreted fallback')
 
   const mappedProject = join(temp, 'locations')
   cpSync(fileURLToPath(new URL('./fixtures/locations/', import.meta.url)), mappedProject, { recursive: true })

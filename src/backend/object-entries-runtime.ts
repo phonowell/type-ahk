@@ -30,7 +30,7 @@ export const objectEntriesRuntime = `ts_runtime_objectOwnKeys(source, symbols :=
     } else if IsObject(source) && HasProp(source, "ts_runtime_jsTypedArrayName") && ObjHasOwnProp(source, "Buffer") {
         Loop source.Count
             keys.Push(String(A_Index - 1))
-    } else if source is ts_runtime_RegExp {
+    } else if source is ts_runtime_RegExpData {
         own := ts_runtime_RecordMap("lastIndex", 0)
         state := source.OwnProperties()
         if state {
@@ -174,9 +174,9 @@ ts_runtime_groupBy(source, callback, result, keyAsProperty) {
                     result.SetData(key, [])
                 result[key].Push(value)
             } else {
-                if !result.Has(key)
-                    result.Set(key, [])
-                result.Get(key).Push(value)
+                if !ts_runtime_KeyedStorage_Has(result, key)
+                    ts_runtime_KeyedStorage_Store(result, key, [])
+                ts_runtime_JSMap_Get(result, key).Push(value)
             }
         } catch Any as error {
             try iterator.Close()

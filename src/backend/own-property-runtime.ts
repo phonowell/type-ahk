@@ -1,7 +1,7 @@
 export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, key) {
     if ts_runtime_isNullish(receiver)
         throw TypeError("Cannot inspect the properties of null or undefined")
-    if receiver is ts_runtime_RecordMap
+    if receiver is ts_runtime_RecordData
         return receiver.OwnDescriptor(key)
     if receiver is Map
         return receiver.Has(key) ? ts_runtime_dataDescriptor(receiver[key]) : false
@@ -10,7 +10,7 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
         if descriptor
             return descriptor
     }
-    if receiver is ts_runtime_RegExp {
+    if receiver is ts_runtime_RegExpData {
         descriptor := receiver.OwnDescriptor(key)
         if descriptor
             return descriptor
@@ -19,13 +19,13 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
         ts_runtime_canonicalTypedIndex(key, &position)
         return ts_runtime_validTypedIndex(receiver, position) ? ts_runtime_dataDescriptor(receiver.Read(position)) : false
     if Type(key) == "String" {
-        if (key == "length" || key == "name") && (!IsObject(receiver) || !ObjHasOwnProp(receiver, ts_runtime_classKey(key))) {
+        if (key == "length" || key == "name") && (!IsObject(receiver) || !ObjHasOwnProp(receiver, ts_runtime_memberKey(key))) {
             property := ts_runtime_sourceFunctionProperty(receiver, key)
             if !(property is Integer)
                 return ts_runtime_dataDescriptor(property, false, false, true)
         }
         index := ts_runtime_arrayKey(key)
-        if Type(receiver) == "String" || (receiver is ts_runtime_BoxedString && ObjHasOwnProp(receiver, "Value")) {
+        if Type(receiver) == "String" || (receiver is ts_runtime_StringValue && ObjHasOwnProp(receiver, "Value")) {
             text := Type(receiver) == "String" ? receiver : receiver.Value
             if key == "length"
                 return ts_runtime_dataDescriptor(Float(StrLen(text)), false, false, false)
@@ -39,7 +39,7 @@ export const ownPropertyRuntime = `ts_runtime_ownPropertyDescriptor(receiver, ke
         return ts_runtime_dataDescriptor(ts_runtime_sourcePrototype(receiver), !ObjHasOwnProp(receiver, "ts_runtime_prototypeLocked"), false, false)
     if key == "prototype" && ObjHasOwnProp(receiver, "Prototype")
         return ts_runtime_dataDescriptor(receiver.Prototype, false, false, false)
-    member := ts_runtime_classKey(key)
+    member := ts_runtime_memberKey(key)
     if !ObjHasOwnProp(receiver, member)
         return false
     native := receiver.GetOwnPropDesc(member)
@@ -70,7 +70,7 @@ ts_runtime_propertyIsEnumerable(receiver, key := unset, extra*) {
 }
 
 ts_runtime_ownEnumerable(receiver, key) {
-    if receiver is ts_runtime_RecordMap && Type(receiver) != "ts_runtime_Proxy"
+    if receiver is ts_runtime_RecordData && Type(receiver) != "ts_runtime_Proxy"
         return receiver.HasOwnKey(key) && receiver.IsEnumerable(key)
     descriptor := ts_runtime_ownPropertyDescriptor(receiver, key)
     return descriptor ? descriptor["enumerable"] : false

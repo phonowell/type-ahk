@@ -51,12 +51,12 @@ ts_runtime_iteratorPrototype(kind) {
     if kind == "Iterator" || kind == "AsyncIterator" {
         symbol := kind == "Iterator" ? "iterator" : "asyncIterator"
         method := ts_runtime_IntrinsicFunction("[Symbol." . symbol . "]", 0.0, ts_runtime_iteratorIdentity, false, true)
-        ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol(symbol), method, true, true)
+        ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol(symbol), method)
     } else {
         prototype.PrototypeLink := ts_runtime_iteratorPrototype("Iterator")
-        next := ts_runtime_IntrinsicFunction("next", 0.0, ts_runtime_builtinIteratorNext.Bind(kind), false, true)
+        next := ts_runtime_IntrinsicFunction("next", 0.0, ts_runtime_builtinIteratorNext.Bind(prototype), false, true)
         prototype.ts_runtime_originalNext := next
-        ts_runtime_intrinsicProperty(prototype, "next", next, true, true)
+        ts_runtime_intrinsicProperty(prototype, "next", next)
         ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("toStringTag"), kind, false, true)
     }
     return prototype
@@ -64,9 +64,9 @@ ts_runtime_iteratorPrototype(kind) {
 
 ts_runtime_iteratorIdentity(receiver, *) => receiver
 
-ts_runtime_builtinIteratorNext(kind, receiver, *) {
+ts_runtime_builtinIteratorNext(prototype, receiver, *) {
     if !ts_runtime_isObjectValue(receiver) || !HasMethod(receiver, "ts_runtime_intrinsicPrototype") ||
-        receiver.ts_runtime_intrinsicPrototype() != ts_runtime_iteratorPrototype(kind)
+        receiver.ts_runtime_intrinsicPrototype() != prototype
         throw TypeError("Incompatible iterator receiver")
     return receiver.Next()
 }

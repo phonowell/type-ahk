@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import type { DemandTrace } from './frontend/intrinsic-demand.js'
 import { compileProgram } from './compiler.js'
 import type { CompileResult } from './compiler.js'
 import { projectPaths } from './frontend/config.js'
@@ -19,14 +20,13 @@ export interface CompileOptions {
   entry: string
   output?: string
   sourceMap?: boolean
-  nativeNumbers?: boolean
   project?: string
   javaScriptSourceType?: JavaScriptSourceType
 }
 
 export function compileFromFiles(
-  { entry, output, sourceMap = false, nativeNumbers = false, project, javaScriptSourceType }: CompileOptions,
-  files: SourceFiles, bundleJavaScript?: BundleJavaScript,
+  { entry, output, sourceMap = false, project, javaScriptSourceType }: CompileOptions,
+  files: SourceFiles, bundleJavaScript?: BundleJavaScript, report?: (trace: DemandTrace) => void,
 ): CompileResult {
   const path = resolve(entry)
   if (javaScriptSourceType && /\.[cm]?js$/.test(path)) {
@@ -58,7 +58,7 @@ export function compileFromFiles(
   const program = ts.createProgram([path], options, host)
   const outputPath = output === undefined ? path.replace(/\.(?:ts|[cm]?js)$/, '.ahk') : resolve(output)
   return compileProgram(path, outputPath, {
-    program, host, files, nativeDeclarations, nativeNumbers, javaScriptSourceType, moduleFiles: config.moduleFiles,
+    program, host, files, nativeDeclarations, javaScriptSourceType, moduleFiles: config.moduleFiles,
     ...(bundleJavaScript && { bundleJavaScript, bundleWebView }),
-  }, sourceMap)
+  }, sourceMap, report)
 }

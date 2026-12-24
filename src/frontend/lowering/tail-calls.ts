@@ -1,3 +1,4 @@
+import { mapResolvers } from '../../keyed-collections.js'
 import { call, name, type Expression, type FunctionDeclaration, type Statement } from '../../ahk.js'
 
 // The worker returns the next argument list only in a true tail position.
@@ -14,6 +15,8 @@ export function tailRecursion(fn: FunctionDeclaration, allocate: (hint: string) 
           return call(name('ts_runtime_tailDynamic'), [name(fn.name), value.callee, ...value.args])
         }
         if (value.callee.kind === 'call' && value.callee.callee.kind === 'name') {
+          const resolver = value.callee.callee.text
+          if (mapResolvers.some(entry => resolver === 'ts_runtime_' + entry.helper)) return value
           // A tag or a returned callback can resolve to the current function.
           // Evaluate the actual target once and guard on function identity.
           recursive = true

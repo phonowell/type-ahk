@@ -7,7 +7,7 @@ const operations = [
 ] as const
 
 const properties = operations.map(([name, helper, operation, arity]) =>
-  `    ts_runtime_intrinsicProperty(object, "${name}", ts_runtime_IntrinsicFunction("${name}", ${arity}.0, ts_runtime_${helper}.Bind("${operation}")), true, true)`,
+  `    ts_runtime_intrinsicProperty(object, "${name}", ts_runtime_IntrinsicFunction("${name}", ${arity}.0, ts_runtime_${helper}.Bind("${operation}")))`,
 ).join('\n')
 
 export const atomicsIntrinsicRuntime = `ts_runtime_atomicsIntrinsic() {
@@ -18,7 +18,7 @@ export const atomicsIntrinsicRuntime = `ts_runtime_atomicsIntrinsic() {
 ts_runtime_newAtomicsIntrinsic() {
     object := ts_runtime_RecordMap()
 ${properties}
-    ts_runtime_intrinsicProperty(object, "isLockFree", ts_runtime_IntrinsicFunction("isLockFree", 1.0, ts_runtime_atomicsIsLockFree), true, true)
+    ts_runtime_intrinsicProperty(object, "isLockFree", ts_runtime_IntrinsicFunction("isLockFree", 1.0, ts_runtime_atomicsIsLockFree))
     ts_runtime_intrinsicProperty(object, ts_runtime_wellKnownSymbol("toStringTag"), "Atomics", false, true)
     return object
 }

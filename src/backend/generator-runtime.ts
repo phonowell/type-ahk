@@ -2,8 +2,8 @@ export const generatorRuntime = {
   generator: `class ts_runtime_Generator {
     ts_runtime_intrinsicPrototype() => this.InstancePrototype
 
-    __New(start, prototype := unset) {
-        this.InstancePrototype := prototype ?? ts_runtime_generatorPrototype("Generator")
+    __New(start, prototype) {
+        this.InstancePrototype := prototype
         this.Step := start
         this.Active := false
         this.Started := false

@@ -2,16 +2,13 @@ import { wellKnownSymbols } from '../symbol-intrinsics.js'
 
 const names = wellKnownSymbols.map(name => `"${name}"`).join(', ')
 
-export const symbolIntrinsicRuntime = `ts_runtime_symbolIntrinsic() {
-    static value := ts_runtime_newSymbolIntrinsic()
-    return value
-}
+export const symbolIntrinsicRuntime = `ts_runtime_symbolIntrinsic() => ts_runtime_installedPrototype("Symbol").ts_runtime_originalConstructor
 
-ts_runtime_newSymbolIntrinsic() {
+ts_runtime_installSymbol() {
     constructor := ts_runtime_IntrinsicFunction("Symbol", 0.0, ts_runtime_symbol, ts_runtime_rejectPrimitiveConstruction)
     prototype := ts_runtime_builtInPrototype("Symbol")
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
-    ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
+    ts_runtime_intrinsicProperty(prototype, "constructor", constructor)
     for key in [${names}]
         ts_runtime_intrinsicProperty(constructor, key, ts_runtime_wellKnownSymbol(key), false, false)
     for key in ["for", "keyFor"]
@@ -26,7 +23,7 @@ ts_runtime_newSymbolIntrinsic() {
     ts_runtime_intrinsicProperty(prototype, ts_runtime_wellKnownSymbol("toStringTag"), "Symbol", false, true)
     getter := ts_runtime_IntrinsicFunction("get description", 0.0, ts_runtime_symbolDescription, false, true)
     prototype.StoreDescriptor("description", Map("get", getter, "set", ts_runtime_undefined(), "enumerable", false, "configurable", true))
-    return constructor
+    prototype.ts_runtime_originalConstructor := constructor
 }
 
 ts_runtime_symbolValueOf(receiver, *) {

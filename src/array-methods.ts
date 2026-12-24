@@ -36,3 +36,7 @@ export const arrayMethods: Readonly<Partial<Record<string, string>>> = {
   sort: 'ts_runtime_arraySort',
   toSorted: 'ts_runtime_arrayToSorted',
 }
+
+export const arrayPrototypeMethods: Readonly<Partial<Record<string, string>>> = {
+  ...arrayMethods, push: 'ts_runtime_arrayPush', toLocaleString: 'ts_runtime_arrayLocaleString',
+}

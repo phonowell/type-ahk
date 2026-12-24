@@ -40,48 +40,48 @@ export const intlDisplayNamesRuntime = String.raw`class ts_runtime_IntlDisplayNa
         if ObjHasOwnProp(this, "DateFields") && this.DateFields
             DllCall("icu\udatpg_close", "Ptr", this.DateFields, "CDecl")
     }
+}
 
-    ResolvedOptions(*) => this.Options.Clone()
+ts_runtime_IntlDisplayNames_ResolvedOptions(self, *) => self.Options.Clone()
 
-    Of(value := unset, *) {
-        category := this.Options["type"]
-        code := ts_runtime_displayNameCode(category, ts_runtime_stringCoerce(value ?? ts_runtime_undefined()))
-        if category == "currency" {
-            names := ts_runtime_intlCurrencies(false)
-            text := this.Locale == "en" && names.Count ? names.Get(code, "") : ts_runtime_currencyName(this.Locale, code)
-            return text != "" ? text : this.Options["fallback"] == "code" ? code : ts_runtime_undefined()
-        }
-        operation := this.GetOperation(category, code)
-        if operation {
+ts_runtime_IntlDisplayNames_Of(self, value := unset, *) {
+    category := self.Options["type"]
+    code := ts_runtime_displayNameCode(category, ts_runtime_stringCoerce(value ?? ts_runtime_undefined()))
+    if category == "currency" {
+        names := ts_runtime_intlCurrencies(false)
+        text := self.Locale == "en" && names.Count ? names.Get(code, "") : ts_runtime_currencyName(self.Locale, code)
+        return text != "" ? text : self.Options["fallback"] == "code" ? code : ts_runtime_undefined()
+    }
+    operation := ts_runtime_IntlDisplayNames_GetOperation(self, category, code)
+    if operation {
+        status := 0
+        capacity := operation.Call(0, 0, &status)
+        if (status <= 0 || status == 15) && capacity > 0 {
+            output := Buffer((capacity + 1) * 2)
             status := 0
-            capacity := operation.Call(0, 0, &status)
-            if (status <= 0 || status == 15) && capacity > 0 {
-                output := Buffer((capacity + 1) * 2)
-                status := 0
-                size := operation.Call(output, capacity + 1, &status)
-                ts_runtime_intlCheck(status, "read a display name")
-                if size
-                    return StrGet(output, size, "UTF-16")
-            }
+            size := operation.Call(output, capacity + 1, &status)
+            ts_runtime_intlCheck(status, "read a display name")
+            if size
+                return StrGet(output, size, "UTF-16")
         }
-        return this.Options["fallback"] == "code" ? code : ts_runtime_undefined()
     }
+    return self.Options["fallback"] == "code" ? code : ts_runtime_undefined()
+}
 
-    GetOperation(category, code) {
-        if category == "dateTimeField" {
-            style := this.Options["style"]
-            width := style == "long" ? 0 : style == "short" ? 1 : 2
-            return ts_runtime_displayDateField.Bind(this.DateFields, ts_runtime_displayDateFields()[code], width)
-        }
-        if category == "calendar" {
-            legacy := DllCall("icu\uloc_toLegacyType", "AStr", "ca", "AStr", code, "CDecl Ptr")
-            if !legacy
-                return false
-            return ts_runtime_displayName.Bind("uldn_keyValueDisplayName", this.Names, "calendar", StrGet(legacy, "UTF-8"))
-        }
-        static methods := Map("language", "uldn_localeDisplayName", "region", "uldn_regionDisplayName", "script", "uldn_scriptDisplayName")
-        return ts_runtime_displayName.Bind(methods[category], this.Names, "", category == "language" ? ts_runtime_intlLocaleId(code) : code)
+ts_runtime_IntlDisplayNames_GetOperation(self, category, code) {
+    if category == "dateTimeField" {
+        style := self.Options["style"]
+        width := style == "long" ? 0 : style == "short" ? 1 : 2
+        return ts_runtime_displayDateField.Bind(self.DateFields, ts_runtime_displayDateFields()[code], width)
     }
+    if category == "calendar" {
+        legacy := DllCall("icu\uloc_toLegacyType", "AStr", "ca", "AStr", code, "CDecl Ptr")
+        if !legacy
+            return false
+        return ts_runtime_displayName.Bind("uldn_keyValueDisplayName", self.Names, "calendar", StrGet(legacy, "UTF-8"))
+    }
+    static methods := Map("language", "uldn_localeDisplayName", "region", "uldn_regionDisplayName", "script", "uldn_scriptDisplayName")
+    return ts_runtime_displayName.Bind(methods[category], self.Names, "", category == "language" ? ts_runtime_intlLocaleId(code) : code)
 }
 
 ts_runtime_displayName(method, names, key, code, output, capacity, &status) {

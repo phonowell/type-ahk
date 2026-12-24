@@ -149,6 +149,11 @@
 | 141 | [全局对象](141-global-object.md) |
 | 142 | [Function 构造器](142-function-constructor.md) |
 | 143 | [字面量 eval](143-literal-eval.md) |
+| 144 | [自动优化与整体验收](144-automatic-optimization.md) |
+| 145 | [运行时按需链接](145-runtime-tree-shaking.md) |
+| 146 | [运行时依赖图与按需装配](146-runtime-dependency-graph.md) |
+| 147 | [内建协议与公开方法分离](147-intrinsic-protocols.md) |
+| 148 | [运行时依赖环清零](148-runtime-cycle-elimination.md) |
 
 Windows 工作区启动器综合验收多文件 TypeScript 输入、类型化原生 GUI 事件、显示器选择、窗口布局和 EXE 打包。 [工作区启动器示例](../examples/workspace/main.ts)
 

@@ -23,7 +23,7 @@ export const prototypeRuntime = `ts_runtime_objectCreate(prototype) {
 ts_runtime_objectGetPrototype(value) {
     if ts_runtime_isNullish(value)
         throw TypeError("Cannot get the prototype of null or undefined")
-    if value is ts_runtime_RecordMap
+    if value is ts_runtime_RecordData
         return value.GetPrototype()
     if IsObject(value) && ObjHasOwnProp(value, "ts_runtime_prototypeOverride")
         return value.ts_runtime_prototypeOverride
@@ -57,7 +57,7 @@ ts_runtime_objectGetPrototype(value) {
     if IsObject(value) {
         base := ObjGetBase(value)
         if ObjHasOwnProp(base, "ts_runtime_builtinPrototype")
-            return ts_runtime_builtInPrototype(base.ts_runtime_builtinPrototype)
+            return ts_runtime_installedPrototype(base.ts_runtime_builtinPrototype)
         if HasProp(base, "ts_runtime_builtinPrototype")
             return base
     }
@@ -70,21 +70,28 @@ ts_runtime_objectGetPrototype(value) {
     case "Integer": return ts_runtime_scalarIntrinsic("Boolean")["prototype"]
     case "String": return ts_runtime_stringIntrinsic()["prototype"]
     case "ts_runtime_BigInt": return ts_runtime_bigintIntrinsic()["prototype"]
-    case "ts_runtime_SymbolValue": return ts_runtime_builtInPrototype("Symbol")
-    case "Array": return ts_runtime_builtInPrototype("Array")
+    case "ts_runtime_SymbolValue": return ts_runtime_installedPrototype("Symbol")
+    case "Array": return ts_runtime_installedPrototype("Array")
     case "Func", "Closure", "BoundFunc", "ts_runtime_ReceiverCallable", "ts_runtime_RecordMethod":
-        return ts_runtime_builtInPrototype("Function")
+        return ts_runtime_installedPrototype("Function")
     }
     base := ObjGetBase(value)
     if base == Object.Prototype
         return ts_runtime_objectPrototype()
     if base == Object || base == Class.Prototype
-        return ts_runtime_builtInPrototype("Function")
+        return ts_runtime_installedPrototype("Function")
     return base
 }
 
+class ts_runtime_Realm {
+    static Root := 0
+    static Prototypes := Map()
+}
+
+ts_runtime_installedPrototype(kind) => ts_runtime_Realm.Prototypes[kind]
+
 ts_runtime_builtInPrototype(kind) {
-    static prototypes := Map()
+    prototypes := ts_runtime_Realm.Prototypes
     if !prototypes.Has(kind) {
         prototype := kind == "Function" ? ts_runtime_FunctionPrototype() : ts_runtime_RecordMap()
         prototypes[kind] := prototype
@@ -94,16 +101,6 @@ ts_runtime_builtInPrototype(kind) {
             prototype.StoreDescriptor("length", Map("value", Float(0), "writable", kind == "Array",
                 "configurable", false, "enumerable", false))
         }
-        if kind == "Function"
-            ts_runtime_installFunctionPrototype(prototype)
-        if kind == "Array" {
-            prototype.ArrayIndexWritesObserved := false
-            ts_runtime_installArrayPrototype(prototype)
-        }
-        if kind == "RegExp"
-            ts_runtime_installRegExpPrototype(prototype)
-        if kind == "BigInt"
-            ts_runtime_installNumericLocaleString(prototype, kind)
     }
     return prototypes[kind]
 }
@@ -132,7 +129,7 @@ ts_runtime_trySetPrototype(value, prototype) {
         return false
     if !isRecord {
         state := value is Array ? ts_runtime_arrayProperties(value)
-            : value is ts_runtime_RegExp ? value.OwnProperties() : ts_runtime_classPropertyState(value)
+            : value is ts_runtime_RegExpData ? value.OwnProperties() : ts_runtime_classPropertyState(value)
         if state && !state.Extensible
             return false
     }
@@ -172,7 +169,7 @@ ts_runtime_installPrototype(value, prototype) {
 
 ts_runtime_prototypeProperty(prototype, key, receiver) {
     while ts_runtime_isObjectValue(prototype) {
-        if prototype is ts_runtime_RecordMap
+        if prototype is ts_runtime_RecordData
             return prototype.ReadProperty(key, receiver)
         if HasProp(prototype, "ts_runtime_jsTypedArrayName") && ts_runtime_canonicalTypedIndex(key, &index)
             return ts_runtime_validTypedIndex(prototype, index) ? prototype.Read(index) : ts_runtime_undefined()
@@ -192,13 +189,13 @@ ts_runtime_readDescriptor(descriptor, receiver) {
 }
 
 ts_runtime_readPropertyFrom(owner, key, receiver) {
-    if owner is ts_runtime_RecordMap
+    if owner is ts_runtime_RecordData
         return owner.ReadOwn(key, receiver)
     return ts_runtime_readDescriptor(ts_runtime_ownPropertyDescriptor(owner, key), receiver)
 }
 
 ts_runtime_inheritedSetter(owner, key) {
-    if owner is ts_runtime_RecordMap {
+    if owner is ts_runtime_RecordData {
         if owner.Accessors.Has(key) {
             setter := owner.Accessors[key].Set
             return setter != ts_runtime_undefined() ? setter : false

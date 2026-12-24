@@ -3,41 +3,42 @@ import { numberConstants } from '../number-intrinsics.js'
 const constants = [...numberConstants].map(([key, value]) =>
   `        ts_runtime_intrinsicProperty(constructor, "${key}", Float("${value}"), false, false)`).join('\n')
 
-export const scalarIntrinsicRuntime = `ts_runtime_scalarIntrinsic(kind) {
-    static constructors := Map()
-    if !constructors.Has(kind)
-        constructors[kind] := ts_runtime_newScalarIntrinsic(kind)
-    return constructors[kind]
+function scalarIntrinsic(full: boolean) {
+  return `ts_runtime_scalarIntrinsic(kind) => ts_runtime_installedPrototype(kind).ts_runtime_originalConstructor
+
+ts_runtime_installScalars() {
+    ts_runtime_installScalar("Number")
+    ts_runtime_installScalar("Boolean")
 }
 
-ts_runtime_newScalarIntrinsic(kind) {
+ts_runtime_installScalar(kind) {
     number := kind == "Number"
     convert := number ? ts_runtime_scalarNumber : ts_runtime_scalarBoolean
     constructor := ts_runtime_IntrinsicFunction(kind, 1.0, convert, ts_runtime_boxScalar.Bind(convert))
     prototype := ts_runtime_builtInPrototype(kind)
     ts_runtime_intrinsicProperty(constructor, "prototype", prototype, false, false)
-    ts_runtime_intrinsicProperty(prototype, "constructor", constructor, true, true)
+    ts_runtime_intrinsicProperty(prototype, "constructor", constructor)
     ts_runtime_intrinsicProperty(prototype, "valueOf",
         ts_runtime_IntrinsicFunction("valueOf", 0.0, ts_runtime_scalarValueOf.Bind(kind), false, true), true, true)
     if number {
         for method in ["toString", "toFixed", "toExponential", "toPrecision"]
             ts_runtime_intrinsicProperty(prototype, method,
                 ts_runtime_IntrinsicFunction(method, 1.0, ts_runtime_numberFormat.Bind(method), false, true), true, true)
-        ts_runtime_installNumericLocaleString(prototype, kind)
+${full ? `        ts_runtime_installNumericLocaleString(prototype, kind)` : ''}
 ${constants}
         for property, special in Map("NaN", "nan", "POSITIVE_INFINITY", "positiveInfinity", "NEGATIVE_INFINITY", "negativeInfinity")
             ts_runtime_intrinsicProperty(constructor, property, ts_runtime_numberConstant(special), false, false)
         for method, operation in Map("isNaN", ts_runtime_numberIsNaN, "isFinite", ts_runtime_numberIsFinite,
             "isInteger", ts_runtime_numberIsInteger.Bind(false), "isSafeInteger", ts_runtime_numberIsInteger.Bind(true)) {
             methodValue := ts_runtime_IntrinsicFunction(method, 1.0, ts_runtime_scalarTestNumber.Bind(operation))
-            ts_runtime_intrinsicProperty(constructor, method, methodValue, true, true)
+            ts_runtime_intrinsicProperty(constructor, method, methodValue)
         }
         for method in ["parseInt", "parseFloat"]
-            ts_runtime_intrinsicProperty(constructor, method, ts_runtime_globalNumberIntrinsic(method), true, true)
+            ts_runtime_intrinsicProperty(constructor, method, ts_runtime_globalNumberIntrinsic(method))
     } else
         ts_runtime_intrinsicProperty(prototype, "toString",
             ts_runtime_IntrinsicFunction("toString", 0.0, ts_runtime_booleanToString, false, true), true, true)
-    return constructor
+    prototype.ts_runtime_originalConstructor := constructor
 }
 
 ts_runtime_globalNumberIntrinsic(method) {
@@ -69,7 +70,7 @@ ts_runtime_booleanToString(receiver, *) => ts_runtime_toString(ts_runtime_scalar
 
 ts_runtime_installNumericLocaleString(prototype, kind) {
     method := ts_runtime_IntrinsicFunction("toLocaleString", 0.0, ts_runtime_numericLocaleString.Bind(kind), false, true)
-    ts_runtime_intrinsicProperty(prototype, "toLocaleString", method, true, true)
+    ts_runtime_intrinsicProperty(prototype, "toLocaleString", method)
 }
 
 ts_runtime_numericLocaleString(kind, receiver, locales := unset, options := unset, *) {
@@ -82,3 +83,7 @@ ts_runtime_numericLocaleString(kind, receiver, locales := unset, options := unse
     }
     return ts_runtime_intlNumericString(value, locales?, options?)
 }`
+}
+
+export const scalarIntrinsicRuntime = scalarIntrinsic(true)
+export const scalarIntrinsicProtocol = scalarIntrinsic(false)
