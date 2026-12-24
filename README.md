@@ -134,7 +134,7 @@ Import `RunWait`, `Gui`, monitor queries and typed `DllCall` from `type-ahk/ahk`
 
 type-ahk supports the core features of modern TypeScript and most ECMAScript 2024 runtime semantics for strict scripts and ES modules. All 1,212 eligible cases in the TypeScript 6.0.3 conformance corpus compile successfully.
 
-At revision `96066b6`, of the 39,977 applicable cases in the pinned Test262 corpus, 333 exercise four deferred capabilities. **All 39,644 other cases passed on Windows**, including one on a separate rerun. Deferred work covers runtime-generated source in `eval`, dynamic `Function` construction, cross-agent shared memory and atomic synchronization, and separate realms. Known limitations remain outside this corpus. [Syntax coverage](docs/syntax-coverage.md) · [Runtime results and limitations](docs/runtime-coverage.md) · [Specifications](specs/README.md)
+On Windows, candidate `1c00694` passed 39,644 of 39,977 applicable Test262 cases after one rerun. The remaining 333 cover dynamic code generation, cross-agent synchronization and separate realms. [Syntax coverage](docs/syntax-coverage.md) · [Runtime results and limitations](docs/runtime-coverage.md) · [Specifications](specs/README.md)
 
 The compiler uses a fixed strict TypeScript profile. It reads project paths and aliases from the nearest `tsconfig.json`. Use `-p` to select a different configuration.
 
@@ -143,6 +143,8 @@ Build a debug script with `--source-map` and use `pnpm exec type-ahk --locate sc
 The compiler separates module resolution and type-aware lowering from its AutoHotkey representation and emitter. Node can compile scripts on macOS, Linux, and Windows.
 
 ## Benchmarks
+
+The compiler follows property accesses across modules to include only the built-ins and locale data it can prove are needed. Dynamic keys and reflection can retain more code. [How this works](specs/149-automatic-intrinsic-demand.md)
 
 Eligible numeric functions and counted scalar loops automatically use native code on supported Windows x64 systems. The generated script includes the ordinary AutoHotkey implementation for fallback. [Native numeric profile](specs/098-native-numeric-functions.md)
 

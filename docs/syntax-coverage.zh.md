@@ -2,9 +2,11 @@
 
 [English](syntax-coverage.md) · 中文
 
-[按编号查验收规范](../specs/README.zh.md) · [查看 Windows 运行结果与限制](runtime-coverage.zh.md)
+[按主题查验收规范](../specs/README.zh.md) · [查看 Windows 运行结果与限制](runtime-coverage.zh.md)
 
 CLI 和离线预览共用 TypeScript 前端和 AHK 代码生成器。各编号规范定义了支持的语法形式和运行时行为。Windows 测试会运行生成的脚本，并将输出与同一场景在 JavaScript 中的执行结果对照。
+
+排查跨文件编译问题时，先核对[项目配置](../specs/009-project-configuration.md)、[源码包解析](../specs/090-source-packages.md)和 [JavaScript 包边界](../specs/093-embedded-javascript-packages.md)。
 
 | 类别 | 支持的行为 | 已知限制 |
 | --- | --- | --- |

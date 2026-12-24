@@ -6,12 +6,12 @@
 
 ## Windows 工程验收与 Test262 基线
 
-[修订 `09de2ca` 的 CI](https://github.com/phonowell/type-ahk/actions/runs/50970710339) 通过了 Windows 工程验收。下表的 Test262 数据来自较早的修订 `96066b6`。项目按严格脚本和 ES 模块语义运行固定语料。下表保留全量结果，单独列出复测。
+[Windows 差分记录](benchmark-data/windows-ao-test262-ae.json)对应候选提交 `1c00694` 和 Test262 修订 `44cb921`。发版工作流单独执行 Windows 工程验收，默认跳过全量语料。
 
 | 验证范围 | 通过数 | 说明 |
 | --- | ---: | --- |
-| [Test262 全量运行](https://github.com/phonowell/type-ahk/actions/runs/50957716489) | 39,643／39,977（99.16%） | 333 条结果不符，1 条超时，工作流报告失败 |
-| [超时用例单独复测](https://github.com/phonowell/type-ahk/actions/runs/50959212441) | 1／1 | `intl402/supportedLocalesOf-consistent-with-resolvedOptions.js` 在原 10 秒时限内用时 7.176 秒 |
+| [Test262 全量运行](https://github.com/phonowell/type-ahk/actions/runs/51521973147) | 39,643／39,977（99.16%） | 333 条结果不符，1 条超时，工作流报告失败 |
+| [超时用例单独复测](https://github.com/phonowell/type-ahk/actions/runs/51523515412) | 1／1 | `language/comments/S7.4_A5.js` 在原 10 秒时限内用时 4.821 秒 |
 | 非暂缓用例，含复测 | **39,644／39,644** | 按用例路径去重，覆盖全部非暂缓用例 |
 
 333 条结果不符的用例与 `5c0cfde` 的失败路径一致，涉及独立 Realm 175 条、跨 agent 操作 112 条、动态 `eval` 44 条和动态 `Function` 2 条。覆盖率仅描述固定语料。迁移项目时仍需验证 Promise 任务顺序、弱引用回收、动态正则语法、内置对象子类和反射，以及时区与国际化行为。

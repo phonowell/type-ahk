@@ -134,7 +134,7 @@ pnpm exec type-ahk src/main.ts --exe -o app.exe
 
 type-ahk 已基本实现严格模式和 ES 模块下的现代 TypeScript 核心语言特性及 ECMAScript 2024 运行时语义。TypeScript 6.0.3 合规语料中，符合项目编译条件的 1,212 条用例全部编译通过。
 
-在修订 `96066b6` 验证的 39,977 条 Test262 适用用例中，除四类暂缓能力涉及的 333 条外，其余 **39,644 条均已在 Windows 上通过验证**，其中 1 条经单独复测通过。暂缓范围为运行时生成源码的 `eval`、动态 `Function` 构造、跨 agent 共享内存与原子同步，以及独立 Realm。语料之外仍有已知限制。 [语法覆盖](docs/syntax-coverage.zh.md) · [运行时结果与限制](docs/runtime-coverage.zh.md) · [验收规范](specs/README.zh.md)
+Windows 候选版本 `1c00694` 在单项复测后通过了 39,977 条适用 Test262 用例中的 39,644 条。其余 333 条涉及动态生成代码、跨 agent 同步和独立 Realm。[语法覆盖](docs/syntax-coverage.zh.md) · [运行时结果与限制](docs/runtime-coverage.zh.md) · [验收规范](specs/README.zh.md)
 
 编译器使用固定的严格 TypeScript 检查规则，从入口就近读取 `tsconfig.json` 中的项目路径和别名，也可用 `-p` 选用其他配置。
 
@@ -143,6 +143,8 @@ type-ahk 已基本实现严格模式和 ES 模块下的现代 TypeScript 核心�
 模块解析和依赖类型信息的转换属于 TypeScript 前端。AutoHotkey 目标表示和代码生成由后端负责。在 Windows、macOS 和 Linux 上都可以用 Node.js 编译脚本。
 
 ## 基准测试
+
+编译器跨模块分析属性访问，按需打包内建方法和国际化数据。动态键和反射可能使脚本保留更多代码。[裁剪规则](specs/149-automatic-intrinsic-demand.md)
 
 符合条件的数值函数和固定次数的标量循环会在支持的 Windows x64 环境中自动执行原生代码。生成脚本保留 AutoHotkey 实现以供回退。 [原生数值优化](specs/098-native-numeric-functions.md)
 

@@ -6,12 +6,12 @@ The strict TypeScript conformance corpus measures compilation. The Windows runti
 
 ## Windows acceptance and Test262 baseline
 
-[Revision `09de2ca`](https://github.com/phonowell/type-ahk/actions/runs/50970710339) passed Windows acceptance. The Test262 figures below come from the earlier revision `96066b6`. The pinned corpus uses strict scripts and ES modules. The table preserves the full run and reports the rerun separately.
+The [Windows comparison](benchmark-data/windows-ao-test262-ae.json) covers candidate `1c00694` and Test262 revision `44cb921`. The release workflow runs Windows project acceptance separately. It skips the full corpus by default.
 
 | Scope | Passed | Details |
 | --- | ---: | --- |
-| [Full Test262 run](https://github.com/phonowell/type-ahk/actions/runs/50957716489) | 39,643 of 39,977 (99.16%) | 333 unexpected outcomes and one timeout caused the workflow to report failure |
-| [Isolated rerun](https://github.com/phonowell/type-ahk/actions/runs/50959212441) | 1 of 1 | `intl402/supportedLocalesOf-consistent-with-resolvedOptions.js` finished in 7.176 seconds under the original 10-second limit |
+| [Full Test262 run](https://github.com/phonowell/type-ahk/actions/runs/51521973147) | 39,643 of 39,977 (99.16%) | 333 unexpected outcomes and one timeout caused the workflow to report failure |
+| [Isolated rerun](https://github.com/phonowell/type-ahk/actions/runs/51523515412) | 1 of 1 | `language/comments/S7.4_A5.js` finished in 4.821 seconds under the original 10-second limit |
 | Non-deferred cases including the rerun | **39,644 of 39,644** | All non-deferred paths passed, counting each path once |
 
 The 333 unexpected outcomes match the failing paths at `5c0cfde`. They cover separate realms (175), cross-agent operations (112), dynamic `eval` (44) and dynamic `Function` (2). These results apply only to the pinned corpus. Projects may still need to verify Promise job ordering, weak collection garbage collection, dynamic RegExp syntax, built-in subclassing and reflection, time zones and internationalization.
