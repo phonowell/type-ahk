@@ -260,6 +260,38 @@ jobs:
           name: type-ahk-js-windows-x64
           path: ${{ runner.temp }}/type-ahk-js/Release/type-ahk-js.dll
           if-no-files-found: error
+      - name: Build parent revision for paired compute samples
+        if: inputs.benchmark_compare
+        shell: pwsh
+        run: |
+          git fetch --depth=2 origin $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git worktree add --detach .cache/benchmark-base HEAD~1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Set-Location .cache/benchmark-base
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "TYPE_AHK_BASELINE_REVISION=$(git rev-parse HEAD)" >> $env:GITHUB_ENV
+          "TYPE_AHK_BASELINE_CLI=$((Resolve-Path dist/cli.js).Path)" >> $env:GITHUB_ENV
+      - name: Build fixed optimization reference
+        if: inputs.benchmark_compare || inputs.benchmark_scenarios
+        shell: pwsh
+        run: |
+          $revision = node --input-type=module -e "import {origin} from './benchmark/optimization.js'; console.log(origin)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git fetch --depth=1 origin $revision
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git worktree add --detach .cache/benchmark-origin $revision
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Set-Location .cache/benchmark-origin
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "TYPE_AHK_ORIGIN_REVISION=$(git rev-parse HEAD)" >> $env:GITHUB_ENV
+          "TYPE_AHK_ORIGIN_CLI=$((Resolve-Path dist/cli.js).Path)" >> $env:GITHUB_ENV
       - name: Collect Windows benchmark
         if: inputs.benchmark || inputs.benchmark_compare || inputs.benchmark_scenarios
         shell: pwsh

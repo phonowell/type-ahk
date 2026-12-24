@@ -1,3 +1,4 @@
+import { score } from './optimization.js'
 import assert from 'node:assert/strict'
 import { readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -20,22 +21,24 @@ async function runNumericFunctions({ fixtures, report, cliBuild, ahk, parseMeasu
   const entry = join(fixtures, 'numeric-functions.ts')
   const script = join(fixtures, 'numeric-functions.ahk')
   const nodeScript = emitNode(fixtures, 'numeric-functions')
-  cliBuild(entry, script, ['--native-numbers'])
-  const common = ['/ErrorStdOut=UTF-8', script]
-  const enabled = { ...process.env, TYPE_AHK_DISABLE_NATIVE_NUMBERS: '0' }
-  const disabled = { ...enabled, TYPE_AHK_DISABLE_NATIVE_NUMBERS: '1' }
+  cliBuild(entry, script)
   const variants = [
-    { name: 'native', command: ahk, args: common, env: enabled, samples: new Map() },
-    { name: 'interpreted', command: ahk, args: common, env: disabled, samples: new Map() },
-    { name: 'node', command: process.execPath, args: [nodeScript], env: enabled, samples: new Map() },
+    { name: 'native', command: ahk, args: ['/ErrorStdOut=UTF-8', script], samples: new Map() },
+    { name: 'node', command: process.execPath, args: [nodeScript], samples: new Map() },
   ]
+  const baseline = process.env.TYPE_AHK_BASELINE_CLI
+  if (baseline) {
+    const previous = join(fixtures, 'numeric-functions-baseline.ahk')
+    cliBuild(entry, previous, [], resolve(baseline))
+    variants.push({ name: 'baseline', command: ahk, args: ['/ErrorStdOut=UTF-8', previous], samples: new Map() })
+  }
   const metrics = ['cold-energy-ms', 'energy-ms', 'recurrence-ms', 'grid-ms', 'byte-scan-ms']
   const { samples, warmups, idleSeconds } = report.options
   console.log('Compare numeric functions on runtime-provided inputs')
   for (let index = 0; index < samples + warmups; index++) {
     for (let offset = 0; offset < variants.length; offset++) {
       const variant = variants[(index + offset) % variants.length]
-      const output = parseMeasurements(run(variant.command, [...variant.args, String(17 + index % 7)], { env: variant.env }))
+      const output = parseMeasurements(run(variant.command, [...variant.args, String(17 + index % 7)]))
       assert.equal(output.size, metrics.length)
       for (const metric of metrics) {
         const sample = output.get(metric)
@@ -49,14 +52,10 @@ async function runNumericFunctions({ fixtures, report, cliBuild, ahk, parseMeasu
   for (const { name, samples: values } of variants) {
     for (const [metric, measurements] of values) record(report, 'numeric-functions-' + name, metric, 'ms', measurements)
   }
-  const deployment = statSync(script).size + statSync(join(fixtures, 'clock.ahk')).size
-  record(report, 'numeric-functions-native', 'script-deployment', 'bytes', [deployment])
-  const standard = join(fixtures, 'numeric-functions-standard.ahk')
-  cliBuild(entry, standard)
-  record(report, 'numeric-functions-standard', 'script-deployment', 'bytes',
-    [statSync(standard).size + statSync(join(fixtures, 'clock.ahk')).size])
-  for (const variant of variants.slice(0, 2)) {
-    const resident = start(ahk, [...common, '19', 'hold'], variant.env)
+  for (const variant of variants.filter(v => v.command === ahk)) {
+    record(report, 'numeric-functions-' + variant.name, 'script-deployment', 'bytes',
+      [statSync(variant.args[1]).size + statSync(join(fixtures, 'clock.ahk')).size])
+    const resident = start(ahk, [...variant.args, '19', 'hold'])
     try {
       await resident.ready()
       const resource = readResources(native, fixtures, resident, idleSeconds * 1000)
@@ -100,9 +99,9 @@ export async function compareRuntimes({ fixtures, report, cliBuild, ahk, native,
   ]
   const baseline = process.env.TYPE_AHK_BASELINE_CLI
   if (baseline) {
-    const generated = types.at(-1)
+    report.environment.baselineRevision = process.env.TYPE_AHK_BASELINE_REVISION
     types.push({
-      ...generated,
+      ...types.at(-1),
       name: 'type-ahk-baseline',
       build(name) {
         const output = join(fixtures, name + '-baseline.ahk')
@@ -111,13 +110,27 @@ export async function compareRuntimes({ fixtures, report, cliBuild, ahk, native,
       },
     })
   }
+  if (process.env.TYPE_AHK_ORIGIN_CLI) {
+    report.environment.originRevision = process.env.TYPE_AHK_ORIGIN_REVISION
+    types.push({
+      ...types.find(v => v.name === 'type-ahk'),
+      name: 'type-ahk-origin',
+      build(name) {
+        const output = join(fixtures, name + '-origin.ahk')
+        cliBuild(join(fixtures, name + '.ts'), output, [], resolve(process.env.TYPE_AHK_ORIGIN_CLI))
+        return output
+      },
+    })
+  }
+  report.rotation = types.map(v => v.name)
   const bytes = (path) => statSync(path).size
   const { samples, warmups, idleSeconds } = report.options
   const metrics = ['loop-ms', 'array-ms', 'map-ms']
   const workloadMetrics = {
     compute: metrics,
     'compute-mixed': metrics,
-    'map-phases': ['insert-ms', 'update-ms', 'hit-ms', 'miss-ms', 'delete-ms'],
+    'array-changing': ['array-ms'],
+    'map-phases': ['insert-ms', 'update-ms', 'hit-ms', 'miss-ms', 'delete-ms', 'churn-ms', 'scan-ms'],
   }
   const workloads = Object.keys(workloadMetrics)
   const variants = types.map(({ build, args, ...variant }) => {
@@ -138,8 +151,11 @@ export async function compareRuntimes({ fixtures, report, cliBuild, ahk, native,
     }
   })
 
-  // Exercise an odd prime length outside the timed distribution.
+  // Exercise held-out lengths outside the timed distribution.
   for (const variant of variants) {
+    const changing = parseMeasurements(run(variant.executable, [...variant.compute['array-changing'], '137']))
+    assert.equal(changing.size, 1)
+    assert.equal(changing.get('array-ms')?.length, 1, 'Missing changing-array validation/' + variant.name)
     const output = parseMeasurements(run(variant.executable, [...variant.compute['map-phases'], '137']))
     assert.equal(output.size, workloadMetrics['map-phases'].length)
     for (const metric of workloadMetrics['map-phases']) {
@@ -171,10 +187,15 @@ export async function compareRuntimes({ fixtures, report, cliBuild, ahk, native,
       }
     }
   }
+  const reference = variants.find(v => v.name === 'type-ahk-baseline')
   for (const variant of variants) {
     for (const [workload, metricsByName] of Object.entries(variant.samples)) {
       for (const [metric, values] of Object.entries(metricsByName)) {
         record(report, workload + '-' + variant.name, metric, 'ms', values)
+        if (reference && variant.name === 'type-ahk' && values.every(value => value > 0)) {
+          const paired = values.map((value, i) => reference.samples[workload][metric][i] / value)
+          record(report, workload + '-' + variant.name, metric + '-speedup', 'x', paired)
+        }
       }
     }
     const workload = 'resident-' + variant.name
@@ -193,4 +214,5 @@ export async function compareRuntimes({ fixtures, report, cliBuild, ahk, native,
       await resident.stop()
     }
   }
+  report.optimization = score(report)
 }

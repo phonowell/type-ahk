@@ -32,3 +32,13 @@ When comparing correct implementations with similar deployment sizes, prefer the
 | BM10 | Window selection and GUI event workloads run on the Windows test desktop in handwritten AHK and generated artifacts. They address only fixture windows, verify the foreground window or the resulting control text, and report operation latency as well as whole-process latency. |
 | BM11 | Adapted workloads record the upstream source version. Temporary files and loopback servers are owned by the suite and cleaned up on failure. Deployment bytes count the scripts and support files that each implementation uses. |
 | BM12 | Compare Map insertion, overwrite, successful lookup, unsuccessful lookup and deletion separately with permuted integer, fractional and string keys. All variants verify contents and counts outside timed sections. An odd-sized validation round must pass without contributing samples. Preserve existing aggregate workloads. |
+
+In --compare, CI automatically builds the parent revision for paired samples.
+Rotate the default builds on the same runner, checking every checksum and
+recording deployment bytes, individual samples and paired speed ratios after warmup.
+
+BM13. Extend the Map phases with one rolling working set. Time eviction and
+reinsertion separately from repeated traversal after turnover. Keep cardinality
+fixed, verify final contents and all visit counts and checksums, and use an
+odd held-out capacity. The handwritten reference may use unordered traversal
+for the order-independent sum. Validate live iterator order in Windows acceptance.

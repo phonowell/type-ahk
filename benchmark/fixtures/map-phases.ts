@@ -54,3 +54,32 @@ BenchReport('update-ms', update)
 BenchReport('hit-ms', hit)
 BenchReport('miss-ms', miss)
 BenchReport('delete-ms', remove)
+
+// A bounded cache keeps the same live size while entries turn over.
+const capacity = seed > 100 ? 47 : 128
+const rounds = capacity * 32 + seed
+const cache = new Map<number, number>()
+for (let i = 0; i < capacity; i++) cache.set(i, i)
+start = BenchNow()
+for (let i = 0; i < rounds; i++) {
+  cache.delete(i)
+  cache.set(i + capacity, i + capacity)
+}
+const churn = BenchNow() - start
+BenchAssert(cache.size === capacity)
+for (let i = rounds; i < rounds + capacity; i++) BenchAssert(cache.get(i) === i)
+
+let visited = 0
+let checksum = 0
+start = BenchNow()
+for (let pass = 0; pass < 32; pass++) {
+  cache.forEach((value, key) => {
+    checksum += key + value
+    visited++
+  })
+}
+const scan = BenchNow() - start
+BenchAssert(visited === capacity * 32)
+BenchAssert(checksum === visited * (2 * rounds + capacity - 1))
+BenchReport('churn-ms', churn)
+BenchReport('scan-ms', scan)

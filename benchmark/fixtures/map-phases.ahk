@@ -62,3 +62,35 @@ BenchReport("update-ms", updateTime)
 BenchReport("hit-ms", hitTime)
 BenchReport("miss-ms", missTime)
 BenchReport("delete-ms", deleteTime)
+
+capacity := seed > 100 ? 47 : 128
+rounds := capacity * 32 + seed
+cache := Map()
+Loop capacity
+    cache[A_Index - 1] := A_Index - 1
+start := BenchNow()
+Loop rounds {
+    i := A_Index - 1
+    cache.Delete(i)
+    cache[i + capacity] := i + capacity
+}
+churn := BenchNow() - start
+BenchAssert(cache.Count = capacity)
+Loop capacity {
+    i := rounds + A_Index - 1
+    BenchAssert(cache[i] = i)
+}
+visited := 0
+checksum := 0
+start := BenchNow()
+Loop 32 {
+    for k, v in cache {
+        checksum += k + v
+        visited++
+    }
+}
+scan := BenchNow() - start
+BenchAssert(visited = capacity * 32)
+BenchAssert(checksum = visited * (2 * rounds + capacity - 1))
+BenchReport("churn-ms", churn)
+BenchReport("scan-ms", scan)

@@ -1,3 +1,4 @@
+import { pairedLatency, origin } from './optimization.js'
 import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -55,7 +56,9 @@ export async function benchmarkScenarios({ report, cliBuild, ahk, native, fixtur
 
 async function measureScenarios({ report, cliBuild, ahk, native, fixtures, start, readResources, packager, support, endpoint }) {
   const { samples, warmups, idleSeconds } = report.options
-  const baseline = process.env.TYPE_AHK_BASELINE_CLI
+  const baseline = process.env.TYPE_AHK_ORIGIN_CLI || process.env.TYPE_AHK_BASELINE_CLI
+  if (baseline) report.environment.baselineRevision = process.env.TYPE_AHK_ORIGIN_CLI
+    ? process.env.TYPE_AHK_ORIGIN_REVISION : process.env.TYPE_AHK_BASELINE_REVISION
   report.scenarios = {
     measuredSeeds, validationSeed,
     workloads: scenarios.map(({ name, sizes, upstream }) => ({ name, sizes, ...(upstream && { upstream }) })),
@@ -110,6 +113,9 @@ async function measureScenarios({ report, cliBuild, ahk, native, fixtures, start
       const built = cliBuild(entry, script, [], compiler)
       const scriptSize = built.bytes + helpers.reduce((sum, path) => sum + statSync(path).size, 0)
       const workload = name + '-' + variant
+      record(report, workload, 'cli-wall', 'ms', [built.wallMs])
+      record(report, workload, 'cli-cpu', 'ms', [built.cpuMs])
+      if (built.peakRssKiB > 0) record(report, workload, 'cli-peak-rss', 'KiB', [built.peakRssKiB])
       record(report, workload, 'script-payload', 'bytes', [scriptSize])
       let command = ahk
       let args = [errorOutput, script]
@@ -173,4 +179,22 @@ async function measureScenarios({ report, cliBuild, ahk, native, fixtures, start
       }
     }
   }
+  report.scenarios.latency = scenarioLatency(report)
+}
+
+// Derive the denominator from the workload registry even for a partial
+// report. A missing workload cannot silently shrink the comparison.
+export function scenarioLatency(report) {
+  const rows = [], missing = []
+  if (report.environment.baselineRevision !== origin) missing.push('origin')
+  for (const { name, sizes, timer } of scenarios) {
+    for (const size of sizes) {
+      for (const metric of timer ? ['process-to-exit', 'dispatch'] : ['process-to-exit']) {
+        const row = pairedLatency(report, name + '-type-ahk', metric + '-' + size)
+        if (row) rows.push(row)
+        else missing.push(name + '/' + metric + '-' + size)
+      }
+    }
+  }
+  return { rows, missing }
 }
