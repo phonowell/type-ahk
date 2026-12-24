@@ -1,0 +1,2389 @@
+{
+  "reference": "fd363bd014a1377295e9dcc91bc474e5850f7958",
+  "rows": [
+    {
+      "name": "probe/map",
+      "from": {
+        "bytes": 415511,
+        "definitions": 574,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 1236,
+        "definitions": 3,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 414275
+    },
+    {
+      "name": "probe/lookup",
+      "from": {
+        "bytes": 416983,
+        "definitions": 576,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 1728,
+        "definitions": 5,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 415255
+    },
+    {
+      "name": "probe/alias",
+      "from": {
+        "bytes": 417780,
+        "definitions": 576,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 10855,
+        "definitions": 29,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 406925
+    },
+    {
+      "name": "probe/dynamic",
+      "from": {
+        "bytes": 417990,
+        "definitions": 576,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 396277,
+        "definitions": 515,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 21713
+    },
+    {
+      "name": "probe/external",
+      "from": {
+        "bytes": 417989,
+        "definitions": 576,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 391742,
+        "definitions": 511,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 26247
+    },
+    {
+      "name": "probe/nested",
+      "from": {
+        "bytes": 416666,
+        "definitions": 576,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 384348,
+        "definitions": 504,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32318
+    },
+    {
+      "name": "probe/species",
+      "from": {
+        "bytes": 418393,
+        "definitions": 578,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 392141,
+        "definitions": 513,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 26252
+    },
+    {
+      "name": "benchmark/fixtures/array-changing.ts",
+      "from": {
+        "bytes": 423684,
+        "definitions": 579,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 15843,
+        "definitions": 34,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 407841
+    },
+    {
+      "name": "benchmark/fixtures/bridge.ts",
+      "from": {
+        "bytes": 474302,
+        "definitions": 635,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 449161,
+        "definitions": 575,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25141
+    },
+    {
+      "name": "benchmark/fixtures/compute-mixed.ts",
+      "from": {
+        "bytes": 436542,
+        "definitions": 590,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 27462,
+        "definitions": 52,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 409080
+    },
+    {
+      "name": "benchmark/fixtures/compute.ts",
+      "from": {
+        "bytes": 432433,
+        "definitions": 582,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 25255,
+        "definitions": 40,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 407178
+    },
+    {
+      "name": "benchmark/fixtures/map-phases.ts",
+      "from": {
+        "bytes": 434394,
+        "definitions": 587,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 409286,
+        "definitions": 525,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25108
+    },
+    {
+      "name": "benchmark/fixtures/numeric-functions.ts",
+      "from": {
+        "bytes": 472800,
+        "definitions": 630,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 447372,
+        "definitions": 569,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25428
+    },
+    {
+      "name": "benchmark/fixtures/resident.ts",
+      "from": {
+        "bytes": 78,
+        "definitions": 0,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 78,
+        "definitions": 0,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 0
+    },
+    {
+      "name": "benchmark/fixtures/scenarios/binary-stream.ts",
+      "from": {
+        "bytes": 416367,
+        "definitions": 574,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 390972,
+        "definitions": 511,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25395
+    },
+    {
+      "name": "benchmark/fixtures/scenarios/child-process.ts",
+      "from": {
+        "bytes": 416381,
+        "definitions": 574,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 390986,
+        "definitions": 511,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25395
+    },
+    {
+      "name": "benchmark/fixtures/scenarios/clipboard-format.ts",
+      "from": {
+        "bytes": 418538,
+        "definitions": 577,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 393430,
+        "definitions": 515,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25108
+    },
+    {
+      "name": "benchmark/fixtures/scenarios/directory-scan.ts",
+      "from": {
+        "bytes": 415704,
+        "definitions": 574,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 383099,
+        "definitions": 501,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32605
+    },
+    {
+      "name": "benchmark/fixtures/scenarios/file-archive.ts",
+      "from": {
+        "bytes": 416371,
+        "definitions": 574,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 383766,
+        "definitions": 501,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32605
+    },
+    {
+      "name": "benchmark/fixtures/scenarios/gui-events.ts",
+      "from": {
+        "bytes": 419629,
+        "definitions": 578,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 394521,
+        "definitions": 516,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25108
+    },
+    {
+      "name": "benchmark/fixtures/scenarios/http-loopback.ts",
+      "from": {
+        "bytes": 416221,
+        "definitions": 574,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 383616,
+        "definitions": 501,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32605
+    },
+    {
+      "name": "benchmark/fixtures/scenarios/timer-burst.ts",
+      "from": {
+        "bytes": 420790,
+        "definitions": 581,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 391335,
+        "definitions": 513,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 29455
+    },
+    {
+      "name": "benchmark/fixtures/scenarios/unicode-log.ts",
+      "from": {
+        "bytes": 421480,
+        "definitions": 580,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 395896,
+        "definitions": 516,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25584
+    },
+    {
+      "name": "benchmark/fixtures/scenarios/window-activation.ts",
+      "from": {
+        "bytes": 416847,
+        "definitions": 574,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 384242,
+        "definitions": 501,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32605
+    },
+    {
+      "name": "examples/counter/main.ts",
+      "from": {
+        "bytes": 4851,
+        "definitions": 13,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 2248,
+        "definitions": 4,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 2603
+    },
+    {
+      "name": "examples/workspace/config/main.ts",
+      "from": {
+        "bytes": 434224,
+        "definitions": 602,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 409939,
+        "definitions": 543,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 24285
+    },
+    {
+      "name": "examples/workspace/main.ts",
+      "from": {
+        "bytes": 455542,
+        "definitions": 590,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 432387,
+        "definitions": 533,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 23155
+    },
+    {
+      "name": "test/fixtures/abstract-equality/main.ts",
+      "from": {
+        "bytes": 421695,
+        "definitions": 576,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 400561,
+        "definitions": 522,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 21134
+    },
+    {
+      "name": "test/fixtures/arithmetic-coercion/main.ts",
+      "from": {
+        "bytes": 433488,
+        "definitions": 576,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 409054,
+        "definitions": 517,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 24434
+    },
+    {
+      "name": "test/fixtures/array-descriptors/main.ts",
+      "from": {
+        "bytes": 556160,
+        "definitions": 724,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 529833,
+        "definitions": 658,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 26327
+    },
+    {
+      "name": "test/fixtures/array-intrinsics/main.ts",
+      "from": {
+        "bytes": 461384,
+        "definitions": 631,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 424565,
+        "definitions": 552,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 36819
+    },
+    {
+      "name": "test/fixtures/array-invariants/main.ts",
+      "from": {
+        "bytes": 433272,
+        "definitions": 580,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 412131,
+        "definitions": 523,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 21141
+    },
+    {
+      "name": "test/fixtures/array-property-methods/main.ts",
+      "from": {
+        "bytes": 484638,
+        "definitions": 634,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 459625,
+        "definitions": 577,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25013
+    },
+    {
+      "name": "test/fixtures/array-search/main.ts",
+      "from": {
+        "bytes": 431731,
+        "definitions": 581,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 406782,
+        "definitions": 520,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 24949
+    },
+    {
+      "name": "test/fixtures/async-disposal/main.ts",
+      "from": {
+        "bytes": 470744,
+        "definitions": 632,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 438840,
+        "definitions": 558,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 31904
+    },
+    {
+      "name": "test/fixtures/async-exception/main.ts",
+      "from": {
+        "bytes": 456471,
+        "definitions": 608,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 431202,
+        "definitions": 545,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25269
+    },
+    {
+      "name": "test/fixtures/async-flow/main.ts",
+      "from": {
+        "bytes": 473985,
+        "definitions": 629,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 446182,
+        "definitions": 562,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 27803
+    },
+    {
+      "name": "test/fixtures/async-generator/main.ts",
+      "from": {
+        "bytes": 534734,
+        "definitions": 628,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 506375,
+        "definitions": 560,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 28359
+    },
+    {
+      "name": "test/fixtures/async-loop/main.ts",
+      "from": {
+        "bytes": 447862,
+        "definitions": 608,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 422593,
+        "definitions": 545,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25269
+    },
+    {
+      "name": "test/fixtures/atomic-integer/main.ts",
+      "from": {
+        "bytes": 494430,
+        "definitions": 670,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 464869,
+        "definitions": 599,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 29561
+    },
+    {
+      "name": "test/fixtures/atomic-waits/main.ts",
+      "from": {
+        "bytes": 495358,
+        "definitions": 675,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 465794,
+        "definitions": 606,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 29564
+    },
+    {
+      "name": "test/fixtures/automation/main.ts",
+      "from": {
+        "bytes": 423463,
+        "definitions": 581,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 394834,
+        "definitions": 514,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 28629
+    },
+    {
+      "name": "test/fixtures/bigint/main.ts",
+      "from": {
+        "bytes": 428848,
+        "definitions": 576,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 403963,
+        "definitions": 516,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 24885
+    },
+    {
+      "name": "test/fixtures/binary-intrinsics/main.ts",
+      "from": {
+        "bytes": 474441,
+        "definitions": 632,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 450467,
+        "definitions": 572,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 23974
+    },
+    {
+      "name": "test/fixtures/bindings-and-tags/main.ts",
+      "from": {
+        "bytes": 442216,
+        "definitions": 609,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 419154,
+        "definitions": 553,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 23062
+    },
+    {
+      "name": "test/fixtures/branches/main.ts",
+      "from": {
+        "bytes": 424769,
+        "definitions": 575,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 399968,
+        "definitions": 513,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 24801
+    },
+    {
+      "name": "test/fixtures/built-in-prototypes/main.ts",
+      "from": {
+        "bytes": 616569,
+        "definitions": 784,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 606115,
+        "definitions": 749,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 10454
+    },
+    {
+      "name": "test/fixtures/byte-arrays/main.ts",
+      "from": {
+        "bytes": 468912,
+        "definitions": 632,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 442683,
+        "definitions": 569,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 26229
+    },
+    {
+      "name": "test/fixtures/callback-lifetime.ts",
+      "from": {
+        "bytes": 4895,
+        "definitions": 13,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 2292,
+        "definitions": 4,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 2603
+    },
+    {
+      "name": "test/fixtures/callbacks.ts",
+      "from": {
+        "bytes": 4859,
+        "definitions": 13,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 2256,
+        "definitions": 4,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 2603
+    },
+    {
+      "name": "test/fixtures/class-method-values/main.ts",
+      "from": {
+        "bytes": 446678,
+        "definitions": 616,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 418811,
+        "definitions": 554,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 27867
+    },
+    {
+      "name": "test/fixtures/class-prototype-mutation/main.ts",
+      "from": {
+        "bytes": 426606,
+        "definitions": 582,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 403451,
+        "definitions": 526,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 23155
+    },
+    {
+      "name": "test/fixtures/class-prototypes/main.ts",
+      "from": {
+        "bytes": 450272,
+        "definitions": 585,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 436744,
+        "definitions": 544,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 13528
+    },
+    {
+      "name": "test/fixtures/classes/main.ts",
+      "from": {
+        "bytes": 425540,
+        "definitions": 581,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 409551,
+        "definitions": 534,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 15989
+    },
+    {
+      "name": "test/fixtures/closed-arrays.ts",
+      "from": {
+        "bytes": 1744,
+        "definitions": 5,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 1744,
+        "definitions": 5,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 0
+    },
+    {
+      "name": "test/fixtures/closures.ts",
+      "from": {
+        "bytes": 4888,
+        "definitions": 13,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 2285,
+        "definitions": 4,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 2603
+    },
+    {
+      "name": "test/fixtures/collection-text/main.ts",
+      "from": {
+        "bytes": 429486,
+        "definitions": 580,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 405152,
+        "definitions": 521,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 24334
+    },
+    {
+      "name": "test/fixtures/collections/main.ts",
+      "from": {
+        "bytes": 425604,
+        "definitions": 579,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 399670,
+        "definitions": 516,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25934
+    },
+    {
+      "name": "test/fixtures/composition/main.ts",
+      "from": {
+        "bytes": 417009,
+        "definitions": 575,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 384504,
+        "definitions": 503,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32505
+    },
+    {
+      "name": "test/fixtures/computed-class-keys/main.ts",
+      "from": {
+        "bytes": 427176,
+        "definitions": 577,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 412565,
+        "definitions": 532,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 14611
+    },
+    {
+      "name": "test/fixtures/computed-import/main.ts",
+      "from": {
+        "bytes": 444691,
+        "definitions": 616,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 419296,
+        "definitions": 553,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25395
+    },
+    {
+      "name": "test/fixtures/construction/main.ts",
+      "from": {
+        "bytes": 517008,
+        "definitions": 680,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 493365,
+        "definitions": 625,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 23643
+    },
+    {
+      "name": "test/fixtures/control-flow/main.ts",
+      "from": {
+        "bytes": 419018,
+        "definitions": 575,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 393623,
+        "definitions": 512,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25395
+    },
+    {
+      "name": "test/fixtures/cyclic-modules/main.ts",
+      "from": {
+        "bytes": 445915,
+        "definitions": 618,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 420419,
+        "definitions": 555,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25496
+    },
+    {
+      "name": "test/fixtures/dataview-metadata/main.ts",
+      "from": {
+        "bytes": 462849,
+        "definitions": 626,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 430211,
+        "definitions": 555,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32638
+    },
+    {
+      "name": "test/fixtures/date-promise-intrinsics/main.ts",
+      "from": {
+        "bytes": 573837,
+        "definitions": 721,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 554386,
+        "definitions": 670,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 19451
+    },
+    {
+      "name": "test/fixtures/date-setter-order/main.ts",
+      "from": {
+        "bytes": 572916,
+        "definitions": 721,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 550404,
+        "definitions": 666,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 22512
+    },
+    {
+      "name": "test/fixtures/declarations/main.ts",
+      "from": {
+        "bytes": 423317,
+        "definitions": 580,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 399576,
+        "definitions": 521,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 23741
+    },
+    {
+      "name": "test/fixtures/disposal/main.ts",
+      "from": {
+        "bytes": 423888,
+        "definitions": 581,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 399630,
+        "definitions": 521,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 24258
+    },
+    {
+      "name": "test/fixtures/dynamic-import/main.ts",
+      "from": {
+        "bytes": 459311,
+        "definitions": 622,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 434362,
+        "definitions": 561,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 24949
+    },
+    {
+      "name": "test/fixtures/error-intrinsics/main.ts",
+      "from": {
+        "bytes": 449752,
+        "definitions": 629,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 423122,
+        "definitions": 557,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 26630
+    },
+    {
+      "name": "test/fixtures/expressions.ts",
+      "from": {
+        "bytes": 985,
+        "definitions": 1,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 985,
+        "definitions": 1,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 0
+    },
+    {
+      "name": "test/fixtures/fixed-path-aliases/main.ts",
+      "from": {
+        "bytes": 468127,
+        "definitions": 644,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 437145,
+        "definitions": 572,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 30982
+    },
+    {
+      "name": "test/fixtures/function-prototype-invocation/main.ts",
+      "from": {
+        "bytes": 744955,
+        "definitions": 889,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 728851,
+        "definitions": 844,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 16104
+    },
+    {
+      "name": "test/fixtures/function-values/main.ts",
+      "from": {
+        "bytes": 5168,
+        "definitions": 13,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 2565,
+        "definitions": 4,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 2603
+    },
+    {
+      "name": "test/fixtures/generator-exception/main.ts",
+      "from": {
+        "bytes": 459222,
+        "definitions": 625,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 426126,
+        "definitions": 549,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 33096
+    },
+    {
+      "name": "test/fixtures/generator-loop/main.ts",
+      "from": {
+        "bytes": 454445,
+        "definitions": 626,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 421226,
+        "definitions": 549,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 33219
+    },
+    {
+      "name": "test/fixtures/generators/main.ts",
+      "from": {
+        "bytes": 455672,
+        "definitions": 629,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 425627,
+        "definitions": 560,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 30045
+    },
+    {
+      "name": "test/fixtures/global-math/main.ts",
+      "from": {
+        "bytes": 433819,
+        "definitions": 583,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 403262,
+        "definitions": 516,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 30557
+    },
+    {
+      "name": "test/fixtures/intl/main.ts",
+      "from": {
+        "bytes": 568590,
+        "definitions": 679,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 553362,
+        "definitions": 634,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 15228
+    },
+    {
+      "name": "test/fixtures/iterable-patterns/main.ts",
+      "from": {
+        "bytes": 462022,
+        "definitions": 630,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 429249,
+        "definitions": 555,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32773
+    },
+    {
+      "name": "test/fixtures/iteration/main.ts",
+      "from": {
+        "bytes": 417393,
+        "definitions": 577,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 391998,
+        "definitions": 514,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25395
+    },
+    {
+      "name": "test/fixtures/iterator-protocols/main.ts",
+      "from": {
+        "bytes": 544330,
+        "definitions": 701,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 524786,
+        "definitions": 648,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 19544
+    },
+    {
+      "name": "test/fixtures/iterator-results/main.ts",
+      "from": {
+        "bytes": 464350,
+        "definitions": 630,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 438604,
+        "definitions": 569,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25746
+    },
+    {
+      "name": "test/fixtures/json-import-attributes/main.ts",
+      "from": {
+        "bytes": 446609,
+        "definitions": 620,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 420864,
+        "definitions": 556,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25745
+    },
+    {
+      "name": "test/fixtures/json-namespace-imports/main.ts",
+      "from": {
+        "bytes": 443439,
+        "definitions": 621,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 410871,
+        "definitions": 549,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32568
+    },
+    {
+      "name": "test/fixtures/keyed-collections/main.ts",
+      "from": {
+        "bytes": 518328,
+        "definitions": 643,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 484880,
+        "definitions": 568,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 33448
+    },
+    {
+      "name": "test/fixtures/lexical-super/main.ts",
+      "from": {
+        "bytes": 458664,
+        "definitions": 635,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 429740,
+        "definitions": 567,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 28924
+    },
+    {
+      "name": "test/fixtures/locations/main.ts",
+      "from": {
+        "bytes": 179,
+        "definitions": 0,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 179,
+        "definitions": 0,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 0
+    },
+    {
+      "name": "test/fixtures/loop-closures/main.ts",
+      "from": {
+        "bytes": 481892,
+        "definitions": 642,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 449893,
+        "definitions": 570,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 31999
+    },
+    {
+      "name": "test/fixtures/loop-resources/main.ts",
+      "from": {
+        "bytes": 476524,
+        "definitions": 632,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 447542,
+        "definitions": 563,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 28982
+    },
+    {
+      "name": "test/fixtures/math-intrinsics/main.ts",
+      "from": {
+        "bytes": 429157,
+        "definitions": 582,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 397812,
+        "definitions": 512,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 31345
+    },
+    {
+      "name": "test/fixtures/member-updates/main.ts",
+      "from": {
+        "bytes": 465390,
+        "definitions": 631,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 448993,
+        "definitions": 579,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 16397
+    },
+    {
+      "name": "test/fixtures/module-namespace/main.ts",
+      "from": {
+        "bytes": 449574,
+        "definitions": 624,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 429033,
+        "definitions": 564,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 20541
+    },
+    {
+      "name": "test/fixtures/modules/main.ts",
+      "from": {
+        "bytes": 416007,
+        "definitions": 574,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 390612,
+        "definitions": 511,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25395
+    },
+    {
+      "name": "test/fixtures/native-numeric/main.ts",
+      "from": {
+        "bytes": 491154,
+        "definitions": 638,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 465446,
+        "definitions": 579,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25708
+    },
+    {
+      "name": "test/fixtures/native/main.ts",
+      "from": {
+        "bytes": 415733,
+        "definitions": 574,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 390338,
+        "definitions": 511,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25395
+    },
+    {
+      "name": "test/fixtures/nullish/main.ts",
+      "from": {
+        "bytes": 421017,
+        "definitions": 577,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 396018,
+        "definitions": 516,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 24999
+    },
+    {
+      "name": "test/fixtures/number-special/main.ts",
+      "from": {
+        "bytes": 453243,
+        "definitions": 596,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 437367,
+        "definitions": 543,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 15876
+    },
+    {
+      "name": "test/fixtures/object-intrinsics/main.ts",
+      "from": {
+        "bytes": 421801,
+        "definitions": 577,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 389583,
+        "definitions": 506,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32218
+    },
+    {
+      "name": "test/fixtures/object-methods/main.ts",
+      "from": {
+        "bytes": 429537,
+        "definitions": 580,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 410711,
+        "definitions": 529,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 18826
+    },
+    {
+      "name": "test/fixtures/object-promise/main.ts",
+      "from": {
+        "bytes": 458084,
+        "definitions": 617,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 439521,
+        "definitions": 562,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 18563
+    },
+    {
+      "name": "test/fixtures/object-prototypes/main.ts",
+      "from": {
+        "bytes": 638543,
+        "definitions": 828,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 623307,
+        "definitions": 782,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 15236
+    },
+    {
+      "name": "test/fixtures/object-string-prototypes/main.ts",
+      "from": {
+        "bytes": 470311,
+        "definitions": 619,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 444108,
+        "definitions": 554,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 26203
+    },
+    {
+      "name": "test/fixtures/optional-member-calls/main.ts",
+      "from": {
+        "bytes": 448058,
+        "definitions": 608,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 424835,
+        "definitions": 551,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 23223
+    },
+    {
+      "name": "test/fixtures/own-property-observation/main.ts",
+      "from": {
+        "bytes": 472957,
+        "definitions": 630,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 452628,
+        "definitions": 576,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 20329
+    },
+    {
+      "name": "test/fixtures/parameters/main.ts",
+      "from": {
+        "bytes": 424567,
+        "definitions": 584,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 398574,
+        "definitions": 520,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25993
+    },
+    {
+      "name": "test/fixtures/patterns/main.ts",
+      "from": {
+        "bytes": 422532,
+        "definitions": 581,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 397424,
+        "definitions": 519,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25108
+    },
+    {
+      "name": "test/fixtures/private-members/main.ts",
+      "from": {
+        "bytes": 437408,
+        "definitions": 581,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 421463,
+        "definitions": 533,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 15945
+    },
+    {
+      "name": "test/fixtures/project-dynamic-imports/main.ts",
+      "from": {
+        "bytes": 464482,
+        "definitions": 643,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 433500,
+        "definitions": 571,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 30982
+    },
+    {
+      "name": "test/fixtures/property-descriptors/main.ts",
+      "from": {
+        "bytes": 431706,
+        "definitions": 583,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 412265,
+        "definitions": 529,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 19441
+    },
+    {
+      "name": "test/fixtures/property-enumeration/main.ts",
+      "from": {
+        "bytes": 484843,
+        "definitions": 662,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 457907,
+        "definitions": 602,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 26936
+    },
+    {
+      "name": "test/fixtures/proxy/main.ts",
+      "from": {
+        "bytes": 458983,
+        "definitions": 601,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 443974,
+        "definitions": 556,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 15009
+    },
+    {
+      "name": "test/fixtures/record-integrity/main.ts",
+      "from": {
+        "bytes": 423561,
+        "definitions": 576,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 395877,
+        "definitions": 509,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 27684
+    },
+    {
+      "name": "test/fixtures/record-operations/main.ts",
+      "from": {
+        "bytes": 444122,
+        "definitions": 590,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 430513,
+        "definitions": 550,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 13609
+    },
+    {
+      "name": "test/fixtures/regex/main.ts",
+      "from": {
+        "bytes": 438142,
+        "definitions": 580,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 405978,
+        "definitions": 509,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32164
+    },
+    {
+      "name": "test/fixtures/regexp-backreferences/main.ts",
+      "from": {
+        "bytes": 420815,
+        "definitions": 575,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 388210,
+        "definitions": 502,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32605
+    },
+    {
+      "name": "test/fixtures/regexp-protocols/main.ts",
+      "from": {
+        "bytes": 630953,
+        "definitions": 596,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 615854,
+        "definitions": 547,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 15099
+    },
+    {
+      "name": "test/fixtures/registry-javascript/main.ts",
+      "from": {
+        "bytes": 481838,
+        "definitions": 633,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 449200,
+        "definitions": 562,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32638
+    },
+    {
+      "name": "test/fixtures/relational-comparison/main.ts",
+      "from": {
+        "bytes": 423861,
+        "definitions": 578,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 401069,
+        "definitions": 520,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 22792
+    },
+    {
+      "name": "test/fixtures/resizable-buffers/main.ts",
+      "from": {
+        "bytes": 482773,
+        "definitions": 643,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 455215,
+        "definitions": 579,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 27558
+    },
+    {
+      "name": "test/fixtures/runtime-classes/main.ts",
+      "from": {
+        "bytes": 463873,
+        "definitions": 623,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 447972,
+        "definitions": 576,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 15901
+    },
+    {
+      "name": "test/fixtures/runtime-data/main.ts",
+      "from": {
+        "bytes": 569225,
+        "definitions": 711,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 550999,
+        "definitions": 659,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 18226
+    },
+    {
+      "name": "test/fixtures/scalar-constructors/main.ts",
+      "from": {
+        "bytes": 422130,
+        "definitions": 575,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 394159,
+        "definitions": 507,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 27971
+    },
+    {
+      "name": "test/fixtures/script-globals/main.ts",
+      "from": {
+        "bytes": 621273,
+        "definitions": 825,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 604534,
+        "definitions": 774,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 16739
+    },
+    {
+      "name": "test/fixtures/sparse-arrays/main.ts",
+      "from": {
+        "bytes": 531902,
+        "definitions": 636,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 511380,
+        "definitions": 582,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 20522
+    },
+    {
+      "name": "test/fixtures/standard-decorators/main.ts",
+      "from": {
+        "bytes": 468182,
+        "definitions": 592,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 452307,
+        "definitions": 546,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 15875
+    },
+    {
+      "name": "test/fixtures/strict-arguments/main.ts",
+      "from": {
+        "bytes": 437843,
+        "definitions": 609,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 405464,
+        "definitions": 537,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32379
+    },
+    {
+      "name": "test/fixtures/super-writes/main.ts",
+      "from": {
+        "bytes": 424216,
+        "definitions": 579,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 409038,
+        "definitions": 532,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 15178
+    },
+    {
+      "name": "test/fixtures/suspended-branches/main.ts",
+      "from": {
+        "bytes": 468021,
+        "definitions": 627,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 434743,
+        "definitions": 550,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 33278
+    },
+    {
+      "name": "test/fixtures/suspended-classes/main.ts",
+      "from": {
+        "bytes": 466423,
+        "definitions": 634,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 440987,
+        "definitions": 567,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25436
+    },
+    {
+      "name": "test/fixtures/suspended-decorator.ts",
+      "from": {
+        "bytes": 456248,
+        "definitions": 641,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 423149,
+        "definitions": 564,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 33099
+    },
+    {
+      "name": "test/fixtures/suspended-destructuring/main.ts",
+      "from": {
+        "bytes": 489563,
+        "definitions": 639,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 456278,
+        "definitions": 562,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 33285
+    },
+    {
+      "name": "test/fixtures/suspended-enumeration/main.ts",
+      "from": {
+        "bytes": 454087,
+        "definitions": 628,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 421127,
+        "definitions": 553,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 32960
+    },
+    {
+      "name": "test/fixtures/suspended-expression/main.ts",
+      "from": {
+        "bytes": 493080,
+        "definitions": 631,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 459851,
+        "definitions": 557,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 33229
+    },
+    {
+      "name": "test/fixtures/suspended-iterator/main.ts",
+      "from": {
+        "bytes": 463537,
+        "definitions": 624,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 430448,
+        "definitions": 548,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 33089
+    },
+    {
+      "name": "test/fixtures/symbol-intrinsics/main.ts",
+      "from": {
+        "bytes": 420522,
+        "definitions": 576,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 392997,
+        "definitions": 510,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 27525
+    },
+    {
+      "name": "test/fixtures/thenables/main.ts",
+      "from": {
+        "bytes": 449679,
+        "definitions": 607,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 426227,
+        "definitions": 549,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 23452
+    },
+    {
+      "name": "test/fixtures/top-level-await/main.ts",
+      "from": {
+        "bytes": 443902,
+        "definitions": 618,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 419547,
+        "definitions": 556,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 24355
+    },
+    {
+      "name": "test/fixtures/tree-shaking.ts",
+      "from": {
+        "bytes": 426285,
+        "definitions": 582,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 17878,
+        "definitions": 39,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 408407
+    },
+    {
+      "name": "test/fixtures/typed-array-elements/main.ts",
+      "from": {
+        "bytes": 476226,
+        "definitions": 630,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 456823,
+        "definitions": 578,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 19403
+    },
+    {
+      "name": "test/fixtures/typed-array-intrinsics/main.ts",
+      "from": {
+        "bytes": 486838,
+        "definitions": 631,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 463375,
+        "definitions": 575,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 23463
+    },
+    {
+      "name": "test/fixtures/unicode-regex/main.ts",
+      "from": {
+        "bytes": 472822,
+        "definitions": 578,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 446858,
+        "definitions": 516,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25964
+    },
+    {
+      "name": "test/fixtures/unresolved-identifiers/main.ts",
+      "from": {
+        "bytes": 419200,
+        "definitions": 578,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 394092,
+        "definitions": 516,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25108
+    },
+    {
+      "name": "test/fixtures/uri/main.ts",
+      "from": {
+        "bytes": 619738,
+        "definitions": 823,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 600434,
+        "definitions": 768,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 19304
+    },
+    {
+      "name": "test/fixtures/value-operators/main.ts",
+      "from": {
+        "bytes": 487865,
+        "definitions": 618,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 466837,
+        "definitions": 563,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 21028
+    },
+    {
+      "name": "test/fixtures/weak-collections/main.ts",
+      "from": {
+        "bytes": 468748,
+        "definitions": 654,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 432635,
+        "definitions": 575,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 36113
+    },
+    {
+      "name": "test/fixtures/weak-references/main.ts",
+      "from": {
+        "bytes": 451938,
+        "definitions": 639,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 430019,
+        "definitions": 578,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 21919
+    },
+    {
+      "name": "test/fixtures/webview/main.ts",
+      "from": {
+        "bytes": 696002,
+        "definitions": 628,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "to": {
+        "bytes": 670439,
+        "definitions": 564,
+        "duplicate": [],
+        "unresolved": []
+      },
+      "saved": 25563
+    }
+  ]
+}

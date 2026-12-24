@@ -1,0 +1,50 @@
+{
+  "revisions": [
+    "672a09c7345d102a81204e01fb3c6632efd0e8ac",
+    "ca9db487d873e79515d08371e029c1b7fa3151a2"
+  ],
+  "platform": "darwin",
+  "node": "v26.8.1",
+  "identicalScripts": {
+    "benchmark/fixtures/scenarios/file-archive.ts": {
+      "bytes": 432689,
+      "sha256": "774519061b5d893e5181bb36caab6e890a22a459c79c33bbcfc6498603cbea8b"
+    },
+    "benchmark/fixtures/scenarios/unicode-log.ts": {
+      "bytes": 437798,
+      "sha256": "59f2b8a96bb564d1511e22f7cec746e7f88c0bb72f7cdf15f30004681aa06887"
+    },
+    "benchmark/fixtures/scenarios/clipboard-format.ts": {
+      "bytes": 434856,
+      "sha256": "214519c23f0221b607fe6f054b9b44149f25fceabb09dd112c3b993636b245d7"
+    },
+    "benchmark/fixtures/scenarios/timer-burst.ts": {
+      "bytes": 437164,
+      "sha256": "c124b6defe53fb0a72593bda00632ca5be0cd1ee76e844ff731def336fc4fed8"
+    },
+    "benchmark/fixtures/scenarios/directory-scan.ts": {
+      "bytes": 432091,
+      "sha256": "fe67632ecc60058add668ade3b5b6a583243649cca3d79fbcb9a69436ecf31b8"
+    },
+    "benchmark/fixtures/scenarios/child-process.ts": {
+      "bytes": 432699,
+      "sha256": "0b408b1ffe80a6830e435c17b99e170e78207680a380a1eda8277313bcaaaeb7"
+    },
+    "benchmark/fixtures/scenarios/binary-stream.ts": {
+      "bytes": 432754,
+      "sha256": "58660df7cd421daa3775bc2cd12f2e4db8552534b7b175f93df446701fc7fe4c"
+    },
+    "benchmark/fixtures/scenarios/http-loopback.ts": {
+      "bytes": 432608,
+      "sha256": "9e493cd2d42610d08796f585638bcbd3d91750276dcd3662490ae91bb1070bed"
+    },
+    "benchmark/fixtures/scenarios/window-activation.ts": {
+      "bytes": 433290,
+      "sha256": "f6288df9e8031a27635e1f1197080952cf6c86bd289a9ed54e946e58cd28ea30"
+    },
+    "benchmark/fixtures/scenarios/gui-events.ts": {
+      "bytes": 436072,
+      "sha256": "b92f7acf285c49f100e256cb47c0ee5ef9343c205c47f5e47b465ea3b480d9f6"
+    }
+  }
+}

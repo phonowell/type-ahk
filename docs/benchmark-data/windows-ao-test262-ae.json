@@ -1,0 +1,67 @@
+{
+  "reference": "5c0cfde94f6a16f86fe37c26849ac28e1a1301b5",
+  "referenceRun": 50806431886,
+  "priorPassed": 39644,
+  "candidate": "1c006940045f6cf73b92025460ddb27b25184642",
+  "candidateRun": 51521973147,
+  "summary": {
+    "revision": "44cb9212bee64bec2775f53af2c988662818eb66",
+    "files": 52507,
+    "applicable": 39977,
+    "passed": 39643,
+    "percentage": 99.16451959876929,
+    "counts": {
+      "passed": 39643,
+      "excluded": 12244,
+      "unexpected outcome": 333,
+      "fixture": 286,
+      "execution failure": 1
+    }
+  },
+  "missing": [],
+  "added": [],
+  "scopeChanges": [],
+  "changes": [
+    {
+      "path": "language/comments/S7.4_A5.js",
+      "prior": "passed",
+      "candidate": "execution failure"
+    }
+  ],
+  "retry": {
+    "run": 51523515412,
+    "originalTimeoutMs": 10011,
+    "report": {
+      "revision": "44cb9212bee64bec2775f53af2c988662818eb66",
+      "shard": "1/1",
+      "filter": [
+        "language/comments/S7.4_A5.js"
+      ],
+      "parseOnly": false,
+      "casesInCorpus": 52507,
+      "attempted": 1,
+      "passed": 1,
+      "percentage": 100,
+      "counts": {
+        "passed": 1
+      },
+      "results": [
+        {
+          "path": "language/comments/S7.4_A5.js",
+          "mode": "strict",
+          "flags": [],
+          "features": [],
+          "includes": [],
+          "scope": "included",
+          "status": "passed",
+          "runtimeMs": 4821
+        }
+      ]
+    }
+  },
+  "afterRetry": {
+    "passed": 39644,
+    "applicable": 39977,
+    "changes": []
+  }
+}

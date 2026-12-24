@@ -4,6 +4,24 @@
 
 以下各节按实验记录排列。每轮使用各自的基线，耗时变化不能跨轮相加。
 
+## 运行时裁剪审计
+
+执行 `pnpm test` 后运行 `node benchmark/tree-shaking.js > audit.json`。按[规格 145](../specs/145-runtime-tree-shaking.md)比较固定参考和本地默认编译器。[逐入口结果](benchmark-data/tree-shaking-z.json)记录生成代码字节、全局运行时定义数、重复及未解析引用。探针与项目入口分开统计。部署口径和实际耗时见[验收台账](optimization-acceptance.zh.md)。
+
+按[规格 149](../specs/149-automatic-intrinsic-demand.md)验证国际化默认按需激活。对照 Y 查看每项的 `demandDelta`、`previousIntlBytes`、`graph.intlBytes` 和 `graph.startupBytes`。后两项存在重叠。
+
+运行 `node benchmark/runtime-graph.js > graph.json` 获取[符号依赖与组件](benchmark-data/runtime-graph-z.json)。[规格 146](../specs/146-runtime-dependency-graph.md)说明如何追溯依赖、比较 145 参考与 R 两个版本、区分固定模板和宿主代码。原有 142 个入口、新增 Windows 入口和探针分开统计。
+
+按[规格 148](../specs/148-runtime-cycle-elimination.md)检查装配表、四种模板组合和默认产物。运行 `node benchmark/runtime-cuts.js` 复现[逐边拆环模拟](benchmark-data/runtime-cuts-z.json)。模拟不代表实际节省。
+
+[规格 147](../specs/147-intrinsic-protocols.md)新增 S 对照。`baselineBytes` 是 S 默认代码字节，`delta` 是相对 S 减少的字节。运行时图另列固定协议版本 `protocol`，可与 `generic`、`privateStorage` 比较相同根的可达范围。原有 142 个入口、新增两个 Windows 入口和 18 个探针分开统计。
+
+## 固定优化基线
+
+[规格 144](../specs/144-automatic-optimization.md) 和[验收台账](optimization-acceptance.zh.md)记录六项速度、两组总耗时、部署体积和应用场景回退。Windows CI 自动构建固定基线与候选。计算对照另构建父版本。报告的 `optimization` 使用固定基线逐轮配对，`-speedup` 指标使用父版本。整体验收要求同一候选独立复测。
+
+应用保护指标另列 [array-changing](../benchmark/fixtures/array-changing.ts)。每轮更换输入并修改稀疏副本，归约后按轮次加权校验，防止误用稳定输入的缓存收益。该项独立报告，六项主分保持不变。
+
 ## 数组结果写入
 
 [PF39 两组同机对照](runtime-performance-research.zh.md#pf39-数组结果写入)中，40 轮复测的密集和混合数组配对耗时中位数分别下降 15.38% 和 8.08%，密集 Map 增加 0.67%。计算脚本各增 394 B。
@@ -884,7 +902,7 @@ JSON 解析在递归调用间共享输入。CRT 按 UTF-16 码元扫描当前字
 
 ## Windows x64 原生数值构建
 
-`pnpm exec type-ahk main.ts --native-numbers` 会把符合条件的数值函数编译成 SSE2 指令。编译器支持局部变量、算术、比较、分支、循环和标准 `Uint8Array` 只读访问，按源码顺序执行运算。视图读取使用原有缓冲区及其偏移，每次读取都检查索引。生成脚本内置 AHK 回退路径。 [编译规格](../specs/098-native-numeric-functions.md) · [Windows x64 ABI](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
+默认构建会把符合条件的数值函数编译成 SSE2 指令。编译器支持局部变量、算术、比较、分支、循环和标准 `Uint8Array` 只读访问，按源码顺序执行运算。视图读取使用原有缓冲区及其偏移，每次读取都检查索引。生成脚本内置 AHK 回退路径。 [编译规格](../specs/098-native-numeric-functions.md) · [Windows x64 ABI](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
 
 在同一台 Windows Server 2022 x64 runner 上交错测量原生执行、同一生成脚本的 AHK 回退和 Node.js。每项使用 12 个样本和 2 次预热，输入种子由命令行传入。测量区间包含调用与边界转换，字节视图构建在计时区间之外。 [原始样本](benchmark-data/windows-native-numbers.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47299700279)
 
@@ -898,7 +916,7 @@ JSON 解析在递归调用间共享输入。CRT 按 UTF-16 码元扫描当前字
 
 加速比为 AHK 回退 p50 除以原生 p50。首次调用包括机码装载。四个稳态用例验证了符合条件的数值函数，普通数组回调、Map 和完整自动化流程的性能仍由下节覆盖。
 
-本用例的脚本及本地依赖从 **50,736 B** 增至 **56,734 B**，其中包含回退实现。两种执行路径分别完成全部运算后，约 10 秒空闲采样的私有内存为 **3,284,992 B**（AHK）和 **3,543,040 B**（原生），峰值工作集分别为 **11,931,648 B** 和 **11,960,320 B**。两次采样的 CPU 时间增量均为 0 ms。常规构建使用 AHK。原生构建可设置 `TYPE_AHK_DISABLE_NATIVE_NUMBERS=1` 切换至回退路径。 [Win32 可执行内存契约](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-virtualalloc)
+本用例的脚本及本地依赖从 **50,736 B** 增至 **56,734 B**，其中包含回退实现。两种执行路径分别完成全部运算后，约 10 秒空闲采样的私有内存为 **3,284,992 B**（AHK）和 **3,543,040 B**（原生），峰值工作集分别为 **11,931,648 B** 和 **11,960,320 B**。两次采样的 CPU 时间增量均为 0 ms。以上为历史对照数据。当前版本自动检测运行环境并在需要时回退。 [Win32 可执行内存契约](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-virtualalloc)
 
 ## 通用路径复测
 
@@ -1218,3 +1236,5 @@ pnpm benchmark --scenarios --samples 12 --idle-seconds 5
 | **Playground** | 在真实 Chromium 打开离线 HTML，编辑工作区入口文件。从在编辑器提交修改开始，到新 AHK 或指定诊断出现在输出面板为止。包含现有的 250 ms 编辑防抖。 |
 
 延迟使用最近秩法计算 p50 和 p95。以 20 个样本为例，p95 为从小到大第 19 个。资源快照目前每个进程模式采一组，读取原始值即可。手写 AHK 对照用于计数器和计算负载。工作区的交互时间用于同环境的版本回归，Windows 托管 runner 的数据用于建立首个可复现基线。 [Windows 高精度计时](https://learn.microsoft.com/en-us/windows/win32/api/profileapi/nf-profileapi-queryperformancecounter) · [Windows 进程内存指标](https://learn.microsoft.com/en-us/windows/win32/memory/memory-performance-information) · [Windows 进程 CPU 时间](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes)
+
+按[规格 149](../specs/149-automatic-intrinsic-demand.md)运行 `pnpm build && node benchmark/class-methods.js > docs/benchmark-data/class-methods.json`。该报告按 class 方法边界记录正文、运行时引用和字段访问，不能把 class 总字节当作方法级裁剪结果。

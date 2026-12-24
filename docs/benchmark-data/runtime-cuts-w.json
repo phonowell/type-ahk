@@ -1,0 +1,2540 @@
+{
+  "assembly": [
+    {
+      "first": "ts_runtime_aggregateerror",
+      "members": 293,
+      "examined": 939,
+      "splits": [
+        {
+          "from": "ts_runtime_builtinprototype",
+          "to": "ts_runtime_installarrayprototype",
+          "freed": 65,
+          "largest": 228
+        },
+        {
+          "from": "ts_runtime_toprimitive",
+          "to": "ts_runtime_dynamicread",
+          "freed": 31,
+          "largest": 262
+        },
+        {
+          "from": "ts_runtime_objectprototype",
+          "to": "ts_runtime_installobjectprototype",
+          "freed": 29,
+          "largest": 264
+        },
+        {
+          "from": "ts_runtime_stringintrinsic",
+          "to": "ts_runtime_installstring",
+          "freed": 27,
+          "largest": 245
+        },
+        {
+          "from": "ts_runtime_installstring",
+          "to": "ts_runtime_installstringprototype",
+          "freed": 25,
+          "largest": 247
+        },
+        {
+          "from": "ts_runtime_installobjectprototype",
+          "to": "ts_runtime_newobjectintrinsic",
+          "freed": 20,
+          "largest": 273
+        },
+        {
+          "from": "ts_runtime_installstringprototype",
+          "to": "ts_runtime_stringprototypemethod",
+          "freed": 19,
+          "largest": 253
+        },
+        {
+          "from": "ts_runtime_installregexp",
+          "to": "ts_runtime_installregexpprototype",
+          "freed": 17,
+          "largest": 276
+        },
+        {
+          "from": "ts_runtime_builtinprototype",
+          "to": "ts_runtime_installfunctionprototype",
+          "freed": 14,
+          "largest": 279
+        },
+        {
+          "from": "ts_runtime_regexp",
+          "to": "ts_runtime_installregexp",
+          "freed": 13,
+          "largest": 273
+        },
+        {
+          "from": "ts_runtime_installnumericlocalestring",
+          "to": "ts_runtime_numericlocalestring",
+          "freed": 13,
+          "largest": 280
+        },
+        {
+          "from": "ts_runtime_intlnumericstring",
+          "to": "ts_runtime_intlnumberformat",
+          "freed": 12,
+          "largest": 281
+        },
+        {
+          "from": "ts_runtime_numericlocalestring",
+          "to": "ts_runtime_intlnumericstring",
+          "freed": 12,
+          "largest": 281
+        },
+        {
+          "from": "ts_runtime_stringcoerce",
+          "to": "ts_runtime_toprimitive",
+          "freed": 12,
+          "largest": 281
+        },
+        {
+          "from": "ts_runtime_tonumeric",
+          "to": "ts_runtime_toprimitive",
+          "freed": 9,
+          "largest": 284
+        },
+        {
+          "from": "ts_runtime_installscalars",
+          "to": "ts_runtime_installscalar",
+          "freed": 8,
+          "largest": 285
+        },
+        {
+          "from": "ts_runtime_scalarintrinsic",
+          "to": "ts_runtime_installscalars",
+          "freed": 8,
+          "largest": 285
+        },
+        {
+          "from": "ts_runtime_arrayproperties",
+          "to": "ts_runtime_arraypropertystate",
+          "freed": 7,
+          "largest": 286
+        },
+        {
+          "from": "ts_runtime_arraypropertystate",
+          "to": "ts_runtime_recordmap",
+          "freed": 7,
+          "largest": 286
+        },
+        {
+          "from": "ts_runtime_construct",
+          "to": "ts_runtime_constructwithtarget",
+          "freed": 7,
+          "largest": 286
+        },
+        {
+          "from": "ts_runtime_errorintrinsic",
+          "to": "ts_runtime_installerrors",
+          "freed": 6,
+          "largest": 287
+        },
+        {
+          "from": "ts_runtime_bigintintrinsic",
+          "to": "ts_runtime_installbigint",
+          "freed": 5,
+          "largest": 288
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_symbolintrinsic",
+          "freed": 5,
+          "largest": 288
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_installarrayconstructor",
+          "freed": 4,
+          "largest": 289
+        },
+        {
+          "from": "ts_runtime_installfunctionprototype",
+          "to": "ts_runtime_emptyfunctionconstructor",
+          "freed": 4,
+          "largest": 289
+        },
+        {
+          "from": "ts_runtime_intlnumberformat",
+          "to": "ts_runtime_intlnumberskeleton",
+          "freed": 4,
+          "largest": 289
+        },
+        {
+          "from": "ts_runtime_symbolintrinsic",
+          "to": "ts_runtime_installsymbol",
+          "freed": 4,
+          "largest": 289
+        },
+        {
+          "from": "ts_runtime_tointeger",
+          "to": "ts_runtime_tonumeric",
+          "freed": 4,
+          "largest": 289
+        },
+        {
+          "from": "ts_runtime_boxedstring",
+          "to": "ts_runtime_stringcoerce",
+          "freed": 3,
+          "largest": 290
+        },
+        {
+          "from": "ts_runtime_constructwithtarget",
+          "to": "ts_runtime_constructclasswithtarget",
+          "freed": 3,
+          "largest": 290
+        },
+        {
+          "from": "ts_runtime_installfunctionprototype",
+          "to": "ts_runtime_ordinaryhasinstance",
+          "freed": 3,
+          "largest": 290
+        },
+        {
+          "from": "ts_runtime_installstringprototype",
+          "to": "ts_runtime_stringprototypeiterator",
+          "freed": 3,
+          "largest": 290
+        },
+        {
+          "from": "ts_runtime_intlnumberzerodigits",
+          "to": "ts_runtime_stringmethod",
+          "freed": 3,
+          "largest": 290
+        },
+        {
+          "from": "ts_runtime_objectownkeykind",
+          "to": "ts_runtime_objectownkeys",
+          "freed": 3,
+          "largest": 290
+        },
+        {
+          "from": "ts_runtime_objectsetprototype",
+          "to": "ts_runtime_trysetprototype",
+          "freed": 3,
+          "largest": 290
+        },
+        {
+          "from": "ts_runtime_arraycreate",
+          "to": "ts_runtime_setarraylength",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_arraydelete",
+          "to": "ts_runtime_arraydeleteproperty",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_arraydeleteproperty",
+          "to": "ts_runtime_arrayproperties",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_arraysortvalues",
+          "to": "ts_runtime_stablesort",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_coercebigint",
+          "to": "ts_runtime_toprimitive",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_constructclasswithtarget",
+          "to": "ts_runtime_classbase",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_createthrowtypeerror",
+          "to": "ts_runtime_intrinsicfunction",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_dynamicdelete",
+          "to": "ts_runtime_arraydelete",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_errorinstanceproperty",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_emptyfunctionconstructor",
+          "to": "ts_runtime_emptyfunctionfromstrings",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_emptyfunctionfromstrings",
+          "to": "ts_runtime_createfunctionobject",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_functionapply",
+          "to": "ts_runtime_argumentlist",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayjoin",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arraytostringintrinsic",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_installfunctionprototype",
+          "to": "ts_runtime_throwtypeerrorintrinsic",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_installfunctionprototype",
+          "to": "ts_runtime_functionapply",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_installfunctionprototype",
+          "to": "ts_runtime_functionbind",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_installregexpprototype",
+          "to": "ts_runtime_regexpmatchall",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_installscalar",
+          "to": "ts_runtime_scalarnumber",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_installscalar",
+          "to": "ts_runtime_globalnumberintrinsic",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_intlcompare",
+          "to": "ts_runtime_intlcollator",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_intlreadnumberparts",
+          "to": "ts_runtime_recordmap",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_newobjectintrinsic",
+          "to": "ts_runtime_objectassign",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_newobjectintrinsic",
+          "to": "ts_runtime_objectgroupby",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_numberconvert",
+          "to": "ts_runtime_tonumeric",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_propertykey",
+          "to": "ts_runtime_toprimitive",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_scalarnumber",
+          "to": "ts_runtime_numberconvert",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_scalarvalueof",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_setarraylength",
+          "to": "ts_runtime_arrayresize",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_stablesort",
+          "to": "ts_runtime_sortafter",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_stringconvert",
+          "to": "ts_runtime_stringcoerce",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_stringprototypeiterator",
+          "to": "ts_runtime_stringiterator",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_stringprototypemethod",
+          "to": "ts_runtime_intlcompare",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_stringsource",
+          "to": "ts_runtime_boxedstring",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_synciterator",
+          "to": "ts_runtime_trysynciterator",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_throwtypeerrorintrinsic",
+          "to": "ts_runtime_createthrowtypeerror",
+          "freed": 2,
+          "largest": 291
+        },
+        {
+          "from": "ts_runtime_allocationprototype",
+          "to": "ts_runtime_constructorprototype",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayeach",
+          "to": "ts_runtime_arrayvisit",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayevery",
+          "to": "ts_runtime_arrayquantify",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayfilter",
+          "to": "ts_runtime_arrayvisit",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayfind",
+          "to": "ts_runtime_arrayfindat",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayfindindex",
+          "to": "ts_runtime_arrayfindat",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayfindlast",
+          "to": "ts_runtime_arrayfindat",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayfindlastindex",
+          "to": "ts_runtime_arrayfindat",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayincludes",
+          "to": "ts_runtime_arraysearch",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayindexof",
+          "to": "ts_runtime_arraysearch",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayintrinsic",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayisarray",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayjoin",
+          "to": "ts_runtime_arrayprimitive",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arraylastindexof",
+          "to": "ts_runtime_arraysearch",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arraylengthnumber",
+          "to": "ts_runtime_tonumeric",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arraylike",
+          "to": "ts_runtime_objectconvert",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arraymap",
+          "to": "ts_runtime_arrayvisit",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayowndescriptor",
+          "to": "ts_runtime_arrayproperties",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayreadown",
+          "to": "ts_runtime_arrayproperties",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayreduce",
+          "to": "ts_runtime_arrayfold",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arrayreduceright",
+          "to": "ts_runtime_arrayfold",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arraysome",
+          "to": "ts_runtime_arrayquantify",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arraysort",
+          "to": "ts_runtime_arraysortvalues",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arraystoragelength",
+          "to": "ts_runtime_arrayproperties",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arraytosorted",
+          "to": "ts_runtime_arraysortvalues",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_arraytostringintrinsic",
+          "to": "ts_runtime_arraytostring",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_bigintconvert",
+          "to": "ts_runtime_coercebigint",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_bigintstring",
+          "to": "ts_runtime_tointeger",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_booleantostring",
+          "to": "ts_runtime_scalarvalueof",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_builtinprototype",
+          "to": "ts_runtime_functionprototype",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_classbase",
+          "to": "ts_runtime_wrappedclassbase",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_classkey",
+          "to": "ts_runtime_propertykey",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_classownkeys",
+          "to": "ts_runtime_recordmap",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_classpropertytarget",
+          "to": "ts_runtime_regexpstate",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_constructboundfunction",
+          "to": "ts_runtime_construct",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_createiteratorresult",
+          "to": "ts_runtime_recordmap",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_createobjectprototype",
+          "to": "ts_runtime_recordmap",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_defineowndescriptor",
+          "to": "ts_runtime_trydefinedescriptor",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_descriptorobject",
+          "to": "ts_runtime_recordmap",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_readclassprototype",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_dynamicwrite",
+          "to": "ts_runtime_arraysetproperty",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_emptyfunctionconstructor",
+          "to": "ts_runtime_functionargumentstrings",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_errorinstanceproperty",
+          "to": "ts_runtime_errorproperty",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_functionargumentstrings",
+          "to": "ts_runtime_stringcoerce",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_functionbind",
+          "to": "ts_runtime_constructboundfunction",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_functionprototype",
+          "to": "ts_runtime_recordmap",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_globalnumberintrinsic",
+          "to": "ts_runtime_globalnumber",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayconstructor",
+          "to": "ts_runtime_arrayfromreceiver",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayconstructor",
+          "to": "ts_runtime_arrayof",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayshift",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayunshift",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arraysplice",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arraytospliced",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayreverse",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arraytoreversed",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arraywith",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayfill",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arraycopywithin",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayatindex",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayappend",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayevery",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayfind",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayfindindex",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayfindlast",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayfindlastindex",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayflat",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayflatmap",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayeach",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayfilter",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arraymap",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayincludes",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayindexof",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arraylastindexof",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arraypop",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayreduce",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayreduceright",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayslice",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arraysome",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arraysort",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arraytosorted",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arraypush",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arraylocalestring",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installarrayprototype",
+          "to": "ts_runtime_arrayiteratormethod",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installbigint",
+          "to": "ts_runtime_bigintconvert",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installbigint",
+          "to": "ts_runtime_bigintstring",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installbigint",
+          "to": "ts_runtime_bigintwidth",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installerrors",
+          "to": "ts_runtime_createerror",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installerrors",
+          "to": "ts_runtime_errortostring",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installobjectprototype",
+          "to": "ts_runtime_recordhasownproperty",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installobjectprototype",
+          "to": "ts_runtime_propertyisenumerable",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installobjectprototype",
+          "to": "ts_runtime_objectlocalestring",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installobjectprototype",
+          "to": "ts_runtime_definelegacyaccessor",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installobjectprototype",
+          "to": "ts_runtime_lookuplegacyaccessor",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installobjectprototype",
+          "to": "ts_runtime_objectlegacygetprototype",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installobjectprototype",
+          "to": "ts_runtime_objectlegacysetprototype",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installprototype",
+          "to": "ts_runtime_recordmap",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installregexp",
+          "to": "ts_runtime_regexpcall",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installregexpgetter",
+          "to": "ts_runtime_intrinsicfunction",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installregexpprototype",
+          "to": "ts_runtime_regexpcompile",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installregexpprototype",
+          "to": "ts_runtime_regexptest",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installregexpprototype",
+          "to": "ts_runtime_regexpstring",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installregexpprototype",
+          "to": "ts_runtime_installregexpgetter",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installregexpprototype",
+          "to": "ts_runtime_regexpflag",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installregexpprototype",
+          "to": "ts_runtime_regexpsource",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installregexpprototype",
+          "to": "ts_runtime_regexpflags",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installregexpprototype",
+          "to": "ts_runtime_regexpmatch",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installregexpprototype",
+          "to": "ts_runtime_regexpreplace",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installregexpprototype",
+          "to": "ts_runtime_regexpsearch",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installregexpprototype",
+          "to": "ts_runtime_regexpsplit",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installscalar",
+          "to": "ts_runtime_numberformat",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installscalar",
+          "to": "ts_runtime_booleantostring",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installstring",
+          "to": "ts_runtime_stringconstruct",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installstringprototype",
+          "to": "ts_runtime_stringhtml",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installsymbol",
+          "to": "ts_runtime_symbol",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installsymbol",
+          "to": "ts_runtime_symbolregistry",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_installsymbol",
+          "to": "ts_runtime_symboltostring",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intlcachedlocale",
+          "to": "ts_runtime_intllocale",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intllocale",
+          "to": "ts_runtime_intlapplylocaleoptions",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intllocalelist",
+          "to": "ts_runtime_intlcachedlocale",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intllocalematcher",
+          "to": "ts_runtime_intlchoice",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intlnumberdigits",
+          "to": "ts_runtime_tonumeric",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intlnumberformat",
+          "to": "ts_runtime_intlnumbervalue",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intlnumberformat",
+          "to": "ts_runtime_intlnumberparts",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intlnumberformat",
+          "to": "ts_runtime_intlnumberpartsarezero",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intlnumberformat",
+          "to": "ts_runtime_intlnumberstripzeros",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intlnumberparts",
+          "to": "ts_runtime_intlreadnumberparts",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intlnumberpartsarezero",
+          "to": "ts_runtime_intlnumberzerodigits",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intlnumberskeleton",
+          "to": "ts_runtime_intlnumberunit",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intlnumberskeleton",
+          "to": "ts_runtime_intlnumberprecision",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intlnumberstripzeros",
+          "to": "ts_runtime_intlnumberzerodigits",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intlnumbervalue",
+          "to": "ts_runtime_toprimitive",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intloption",
+          "to": "ts_runtime_dynamicread",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_intloptions",
+          "to": "ts_runtime_objectconvert",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_iteratordone",
+          "to": "ts_runtime_dynamicread",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_iteratormethod",
+          "to": "ts_runtime_iteratorproperty",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_iteratorvalue",
+          "to": "ts_runtime_dynamicread",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_newobjectintrinsic",
+          "to": "ts_runtime_objectcreatewithdescriptors",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_newobjectintrinsic",
+          "to": "ts_runtime_objectdefineproperty",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_newobjectintrinsic",
+          "to": "ts_runtime_objectenumerable",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_newobjectintrinsic",
+          "to": "ts_runtime_recordintegrity",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_newobjectintrinsic",
+          "to": "ts_runtime_objectfromentries",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_newobjectintrinsic",
+          "to": "ts_runtime_objectgetowndescriptors",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_newobjectintrinsic",
+          "to": "ts_runtime_objectgetownnames",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_newobjectintrinsic",
+          "to": "ts_runtime_objectgetownsymbols",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_objectassign",
+          "to": "ts_runtime_classwrite",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_objectgetownnames",
+          "to": "ts_runtime_objectownkeykind",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_objectgetownpropertydescriptor",
+          "to": "ts_runtime_descriptorobject",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_objectgetownsymbols",
+          "to": "ts_runtime_objectownkeykind",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_objectgroupby",
+          "to": "ts_runtime_groupby",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_objectlegacygetprototype",
+          "to": "ts_runtime_objectgetprototype",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_objectlegacysetprototype",
+          "to": "ts_runtime_objectsetprototype",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_objectlocalestring",
+          "to": "ts_runtime_dynamicread",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_objectownkeys",
+          "to": "ts_runtime_classownkeys",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_objectprototype",
+          "to": "ts_runtime_createobjectprototype",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_objectprototypevalue",
+          "to": "ts_runtime_objectconvert",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_ordinaryhasinstance",
+          "to": "ts_runtime_instanceof",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_regexpflag",
+          "to": "ts_runtime_regexp",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_regexpflags",
+          "to": "ts_runtime_dynamicread",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_regexpmatchall",
+          "to": "ts_runtime_regexpstringiterator",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_regexpsource",
+          "to": "ts_runtime_regexp",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_requiredescriptorrecord",
+          "to": "ts_runtime_recordmap",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_sourceprototype",
+          "to": "ts_runtime_recordmap",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_speciesconstructor",
+          "to": "ts_runtime_dynamicread",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_splicecount",
+          "to": "ts_runtime_tointeger",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_splitlimit",
+          "to": "ts_runtime_tointeger",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_stringiterator",
+          "to": "ts_runtime_stringcodepointiterator",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_stringprototypemethod",
+          "to": "ts_runtime_stringmatch",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_stringprototypemethod",
+          "to": "ts_runtime_stringsplit",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_stringprototypemethod",
+          "to": "ts_runtime_stringreplace",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_stringprototypemethod",
+          "to": "ts_runtime_stringreplaceall",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_stringprototypemethod",
+          "to": "ts_runtime_stringsearch",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_stringprototypemethod",
+          "to": "ts_runtime_unicodecase",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_stringprototypemethod",
+          "to": "ts_runtime_intlcase",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_stringprototypemethod",
+          "to": "ts_runtime_stringunicode",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_stringreceiver",
+          "to": "ts_runtime_stringcoerce",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_stringreplace",
+          "to": "ts_runtime_replacematches",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_stringreplaceall",
+          "to": "ts_runtime_replacematches",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_symbol",
+          "to": "ts_runtime_stringcoerce",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_symbolregistry",
+          "to": "ts_runtime_stringcoerce",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_symboltostring",
+          "to": "ts_runtime_stringconvert",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_trydefinedescriptor",
+          "to": "ts_runtime_arraydefineproperty",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_typedindexset",
+          "to": "ts_runtime_reflectsetother",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_unicodecase",
+          "to": "ts_runtime_stringsource",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_wrappedclassbase",
+          "to": "ts_runtime_constructorprototype",
+          "freed": 1,
+          "largest": 292
+        },
+        {
+          "from": "ts_runtime_writeclassmember",
+          "to": "ts_runtime_classtryset",
+          "freed": 1,
+          "largest": 292
+        }
+      ]
+    },
+    {
+      "first": "ts_runtime_arraybuffer",
+      "members": 30,
+      "examined": 55,
+      "splits": [
+        {
+          "from": "ts_runtime_typedarrayintrinsic",
+          "to": "ts_runtime_installtypedarrays",
+          "freed": 21,
+          "largest": 9
+        },
+        {
+          "from": "ts_runtime_binaryintrinsic",
+          "to": "ts_runtime_installbuffers",
+          "freed": 8,
+          "largest": 22
+        },
+        {
+          "from": "ts_runtime_installbuffers",
+          "to": "ts_runtime_installbuffer",
+          "freed": 8,
+          "largest": 22
+        },
+        {
+          "from": "ts_runtime_installtypedarrays",
+          "to": "ts_runtime_typedarraybaseintrinsic",
+          "freed": 7,
+          "largest": 23
+        },
+        {
+          "from": "ts_runtime_typedarraybaseintrinsic",
+          "to": "ts_runtime_newtypedarraybase",
+          "freed": 7,
+          "largest": 23
+        },
+        {
+          "from": "ts_runtime_newtypedarraybase",
+          "to": "ts_runtime_typedarrayoperation",
+          "freed": 2,
+          "largest": 28
+        },
+        {
+          "from": "ts_runtime_typedspeciescreate",
+          "to": "ts_runtime_typedarrayintrinsic",
+          "freed": 2,
+          "largest": 28
+        },
+        {
+          "from": "ts_runtime_installbuffer",
+          "to": "ts_runtime_isview",
+          "freed": 1,
+          "largest": 22
+        },
+        {
+          "from": "ts_runtime_bigint64array",
+          "to": "ts_runtime_typedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_biguint64array",
+          "to": "ts_runtime_typedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_bytebuffer",
+          "to": "ts_runtime_binaryintrinsic",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_float32array",
+          "to": "ts_runtime_typedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_float64array",
+          "to": "ts_runtime_typedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_installbuffer",
+          "to": "ts_runtime_sharedarraybuffer",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_installtypedarrays",
+          "to": "ts_runtime_int8array",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_installtypedarrays",
+          "to": "ts_runtime_uint8array",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_installtypedarrays",
+          "to": "ts_runtime_uint8clampedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_installtypedarrays",
+          "to": "ts_runtime_int16array",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_installtypedarrays",
+          "to": "ts_runtime_uint16array",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_installtypedarrays",
+          "to": "ts_runtime_int32array",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_installtypedarrays",
+          "to": "ts_runtime_uint32array",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_installtypedarrays",
+          "to": "ts_runtime_float32array",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_installtypedarrays",
+          "to": "ts_runtime_float64array",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_installtypedarrays",
+          "to": "ts_runtime_bigint64array",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_installtypedarrays",
+          "to": "ts_runtime_biguint64array",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_int16array",
+          "to": "ts_runtime_typedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_int32array",
+          "to": "ts_runtime_typedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_int8array",
+          "to": "ts_runtime_typedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_newtypedarraybase",
+          "to": "ts_runtime_typedarrayreadfield",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_newtypedarraybase",
+          "to": "ts_runtime_typedarraytag",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_newtypedarraybase",
+          "to": "ts_runtime_typedarraynativemethod",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_typedarraycallback",
+          "to": "ts_runtime_typedspeciescreate",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_typedarraynativemethod",
+          "to": "ts_runtime_typedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_typedarrayoperation",
+          "to": "ts_runtime_typedarraycallback",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_typedarrayreadfield",
+          "to": "ts_runtime_typedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_typedarraytag",
+          "to": "ts_runtime_typedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_uint16array",
+          "to": "ts_runtime_typedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_uint32array",
+          "to": "ts_runtime_typedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_uint8array",
+          "to": "ts_runtime_typedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_uint8clampedarray",
+          "to": "ts_runtime_typedarray",
+          "freed": 1,
+          "largest": 29
+        },
+        {
+          "from": "ts_runtime_isview",
+          "to": "ts_runtime_typedarray",
+          "freed": 0,
+          "largest": 22
+        }
+      ]
+    },
+    {
+      "first": "ts_runtime_installpromise",
+      "members": 12,
+      "examined": 24,
+      "splits": [
+        {
+          "from": "ts_runtime_promiseintrinsic",
+          "to": "ts_runtime_installpromise",
+          "freed": 12,
+          "largest": 0
+        },
+        {
+          "from": "ts_runtime_promise",
+          "to": "ts_runtime_promiseintrinsic",
+          "freed": 4,
+          "largest": 8
+        },
+        {
+          "from": "ts_runtime_installpromise",
+          "to": "ts_runtime_promisestatic",
+          "freed": 2,
+          "largest": 10
+        },
+        {
+          "from": "ts_runtime_installpromise",
+          "to": "ts_runtime_promiseinvokethen",
+          "freed": 2,
+          "largest": 10
+        },
+        {
+          "from": "ts_runtime_installpromise",
+          "to": "ts_runtime_newpromise",
+          "freed": 1,
+          "largest": 11
+        },
+        {
+          "from": "ts_runtime_installpromise",
+          "to": "ts_runtime_promiseinvokefinally",
+          "freed": 1,
+          "largest": 11
+        },
+        {
+          "from": "ts_runtime_ispromise",
+          "to": "ts_runtime_promise",
+          "freed": 1,
+          "largest": 11
+        },
+        {
+          "from": "ts_runtime_newpromise",
+          "to": "ts_runtime_promise",
+          "freed": 1,
+          "largest": 11
+        },
+        {
+          "from": "ts_runtime_promisecombine",
+          "to": "ts_runtime_newpromisecapability",
+          "freed": 1,
+          "largest": 11
+        },
+        {
+          "from": "ts_runtime_promiseinvokethen",
+          "to": "ts_runtime_promisethen",
+          "freed": 1,
+          "largest": 11
+        },
+        {
+          "from": "ts_runtime_promisestatic",
+          "to": "ts_runtime_promisecombine",
+          "freed": 1,
+          "largest": 11
+        },
+        {
+          "from": "ts_runtime_promisethen",
+          "to": "ts_runtime_promise",
+          "freed": 1,
+          "largest": 11
+        }
+      ]
+    },
+    {
+      "first": "ts_runtime_jsonread",
+      "members": 2,
+      "examined": 2,
+      "splits": [
+        {
+          "from": "ts_runtime_jsonread",
+          "to": "ts_runtime_jsonreadcontainer",
+          "freed": 2,
+          "largest": 0
+        },
+        {
+          "from": "ts_runtime_jsonreadcontainer",
+          "to": "ts_runtime_jsonread",
+          "freed": 2,
+          "largest": 0
+        }
+      ]
+    },
+    {
+      "first": "ts_runtime_jsonserialize",
+      "members": 2,
+      "examined": 2,
+      "splits": [
+        {
+          "from": "ts_runtime_jsonserialize",
+          "to": "ts_runtime_jsonserializecontainer",
+          "freed": 2,
+          "largest": 0
+        },
+        {
+          "from": "ts_runtime_jsonserializecontainer",
+          "to": "ts_runtime_jsonserialize",
+          "freed": 2,
+          "largest": 0
+        }
+      ]
+    },
+    {
+      "first": "ts_runtime_installcollection",
+      "members": 8,
+      "examined": 13,
+      "splits": [
+        {
+          "from": "ts_runtime_keyedintrinsic",
+          "to": "ts_runtime_installcollections",
+          "freed": 8,
+          "largest": 0
+        },
+        {
+          "from": "ts_runtime_jsmap",
+          "to": "ts_runtime_keyedintrinsic",
+          "freed": 3,
+          "largest": 5
+        },
+        {
+          "from": "ts_runtime_installcollections",
+          "to": "ts_runtime_installcollection",
+          "freed": 2,
+          "largest": 6
+        },
+        {
+          "from": "ts_runtime_installcollection",
+          "to": "ts_runtime_mapgroupby",
+          "freed": 1,
+          "largest": 7
+        },
+        {
+          "from": "ts_runtime_installcollections",
+          "to": "ts_runtime_jsset",
+          "freed": 1,
+          "largest": 7
+        },
+        {
+          "from": "ts_runtime_installcollections",
+          "to": "ts_runtime_jsweakmap",
+          "freed": 1,
+          "largest": 7
+        },
+        {
+          "from": "ts_runtime_installcollections",
+          "to": "ts_runtime_jsweakset",
+          "freed": 1,
+          "largest": 7
+        },
+        {
+          "from": "ts_runtime_jsset",
+          "to": "ts_runtime_keyedintrinsic",
+          "freed": 1,
+          "largest": 7
+        },
+        {
+          "from": "ts_runtime_jsweakmap",
+          "to": "ts_runtime_keyedintrinsic",
+          "freed": 1,
+          "largest": 7
+        },
+        {
+          "from": "ts_runtime_jsweakset",
+          "to": "ts_runtime_keyedintrinsic",
+          "freed": 1,
+          "largest": 7
+        },
+        {
+          "from": "ts_runtime_mapgroupby",
+          "to": "ts_runtime_jsmap",
+          "freed": 1,
+          "largest": 7
+        }
+      ]
+    }
+  ],
+  "catalog": [
+    {
+      "first": "ts_runtime_arraydefineproperty",
+      "members": 43,
+      "examined": 117,
+      "splits": [
+        {
+          "from": "ts_runtime_toprimitive",
+          "to": "ts_runtime_dynamicread",
+          "freed": 10,
+          "largest": 28
+        },
+        {
+          "from": "ts_runtime_reflectsetother",
+          "to": "ts_runtime_trydefinedescriptor",
+          "freed": 6,
+          "largest": 37
+        },
+        {
+          "from": "ts_runtime_arrayproperties",
+          "to": "ts_runtime_arraypropertystate",
+          "freed": 5,
+          "largest": 38
+        },
+        {
+          "from": "ts_runtime_arraypropertystate",
+          "to": "ts_runtime_recordmap",
+          "freed": 5,
+          "largest": 38
+        },
+        {
+          "from": "ts_runtime_trydefinedescriptor",
+          "to": "ts_runtime_arraydefineproperty",
+          "freed": 5,
+          "largest": 38
+        },
+        {
+          "from": "ts_runtime_boxedstring",
+          "to": "ts_runtime_stringcoerce",
+          "freed": 3,
+          "largest": 40
+        },
+        {
+          "from": "ts_runtime_stringcoerce",
+          "to": "ts_runtime_toprimitive",
+          "freed": 3,
+          "largest": 40
+        },
+        {
+          "from": "ts_runtime_arraylengthnumber",
+          "to": "ts_runtime_tonumeric",
+          "freed": 2,
+          "largest": 41
+        },
+        {
+          "from": "ts_runtime_createobjectprototype",
+          "to": "ts_runtime_recordmap",
+          "freed": 2,
+          "largest": 41
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_errorinstanceproperty",
+          "freed": 2,
+          "largest": 41
+        },
+        {
+          "from": "ts_runtime_objectprototype",
+          "to": "ts_runtime_createobjectprototype",
+          "freed": 2,
+          "largest": 41
+        },
+        {
+          "from": "ts_runtime_tonumeric",
+          "to": "ts_runtime_toprimitive",
+          "freed": 2,
+          "largest": 41
+        },
+        {
+          "from": "ts_runtime_arraydefineproperty",
+          "to": "ts_runtime_arrayresize",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_arrayintrinsic",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_arrayowndescriptor",
+          "to": "ts_runtime_arrayproperties",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_arrayreadown",
+          "to": "ts_runtime_arrayproperties",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_arraystoragelength",
+          "to": "ts_runtime_arrayproperties",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_bigintintrinsic",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_builtinprototype",
+          "to": "ts_runtime_functionprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_classpropertytarget",
+          "to": "ts_runtime_regexpstate",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_propertykey",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_arrayreadown",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_symbolintrinsic",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_arrayintrinsic",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_readclassprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_errorinstanceproperty",
+          "to": "ts_runtime_errorproperty",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_errorintrinsic",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_functionprototype",
+          "to": "ts_runtime_recordmap",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_propertykey",
+          "to": "ts_runtime_toprimitive",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_recordmap",
+          "to": "ts_runtime_readpropertyfrom",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_recordmap",
+          "to": "ts_runtime_inheritedsetter",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_regexpstate",
+          "to": "ts_runtime_setoverriddenproperty",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_scalarintrinsic",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_sourceprototype",
+          "to": "ts_runtime_recordmap",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_stringintrinsic",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_stringsource",
+          "to": "ts_runtime_boxedstring",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_symbolintrinsic",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_typedindexset",
+          "to": "ts_runtime_reflectsetother",
+          "freed": 1,
+          "largest": 42
+        }
+      ]
+    },
+    {
+      "first": "ts_runtime_jsonread",
+      "members": 2,
+      "examined": 2,
+      "splits": [
+        {
+          "from": "ts_runtime_jsonread",
+          "to": "ts_runtime_jsonreadcontainer",
+          "freed": 2,
+          "largest": 0
+        },
+        {
+          "from": "ts_runtime_jsonreadcontainer",
+          "to": "ts_runtime_jsonread",
+          "freed": 2,
+          "largest": 0
+        }
+      ]
+    },
+    {
+      "first": "ts_runtime_jsonserialize",
+      "members": 2,
+      "examined": 2,
+      "splits": [
+        {
+          "from": "ts_runtime_jsonserialize",
+          "to": "ts_runtime_jsonserializecontainer",
+          "freed": 2,
+          "largest": 0
+        },
+        {
+          "from": "ts_runtime_jsonserializecontainer",
+          "to": "ts_runtime_jsonserialize",
+          "freed": 2,
+          "largest": 0
+        }
+      ]
+    }
+  ],
+  "protocol": [
+    {
+      "first": "ts_runtime_arraydefineproperty",
+      "members": 43,
+      "examined": 117,
+      "splits": [
+        {
+          "from": "ts_runtime_toprimitive",
+          "to": "ts_runtime_dynamicread",
+          "freed": 10,
+          "largest": 28
+        },
+        {
+          "from": "ts_runtime_reflectsetother",
+          "to": "ts_runtime_trydefinedescriptor",
+          "freed": 6,
+          "largest": 37
+        },
+        {
+          "from": "ts_runtime_arrayproperties",
+          "to": "ts_runtime_arraypropertystate",
+          "freed": 5,
+          "largest": 38
+        },
+        {
+          "from": "ts_runtime_arraypropertystate",
+          "to": "ts_runtime_recordmap",
+          "freed": 5,
+          "largest": 38
+        },
+        {
+          "from": "ts_runtime_trydefinedescriptor",
+          "to": "ts_runtime_arraydefineproperty",
+          "freed": 5,
+          "largest": 38
+        },
+        {
+          "from": "ts_runtime_boxedstring",
+          "to": "ts_runtime_stringcoerce",
+          "freed": 3,
+          "largest": 40
+        },
+        {
+          "from": "ts_runtime_stringcoerce",
+          "to": "ts_runtime_toprimitive",
+          "freed": 3,
+          "largest": 40
+        },
+        {
+          "from": "ts_runtime_arraylengthnumber",
+          "to": "ts_runtime_tonumeric",
+          "freed": 2,
+          "largest": 41
+        },
+        {
+          "from": "ts_runtime_createobjectprototype",
+          "to": "ts_runtime_recordmap",
+          "freed": 2,
+          "largest": 41
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_errorinstanceproperty",
+          "freed": 2,
+          "largest": 41
+        },
+        {
+          "from": "ts_runtime_objectprototype",
+          "to": "ts_runtime_createobjectprototype",
+          "freed": 2,
+          "largest": 41
+        },
+        {
+          "from": "ts_runtime_tonumeric",
+          "to": "ts_runtime_toprimitive",
+          "freed": 2,
+          "largest": 41
+        },
+        {
+          "from": "ts_runtime_arraydefineproperty",
+          "to": "ts_runtime_arrayresize",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_arrayintrinsic",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_arrayowndescriptor",
+          "to": "ts_runtime_arrayproperties",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_arrayreadown",
+          "to": "ts_runtime_arrayproperties",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_arraystoragelength",
+          "to": "ts_runtime_arrayproperties",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_bigintintrinsic",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_builtinprototype",
+          "to": "ts_runtime_functionprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_classpropertytarget",
+          "to": "ts_runtime_regexpstate",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_propertykey",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_arrayreadown",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_symbolintrinsic",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_arrayintrinsic",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_dynamicread",
+          "to": "ts_runtime_readclassprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_errorinstanceproperty",
+          "to": "ts_runtime_errorproperty",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_errorintrinsic",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_functionprototype",
+          "to": "ts_runtime_recordmap",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_propertykey",
+          "to": "ts_runtime_toprimitive",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_recordmap",
+          "to": "ts_runtime_readpropertyfrom",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_recordmap",
+          "to": "ts_runtime_inheritedsetter",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_regexpstate",
+          "to": "ts_runtime_setoverriddenproperty",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_scalarintrinsic",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_sourceprototype",
+          "to": "ts_runtime_recordmap",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_stringintrinsic",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_stringsource",
+          "to": "ts_runtime_boxedstring",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_symbolintrinsic",
+          "to": "ts_runtime_builtinprototype",
+          "freed": 1,
+          "largest": 42
+        },
+        {
+          "from": "ts_runtime_typedindexset",
+          "to": "ts_runtime_reflectsetother",
+          "freed": 1,
+          "largest": 42
+        }
+      ]
+    },
+    {
+      "first": "ts_runtime_jsonread",
+      "members": 2,
+      "examined": 2,
+      "splits": [
+        {
+          "from": "ts_runtime_jsonread",
+          "to": "ts_runtime_jsonreadcontainer",
+          "freed": 2,
+          "largest": 0
+        },
+        {
+          "from": "ts_runtime_jsonreadcontainer",
+          "to": "ts_runtime_jsonread",
+          "freed": 2,
+          "largest": 0
+        }
+      ]
+    },
+    {
+      "first": "ts_runtime_jsonserialize",
+      "members": 2,
+      "examined": 2,
+      "splits": [
+        {
+          "from": "ts_runtime_jsonserialize",
+          "to": "ts_runtime_jsonserializecontainer",
+          "freed": 2,
+          "largest": 0
+        },
+        {
+          "from": "ts_runtime_jsonserializecontainer",
+          "to": "ts_runtime_jsonserialize",
+          "freed": 2,
+          "largest": 0
+        }
+      ]
+    }
+  ]
+}

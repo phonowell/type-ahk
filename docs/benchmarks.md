@@ -2,6 +2,24 @@
 
 [中文](benchmarks.zh.md)
 
+## Runtime pruning audit
+
+Run `pnpm test` and then `node benchmark/tree-shaking.js > audit.json` from a checkout containing the [frozen reference](../specs/145-runtime-tree-shaking.md). The [entry report](benchmark-data/tree-shaking-z.json) records UTF-8 output bytes, runtime definitions, duplicates and unresolved references. Count probes separately. The [acceptance ledger](optimization-acceptance.zh.md) measures deployed bytes including dependencies and Windows execution time.
+
+[Spec 149](../specs/149-automatic-intrinsic-demand.md) checks default activation of internationalization. Compare each entry with Y using `demandDelta`, `previousIntlBytes`, `graph.intlBytes` and `graph.startupBytes`. The last two metrics overlap.
+
+Run `node benchmark/runtime-graph.js > graph.json` for the [symbol and component report](benchmark-data/runtime-graph-z.json). [Spec 146](../specs/146-runtime-dependency-graph.md) explains dependency paths and the extra comparison against R. Keep the original 142 entries separate from the new Windows fixture and probes.
+
+Follow [spec 148](../specs/148-runtime-cycle-elimination.md) to audit assembly, four template combinations and emitted declarations. Run `node benchmark/runtime-cuts.js` to reproduce the [single-edge simulations](benchmark-data/runtime-cuts-z.json). These estimates exclude actual deployment measurements.
+
+[Spec 147](../specs/147-intrinsic-protocols.md) adds a comparison with S. Each row reports S output as `baselineBytes` and bytes saved as `delta`. Compare the graph's `protocol` closure with `generic` and `privateStorage` for the same roots. Count the two extra Windows entries and 18 probes separately from the original 142 entries.
+
+## Fixed optimization reference
+
+[Spec 144](../specs/144-automatic-optimization.md) and the [acceptance ledger](optimization-acceptance.zh.md) track six compute timings, both workload totals, deployment size and application regressions. Windows CI builds the fixed reference and the candidate automatically. Compute comparisons include the parent as a separate incremental reference. The `optimization` report section compares each round with the fixed reference. The `-speedup` metrics use the parent. Only repeated measurements of the same candidate qualify for the overall target.
+
+The [array-changing](../benchmark/fixtures/array-changing.ts) control updates the input each pass, mutates a sparse copy and checks a weighted sum. It measures changing data separately from repeated stable reductions and stays outside the six primary timings.
+
 ## Map lookup and array result writes
 
 Each experiment uses its own baseline. Compare elapsed times within each run.
@@ -117,7 +135,7 @@ On the same Windows runner, the default workspace configuration EXE went from 1,
 
 ## Native numeric profile on Windows x64
 
-With `--native-numbers`, eligible closed numeric functions execute as SSE2 while the artifact also carries the AutoHotkey fallback. On one Windows runner, four steady-state cases ran **389–637× faster** than the fallback in the same artifact. The cases used runtime input and covered scalar loops, branching, nested loops, and a bounded byte-view scan. The test deployment grew from 50,736 B to 56,734 B. [Full results](benchmarks.zh.md) · [Raw samples](benchmark-data/windows-native-numbers.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47299700279)
+Eligible closed numeric functions automatically execute as SSE2 while the artifact also carries the AutoHotkey fallback. On one Windows runner, four steady-state cases ran **389–637× faster** than the fallback in the same artifact. The cases used runtime input and covered scalar loops, branching, nested loops, and a bounded byte-view scan. The test deployment grew from 50,736 B to 56,734 B. [Full results](benchmarks.zh.md) · [Raw samples](benchmark-data/windows-native-numbers.json) · [Windows CI](https://github.com/phonowell/type-ahk/actions/runs/47299700279)
 
 ## General runtime comparison
 

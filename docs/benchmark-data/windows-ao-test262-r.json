@@ -1,0 +1,111 @@
+{
+  "reference": "5c0cfde94f6a16f86fe37c26849ac28e1a1301b5",
+  "referenceRun": 50806431886,
+  "priorPassed": 39644,
+  "candidate": "da4e8ea242cd8df2655433b73db5a1088637a5ee",
+  "candidateRun": 51273440551,
+  "summary": {
+    "revision": "44cb9212bee64bec2775f53af2c988662818eb66",
+    "files": 52507,
+    "applicable": 39977,
+    "passed": 39644,
+    "percentage": 99.16702103709633,
+    "counts": {
+      "passed": 39644,
+      "excluded": 12244,
+      "unexpected outcome": 333,
+      "fixture": 286
+    }
+  },
+  "missing": [],
+  "added": [],
+  "scopeChanges": [],
+  "changes": [],
+  "initialRun": 51271434378,
+  "initialChanges": [
+    {
+      "path": "annexB/language/eval-code/direct/script-decl-lex-no-collision.js",
+      "previous": "passed",
+      "initial": "unexpected outcome",
+      "candidate": "passed"
+    },
+    {
+      "path": "intl402/supportedLocalesOf-unicode-extensions-ignored.js",
+      "previous": "passed",
+      "initial": "execution failure",
+      "candidate": "passed"
+    },
+    {
+      "path": "language/global-code/script-decl-func-dups.js",
+      "previous": "passed",
+      "initial": "unexpected outcome",
+      "candidate": "passed"
+    },
+    {
+      "path": "language/global-code/script-decl-func-err-non-configurable.js",
+      "previous": "passed",
+      "initial": "unexpected outcome",
+      "candidate": "passed"
+    },
+    {
+      "path": "language/global-code/script-decl-func-err-non-extensible.js",
+      "previous": "passed",
+      "initial": "unexpected outcome",
+      "candidate": "passed"
+    },
+    {
+      "path": "language/global-code/script-decl-func.js",
+      "previous": "passed",
+      "initial": "unexpected outcome",
+      "candidate": "passed"
+    },
+    {
+      "path": "language/global-code/script-decl-lex-lex.js",
+      "previous": "passed",
+      "initial": "unexpected outcome",
+      "candidate": "passed"
+    },
+    {
+      "path": "language/global-code/script-decl-lex-restricted-global.js",
+      "previous": "passed",
+      "initial": "unexpected outcome",
+      "candidate": "passed"
+    },
+    {
+      "path": "language/global-code/script-decl-lex-var-declared-via-eval.js",
+      "previous": "passed",
+      "initial": "unexpected outcome",
+      "candidate": "passed"
+    },
+    {
+      "path": "language/global-code/script-decl-lex-var.js",
+      "previous": "passed",
+      "initial": "unexpected outcome",
+      "candidate": "passed"
+    },
+    {
+      "path": "language/global-code/script-decl-lex.js",
+      "previous": "passed",
+      "initial": "unexpected outcome",
+      "candidate": "passed"
+    },
+    {
+      "path": "language/global-code/script-decl-var-collision.js",
+      "previous": "passed",
+      "initial": "unexpected outcome",
+      "candidate": "passed"
+    },
+    {
+      "path": "language/global-code/script-decl-var-err.js",
+      "previous": "passed",
+      "initial": "unexpected outcome",
+      "candidate": "passed"
+    },
+    {
+      "path": "language/global-code/script-decl-var.js",
+      "previous": "passed",
+      "initial": "unexpected outcome",
+      "candidate": "passed"
+    }
+  ]
+}

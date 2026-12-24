@@ -1,0 +1,1136 @@
+{
+  "candidate": "d2a2eaf1e305540b5c34ec8bc145f230743956d6",
+  "byRoot": {
+    "compute": {
+      "scriptBytes": 448586,
+      "helperBytesExcludingKeys": 434515,
+      "roots": [
+        "arrayPush",
+        "arrayCallbacks",
+        "undefined",
+        "functionSource",
+        "numberSpecial",
+        "arrayReduce",
+        "arithmetic",
+        "keyedCollections",
+        "dynamicDispatch",
+        "mapClear",
+        "mapSet",
+        "mapGet",
+        "integerKeys"
+      ],
+      "reaching": [
+        "arrayPush",
+        "arrayCallbacks",
+        "arrayReduce",
+        "arithmetic",
+        "keyedCollections",
+        "dynamicDispatch",
+        "mapClear",
+        "mapSet",
+        "mapGet"
+      ],
+      "coreSize": 77,
+      "coreEdges": {
+        "arrayPush": [
+          "arrayLike"
+        ],
+        "arrayCallbacks": [
+          "arrayLike"
+        ],
+        "arrayReduce": [
+          "arrayLike"
+        ],
+        "arithmetic": [
+          "looseEqual"
+        ],
+        "keyedCollections": [
+          "iterator",
+          "keyedIntrinsic"
+        ],
+        "dynamicDispatch": [
+          "stringIntrinsic",
+          "typedArrayIndex",
+          "classKey",
+          "recordMap",
+          "arrayFactory",
+          "arrayHas",
+          "arrayMethods",
+          "arrayReduce",
+          "arraySlice",
+          "arraySort",
+          "arrayMutation",
+          "stringOperations",
+          "functionPrototype",
+          "errorIntrinsic",
+          "scalarIntrinsic",
+          "symbolIntrinsic",
+          "bigintIntrinsic"
+        ],
+        "arrayLike": [
+          "dynamicDispatch",
+          "objectConvert",
+          "iterator",
+          "arithmetic"
+        ],
+        "looseEqual": [
+          "arrayLike",
+          "iterator",
+          "runtimeClass",
+          "bigint"
+        ],
+        "iterator": [
+          "arrayLike",
+          "dynamicDispatch",
+          "wellKnownSymbol",
+          "intrinsicFunction"
+        ],
+        "keyedIntrinsic": [
+          "keyedCollections",
+          "weakCollections",
+          "intrinsicFunction",
+          "objectEntries",
+          "wellKnownSymbol"
+        ],
+        "stringIntrinsic": [
+          "intrinsicFunction",
+          "stringConstruct",
+          "stringPrototype"
+        ],
+        "typedArrayIndex": [
+          "looseEqual"
+        ],
+        "classKey": [
+          "runtimeClass",
+          "propertyKey",
+          "propertyDescriptors"
+        ],
+        "recordMap": [
+          "objectPrototypeMethods",
+          "objectIntrinsic",
+          "propertyKey",
+          "ownProperty"
+        ],
+        "arrayFactory": [
+          "arrayProperties",
+          "looseEqual",
+          "errors"
+        ],
+        "arrayHas": [
+          "arrayProperties",
+          "classKey",
+          "objectPrototype"
+        ],
+        "arrayMethods": [
+          "arrayLike",
+          "dynamicDelete",
+          "arrayIntrinsic",
+          "stringCoerce"
+        ],
+        "arraySlice": [
+          "arrayLike",
+          "looseEqual"
+        ],
+        "arraySort": [
+          "arrayLike",
+          "dynamicDelete",
+          "errors",
+          "stringCoerce"
+        ],
+        "arrayMutation": [
+          "arrayLike",
+          "dynamicDelete",
+          "errors"
+        ],
+        "stringOperations": [
+          "stringCoerce",
+          "propertyKey",
+          "errors",
+          "regexpIntrinsic"
+        ],
+        "functionPrototype": [
+          "intrinsicFunction",
+          "dynamicDispatch",
+          "construct",
+          "stringCoerce",
+          "errors",
+          "instanceOf",
+          "wellKnownSymbol"
+        ],
+        "errorIntrinsic": [
+          "intrinsicFunction",
+          "errors"
+        ],
+        "scalarIntrinsic": [
+          "intrinsicFunction",
+          "objectConvert",
+          "arithmetic",
+          "globalNumber",
+          "numberFormat",
+          "intlNumberFormat"
+        ],
+        "symbolIntrinsic": [
+          "intrinsicFunction",
+          "symbolRegistry",
+          "wellKnownSymbol",
+          "stringCoerce"
+        ],
+        "bigintIntrinsic": [
+          "bigintConversion",
+          "intrinsicFunction",
+          "wellKnownSymbol",
+          "looseEqual"
+        ],
+        "objectConvert": [
+          "recordMap",
+          "stringOperations"
+        ],
+        "runtimeClass": [
+          "reflect",
+          "construct",
+          "classKey"
+        ],
+        "bigint": [
+          "errors"
+        ],
+        "wellKnownSymbol": [
+          "stringCoerce"
+        ],
+        "intrinsicFunction": [
+          "objectPrototype"
+        ],
+        "weakCollections": [
+          "keyedCollections",
+          "iterator",
+          "dynamicDispatch"
+        ],
+        "objectEntries": [
+          "propertyDescriptors",
+          "recordSpreadInto",
+          "dynamicDispatch",
+          "objectConvert",
+          "keyedCollections",
+          "iterator"
+        ],
+        "stringConstruct": [
+          "dynamicDispatch",
+          "errors"
+        ],
+        "stringPrototype": [
+          "intrinsicFunction",
+          "stringIterator",
+          "stringSplit",
+          "stringReplace",
+          "stringSearch",
+          "stringUnicode",
+          "regexpMatch",
+          "regexpMatchAll",
+          "unicodeCase",
+          "intlCase",
+          "intlCollator"
+        ],
+        "propertyKey": [
+          "looseEqual"
+        ],
+        "propertyDescriptors": [
+          "objectEntries",
+          "typedArrayIndex",
+          "objectPrototype"
+        ],
+        "objectPrototypeMethods": [
+          "intrinsicFunction",
+          "objectConvert",
+          "wellKnownSymbol",
+          "propertyDescriptors"
+        ],
+        "objectIntrinsic": [
+          "intrinsicFunction",
+          "objectConvert",
+          "objectEntries",
+          "objectEnumerable",
+          "recordIntegrity"
+        ],
+        "ownProperty": [
+          "arrayProperties",
+          "typedArrayIndex",
+          "classKey",
+          "propertyKey",
+          "construct"
+        ],
+        "arrayProperties": [
+          "propertyDescriptors",
+          "classKey"
+        ],
+        "errors": [
+          "looseEqual",
+          "dynamicDispatch",
+          "stringCoerce",
+          "iterator"
+        ],
+        "objectPrototype": [
+          "recordMap",
+          "propertyKey",
+          "classKey",
+          "errorIntrinsic",
+          "functionPrototype",
+          "arrayPrototype",
+          "regexpPrototype"
+        ],
+        "dynamicDelete": [
+          "dynamicDispatch",
+          "arrayDelete"
+        ],
+        "arrayIntrinsic": [
+          "intrinsicFunction",
+          "arrayFactory",
+          "arrayFrom",
+          "wellKnownSymbol",
+          "construct",
+          "arrayPrototype"
+        ],
+        "stringCoerce": [
+          "looseEqual"
+        ],
+        "regexpIntrinsic": [
+          "regexp",
+          "intrinsicFunction",
+          "errors",
+          "stringCoerce",
+          "dynamicDispatch",
+          "wellKnownSymbol"
+        ],
+        "construct": [
+          "runtimeClass",
+          "looseEqual",
+          "recordMap"
+        ],
+        "instanceOf": [
+          "looseEqual",
+          "objectPrototype",
+          "construct"
+        ],
+        "globalNumber": [
+          "stringCoerce"
+        ],
+        "numberFormat": [
+          "errors",
+          "looseEqual",
+          "scalarIntrinsic"
+        ],
+        "intlNumberFormat": [
+          "intlLocales",
+          "recordMap",
+          "stringOperations"
+        ],
+        "symbolRegistry": [
+          "symbol",
+          "stringCoerce"
+        ],
+        "bigintConversion": [
+          "errors"
+        ],
+        "reflect": [
+          "recordIntegrity",
+          "propertyDescriptors",
+          "dynamicDelete",
+          "dynamicDispatch",
+          "construct",
+          "intrinsicFunction"
+        ],
+        "recordSpreadInto": [
+          "recordMap",
+          "classKey"
+        ],
+        "stringIterator": [
+          "iterator",
+          "stringOperations"
+        ],
+        "stringSplit": [
+          "stringOperations",
+          "regexpPrototype",
+          "construct",
+          "arrayLike"
+        ],
+        "stringReplace": [
+          "stringOperations",
+          "regexpPrototype",
+          "arrayLike"
+        ],
+        "stringSearch": [
+          "stringOperations",
+          "regexpPrototype"
+        ],
+        "stringUnicode": [
+          "stringOperations"
+        ],
+        "regexpMatch": [
+          "regexp",
+          "stringOperations"
+        ],
+        "regexpMatchAll": [
+          "regexp",
+          "stringOperations"
+        ],
+        "unicodeCase": [
+          "stringOperations"
+        ],
+        "intlCase": [
+          "intlLocales"
+        ],
+        "intlCollator": [
+          "intlSupportedValues",
+          "intlLocales",
+          "recordMap"
+        ],
+        "objectEnumerable": [
+          "objectEntries",
+          "ownProperty"
+        ],
+        "recordIntegrity": [
+          "propertyDescriptors"
+        ],
+        "arrayPrototype": [
+          "arrayCallbacks",
+          "arrayLike",
+          "arrayIntrinsic",
+          "arrayMethods",
+          "arrayReduce",
+          "arraySlice",
+          "arraySort",
+          "arrayMutation",
+          "arrayPush"
+        ],
+        "regexpPrototype": [
+          "regexp",
+          "intrinsicFunction",
+          "stringCoerce",
+          "dynamicDispatch",
+          "regexpMatch",
+          "regexpMatchAll",
+          "stringSplit",
+          "stringReplace",
+          "stringSearch"
+        ],
+        "arrayDelete": [
+          "arrayProperties"
+        ],
+        "arrayFrom": [
+          "arrayLike",
+          "looseEqual",
+          "arrayIntrinsic"
+        ],
+        "regexp": [
+          "objectPrototype",
+          "looseEqual",
+          "regexpIntrinsic",
+          "arrayProperties",
+          "iterator"
+        ],
+        "intlLocales": [
+          "intlLocale",
+          "stringOperations",
+          "stringCoerce",
+          "dynamicDispatch",
+          "objectConvert"
+        ],
+        "symbol": [
+          "wellKnownSymbol"
+        ],
+        "intlSupportedValues": [
+          "intlLocales"
+        ],
+        "intlLocale": [
+          "errors",
+          "intlLocales"
+        ]
+      },
+      "costs": {
+        "intlLocale": 58828,
+        "intlNumberFormat": 34439,
+        "regexp": 19778,
+        "unicodeCase": 17674,
+        "runtimeClass": 14804,
+        "stringPrototype": 10676,
+        "dynamicDispatch": 10022,
+        "regexpIntrinsic": 9974,
+        "objectPrototype": 8679,
+        "arrayMethods": 8489,
+        "intlLocales": 8313,
+        "functionPrototype": 8039,
+        "numberFormat": 7599,
+        "arrayProperties": 7515,
+        "recordMap": 7487,
+        "arrayPrototype": 7240,
+        "looseEqual": 7185,
+        "classKey": 7099,
+        "arrayMutation": 6831,
+        "stringOperations": 6793,
+        "propertyDescriptors": 6720,
+        "objectEntries": 6509,
+        "bigint": 6385,
+        "regexpPrototype": 6147,
+        "iterator": 6028,
+        "stringReplace": 5896,
+        "keyedIntrinsic": 5893,
+        "keyedCollections": 5574,
+        "objectPrototypeMethods": 5265,
+        "objectIntrinsic": 5185,
+        "errors": 5092,
+        "reflect": 4859,
+        "scalarIntrinsic": 4464,
+        "intlCollator": 4447,
+        "intlSupportedValues": 4443,
+        "construct": 4337,
+        "ownProperty": 3699,
+        "arrayFrom": 3259,
+        "arrayIntrinsic": 3068,
+        "arrayLike": 2886,
+        "stringSplit": 2876,
+        "arraySort": 2572,
+        "numberSpecial": 2548,
+        "errorIntrinsic": 2537,
+        "globalNumber": 2344,
+        "instanceOf": 2268,
+        "symbolIntrinsic": 2258,
+        "recordSpreadInto": 2209,
+        "bigintConversion": 2156,
+        "bigintIntrinsic": 2146,
+        "recordIntegrity": 2070,
+        "arithmetic": 1949,
+        "stringUnicode": 1913,
+        "receiverFunction": 1807,
+        "arrayCallbacks": 1746,
+        "regexpMatchAll": 1745,
+        "dynamicDelete": 1727,
+        "weakCollections": 1691,
+        "arraySlice": 1470,
+        "stringConstruct": 1291,
+        "intrinsicFunction": 1186,
+        "typedArrayIndex": 1164,
+        "stringSearch": 1164,
+        "stringIntrinsic": 1134,
+        "arrayReduce": 1093,
+        "numberString": 1088,
+        "functionArity": 1081,
+        "intlUnits": 1048,
+        "regexpMatch": 950,
+        "bitwise": 892,
+        "functionSource": 851,
+        "intlCase": 797,
+        "functionToString": 745,
+        "wellKnownSymbol": 741,
+        "typeOf": 720,
+        "mapClear": 643,
+        "mapSet": 633,
+        "mapGet": 631,
+        "symbolRegistry": 543,
+        "arrayHas": 516,
+        "integerKeys": 481,
+        "strictEqual": 438,
+        "defineField": 438,
+        "stringItems": 430,
+        "stringCoerce": 427,
+        "objectEnumerable": 425,
+        "toString": 422,
+        "arrayPush": 419,
+        "objectConvert": 410,
+        "recordCall": 387,
+        "advanceStringIndex": 350,
+        "arrayFactory": 340,
+        "truthy": 323,
+        "sameValue": 320,
+        "recordDelete": 309,
+        "propertyKey": 274,
+        "isNullish": 232,
+        "utf16Order": 192,
+        "arraySize": 188,
+        "arrayCallbackCheck": 186,
+        "arrayDelete": 169,
+        "stringIterator": 145,
+        "optionalField": 143,
+        "arrayKey": 141,
+        "arrayAt": 128,
+        "undefined": 67,
+        "null": 62,
+        "callWithReceiver": 0,
+        "symbol": 0
+      }
+    },
+    "compute-mixed": {
+      "scriptBytes": 450091,
+      "helperBytesExcludingKeys": 438154,
+      "roots": [
+        "arrayPush",
+        "undefined",
+        "arrayFactory",
+        "numericUpdate",
+        "numberSpecial",
+        "arrayGet",
+        "arraySet",
+        "arraySlice",
+        "arrayCallbacks",
+        "dynamicDelete",
+        "functionSource",
+        "arrayReduce",
+        "arithmetic",
+        "keyedCollections",
+        "stringCoerce",
+        "dynamicDispatch",
+        "mapClear",
+        "mapSet",
+        "mapGet",
+        "mapDelete",
+        "privateKeys"
+      ],
+      "reaching": [
+        "arrayPush",
+        "arrayFactory",
+        "numericUpdate",
+        "arrayGet",
+        "arraySet",
+        "arraySlice",
+        "arrayCallbacks",
+        "dynamicDelete",
+        "arrayReduce",
+        "arithmetic",
+        "keyedCollections",
+        "stringCoerce",
+        "dynamicDispatch",
+        "mapClear",
+        "mapSet",
+        "mapGet",
+        "mapDelete",
+        "privateKeys"
+      ],
+      "coreSize": 77,
+      "coreEdges": {
+        "arrayPush": [
+          "arrayLike"
+        ],
+        "arrayFactory": [
+          "arrayProperties",
+          "looseEqual",
+          "errors"
+        ],
+        "arraySlice": [
+          "arrayLike",
+          "looseEqual"
+        ],
+        "arrayCallbacks": [
+          "arrayLike"
+        ],
+        "dynamicDelete": [
+          "dynamicDispatch",
+          "arrayDelete"
+        ],
+        "arrayReduce": [
+          "arrayLike"
+        ],
+        "arithmetic": [
+          "looseEqual"
+        ],
+        "keyedCollections": [
+          "iterator",
+          "keyedIntrinsic"
+        ],
+        "stringCoerce": [
+          "looseEqual"
+        ],
+        "dynamicDispatch": [
+          "stringIntrinsic",
+          "typedArrayIndex",
+          "classKey",
+          "recordMap",
+          "arrayFactory",
+          "arrayHas",
+          "arrayMethods",
+          "arrayReduce",
+          "arraySlice",
+          "arraySort",
+          "arrayMutation",
+          "stringOperations",
+          "functionPrototype",
+          "errorIntrinsic",
+          "scalarIntrinsic",
+          "symbolIntrinsic",
+          "bigintIntrinsic"
+        ],
+        "arrayLike": [
+          "dynamicDispatch",
+          "objectConvert",
+          "iterator",
+          "arithmetic"
+        ],
+        "arrayProperties": [
+          "propertyDescriptors",
+          "classKey"
+        ],
+        "looseEqual": [
+          "arrayLike",
+          "iterator",
+          "runtimeClass",
+          "bigint"
+        ],
+        "errors": [
+          "looseEqual",
+          "dynamicDispatch",
+          "stringCoerce",
+          "iterator"
+        ],
+        "arrayDelete": [
+          "arrayProperties"
+        ],
+        "iterator": [
+          "arrayLike",
+          "dynamicDispatch",
+          "wellKnownSymbol",
+          "intrinsicFunction"
+        ],
+        "keyedIntrinsic": [
+          "keyedCollections",
+          "weakCollections",
+          "intrinsicFunction",
+          "objectEntries",
+          "wellKnownSymbol"
+        ],
+        "stringIntrinsic": [
+          "intrinsicFunction",
+          "stringConstruct",
+          "stringPrototype"
+        ],
+        "typedArrayIndex": [
+          "looseEqual"
+        ],
+        "classKey": [
+          "runtimeClass",
+          "propertyKey",
+          "propertyDescriptors"
+        ],
+        "recordMap": [
+          "objectPrototypeMethods",
+          "objectIntrinsic",
+          "propertyKey",
+          "ownProperty"
+        ],
+        "arrayHas": [
+          "arrayProperties",
+          "classKey",
+          "objectPrototype"
+        ],
+        "arrayMethods": [
+          "arrayLike",
+          "dynamicDelete",
+          "arrayIntrinsic",
+          "stringCoerce"
+        ],
+        "arraySort": [
+          "arrayLike",
+          "dynamicDelete",
+          "errors",
+          "stringCoerce"
+        ],
+        "arrayMutation": [
+          "arrayLike",
+          "dynamicDelete",
+          "errors"
+        ],
+        "stringOperations": [
+          "stringCoerce",
+          "propertyKey",
+          "errors",
+          "regexpIntrinsic"
+        ],
+        "functionPrototype": [
+          "intrinsicFunction",
+          "dynamicDispatch",
+          "construct",
+          "stringCoerce",
+          "errors",
+          "instanceOf",
+          "wellKnownSymbol"
+        ],
+        "errorIntrinsic": [
+          "intrinsicFunction",
+          "errors"
+        ],
+        "scalarIntrinsic": [
+          "intrinsicFunction",
+          "objectConvert",
+          "arithmetic",
+          "globalNumber",
+          "numberFormat",
+          "intlNumberFormat"
+        ],
+        "symbolIntrinsic": [
+          "intrinsicFunction",
+          "symbolRegistry",
+          "wellKnownSymbol",
+          "stringCoerce"
+        ],
+        "bigintIntrinsic": [
+          "bigintConversion",
+          "intrinsicFunction",
+          "wellKnownSymbol",
+          "looseEqual"
+        ],
+        "objectConvert": [
+          "recordMap",
+          "stringOperations"
+        ],
+        "propertyDescriptors": [
+          "objectEntries",
+          "typedArrayIndex",
+          "objectPrototype"
+        ],
+        "runtimeClass": [
+          "reflect",
+          "construct",
+          "classKey"
+        ],
+        "bigint": [
+          "errors"
+        ],
+        "wellKnownSymbol": [
+          "stringCoerce"
+        ],
+        "intrinsicFunction": [
+          "objectPrototype"
+        ],
+        "weakCollections": [
+          "keyedCollections",
+          "iterator",
+          "dynamicDispatch"
+        ],
+        "objectEntries": [
+          "propertyDescriptors",
+          "recordSpreadInto",
+          "dynamicDispatch",
+          "objectConvert",
+          "keyedCollections",
+          "iterator"
+        ],
+        "stringConstruct": [
+          "dynamicDispatch",
+          "errors"
+        ],
+        "stringPrototype": [
+          "intrinsicFunction",
+          "stringIterator",
+          "stringSplit",
+          "stringReplace",
+          "stringSearch",
+          "stringUnicode",
+          "regexpMatch",
+          "regexpMatchAll",
+          "unicodeCase",
+          "intlCase",
+          "intlCollator"
+        ],
+        "propertyKey": [
+          "looseEqual"
+        ],
+        "objectPrototypeMethods": [
+          "intrinsicFunction",
+          "objectConvert",
+          "wellKnownSymbol",
+          "propertyDescriptors"
+        ],
+        "objectIntrinsic": [
+          "intrinsicFunction",
+          "objectConvert",
+          "objectEntries",
+          "objectEnumerable",
+          "recordIntegrity"
+        ],
+        "ownProperty": [
+          "arrayProperties",
+          "typedArrayIndex",
+          "classKey",
+          "propertyKey",
+          "construct"
+        ],
+        "objectPrototype": [
+          "recordMap",
+          "propertyKey",
+          "classKey",
+          "errorIntrinsic",
+          "functionPrototype",
+          "arrayPrototype",
+          "regexpPrototype"
+        ],
+        "arrayIntrinsic": [
+          "intrinsicFunction",
+          "arrayFactory",
+          "arrayFrom",
+          "wellKnownSymbol",
+          "construct",
+          "arrayPrototype"
+        ],
+        "regexpIntrinsic": [
+          "regexp",
+          "intrinsicFunction",
+          "errors",
+          "stringCoerce",
+          "dynamicDispatch",
+          "wellKnownSymbol"
+        ],
+        "construct": [
+          "runtimeClass",
+          "looseEqual",
+          "recordMap"
+        ],
+        "instanceOf": [
+          "looseEqual",
+          "objectPrototype",
+          "construct"
+        ],
+        "globalNumber": [
+          "stringCoerce"
+        ],
+        "numberFormat": [
+          "errors",
+          "looseEqual",
+          "scalarIntrinsic"
+        ],
+        "intlNumberFormat": [
+          "intlLocales",
+          "recordMap",
+          "stringOperations"
+        ],
+        "symbolRegistry": [
+          "symbol",
+          "stringCoerce"
+        ],
+        "bigintConversion": [
+          "errors"
+        ],
+        "reflect": [
+          "recordIntegrity",
+          "propertyDescriptors",
+          "dynamicDelete",
+          "dynamicDispatch",
+          "construct",
+          "intrinsicFunction"
+        ],
+        "recordSpreadInto": [
+          "recordMap",
+          "classKey"
+        ],
+        "stringIterator": [
+          "iterator",
+          "stringOperations"
+        ],
+        "stringSplit": [
+          "stringOperations",
+          "regexpPrototype",
+          "construct",
+          "arrayLike"
+        ],
+        "stringReplace": [
+          "stringOperations",
+          "regexpPrototype",
+          "arrayLike"
+        ],
+        "stringSearch": [
+          "stringOperations",
+          "regexpPrototype"
+        ],
+        "stringUnicode": [
+          "stringOperations"
+        ],
+        "regexpMatch": [
+          "regexp",
+          "stringOperations"
+        ],
+        "regexpMatchAll": [
+          "regexp",
+          "stringOperations"
+        ],
+        "unicodeCase": [
+          "stringOperations"
+        ],
+        "intlCase": [
+          "intlLocales"
+        ],
+        "intlCollator": [
+          "intlSupportedValues",
+          "intlLocales",
+          "recordMap"
+        ],
+        "objectEnumerable": [
+          "objectEntries",
+          "ownProperty"
+        ],
+        "recordIntegrity": [
+          "propertyDescriptors"
+        ],
+        "arrayPrototype": [
+          "arrayCallbacks",
+          "arrayLike",
+          "arrayIntrinsic",
+          "arrayMethods",
+          "arrayReduce",
+          "arraySlice",
+          "arraySort",
+          "arrayMutation",
+          "arrayPush"
+        ],
+        "regexpPrototype": [
+          "regexp",
+          "intrinsicFunction",
+          "stringCoerce",
+          "dynamicDispatch",
+          "regexpMatch",
+          "regexpMatchAll",
+          "stringSplit",
+          "stringReplace",
+          "stringSearch"
+        ],
+        "arrayFrom": [
+          "arrayLike",
+          "looseEqual",
+          "arrayIntrinsic"
+        ],
+        "regexp": [
+          "objectPrototype",
+          "looseEqual",
+          "regexpIntrinsic",
+          "arrayProperties",
+          "iterator"
+        ],
+        "intlLocales": [
+          "intlLocale",
+          "stringOperations",
+          "stringCoerce",
+          "dynamicDispatch",
+          "objectConvert"
+        ],
+        "symbol": [
+          "wellKnownSymbol"
+        ],
+        "intlSupportedValues": [
+          "intlLocales"
+        ],
+        "intlLocale": [
+          "errors",
+          "intlLocales"
+        ]
+      },
+      "costs": {
+        "intlLocale": 58828,
+        "intlNumberFormat": 34439,
+        "regexp": 19778,
+        "unicodeCase": 17674,
+        "runtimeClass": 14804,
+        "stringPrototype": 10676,
+        "dynamicDispatch": 10022,
+        "regexpIntrinsic": 9974,
+        "objectPrototype": 8679,
+        "arrayMethods": 8489,
+        "intlLocales": 8313,
+        "functionPrototype": 8039,
+        "numberFormat": 7599,
+        "arrayProperties": 7515,
+        "recordMap": 7487,
+        "arrayPrototype": 7240,
+        "looseEqual": 7185,
+        "classKey": 7099,
+        "arrayMutation": 6831,
+        "stringOperations": 6793,
+        "propertyDescriptors": 6720,
+        "objectEntries": 6509,
+        "bigint": 6385,
+        "regexpPrototype": 6147,
+        "iterator": 6028,
+        "stringReplace": 5896,
+        "keyedIntrinsic": 5893,
+        "keyedCollections": 5574,
+        "objectPrototypeMethods": 5265,
+        "objectIntrinsic": 5185,
+        "errors": 5092,
+        "reflect": 4859,
+        "scalarIntrinsic": 4464,
+        "intlCollator": 4447,
+        "intlSupportedValues": 4443,
+        "construct": 4337,
+        "ownProperty": 3699,
+        "arrayFrom": 3259,
+        "arrayIntrinsic": 3068,
+        "arrayLike": 2886,
+        "stringSplit": 2876,
+        "arraySort": 2572,
+        "numberSpecial": 2548,
+        "errorIntrinsic": 2537,
+        "globalNumber": 2344,
+        "instanceOf": 2268,
+        "symbolIntrinsic": 2258,
+        "recordSpreadInto": 2209,
+        "bigintConversion": 2156,
+        "bigintIntrinsic": 2146,
+        "recordIntegrity": 2070,
+        "arithmetic": 1949,
+        "stringUnicode": 1913,
+        "arraySet": 1883,
+        "receiverFunction": 1807,
+        "arrayCallbacks": 1746,
+        "regexpMatchAll": 1745,
+        "dynamicDelete": 1727,
+        "weakCollections": 1691,
+        "arraySlice": 1470,
+        "stringConstruct": 1291,
+        "intrinsicFunction": 1186,
+        "typedArrayIndex": 1164,
+        "stringSearch": 1164,
+        "stringIntrinsic": 1134,
+        "arrayReduce": 1093,
+        "numberString": 1088,
+        "functionArity": 1081,
+        "intlUnits": 1048,
+        "regexpMatch": 950,
+        "bitwise": 892,
+        "functionSource": 851,
+        "privateKeys": 846,
+        "intlCase": 797,
+        "functionToString": 745,
+        "wellKnownSymbol": 741,
+        "typeOf": 720,
+        "mapDelete": 649,
+        "mapClear": 643,
+        "mapSet": 633,
+        "mapGet": 631,
+        "symbolRegistry": 543,
+        "arrayGet": 524,
+        "arrayHas": 516,
+        "strictEqual": 438,
+        "defineField": 438,
+        "stringItems": 430,
+        "stringCoerce": 427,
+        "objectEnumerable": 425,
+        "toString": 422,
+        "arrayPush": 419,
+        "objectConvert": 410,
+        "recordCall": 387,
+        "advanceStringIndex": 350,
+        "arrayFactory": 340,
+        "truthy": 323,
+        "sameValue": 320,
+        "recordDelete": 309,
+        "propertyKey": 274,
+        "isNullish": 232,
+        "numericUpdate": 214,
+        "utf16Order": 192,
+        "arraySize": 188,
+        "arrayCallbackCheck": 186,
+        "arrayDelete": 169,
+        "stringIterator": 145,
+        "optionalField": 143,
+        "arrayKey": 141,
+        "arrayAt": 128,
+        "undefined": 67,
+        "null": 62,
+        "callWithReceiver": 0,
+        "symbol": 0
+      }
+    }
+  }
+}

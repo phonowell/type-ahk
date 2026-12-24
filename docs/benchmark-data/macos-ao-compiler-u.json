@@ -1,0 +1,996 @@
+{
+  "candidate": "9fdc1e6b78d583b23b24e4e47d4173716eaf537f",
+  "origin": "2436742a7dbd5dfa6a004b0a4d78a4de3c1a768d",
+  "platform": "darwin",
+  "cpu": "Apple M4",
+  "node": "v26.8.1",
+  "warmups": 2,
+  "samples": 20,
+  "order": "alternate starting with origin",
+  "results": {
+    "benchmark/fixtures/compute.ts": {
+      "origin": [
+        {
+          "cpuMs": 520.401,
+          "peakRssKiB": 202992,
+          "wallMs": 309.1413339999999,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 475.961,
+          "peakRssKiB": 202720,
+          "wallMs": 290.9867919999997,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 479.797,
+          "peakRssKiB": 199920,
+          "wallMs": 291.7648330000002,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 479.126,
+          "peakRssKiB": 202848,
+          "wallMs": 291.22333300000037,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 482.38,
+          "peakRssKiB": 202928,
+          "wallMs": 291.99245900000005,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 482.268,
+          "peakRssKiB": 202800,
+          "wallMs": 292.8658750000004,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 475.893,
+          "peakRssKiB": 200992,
+          "wallMs": 289.5569169999999,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 480.012,
+          "peakRssKiB": 202992,
+          "wallMs": 289.9756670000006,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 487.267,
+          "peakRssKiB": 203232,
+          "wallMs": 292.4201669999993,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 501.106,
+          "peakRssKiB": 203184,
+          "wallMs": 308.61733300000014,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 481.119,
+          "peakRssKiB": 203088,
+          "wallMs": 291.82004099999995,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 496.752,
+          "peakRssKiB": 201168,
+          "wallMs": 296.7415410000003,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 488.495,
+          "peakRssKiB": 203520,
+          "wallMs": 294.4088330000013,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 483.027,
+          "peakRssKiB": 203088,
+          "wallMs": 290.1926249999997,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 475.853,
+          "peakRssKiB": 201280,
+          "wallMs": 290.73049999999967,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 486.421,
+          "peakRssKiB": 202208,
+          "wallMs": 296.587125,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 487.023,
+          "peakRssKiB": 202368,
+          "wallMs": 295.3264159999999,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 485.328,
+          "peakRssKiB": 200928,
+          "wallMs": 297.56341600000087,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 482.644,
+          "peakRssKiB": 202272,
+          "wallMs": 296.44770900000003,
+          "bytes": 534628
+        },
+        {
+          "cpuMs": 487.672,
+          "peakRssKiB": 201056,
+          "wallMs": 296.50525000000016,
+          "bytes": 534628
+        }
+      ],
+      "candidate": [
+        {
+          "cpuMs": 513.034,
+          "peakRssKiB": 200016,
+          "wallMs": 302.42754200000013,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 487.774,
+          "peakRssKiB": 201776,
+          "wallMs": 298.1680409999999,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 493.133,
+          "peakRssKiB": 200416,
+          "wallMs": 302.1880420000002,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 505.688,
+          "peakRssKiB": 201920,
+          "wallMs": 303.057417,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 489.598,
+          "peakRssKiB": 202624,
+          "wallMs": 298.9547499999999,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 488.26,
+          "peakRssKiB": 201104,
+          "wallMs": 300.20508400000017,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 492.428,
+          "peakRssKiB": 201968,
+          "wallMs": 300.55875000000015,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 491.772,
+          "peakRssKiB": 201312,
+          "wallMs": 302.25125000000025,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 494.608,
+          "peakRssKiB": 200512,
+          "wallMs": 303.24195899999995,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 519.246,
+          "peakRssKiB": 203360,
+          "wallMs": 310.8885420000006,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 512.011,
+          "peakRssKiB": 202304,
+          "wallMs": 303.8113750000002,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 510.006,
+          "peakRssKiB": 200496,
+          "wallMs": 305.9924580000006,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 495.89,
+          "peakRssKiB": 201408,
+          "wallMs": 306.7691670000004,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 489.554,
+          "peakRssKiB": 201968,
+          "wallMs": 301.7350829999996,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 516.198,
+          "peakRssKiB": 200928,
+          "wallMs": 309.90512500000114,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 502.212,
+          "peakRssKiB": 200864,
+          "wallMs": 304.3364169999986,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 523.503,
+          "peakRssKiB": 203232,
+          "wallMs": 308.3698749999985,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 515.216,
+          "peakRssKiB": 202640,
+          "wallMs": 311.92912500000057,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 494.948,
+          "peakRssKiB": 202000,
+          "wallMs": 302.0279580000006,
+          "bytes": 24989
+        },
+        {
+          "cpuMs": 508.35,
+          "peakRssKiB": 198784,
+          "wallMs": 306.74433300000055,
+          "bytes": 24989
+        }
+      ]
+    },
+    "benchmark/fixtures/compute-mixed.ts": {
+      "origin": [
+        {
+          "cpuMs": 494.694,
+          "peakRssKiB": 205408,
+          "wallMs": 299.4637500000008,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 489.912,
+          "peakRssKiB": 205328,
+          "wallMs": 293.96070900000086,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 493.453,
+          "peakRssKiB": 205344,
+          "wallMs": 299.0373749999999,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 517.742,
+          "peakRssKiB": 203888,
+          "wallMs": 311.9288750000014,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 522.966,
+          "peakRssKiB": 206080,
+          "wallMs": 312.9514999999992,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 555.873,
+          "peakRssKiB": 203424,
+          "wallMs": 336.09612500000003,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 568.515,
+          "peakRssKiB": 205488,
+          "wallMs": 355.6887910000005,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 553.52,
+          "peakRssKiB": 201488,
+          "wallMs": 333.0863750000026,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 539.073,
+          "peakRssKiB": 205200,
+          "wallMs": 324.0902500000011,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 536.069,
+          "peakRssKiB": 202864,
+          "wallMs": 322.7632080000003,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 553.379,
+          "peakRssKiB": 204544,
+          "wallMs": 331.69408300000214,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 540.793,
+          "peakRssKiB": 205136,
+          "wallMs": 330.95608399999765,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 503.241,
+          "peakRssKiB": 205760,
+          "wallMs": 304.1310830000002,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 496.145,
+          "peakRssKiB": 205360,
+          "wallMs": 301.78012500000114,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 488.829,
+          "peakRssKiB": 202320,
+          "wallMs": 295.723958999999,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 570.716,
+          "peakRssKiB": 205280,
+          "wallMs": 344.98041699999885,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 529.55,
+          "peakRssKiB": 204656,
+          "wallMs": 315.12216700000135,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 487.7,
+          "peakRssKiB": 204880,
+          "wallMs": 295.6790839999994,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 500.13,
+          "peakRssKiB": 205040,
+          "wallMs": 301.70016600000235,
+          "bytes": 539468
+        },
+        {
+          "cpuMs": 535.068,
+          "peakRssKiB": 205360,
+          "wallMs": 320.14050000000134,
+          "bytes": 539468
+        }
+      ],
+      "candidate": [
+        {
+          "cpuMs": 513.855,
+          "peakRssKiB": 199408,
+          "wallMs": 308.4110419999997,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 499.377,
+          "peakRssKiB": 204288,
+          "wallMs": 302.8772079999999,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 524.431,
+          "peakRssKiB": 201648,
+          "wallMs": 316.04608299999927,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 538.716,
+          "peakRssKiB": 208928,
+          "wallMs": 323.09091700000135,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 532.801,
+          "peakRssKiB": 202560,
+          "wallMs": 321.47437499999796,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 557.637,
+          "peakRssKiB": 200160,
+          "wallMs": 345.1624159999992,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 566.072,
+          "peakRssKiB": 201616,
+          "wallMs": 342.4163750000007,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 558.567,
+          "peakRssKiB": 200144,
+          "wallMs": 337.93537500000093,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 553.525,
+          "peakRssKiB": 200560,
+          "wallMs": 338.979207999997,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 553.651,
+          "peakRssKiB": 201472,
+          "wallMs": 337.71762500000114,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 641.356,
+          "peakRssKiB": 202192,
+          "wallMs": 377.6573329999992,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 574.562,
+          "peakRssKiB": 198848,
+          "wallMs": 348.1161659999998,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 523.35,
+          "peakRssKiB": 201456,
+          "wallMs": 318.1090409999997,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 510.442,
+          "peakRssKiB": 201888,
+          "wallMs": 310.6055830000005,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 503.115,
+          "peakRssKiB": 201200,
+          "wallMs": 308.3304590000007,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 505.22,
+          "peakRssKiB": 201184,
+          "wallMs": 306.5907079999997,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 560.414,
+          "peakRssKiB": 203312,
+          "wallMs": 326.856458000002,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 508.046,
+          "peakRssKiB": 202144,
+          "wallMs": 308.8080829999999,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 524.749,
+          "peakRssKiB": 201424,
+          "wallMs": 322.2988750000004,
+          "bytes": 27276
+        },
+        {
+          "cpuMs": 562.455,
+          "peakRssKiB": 201872,
+          "wallMs": 338.78900000000067,
+          "bytes": 27276
+        }
+      ]
+    },
+    "examples/workspace/main.ts": {
+      "origin": [
+        {
+          "cpuMs": 551.637,
+          "peakRssKiB": 219216,
+          "wallMs": 328.22691699999996,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 558.594,
+          "peakRssKiB": 219584,
+          "wallMs": 326.6059170000008,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 590.708,
+          "peakRssKiB": 216912,
+          "wallMs": 348.0414579999997,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 571.985,
+          "peakRssKiB": 219792,
+          "wallMs": 343.6156660000015,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 606.075,
+          "peakRssKiB": 220112,
+          "wallMs": 359.23062500000015,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 559.378,
+          "peakRssKiB": 218672,
+          "wallMs": 330.6709159999991,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 559.546,
+          "peakRssKiB": 219680,
+          "wallMs": 332.567874999997,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 566.778,
+          "peakRssKiB": 220176,
+          "wallMs": 334.4752079999962,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 594.738,
+          "peakRssKiB": 217424,
+          "wallMs": 352.6499579999945,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 553.557,
+          "peakRssKiB": 213168,
+          "wallMs": 328.70324999999866,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 554.997,
+          "peakRssKiB": 220192,
+          "wallMs": 327.4639580000003,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 562.81,
+          "peakRssKiB": 220976,
+          "wallMs": 329.23625000000175,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 590.262,
+          "peakRssKiB": 220448,
+          "wallMs": 351.5,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 578.218,
+          "peakRssKiB": 219648,
+          "wallMs": 339.632915999995,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 563.048,
+          "peakRssKiB": 220048,
+          "wallMs": 330.2181669999991,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 568.726,
+          "peakRssKiB": 219344,
+          "wallMs": 335.7270419999986,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 569.774,
+          "peakRssKiB": 220176,
+          "wallMs": 339.0036669999972,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 566.476,
+          "peakRssKiB": 220288,
+          "wallMs": 332.2734169999967,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 561.683,
+          "peakRssKiB": 218880,
+          "wallMs": 331.7792499999996,
+          "bytes": 571492
+        },
+        {
+          "cpuMs": 561.014,
+          "peakRssKiB": 219840,
+          "wallMs": 332.768624999997,
+          "bytes": 571492
+        }
+      ],
+      "candidate": [
+        {
+          "cpuMs": 585.494,
+          "peakRssKiB": 221200,
+          "wallMs": 339.2617500000015,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 559.211,
+          "peakRssKiB": 220928,
+          "wallMs": 333.1564999999973,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 572.695,
+          "peakRssKiB": 220240,
+          "wallMs": 339.9098330000015,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 599.372,
+          "peakRssKiB": 220736,
+          "wallMs": 356.1893330000021,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 586.381,
+          "peakRssKiB": 219872,
+          "wallMs": 345.04545900000085,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 574.412,
+          "peakRssKiB": 221184,
+          "wallMs": 340.88716600000043,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 700.956,
+          "peakRssKiB": 221216,
+          "wallMs": 407.67425000000367,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 586.65,
+          "peakRssKiB": 219952,
+          "wallMs": 345.0549170000013,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 647.388,
+          "peakRssKiB": 218368,
+          "wallMs": 379.7221669999999,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 605.619,
+          "peakRssKiB": 220432,
+          "wallMs": 363.6335409999956,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 577.801,
+          "peakRssKiB": 216848,
+          "wallMs": 340.37712500000634,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 586.189,
+          "peakRssKiB": 221200,
+          "wallMs": 337.76458300000377,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 613.94,
+          "peakRssKiB": 220160,
+          "wallMs": 365.2114999999976,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 617.497,
+          "peakRssKiB": 221664,
+          "wallMs": 378.8616669999974,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 591.668,
+          "peakRssKiB": 221520,
+          "wallMs": 349.0569999999934,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 575.033,
+          "peakRssKiB": 218800,
+          "wallMs": 344.50850000000355,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 599.607,
+          "peakRssKiB": 221920,
+          "wallMs": 348.38391599999886,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 581.86,
+          "peakRssKiB": 221968,
+          "wallMs": 344.2877090000038,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 574.059,
+          "peakRssKiB": 220704,
+          "wallMs": 340.19950000000244,
+          "bytes": 422124
+        },
+        {
+          "cpuMs": 583.867,
+          "peakRssKiB": 221280,
+          "wallMs": 343.7208329999994,
+          "bytes": 422124
+        }
+      ]
+    },
+    "examples/counter/main.ts": {
+      "origin": [
+        {
+          "cpuMs": 503.882,
+          "peakRssKiB": 198256,
+          "wallMs": 296.00879200000054,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 502.861,
+          "peakRssKiB": 199792,
+          "wallMs": 294.14908399999695,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 506.292,
+          "peakRssKiB": 200064,
+          "wallMs": 298.559583000002,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 493.161,
+          "peakRssKiB": 198016,
+          "wallMs": 295.11029099999723,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 500.891,
+          "peakRssKiB": 198192,
+          "wallMs": 293.9140830000033,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 487.774,
+          "peakRssKiB": 199680,
+          "wallMs": 296.8887909999976,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 502.078,
+          "peakRssKiB": 198352,
+          "wallMs": 293.455750000001,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 491.303,
+          "peakRssKiB": 200256,
+          "wallMs": 294.6155829999989,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 491.76,
+          "peakRssKiB": 200208,
+          "wallMs": 295.7983749999985,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 506.053,
+          "peakRssKiB": 197552,
+          "wallMs": 298.14558400000533,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 499.007,
+          "peakRssKiB": 200256,
+          "wallMs": 291.8868749999965,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 490.867,
+          "peakRssKiB": 197408,
+          "wallMs": 292.81070799999725,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 503.356,
+          "peakRssKiB": 199536,
+          "wallMs": 295.1697090000016,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 501.2,
+          "peakRssKiB": 195968,
+          "wallMs": 294.4698749999952,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 488.004,
+          "peakRssKiB": 200848,
+          "wallMs": 293.4965000000011,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 505.163,
+          "peakRssKiB": 199072,
+          "wallMs": 295.76379100000486,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 504.996,
+          "peakRssKiB": 199728,
+          "wallMs": 296.1830840000039,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 499.776,
+          "peakRssKiB": 200208,
+          "wallMs": 295.24899999999616,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 508.477,
+          "peakRssKiB": 198608,
+          "wallMs": 298.8509169999961,
+          "bytes": 5151
+        },
+        {
+          "cpuMs": 506.254,
+          "peakRssKiB": 200304,
+          "wallMs": 296.04491699999926,
+          "bytes": 5151
+        }
+      ],
+      "candidate": [
+        {
+          "cpuMs": 516.807,
+          "peakRssKiB": 199440,
+          "wallMs": 305.2415000000037,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 511.878,
+          "peakRssKiB": 202608,
+          "wallMs": 301.7627500000017,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 521.835,
+          "peakRssKiB": 199360,
+          "wallMs": 308.3515830000033,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 510.16,
+          "peakRssKiB": 200016,
+          "wallMs": 302.9852499999979,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 517.062,
+          "peakRssKiB": 199408,
+          "wallMs": 302.97429199999897,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 504.183,
+          "peakRssKiB": 198912,
+          "wallMs": 302.5079160000023,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 507.604,
+          "peakRssKiB": 201072,
+          "wallMs": 299.99020899999596,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 518.338,
+          "peakRssKiB": 202128,
+          "wallMs": 303.5790829999969,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 515.225,
+          "peakRssKiB": 201936,
+          "wallMs": 302.93249999999534,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 517.381,
+          "peakRssKiB": 201936,
+          "wallMs": 304.57383400000253,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 512.408,
+          "peakRssKiB": 201472,
+          "wallMs": 301.19329099999595,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 519.422,
+          "peakRssKiB": 199952,
+          "wallMs": 305.86008300000685,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 517.04,
+          "peakRssKiB": 198592,
+          "wallMs": 303.19891700000153,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 527.164,
+          "peakRssKiB": 200192,
+          "wallMs": 307.71562500000437,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 516.891,
+          "peakRssKiB": 199536,
+          "wallMs": 305.5642499999958,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 507.494,
+          "peakRssKiB": 201264,
+          "wallMs": 300.85783300000185,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 519.006,
+          "peakRssKiB": 200576,
+          "wallMs": 304.79891599999974,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 513.972,
+          "peakRssKiB": 201232,
+          "wallMs": 306.55258300000423,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 515.037,
+          "peakRssKiB": 202640,
+          "wallMs": 303.3014170000024,
+          "bytes": 2251
+        },
+        {
+          "cpuMs": 517.61,
+          "peakRssKiB": 199136,
+          "wallMs": 304.5518329999977,
+          "bytes": 2251
+        }
+      ]
+    }
+  }
+}

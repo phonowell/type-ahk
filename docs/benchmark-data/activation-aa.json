@@ -1,0 +1,703 @@
+[
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "probe/opaqueIndex",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "a[key]",
+      "line": 1,
+      "file": "probe/opaqueIndex"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "probe/dynamic",
+    "firstBoundary": {
+      "kind": "Identifier",
+      "source": "Reflect",
+      "line": 1,
+      "file": "probe/dynamic"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 73599,
+    "intlClassBytes": 18830,
+    "entry": "benchmark/fixtures/bridge.ts",
+    "firstBoundary": "includes,js",
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 57048,
+    "intlClassBytes": 18830,
+    "entry": "benchmark/fixtures/map-phases.ts",
+    "firstBoundary": "includes",
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 72139,
+    "intlClassBytes": 18830,
+    "entry": "benchmark/fixtures/numeric-functions.ts",
+    "firstBoundary": "includes",
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "benchmark/fixtures/scenarios/timer-burst.ts",
+    "firstBoundary": "includes",
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "examples/workspace/config/main.ts",
+    "firstBoundary": {
+      "kind": "PropertyAccessExpression",
+      "source": "JSON.stringify",
+      "line": 22,
+      "file": "examples/workspace/config/main.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 90427,
+    "intlClassBytes": 27210,
+    "entry": "test/fixtures/array-descriptors/main.ts",
+    "firstBoundary": {
+      "kind": "PropertyAccessExpression",
+      "source": "Object.defineProperty",
+      "line": 23,
+      "file": "test/fixtures/array-descriptors/scenario.ts"
+    },
+    "intlBytes": 112611
+  },
+  {
+    "classBytes": 50998,
+    "intlClassBytes": 14767,
+    "entry": "test/fixtures/array-property-methods/main.ts",
+    "firstBoundary": "finite",
+    "intlBytes": 83281
+  },
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/automation/main.ts",
+    "firstBoundary": "includes",
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 52540,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/bindings-and-tags/main.ts",
+    "firstBoundary": {
+      "kind": "ComputedPropertyName",
+      "source": "[key]",
+      "line": 62,
+      "file": "test/fixtures/bindings-and-tags/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 109071,
+    "intlClassBytes": 47513,
+    "entry": "test/fixtures/built-in-prototypes/main.ts",
+    "firstBoundary": {
+      "kind": "PropertyAccessExpression",
+      "source": "Object.hasOwn",
+      "line": 8,
+      "file": "test/fixtures/built-in-prototypes/scenario.ts"
+    },
+    "intlBytes": 142228
+  },
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/class-prototype-mutation/main.ts",
+    "firstBoundary": {
+      "kind": "BinaryExpression",
+      "source": "#private in candidate",
+      "line": 20,
+      "file": "test/fixtures/class-prototype-mutation/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 52629,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/class-prototypes/main.ts",
+    "firstBoundary": {
+      "kind": "ComputedPropertyName",
+      "source": "[marker]",
+      "line": 7,
+      "file": "test/fixtures/class-prototypes/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/collection-text/main.ts",
+    "firstBoundary": {
+      "kind": "BinaryExpression",
+      "source": "i in list",
+      "line": 7,
+      "file": "test/fixtures/collection-text/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/computed-class-keys/main.ts",
+    "firstBoundary": {
+      "kind": "ComputedPropertyName",
+      "source": "[key(title)]",
+      "line": 36,
+      "file": "test/fixtures/computed-class-keys/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 79377,
+    "intlClassBytes": 27210,
+    "entry": "test/fixtures/date-promise-intrinsics/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "(date as any)[name]",
+      "line": 80,
+      "file": "test/fixtures/date-promise-intrinsics/scenario.ts"
+    },
+    "intlBytes": 112611
+  },
+  {
+    "classBytes": 79377,
+    "intlClassBytes": 27210,
+    "entry": "test/fixtures/date-setter-order/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "(date as any)[name]",
+      "line": 80,
+      "file": "test/fixtures/date-promise-intrinsics/scenario.ts"
+    },
+    "intlBytes": 112611
+  },
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/declarations/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "Mode[Mode.Third]",
+      "line": 28,
+      "file": "test/fixtures/declarations/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 57866,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/error-intrinsics/main.ts",
+    "firstBoundary": {
+      "kind": "PropertyAccessExpression",
+      "source": "Object.prototype.propertyIsEnumerable",
+      "line": 36,
+      "file": "test/fixtures/error-intrinsics/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 120828,
+    "intlClassBytes": 47513,
+    "entry": "test/fixtures/function-prototype-invocation/main.ts",
+    "firstBoundary": "script",
+    "intlBytes": 142228
+  },
+  {
+    "classBytes": 58124,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/generators/main.ts",
+    "firstBoundary": {
+      "kind": "ComputedPropertyName",
+      "source": "[yield 'method key']",
+      "line": 20,
+      "file": "test/fixtures/generators/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 31385,
+    "intlClassBytes": 14978,
+    "entry": "test/fixtures/intl-demand.ts",
+    "firstBoundary": "finite",
+    "intlBytes": 85324
+  },
+  {
+    "classBytes": 87754,
+    "intlClassBytes": 47513,
+    "entry": "test/fixtures/intl/main.ts",
+    "firstBoundary": {
+      "kind": "Identifier",
+      "source": "Proxy",
+      "line": 103,
+      "file": "test/fixtures/intl/scenario.ts"
+    },
+    "intlBytes": 142228
+  },
+  {
+    "classBytes": 59002,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/iterable-patterns/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "receiver()[key()]",
+      "line": 57,
+      "file": "test/fixtures/iterable-patterns/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 86823,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/iterator-protocols/main.ts",
+    "firstBoundary": {
+      "kind": "Identifier",
+      "source": "Proxy",
+      "line": 177,
+      "file": "test/fixtures/iterator-protocols/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 63578,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/keyed-collections/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "(set as any)[key as any]",
+      "line": 182,
+      "file": "test/fixtures/keyed-collections/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 54356,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/member-updates/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "record[prop as any]",
+      "line": 39,
+      "file": "test/fixtures/member-updates/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 59527,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/module-namespace/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "space[key]",
+      "line": 8,
+      "file": "test/fixtures/module-namespace/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 76872,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/native-numeric/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "view[index]",
+      "line": 29,
+      "file": "test/fixtures/native-numeric/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/nullish/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "list?.[index()]",
+      "line": 24,
+      "file": "test/fixtures/nullish/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 48566,
+    "intlClassBytes": 14767,
+    "entry": "test/fixtures/number-special/main.ts",
+    "firstBoundary": "finite",
+    "intlBytes": 83281
+  },
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/object-intrinsics/main.ts",
+    "firstBoundary": {
+      "kind": "PropertyAccessExpression",
+      "source": "Object.hasOwn",
+      "line": 3,
+      "file": "test/fixtures/object-intrinsics/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 62599,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/object-promise/main.ts",
+    "firstBoundary": {
+      "kind": "ComputedPropertyName",
+      "source": "[secret]",
+      "line": 3,
+      "file": "test/fixtures/object-promise/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 116037,
+    "intlClassBytes": 47513,
+    "entry": "test/fixtures/object-prototypes/main.ts",
+    "firstBoundary": {
+      "kind": "ComputedPropertyName",
+      "source": "[key]",
+      "line": 58,
+      "file": "test/fixtures/object-prototypes/scenario.ts"
+    },
+    "intlBytes": 142228
+  },
+  {
+    "classBytes": 65108,
+    "intlClassBytes": 27210,
+    "entry": "test/fixtures/object-string-prototypes/main.ts",
+    "firstBoundary": {
+      "kind": "PropertyAccessExpression",
+      "source": "proto.hasOwnProperty",
+      "line": 31,
+      "file": "test/fixtures/object-string-prototypes/scenario.ts"
+    },
+    "intlBytes": 112611
+  },
+  {
+    "classBytes": 54356,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/optional-member-calls/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "receiver(false)?.[key()]",
+      "line": 39,
+      "file": "test/fixtures/optional-member-calls/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 72139,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/own-property-observation/main.ts",
+    "firstBoundary": {
+      "kind": "PropertyAccessExpression",
+      "source": "Object.getOwnPropertyNames",
+      "line": 6,
+      "file": "test/fixtures/own-property-observation/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/private-members/main.ts",
+    "firstBoundary": {
+      "kind": "BinaryExpression",
+      "source": "#method in this",
+      "line": 15,
+      "file": "test/fixtures/private-members/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 52629,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/property-descriptors/main.ts",
+    "firstBoundary": {
+      "kind": "PropertyAccessExpression",
+      "source": "Object.defineProperty",
+      "line": 17,
+      "file": "test/fixtures/property-descriptors/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 73866,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/property-enumeration/main.ts",
+    "firstBoundary": {
+      "kind": "PropertyAccessExpression",
+      "source": "Object.assign",
+      "line": 35,
+      "file": "test/fixtures/property-enumeration/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 54385,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/proxy/main.ts",
+    "firstBoundary": {
+      "kind": "Identifier",
+      "source": "Proxy",
+      "line": 5,
+      "file": "test/fixtures/proxy/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/record-integrity/main.ts",
+    "firstBoundary": {
+      "kind": "PropertyAccessExpression",
+      "source": "Reflect.ownKeys",
+      "line": 31,
+      "file": "test/fixtures/record-integrity/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 52629,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/record-operations/main.ts",
+    "firstBoundary": {
+      "kind": "PropertyAccessExpression",
+      "source": "Object.assign",
+      "line": 2,
+      "file": "test/fixtures/record-operations/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 52629,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/regexp-protocols/main.ts",
+    "firstBoundary": {
+      "kind": "PropertyAccessExpression",
+      "source": "Object.defineProperty",
+      "line": 141,
+      "file": "test/fixtures/regexp-protocols/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "entry": "test/fixtures/registry-javascript/main.ts",
+    "firstBoundary": "js",
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 74052,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/resizable-buffers/main.ts",
+    "firstBoundary": {
+      "kind": "Identifier",
+      "source": "Proxy",
+      "line": 64,
+      "file": "test/fixtures/resizable-buffers/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 58023,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/runtime-classes/main.ts",
+    "firstBoundary": {
+      "kind": "ComputedPropertyName",
+      "source": "[(super('again/'), 'repeat')]",
+      "line": 119,
+      "file": "test/fixtures/runtime-classes/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 86688,
+    "intlClassBytes": 27210,
+    "entry": "test/fixtures/runtime-data/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "JSON['stringify']",
+      "line": 13,
+      "file": "test/fixtures/runtime-data/scenario.ts"
+    },
+    "intlBytes": 112611
+  },
+  {
+    "classBytes": 31174,
+    "intlClassBytes": 14767,
+    "entry": "test/fixtures/scalar-constructors/main.ts",
+    "firstBoundary": "finite",
+    "intlBytes": 83281
+  },
+  {
+    "classBytes": 115880,
+    "intlClassBytes": 47513,
+    "entry": "test/fixtures/script-globals/main.ts",
+    "firstBoundary": {
+      "kind": "Identifier",
+      "source": "globalThis",
+      "line": 30,
+      "file": "test/fixtures/script-globals/main.ts"
+    },
+    "intlBytes": 142228
+  },
+  {
+    "classBytes": 61246,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/sparse-arrays/main.ts",
+    "firstBoundary": {
+      "kind": "ComputedPropertyName",
+      "source": "[Symbol('ignore')]",
+      "line": 76,
+      "file": "test/fixtures/sparse-arrays/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/standard-decorators/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "context.metadata[storedKey]",
+      "line": 10,
+      "file": "test/fixtures/standard-decorators/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 61634,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/suspended-classes/main.ts",
+    "firstBoundary": {
+      "kind": "ComputedPropertyName",
+      "source": "[await key('module-key')]",
+      "line": 26,
+      "file": "test/fixtures/suspended-classes/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 62669,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/suspended-destructuring/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "receiver()[await key()]",
+      "line": 54,
+      "file": "test/fixtures/suspended-destructuring/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 58124,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/suspended-expression/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "absent()?.[await pause('wrong', 0)]",
+      "line": 47,
+      "file": "test/fixtures/suspended-expression/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 72296,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/typed-array-elements/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "b[i]",
+      "line": 17,
+      "file": "test/fixtures/typed-array-elements/main.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 55417,
+    "intlClassBytes": 14767,
+    "entry": "test/fixtures/typed-array-intrinsics/main.ts",
+    "firstBoundary": "finite",
+    "intlBytes": 83281
+  },
+  {
+    "classBytes": 52472,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/unicode-regex/main.ts",
+    "firstBoundary": {
+      "kind": "ElementAccessExpression",
+      "source": "points[index]",
+      "line": 50,
+      "file": "test/fixtures/unicode-regex/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 115880,
+    "intlClassBytes": 47513,
+    "entry": "test/fixtures/uri/main.ts",
+    "firstBoundary": {
+      "kind": "Identifier",
+      "source": "globalThis",
+      "line": 29,
+      "file": "test/fixtures/uri/scenario.ts"
+    },
+    "intlBytes": 142228
+  },
+  {
+    "classBytes": 65265,
+    "intlClassBytes": 27210,
+    "entry": "test/fixtures/value-operators/main.ts",
+    "firstBoundary": {
+      "kind": "ComputedPropertyName",
+      "source": "[key]",
+      "line": 37,
+      "file": "test/fixtures/value-operators/scenario.ts"
+    },
+    "intlBytes": 112611
+  },
+  {
+    "classBytes": 62543,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/weak-collections/main.ts",
+    "firstBoundary": {
+      "kind": "PropertyAccessExpression",
+      "source": "json.stringify",
+      "line": 27,
+      "file": "test/fixtures/weak-collections/scenario.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 56710,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/weak-references/main.ts",
+    "firstBoundary": {
+      "kind": "Identifier",
+      "source": "Proxy",
+      "line": 27,
+      "file": "test/fixtures/weak-references/main.ts"
+    },
+    "intlBytes": 90120
+  },
+  {
+    "classBytes": 69653,
+    "intlClassBytes": 18830,
+    "entry": "test/fixtures/webview/main.ts",
+    "firstBoundary": "host",
+    "intlBytes": 90120
+  }
+]

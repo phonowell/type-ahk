@@ -1,0 +1,64 @@
+{
+  "reference": "5c0cfde94f6a16f86fe37c26849ac28e1a1301b5",
+  "referenceRun": 50806431886,
+  "priorPassed": 39644,
+  "candidate": "4c01ce21c38b30261a5adc3cdcd67f533bd2c279",
+  "candidateRun": 51321412183,
+  "summary": {
+    "revision": "44cb9212bee64bec2775f53af2c988662818eb66",
+    "files": 52507,
+    "applicable": 39977,
+    "passed": 39643,
+    "percentage": 99.16451959876929,
+    "counts": {
+      "passed": 39643,
+      "excluded": 12244,
+      "unexpected outcome": 333,
+      "fixture": 286,
+      "execution failure": 1
+    }
+  },
+  "missing": [],
+  "added": [],
+  "scopeChanges": [],
+  "changes": [
+    {
+      "previous": {
+        "path": "intl402/supportedLocalesOf-unicode-extensions-ignored.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "testIntl.js"
+        ],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 8840
+      },
+      "candidate": {
+        "path": "intl402/supportedLocalesOf-unicode-extensions-ignored.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "testIntl.js"
+        ],
+        "scope": "included",
+        "status": "execution failure",
+        "reason": "spawnSync D:\\a\\_temp\\autohotkey\\AutoHotkey64.exe ETIMEDOUT",
+        "runtimeMs": 10018,
+        "stdout": "",
+        "stderr": ""
+      }
+    }
+  ],
+  "initialRun": 51313937388,
+  "initialChanges": [
+    {
+      "path": "built-ins/RegExp/character-class-escape-non-whitespace.js",
+      "previous": "passed",
+      "initial": "execution failure",
+      "candidate": "passed"
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "reference": "5c0cfde94f6a16f86fe37c26849ac28e1a1301b5",
+  "candidate": "fd363bd014a1377295e9dcc91bc474e5850f7958",
+  "referenceRun": 50806431886,
+  "candidateRun": 51264358092,
+  "priorPassed": 39644,
+  "summary": {
+    "revision": "44cb9212bee64bec2775f53af2c988662818eb66",
+    "files": 52507,
+    "applicable": 39977,
+    "passed": 39643,
+    "percentage": 99.16451959876929,
+    "counts": {
+      "passed": 39643,
+      "excluded": 12244,
+      "unexpected outcome": 333,
+      "fixture": 286,
+      "execution failure": 1
+    }
+  },
+  "missing": [],
+  "added": [],
+  "scopeChanges": [],
+  "changes": [
+    {
+      "previous": {
+        "path": "intl402/supportedLocalesOf-unicode-extensions-ignored.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "testIntl.js"
+        ],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 8840
+      },
+      "candidate": {
+        "path": "intl402/supportedLocalesOf-unicode-extensions-ignored.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "testIntl.js"
+        ],
+        "scope": "included",
+        "status": "execution failure",
+        "reason": "spawnSync D:\\a\\_temp\\autohotkey\\AutoHotkey64.exe ETIMEDOUT",
+        "runtimeMs": 10039,
+        "stdout": "",
+        "stderr": ""
+      }
+    }
+  ],
+  "retestRun": 51264370624,
+  "retest": {
+    "revision": "44cb9212bee64bec2775f53af2c988662818eb66",
+    "shard": "1/1",
+    "filter": [
+      "intl402/supportedLocalesOf-unicode-extensions-ignored.js",
+      "intl402/supportedLocalesOf-consistent-with-resolvedOptions.js",
+      "built-ins/RegExp/character-class-escape-non-whitespace.js"
+    ],
+    "parseOnly": false,
+    "casesInCorpus": 52507,
+    "attempted": 3,
+    "passed": 3,
+    "percentage": 100,
+    "counts": {
+      "passed": 3
+    },
+    "results": [
+      {
+        "path": "built-ins/RegExp/character-class-escape-non-whitespace.js",
+        "clause": "sec-characterclassescape",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 9483
+      },
+      {
+        "path": "intl402/supportedLocalesOf-consistent-with-resolvedOptions.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "testIntl.js"
+        ],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 8555
+      },
+      {
+        "path": "intl402/supportedLocalesOf-unicode-extensions-ignored.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "testIntl.js"
+        ],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 7699
+      }
+    ]
+  },
+  "singleRun": 51266237783,
+  "single": {
+    "revision": "44cb9212bee64bec2775f53af2c988662818eb66",
+    "shard": "1/1",
+    "filter": [
+      "intl402/supportedLocalesOf-unicode-extensions-ignored.js"
+    ],
+    "parseOnly": false,
+    "casesInCorpus": 52507,
+    "attempted": 1,
+    "passed": 1,
+    "percentage": 100,
+    "counts": {
+      "passed": 1
+    },
+    "results": [
+      {
+        "path": "intl402/supportedLocalesOf-unicode-extensions-ignored.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "testIntl.js"
+        ],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 7932
+      }
+    ]
+  }
+}

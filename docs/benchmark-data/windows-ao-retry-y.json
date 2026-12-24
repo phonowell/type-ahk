@@ -1,0 +1,28 @@
+{
+  "revision": "44cb9212bee64bec2775f53af2c988662818eb66",
+  "shard": "1/1",
+  "filter": [
+    "built-ins/RegExp/character-class-escape-non-whitespace.js"
+  ],
+  "parseOnly": false,
+  "casesInCorpus": 52507,
+  "attempted": 1,
+  "passed": 1,
+  "percentage": 100,
+  "counts": {
+    "passed": 1
+  },
+  "results": [
+    {
+      "path": "built-ins/RegExp/character-class-escape-non-whitespace.js",
+      "clause": "sec-characterclassescape",
+      "mode": "strict",
+      "flags": [],
+      "features": [],
+      "includes": [],
+      "scope": "included",
+      "status": "passed",
+      "runtimeMs": 7381
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "reference": "5c0cfde94f6a16f86fe37c26849ac28e1a1301b5",
+  "referenceRun": 50806431886,
+  "priorPassed": 39644,
+  "candidate": "9fdc1e6b78d583b23b24e4e47d4173716eaf537f",
+  "candidateRun": 51299038207,
+  "summary": {
+    "revision": "44cb9212bee64bec2775f53af2c988662818eb66",
+    "files": 52507,
+    "applicable": 39977,
+    "passed": 39644,
+    "percentage": 99.16702103709633,
+    "counts": {
+      "passed": 39644,
+      "excluded": 12244,
+      "unexpected outcome": 333,
+      "fixture": 286
+    }
+  },
+  "missing": [],
+  "added": [],
+  "scopeChanges": [],
+  "changes": [],
+  "initialRun": 51291619785,
+  "initialChanges": []
+}

@@ -1,0 +1,456 @@
+{
+  "reference": "5c0cfde94f6a16f86fe37c26849ac28e1a1301b5",
+  "referenceRun": 50806431886,
+  "priorPassed": 39644,
+  "candidate": "5f05e486f2e81e3dba27717c657de005b55c24df",
+  "candidateRun": 51311352607,
+  "summary": {
+    "revision": "44cb9212bee64bec2775f53af2c988662818eb66",
+    "files": 52507,
+    "applicable": 39977,
+    "passed": 39628,
+    "percentage": 99.12699802386372,
+    "counts": {
+      "passed": 39628,
+      "excluded": 12244,
+      "unexpected outcome": 347,
+      "fixture": 286,
+      "execution failure": 2
+    }
+  },
+  "missing": [],
+  "added": [],
+  "scopeChanges": [],
+  "changes": [
+    {
+      "previous": {
+        "path": "built-ins/Error/prototype/constructor/S15.11.4.1_A1_T2.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 76
+      },
+      "candidate": {
+        "path": "built-ins/Error/prototype/constructor/S15.11.4.1_A1_T2.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "unexpected outcome",
+        "exitCode": 70,
+        "runtimeMs": 86,
+        "stdout": "",
+        "stderr": "__TYPE_AHK_TEST262_THROW__:TypeError\nExpected a constructor at AHK line 10278"
+      }
+    },
+    {
+      "previous": {
+        "path": "built-ins/NativeErrors/EvalError/prototype/constructor.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "propertyHelper.js"
+        ],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 100
+      },
+      "candidate": {
+        "path": "built-ins/NativeErrors/EvalError/prototype/constructor.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "propertyHelper.js"
+        ],
+        "scope": "included",
+        "status": "unexpected outcome",
+        "exitCode": 70,
+        "runtimeMs": 77,
+        "stdout": "",
+        "stderr": "__TYPE_AHK_TEST262_THROW__:Test262Error\nExpected SameValue(\u00abundefined\u00bb, \u00abfunction () { [native code] }\u00bb) to be true"
+      }
+    },
+    {
+      "previous": {
+        "path": "built-ins/NativeErrors/RangeError/prototype/constructor.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "propertyHelper.js"
+        ],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 134
+      },
+      "candidate": {
+        "path": "built-ins/NativeErrors/RangeError/prototype/constructor.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "propertyHelper.js"
+        ],
+        "scope": "included",
+        "status": "unexpected outcome",
+        "exitCode": 70,
+        "runtimeMs": 101,
+        "stdout": "",
+        "stderr": "__TYPE_AHK_TEST262_THROW__:Test262Error\nExpected SameValue(\u00abundefined\u00bb, \u00abfunction () { [native code] }\u00bb) to be true"
+      }
+    },
+    {
+      "previous": {
+        "path": "built-ins/NativeErrors/ReferenceError/prototype/constructor.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "propertyHelper.js"
+        ],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 91
+      },
+      "candidate": {
+        "path": "built-ins/NativeErrors/ReferenceError/prototype/constructor.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "propertyHelper.js"
+        ],
+        "scope": "included",
+        "status": "unexpected outcome",
+        "exitCode": 70,
+        "runtimeMs": 89,
+        "stdout": "",
+        "stderr": "__TYPE_AHK_TEST262_THROW__:Test262Error\nExpected SameValue(\u00abundefined\u00bb, \u00abfunction () { [native code] }\u00bb) to be true"
+      }
+    },
+    {
+      "previous": {
+        "path": "built-ins/NativeErrors/SyntaxError/prototype/constructor.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "propertyHelper.js"
+        ],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 81
+      },
+      "candidate": {
+        "path": "built-ins/NativeErrors/SyntaxError/prototype/constructor.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "propertyHelper.js"
+        ],
+        "scope": "included",
+        "status": "unexpected outcome",
+        "exitCode": 70,
+        "runtimeMs": 145,
+        "stdout": "",
+        "stderr": "__TYPE_AHK_TEST262_THROW__:Test262Error\nExpected SameValue(\u00abundefined\u00bb, \u00abfunction () { [native code] }\u00bb) to be true"
+      }
+    },
+    {
+      "previous": {
+        "path": "built-ins/NativeErrors/TypeError/prototype/constructor.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "propertyHelper.js"
+        ],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 80
+      },
+      "candidate": {
+        "path": "built-ins/NativeErrors/TypeError/prototype/constructor.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "propertyHelper.js"
+        ],
+        "scope": "included",
+        "status": "unexpected outcome",
+        "exitCode": 70,
+        "runtimeMs": 110,
+        "stdout": "",
+        "stderr": "__TYPE_AHK_TEST262_THROW__:Test262Error\nExpected SameValue(\u00abundefined\u00bb, \u00abfunction () { [native code] }\u00bb) to be true"
+      }
+    },
+    {
+      "previous": {
+        "path": "built-ins/NativeErrors/URIError/prototype/constructor.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "propertyHelper.js"
+        ],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 107
+      },
+      "candidate": {
+        "path": "built-ins/NativeErrors/URIError/prototype/constructor.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "propertyHelper.js"
+        ],
+        "scope": "included",
+        "status": "unexpected outcome",
+        "exitCode": 70,
+        "runtimeMs": 108,
+        "stdout": "",
+        "stderr": "__TYPE_AHK_TEST262_THROW__:Test262Error\nExpected SameValue(\u00abundefined\u00bb, \u00abfunction () { [native code] }\u00bb) to be true"
+      }
+    },
+    {
+      "previous": {
+        "path": "built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-168.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 94
+      },
+      "candidate": {
+        "path": "built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-168.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "unexpected outcome",
+        "exitCode": 70,
+        "runtimeMs": 92,
+        "stdout": "",
+        "stderr": "__TYPE_AHK_TEST262_THROW__:Test262Error\ndesc.value Expected SameValue(\u00abfunction () { [native code] }\u00bb, \u00abundefined\u00bb) to be true"
+      }
+    },
+    {
+      "previous": {
+        "path": "built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-170.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 70
+      },
+      "candidate": {
+        "path": "built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-170.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "unexpected outcome",
+        "exitCode": 70,
+        "runtimeMs": 66,
+        "stdout": "",
+        "stderr": "__TYPE_AHK_TEST262_THROW__:Test262Error\ndesc.value Expected SameValue(\u00abfunction () { [native code] }\u00bb, \u00abundefined\u00bb) to be true"
+      }
+    },
+    {
+      "previous": {
+        "path": "built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-171.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 108
+      },
+      "candidate": {
+        "path": "built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-171.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "unexpected outcome",
+        "exitCode": 70,
+        "runtimeMs": 100,
+        "stdout": "",
+        "stderr": "__TYPE_AHK_TEST262_THROW__:Test262Error\ndesc.value Expected SameValue(\u00abfunction () { [native code] }\u00bb, \u00abundefined\u00bb) to be true"
+      }
+    },
+    {
+      "previous": {
+        "path": "built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-172.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 104
+      },
+      "candidate": {
+        "path": "built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-172.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "unexpected outcome",
+        "exitCode": 70,
+        "runtimeMs": 90,
+        "stdout": "",
+        "stderr": "__TYPE_AHK_TEST262_THROW__:Test262Error\ndesc.value Expected SameValue(\u00abfunction () { [native code] }\u00bb, \u00abundefined\u00bb) to be true"
+      }
+    },
+    {
+      "previous": {
+        "path": "built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-173.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 110
+      },
+      "candidate": {
+        "path": "built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-173.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "unexpected outcome",
+        "exitCode": 70,
+        "runtimeMs": 88,
+        "stdout": "",
+        "stderr": "__TYPE_AHK_TEST262_THROW__:Test262Error\ndesc.value Expected SameValue(\u00abfunction () { [native code] }\u00bb, \u00abundefined\u00bb) to be true"
+      }
+    },
+    {
+      "previous": {
+        "path": "built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-174.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 71
+      },
+      "candidate": {
+        "path": "built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-174.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "unexpected outcome",
+        "exitCode": 70,
+        "runtimeMs": 129,
+        "stdout": "",
+        "stderr": "__TYPE_AHK_TEST262_THROW__:Test262Error\ndesc.value Expected SameValue(\u00abfunction () { [native code] }\u00bb, \u00abundefined\u00bb) to be true"
+      }
+    },
+    {
+      "previous": {
+        "path": "built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-175.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 87
+      },
+      "candidate": {
+        "path": "built-ins/Object/getOwnPropertyDescriptor/15.2.3.3-4-175.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "unexpected outcome",
+        "exitCode": 70,
+        "runtimeMs": 84,
+        "stdout": "",
+        "stderr": "__TYPE_AHK_TEST262_THROW__:Test262Error\ndesc.value Expected SameValue(\u00abfunction () { [native code] }\u00bb, \u00abundefined\u00bb) to be true"
+      }
+    },
+    {
+      "previous": {
+        "path": "intl402/supportedLocalesOf-unicode-extensions-ignored.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "testIntl.js"
+        ],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 8840
+      },
+      "candidate": {
+        "path": "intl402/supportedLocalesOf-unicode-extensions-ignored.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [
+          "testIntl.js"
+        ],
+        "scope": "included",
+        "status": "execution failure",
+        "reason": "spawnSync D:\\a\\_temp\\autohotkey\\AutoHotkey64.exe ETIMEDOUT",
+        "runtimeMs": 10008,
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "previous": {
+        "path": "language/comments/S7.4_A5.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "passed",
+        "runtimeMs": 8071
+      },
+      "candidate": {
+        "path": "language/comments/S7.4_A5.js",
+        "mode": "strict",
+        "flags": [],
+        "features": [],
+        "includes": [],
+        "scope": "included",
+        "status": "execution failure",
+        "reason": "spawnSync D:\\a\\_temp\\autohotkey\\AutoHotkey64.exe ETIMEDOUT",
+        "runtimeMs": 10007,
+        "stdout": "",
+        "stderr": ""
+      }
+    }
+  ],
+  "initialRun": 51307865900,
+  "initialChanges": []
+}
