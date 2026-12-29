@@ -441,3 +441,20 @@ test('EE14 function text preserves parser repairs without leading trivia', async
   assert.ok(nested.ok, JSON.stringify(nested.diagnostics))
   assert.ok(nested.code.includes('"function nested(){`n<!-- inside`nreturn 1`n}"'))
 })
+
+test('static constructor spellings retain ordinary method semantics in both JS goals', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/entry.js'
+  const names = ['constructor', String.raw`constr\u0075ctor`, '"constructor"', String.raw`'constr\u0075ctor'`, '["constructor"]']
+  for (const javaScriptSourceType of ['script', 'module']) {
+    for (const name of names) {
+      const source = 'class C { static ' + name + '() { return 42 } constructor() {} }'
+      assert.equal(Function(source + ';return C.constructor()')(), 42)
+      writeFileSync(entry, source)
+      const result = compile({ entry, javaScriptSourceType })
+      assert.ok(result.ok, JSON.stringify(result.diagnostics))
+      assert.match(result.code, /return 42\.0/)
+    }
+  }
+})

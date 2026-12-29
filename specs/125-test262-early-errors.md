@@ -31,3 +31,5 @@ EE12. Empty with statements in sloppy JavaScript scripts evaluate the object exp
 EE13. The single-realm host precompiles literal script strings and literal concatenations passed to $262.evalScript. Check global declaration conflicts and extensibility before mutating bindings. Later functions replace earlier declarations. Lexical bindings persist across scripts without creating global properties. Limit this host to simple declarations and expressions. Reject other forms explicitly.
 
 EE14. Function.prototype.toString returns the original source across parser repairs, including Annex B comments and escaped fields inside functions. A comment before a declaration is excluded. Preserve line endings and keep the parser view separate from observable source, including nested functions in literal Function bodies.
+
+In JavaScript script and module goals, a static method named constructor is an ordinary method whether its name is bare, escaped, quoted or computed. Preserve the original method source and the separate instance constructor.

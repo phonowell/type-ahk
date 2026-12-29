@@ -49,3 +49,8 @@ if (scalarCount !== 5 || firstMismatch !== 4 || digitText !== '4') throw Error('
 const nested = Function('return function nested(){\n<!-- inside\n--> close\nreturn 1\n}')()
 if (nested() !== 1 || nested.toString() !== 'function nested(){\n<!-- inside\n--> close\nreturn 1\n}')
   throw Error('nested Function source')
+
+class EscapedStatic { static constr\u0075ctor() { return 42 } constructor() {} }
+class QuotedStatic { static "constructor"() { return 43 } }
+if (EscapedStatic.constructor() !== 42 || QuotedStatic.constructor() !== 43 ||
+    !(new EscapedStatic() instanceof EscapedStatic)) throw Error('static constructor')

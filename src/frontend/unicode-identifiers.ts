@@ -52,22 +52,22 @@ function retryIdentifiers(file: ts.SourceFile, options: ts.ScriptTarget | ts.Cre
 // TypeScript parses static constructor() as an instance constructor. In a
 // validated JavaScript class it is an ordinary method, including async forms.
 function restoreStaticMethods(file: ts.SourceFile, options: ts.ScriptTarget | ts.CreateSourceFileOptions): ts.SourceFile {
-  if (!file.text.includes('constructor') || !file.text.includes('static')) return file
-  const starts = new Set<number>()
+  if (!file.text.includes('static')) return file
+  const names = new Map<number, number>()
   const visit = (node: ts.Node): void => {
     if (ts.isConstructorDeclaration(node) && node.modifiers?.some(m => m.kind === ts.SyntaxKind.StaticKeyword)) {
-      const token = node.getChildren(file).find(n => n.kind === ts.SyntaxKind.ConstructorKeyword)
-      if (token) starts.add(token.getStart(file))
+      const token = node.getChildren(file).find(n => n.kind === ts.SyntaxKind.ConstructorKeyword || ts.isStringLiteral(n))
+      if (token) names.set(token.getStart(file), token.end)
     }
     ts.forEachChild(node, visit)
   }
   visit(file)
-  if (!starts.size) return file
+  if (!names.size) return file
   const chars = file.text.split('')
-  for (const start of starts) chars[start] = '$'
+  for (const [start, end] of names) chars.fill('$', start, end)
   const source = retryIdentifiers(ts.createSourceFile(file.fileName, chars.join(''), options, true), options)
   const restore = (node: ts.Node): void => {
-    if (ts.isMethodDeclaration(node) && ts.isIdentifier(node.name) && starts.has(node.name.getStart(source)))
+    if (ts.isMethodDeclaration(node) && ts.isIdentifier(node.name) && names.has(node.name.getStart(source)))
       Object.assign(node.name, { escapedText: 'constructor' })
     ts.forEachChild(node, restore)
   }
