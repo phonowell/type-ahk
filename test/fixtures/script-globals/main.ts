@@ -45,3 +45,7 @@ for (var byte = 0; byte <= 15; byte++) {
   break
 }
 if (scalarCount !== 5 || firstMismatch !== 4 || digitText !== '4') throw Error('scalar fallback')
+
+const nested = Function('return function nested(){\n<!-- inside\n--> close\nreturn 1\n}')()
+if (nested() !== 1 || nested.toString() !== 'function nested(){\n<!-- inside\n--> close\nreturn 1\n}')
+  throw Error('nested Function source')

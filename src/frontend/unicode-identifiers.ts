@@ -1,7 +1,8 @@
+import { resolve } from 'node:path'
 import { tokenizer } from 'acorn'
 import ts from 'typescript'
 import { retryJavaScript } from './javascript-reparse.js'
-import type { JavaScriptSourceType } from './javascript-grammar.js'
+import { preserveSource, type JavaScriptSourceType } from './javascript-grammar.js'
 
 // Acorn tracks newer Unicode editions than the TypeScript scanner. Only
 // retry files rejected by the scanner. Preserve all offsets and restore the
@@ -75,14 +76,24 @@ function restoreStaticMethods(file: ts.SourceFile, options: ts.ScriptTarget | ts
   return source
 }
 
-export function withUnicodeIdentifiers(host: ts.CompilerHost, javascript?: JavaScriptSourceType): ts.CompilerHost {
+export interface SourceRepair {
+  path: string
+  original: string
+  parsed: string
+}
+
+export function withUnicodeIdentifiers(host: ts.CompilerHost, javascript?: JavaScriptSourceType, repair?: SourceRepair): ts.CompilerHost {
   return {
     ...host,
     getSourceFile(...args) {
-      const file = host.getSourceFile(...args)
+      const view = repair && resolve(args[0]) === repair.path ? repair : undefined
+      const file = view ? ts.createSourceFile(args[0], view.parsed, args[1], true) : host.getSourceFile(...args)
       if (!file || file.isDeclarationFile) return file
       const source = retryIdentifiers(file, args[1])
-      return javascript ? restoreStaticMethods(retryJavaScript(source, args[1], javascript), args[1]) : source
+      if (!javascript) return source
+      const result = restoreStaticMethods(retryJavaScript(source, args[1], javascript), args[1])
+      if (view) preserveSource(result, view.original)
+      return result
     },
   }
 }

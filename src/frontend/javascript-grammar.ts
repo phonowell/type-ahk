@@ -1,7 +1,20 @@
 import { parse, type Node, type PropertyDefinition } from 'acorn'
+import type ts from 'typescript'
 import type { Diagnostic } from '../diagnostic.js'
 
 export type JavaScriptSourceType = 'script' | 'module'
+
+// Parser repairs preserve offsets, but TypeScript still needs the repaired
+// trivia for getStart(). Only observable source reads use the original view.
+const originals = new WeakMap<ts.SourceFile, string>()
+
+export function preserveSource(file: ts.SourceFile, original: string): void {
+  if (file.text !== original) originals.set(file, original)
+}
+
+export function originalSource(file: ts.SourceFile): string {
+  return originals.get(file) ?? file.text
+}
 
 export function javaScriptGrammar(file: string, source: string, sourceType: JavaScriptSourceType): Diagnostic | string {
   try {

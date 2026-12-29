@@ -9,7 +9,7 @@ import { fromTypeScript } from './frontend/diagnostic.js'
 import type { SourceFiles } from './frontend/files.js'
 import { javaScriptGrammar, type JavaScriptSourceType } from './frontend/javascript-grammar.js'
 import type { BundleJavaScript } from './frontend/javascript-imports.js'
-import { withUnicodeIdentifiers } from './frontend/unicode-identifiers.js'
+import { withUnicodeIdentifiers, type SourceRepair } from './frontend/unicode-identifiers.js'
 import { withJsonModules } from './frontend/json-modules.js'
 import { compilerOptions } from './frontend/program.js'
 import { bundleWebView } from './webview-bundle.js'
@@ -29,15 +29,13 @@ export function compileFromFiles(
   files: SourceFiles, bundleJavaScript?: BundleJavaScript, report?: (trace: DemandTrace) => void,
 ): CompileResult {
   const path = resolve(entry)
+  let repair: SourceRepair | undefined
   if (javaScriptSourceType && /\.[cm]?js$/.test(path)) {
     const text = files.readFile(path)
     if (text !== undefined) {
       const grammar = javaScriptGrammar(path, text, javaScriptSourceType)
       if (typeof grammar !== 'string') return { ok: false, diagnostics: [grammar] }
-      if (grammar !== text) {
-        const original = files
-        files = { ...original, readFile: name => resolve(name) === path ? grammar : original.readFile(name) }
-      }
+      if (grammar !== text) repair = { path, original: text, parsed: grammar }
     }
   } else if (!path.endsWith('.ts') || path.endsWith('.d.ts')) {
     return { ok: false, diagnostics: [{ code: 'AHK1004', file: path, message: 'Expected a .ts source file.' }] }
@@ -54,7 +52,7 @@ export function compileFromFiles(
   const diskHost = ts.createCompilerHost(options, true)
   const { useCaseSensitiveFileNames, ...io } = files
   Object.assign(diskHost, io, { useCaseSensitiveFileNames: () => useCaseSensitiveFileNames })
-  const host = withJsonModules(withUnicodeIdentifiers(diskHost, javaScriptSourceType))
+  const host = withJsonModules(withUnicodeIdentifiers(diskHost, javaScriptSourceType, repair))
   const program = ts.createProgram([path], options, host)
   const outputPath = output === undefined ? path.replace(/\.(?:ts|[cm]?js)$/, '.ahk') : resolve(output)
   return compileProgram(path, outputPath, {

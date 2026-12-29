@@ -8,6 +8,7 @@ import type { Scope, FunctionOptions, LoweringContext } from './context.js'
 import { functionLength, inferredFunctionName, isOrdinaryFunction, needsReceiver, usesFunctionNewTarget } from './function-syntax.js'
 import { lowerNativeNumbers } from './native-numbers.js'
 import { tailRecursion } from './tail-calls.js'
+import { originalSource } from '../javascript-grammar.js'
 import { literalEvalUses } from '../literal-functions.js'
 
 export class FunctionLowering {
@@ -283,7 +284,7 @@ export class FunctionLowering {
       scanner.scan()
       start = scanner.getTokenStart()
     }
-    const source = file.text.slice(start, declaration.end)
+    const source = originalSource(file).slice(start, declaration.end)
     return /[\u0000\p{Surrogate}]/u.test(source) ? { kind: 'boolean', value: false }
       : source.length <= 2048 ? { kind: 'string', value: source } : {
       kind: 'array', elements: source.match(/[\s\S]{1,2048}/gu)!.map(value => ({ kind: 'string', value })),

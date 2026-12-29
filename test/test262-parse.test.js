@@ -419,3 +419,25 @@ test('scalar loop tables exclude calls with observable effects', async t => {
     assert.equal(result.code.includes('ts_runtime_loopTable("lookup"'), !effect)
   }
 })
+
+test('EE14 function text preserves parser repairs without leading trivia', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/source.js'
+  for (const [goal, prefix, body] of [
+    ['script', '<!-- outside\n', '<!-- inside\r\n--> close\r\nreturn 1'],
+    ['module', 'export default ', 'class C { g\\u0065t\n x = 1 }'],
+    ['script', '', '// ordinary\nreturn 1'],
+  ]) {
+    const fn = 'function probe(){\n' + body + '\n}'
+    writeFileSync(entry, prefix + fn + '\nprobe.toString()')
+    const result = compile({ entry, javaScriptSourceType: goal })
+    assert.ok(result.ok, JSON.stringify(result.diagnostics))
+    const expected = fn.replaceAll('\r', '`r').replaceAll('\n', '`n')
+    assert.ok(result.code.includes('"' + expected + '"'), expected)
+  }
+  writeFileSync(entry, 'Function("return function nested(){\\n<!-- inside\\nreturn 1\\n}")().toString()')
+  const nested = compile({ entry, javaScriptSourceType: 'script' })
+  assert.ok(nested.ok, JSON.stringify(nested.diagnostics))
+  assert.ok(nested.code.includes('"function nested(){`n<!-- inside`nreturn 1`n}"'))
+})
