@@ -273,6 +273,7 @@ const cases = [
   ['bigint/main', bigIntegers()],
   ['iteration/main', iteration()],
   ['intl/main', internationalization()],
+  ['intl/main', internationalization(), 0, 'legacy ICU'],
   ['proxy/main', proxyOperations()],
   ['array-search/main', arraySearch()],
   ['byte-arrays/main', byteArrays()],
@@ -348,7 +349,8 @@ ExitApp()
 
 const failures = []
 try {
-  for (const [name, expected, exitCode = 0] of cases) {
+  for (const [name, expected, exitCode = 0, variant] of cases) {
+    const label = variant ? name + ' (' + variant + ')' : name
     const entry = fileURLToPath(new URL('./fixtures/' + name + '.ts', import.meta.url))
     let script
     if (name === 'native/main' || name === 'automation/main' || name === 'function-values/main') {
@@ -369,9 +371,14 @@ try {
       writeFileSync(script, '\ufeff' + result.code, 'utf8')
     }
 
-    const source = readFileSync(script, 'utf8').replace('#Requires AutoHotkey v2.0\n', '#Requires AutoHotkey v2.0\n' + reportErrors)
+    let source = readFileSync(script, 'utf8').replace('#Requires AutoHotkey v2.0\n', '#Requires AutoHotkey v2.0\n' + reportErrors)
+    if (variant === 'legacy ICU') {
+      const fallback = source.replace('"ureldatefmt_openResult"', '"missing_ureldatefmt_openResult"')
+      assert.notEqual(fallback, source)
+      source = fallback
+    }
     writeFileSync(script, source, 'utf8')
-    if (name === 'intl/main') checkLocaleData(source)
+    if (name === 'intl/main' && !variant) checkLocaleData(source)
 
     const run = spawnSync(interpreter, ['/ErrorStdOut=UTF-8', script], {
       encoding: 'utf8',
@@ -388,10 +395,10 @@ try {
       } else {
         assert.equal(output, expected.replace(/\r\n/g, '\n'))
       }
-      console.log('PASS ' + name)
+      console.log('PASS ' + label)
     } catch (error) {
-      failures.push(name)
-      console.error('FAIL ' + name, error.message)
+      failures.push(label)
+      console.error('FAIL ' + label, error.message)
     }
   }
   for (const file of ['clock.ahk', 'clock.d.ahk.ts']) {

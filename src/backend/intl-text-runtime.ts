@@ -425,14 +425,23 @@ ts_runtime_IntlRelativeTimeFormat_FormatValue(self, value := unset, unit := unse
     static formattedResult := DllCall("GetProcAddress", "Ptr", ts_runtime_loadIcu(), "AStr", "ureldatefmt_openResult", "Ptr")
     if !formattedResult {
         text := ts_runtime_IntlRelativeTimeFormat_LegacyFormat(self, amount, units[name])
-        ; The older relative date API uses legacy grouping defaults. Keep
-        ; its localized affixes, but format the digits with NumberFormat.
-        if RegExMatch(text, "\p{Nd}(?:[\p{Nd}\p{Zs}.,'’\x{066B}\x{066C}]*\p{Nd})?", &digits) {
-            if !self.HasOwnProp("NumberFormat")
-                self.NumberFormat := ts_runtime_IntlNumberFormat(self.Locale, ts_runtime_RecordMap("numberingSystem", self.NumberingSystem))
-            text := SubStr(text, 1, digits.Pos - 1) . ts_runtime_IntlNumberFormat_Format(self.NumberFormat, Abs(amount)) . SubStr(text, digits.Pos + digits.Len)
-        }
-        return parts ? ts_runtime_IntlRelativeTimeFormat_LegacyParts(self, text, amount, name) : text
+        ; Keep ICU's affixes and use the same numeric span for both outputs.
+        if !RegExMatch(text, "\p{Nd}(?:[\p{Nd}\p{Zs}.,'’\x{066B}\x{066C}]*\p{Nd})?", &digits)
+            return parts ? [ts_runtime_RecordMap("type", "literal", "value", text)] : text
+        if !self.HasOwnProp("NumberFormat")
+            self.NumberFormat := ts_runtime_IntlNumberFormat(self.Locale, ts_runtime_RecordMap("numberingSystem", self.NumberingSystem))
+        prefix := SubStr(text, 1, digits.Pos - 1)
+        suffix := SubStr(text, digits.Pos + digits.Len)
+        if !parts
+            return prefix . ts_runtime_IntlNumberFormat_Format(self.NumberFormat, Abs(amount)) . suffix
+        resultParts := ts_runtime_IntlNumberFormat_FormatToParts(self.NumberFormat, Abs(amount))
+        for part in resultParts
+            part.SetData("unit", name)
+        if prefix != ""
+            resultParts.InsertAt(1, ts_runtime_RecordMap("type", "literal", "value", prefix))
+        if suffix != ""
+            resultParts.Push(ts_runtime_RecordMap("type", "literal", "value", suffix))
+        return resultParts
     }
     entry := self.Numeric == "always" ? "icu\ureldatefmt_formatNumericToResult" : "icu\ureldatefmt_formatToResult"
     status := 0
@@ -472,29 +481,6 @@ ts_runtime_IntlRelativeTimeFormat_LegacyFormat(self, amount, unit) {
         }
         capacity := length + 1
     }
-}
-
-ts_runtime_IntlRelativeTimeFormat_LegacyParts(self, text, amount, unit) {
-    if !self.HasOwnProp("NumberFormat")
-        self.NumberFormat := ts_runtime_IntlNumberFormat(self.Locale, ts_runtime_RecordMap("numberingSystem", self.NumberingSystem))
-    numeric := ts_runtime_IntlNumberFormat_FormatToParts(self.NumberFormat, Abs(amount))
-    formatted := ""
-    for part in numeric
-        formatted .= part["value"]
-    start := InStr(text, formatted, true)
-    if !start
-        return [ts_runtime_RecordMap("type", "literal", "value", text)]
-    parts := []
-    if start > 1
-        parts.Push(ts_runtime_RecordMap("type", "literal", "value", SubStr(text, 1, start - 1)))
-    for part in numeric {
-        part.SetData("unit", unit)
-        parts.Push(part)
-    }
-    finish := start + StrLen(formatted)
-    if finish <= StrLen(text)
-        parts.Push(ts_runtime_RecordMap("type", "literal", "value", SubStr(text, finish)))
-    return parts
 }
 
 ts_runtime_intlRelativeTimeFormatSupportedLocales(locales := unset, options := unset, extra*) {

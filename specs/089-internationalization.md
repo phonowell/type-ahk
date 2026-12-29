@@ -70,3 +70,5 @@ Date, relative time and range formatting use the same fallback, translating only
 Short en-IN decimal compact notation uses K, L, Cr, KCr and LCr at exponents
 3, 5, 7, 10 and 12. Retain LCr for larger magnitudes. Promote the scale on
 rounding carry and expose the complete suffix in a single compact part.
+
+When the ICU relative-time result API is absent, preserve the localized prefix and suffix around the original numeric span. Use NumberFormat once for either text or parts. Idioms without digits remain a single literal. Windows acceptance exercises the default script and a copy with the result API lookup disabled.

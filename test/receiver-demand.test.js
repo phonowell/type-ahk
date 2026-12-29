@@ -126,3 +126,29 @@ test('TS149 global environments exposed by Function install every global constru
     assert.ok(code.includes('"' + pair + '", ts_runtime_' + pair), pair)
   assert.match(code, /"WeakMap", ts_runtime_JSWeakMap/)
 })
+
+test('TS149 demand tracing preserves code and mappings including ICU fallback', async t => {
+  const { default: ts } = await import('typescript')
+  const { compileFromFiles } = await import('../dist/disk-compiler.js')
+  const { bundleJavaScript } = await import('../dist/javascript-bundle.js')
+  const entry = join(workspace(t), 'main.ts')
+  for (const [source, relative] of [
+    ['const upper = "hello".toUpperCase()', false],
+    ['new Intl.RelativeTimeFormat("en").formatToParts(1, "day")', true],
+    ['declare const key: keyof typeof Intl; Reflect.get(Intl, key)', true],
+  ]) {
+    writeFileSync(entry, source)
+    const options = { entry, sourceMap: true }
+    const plain = compile(options)
+    assert.ok(plain.ok, JSON.stringify(plain.diagnostics))
+    const traces = []
+    const traced = compileFromFiles(options, ts.sys, bundleJavaScript, trace => traces.push(trace))
+    assert.deepEqual(traced, plain)
+    assert.equal(traces.length, 1)
+    assert.equal(plain.code.includes('"ureldatefmt_openResult"'), relative)
+    if (relative) {
+      assert.match(plain.code, /^ts_runtime_IntlNumberFormat_FormatToParts\(/m)
+      assert.match(plain.code, /^ts_runtime_IntlNumberFormat_Format\(/m)
+    }
+  }
+})
