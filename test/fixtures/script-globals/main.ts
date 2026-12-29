@@ -54,3 +54,16 @@ class EscapedStatic { static constr\u0075ctor() { return 42 } constructor() {} }
 class QuotedStatic { static "constructor"() { return 43 } }
 if (EscapedStatic.constructor() !== 42 || QuotedStatic.constructor() !== 43 ||
     !(new EscapedStatic() instanceof EscapedStatic)) throw Error('static constructor')
+
+class Roles {
+  constr\u0075ctor(value) { this.value = value }
+  static *constructor() { yield 42 }
+}
+class Accessors {
+  static get constructor() { return 7 }
+}
+if (new Roles(9).value !== 9 || Roles.constructor().next().value !== 42 ||
+    Accessors.constructor !== 7 || Roles.constructor.toString() !== '*constructor() { yield 42 }')
+  throw Error('constructor roles')
+const generatedClass = Function('return class { static constructor() { return 43 } }')()
+if (generatedClass.constructor() !== 43) throw Error('generated static method')

@@ -33,3 +33,5 @@ EE13. The single-realm host precompiles literal script strings and literal conca
 EE14. Function.prototype.toString returns the original source across parser repairs, including Annex B comments and escaped fields inside functions. A comment before a declaration is excluded. Preserve line endings and keep the parser view separate from observable source, including nested functions in literal Function bodies.
 
 In JavaScript script and module goals, a static method named constructor is an ordinary method whether its name is bare, escaped, quoted or computed. Preserve the original method source and the separate instance constructor.
+
+In JavaScript, classify noncomputed constructor names by their class member role. An escaped instance constructor initializes the instance. Static methods, generators and accessors are ordinary named members, including in generated Function bodies. Preserve source locations and reject invalid instance generators and accessors. The TypeScript goal keeps its own diagnostics.

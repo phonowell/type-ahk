@@ -49,26 +49,40 @@ function retryIdentifiers(file: ts.SourceFile, options: ts.ScriptTarget | ts.Cre
   return source
 }
 
-// TypeScript parses static constructor() as an instance constructor. In a
-// validated JavaScript class it is an ordinary method, including async forms.
-function restoreStaticMethods(file: ts.SourceFile, options: ts.ScriptTarget | ts.CreateSourceFileOptions): ts.SourceFile {
-  if (!file.text.includes('static')) return file
-  const names = new Map<number, number>()
+// TypeScript reserves identifier-shaped constructor names even on static
+// generators and accessors. Parse static names as ordinary string keys and
+// escaped instance names as keywords, retaining each original source span.
+export function restoreClassMembers(file: ts.SourceFile, options: ts.ScriptTarget | ts.CreateSourceFileOptions): ts.SourceFile {
+  if (!file.text.includes('static') && !file.text.includes('\\u')) return file
+  const keys = new Set<number>()
+  let chars: string[] | undefined
   const visit = (node: ts.Node): void => {
-    if (ts.isConstructorDeclaration(node) && node.modifiers?.some(m => m.kind === ts.SyntaxKind.StaticKeyword)) {
-      const token = node.getChildren(file).find(n => n.kind === ts.SyntaxKind.ConstructorKeyword || ts.isStringLiteral(n))
-      if (token) names.set(token.getStart(file), token.end)
+    if (ts.isConstructorDeclaration(node) || ts.isMethodDeclaration(node) || ts.isAccessor(node)) {
+      const name = ts.isConstructorDeclaration(node)
+        ? node.getChildren(file).find(n => n.kind === ts.SyntaxKind.ConstructorKeyword || ts.isStringLiteral(n))
+        : ts.isIdentifier(node.name) && node.name.text === 'constructor' ? node.name : undefined
+      if (name && ts.isClassLike(node.parent)) {
+        const start = name.getStart(file)
+        if (node.modifiers?.some(m => m.kind === ts.SyntaxKind.StaticKeyword)) {
+          keys.add(start)
+          chars ??= file.text.split('')
+          chars.fill('$', start, name.end)
+          chars[start] = chars[name.end - 1] = '"'
+        } else if (ts.isConstructorDeclaration(node) && name.kind === ts.SyntaxKind.ConstructorKeyword &&
+            file.text.slice(start, name.end).includes('\\')) {
+          chars ??= file.text.split('')
+          chars.fill('', start, name.end)
+          chars[start] = 'constructor'.padEnd(name.end - start)
+        }
+      }
     }
     ts.forEachChild(node, visit)
   }
   visit(file)
-  if (!names.size) return file
-  const chars = file.text.split('')
-  for (const [start, end] of names) chars.fill('$', start, end)
+  if (!chars) return file
   const source = retryIdentifiers(ts.createSourceFile(file.fileName, chars.join(''), options, true), options)
   const restore = (node: ts.Node): void => {
-    if (ts.isMethodDeclaration(node) && ts.isIdentifier(node.name) && names.has(node.name.getStart(source)))
-      Object.assign(node.name, { escapedText: 'constructor' })
+    if (ts.isStringLiteral(node) && keys.has(node.getStart(source))) Object.assign(node, { text: 'constructor' })
     ts.forEachChild(node, restore)
   }
   restore(source)
@@ -91,7 +105,7 @@ export function withUnicodeIdentifiers(host: ts.CompilerHost, javascript?: JavaS
       if (!file || file.isDeclarationFile) return file
       const source = retryIdentifiers(file, args[1])
       if (!javascript) return source
-      const result = restoreStaticMethods(retryJavaScript(source, args[1], javascript), args[1])
+      const result = restoreClassMembers(retryJavaScript(source, args[1], javascript), args[1])
       if (view) preserveSource(result, view.original)
       return result
     },

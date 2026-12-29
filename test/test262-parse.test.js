@@ -458,3 +458,29 @@ test('static constructor spellings retain ordinary method semantics in both JS g
     }
   }
 })
+
+test('JS constructor names preserve instance, generator and accessor roles', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/roles.js'
+  const escaped = String.raw`constr\u0075ctor`
+  const source = [
+    'class C { ' + escaped + '() { this.x = 1 } static *constructor() { yield 42 } }',
+    'class D { static get constructor() { return 7 } static set constructor(v) {} }',
+    'class E { static *' + escaped + '() { yield 3 } }',
+  ].join('\n')
+  assert.deepEqual(Function(source + ';return [new C().x, C.constructor().next().value, D.constructor, E.constructor().next().value]')(), [1, 42, 7, 3])
+  for (const javaScriptSourceType of ['script', 'module']) {
+    writeFileSync(entry, source)
+    const result = compile({ entry, javaScriptSourceType })
+    assert.ok(result.ok, JSON.stringify(result.diagnostics))
+    assert.ok(result.code.includes('*constructor() { yield 42 }'))
+    for (const member of ['*constructor() {}', 'get constructor() {}', 'constructor() {} constructor() {}']) {
+      writeFileSync(entry, 'class Bad { ' + member + ' }')
+      assert.equal(compile({ entry, javaScriptSourceType }).diagnostics[0].code, 'AHK1010')
+    }
+  }
+  const typed = entry + '.ts'
+  writeFileSync(typed, 'class C { ' + escaped + '() {} }')
+  assert.equal(compile({ entry: typed }).diagnostics[0].code, 'TS1260')
+})

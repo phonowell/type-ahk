@@ -4,7 +4,13 @@ import { javaScriptGrammar, preserveSource } from './javascript-grammar.js'
 import { setGeneratedOrigin } from './diagnostic.js'
 import { evalCompletion } from './eval-completion.js'
 import { sourceAlternatives } from './source-alternatives.js'
+import { restoreClassMembers } from './unicode-identifiers.js'
 import { classHeritage } from './classes.js'
+
+function generatedJavaScript(path: string, text: string): ts.SourceFile {
+  const target = ts.ScriptTarget.Latest
+  return restoreClassMembers(ts.createSourceFile(path, text, target, true), target)
+}
 
 export type FunctionSource =
   | { readonly syntaxError: string; readonly indirect?: true }
@@ -188,7 +194,7 @@ export function literalFunctions(
         ? javaScriptGrammar(path, expression, 'script') : expression
       const wrap = (body: string) => `// @ts-nocheck\nexport default ${body}\n`
       const text = wrap(typeof normalized === 'string' ? normalized : expression)
-      const generated = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
+      const generated = generatedJavaScript(path, text)
       if (normalized !== expression) preserveSource(generated, wrap(expression))
       constructorBodies.add(generated)
       setGeneratedOrigin(generated, node)
@@ -271,7 +277,7 @@ export function literalFunctions(
     const cacheDeclaration = source.includes('`') ? 'const ' + cache + ' = {};\n' : ''
     const body = `// @ts-nocheck\n${declarations}export default (() => {\nlet ${completion}: any;\n${cacheDeclaration}${evaluated.slice(prefix.length)}\nreturn ${completion};\n})`
     const path = `${node.getSourceFile().fileName}.__eval_${node.getStart()}.ts`
-    const generated = ts.createSourceFile(path, body, ts.ScriptTarget.Latest, true)
+    const generated = generatedJavaScript(path, body)
     setGeneratedOrigin(generated, node)
     const statement = generated.statements.at(-1)
     if (!statement || !ts.isExportAssignment(statement) || !ts.isParenthesizedExpression(statement.expression) ||
