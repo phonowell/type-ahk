@@ -14,3 +14,5 @@
 - 使用 Windows 验收验证脚本、回退、EXE、WebView2 和应用工作区。配对测量单独按部署口径计入 BOM 与时钟文件。Test262 在相同修订和分片下逐路径比较范围和结果，单列初次失败与定向复验。外部引用和动态分派需由执行结果交叉验证。
 
 Ordinary programs omit IsHTMLDDA handling even when using truthiness, typeof and loose equality. Preserve all four operator paths (including comparison to null) for opaque native libraries that can supply exotic host objects directly or through nested includes.
+
+外部 AHK 的行注释、独占行的块注释、普通字符串和无关标识符中的运行时名称不引入依赖。保留真实的运行时标识符引用、动态解引用、嵌套包含以及无法可靠分析的输入所需的保守回退。不得修改外部文件。

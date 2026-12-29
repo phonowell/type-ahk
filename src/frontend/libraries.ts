@@ -5,6 +5,37 @@ import { fail } from './diagnostic.js'
 import { canonicalPath } from './files.js'
 import type { SourceFiles } from './files.js'
 
+// Scan external code without rewriting it. Dynamic variable references can
+// assemble a helper name from arbitrary data. Unknown syntax stays open.
+function needsOpaqueRuntime(source: string | undefined): boolean {
+  if (source === undefined || source.includes('\0')) return true
+  let block = false
+  for (const line of source.split(/\r\n?|\n/)) {
+    const code = line.trimStart()
+    if (block) {
+      if (code.startsWith('*/')) {
+        if (!/^\*\/(?:\s*|\s+;.*)$/.test(code)) return true
+        block = false
+      } else if (code.includes('*/')) return true
+      continue
+    }
+    if (code.startsWith('/*')) {
+      if (code.includes('*/', 2)) return true
+      block = true
+      continue
+    }
+    if (/^#include/i.test(code)) return true
+    // Consume escapes and complete literals before testing references.
+    // A lone delimiter may open a continuation section.
+    const tokens = /`.|"(?:`.|[^`"])*"|'(?:`.|[^`'])*'|((?:^|[ \t]);)|(["'`%]|\bts_runtime_)/gi
+    for (const [, comment, opaque] of code.matchAll(tokens)) {
+      if (comment) break
+      if (opaque) return true
+    }
+  }
+  return block
+}
+
 export class NativeLibraries {
   // External AHK can resolve private helpers dynamically or include further files.
   // In that case the generated program alone cannot establish reachability.
@@ -53,7 +84,7 @@ export class NativeLibraries {
         return fail(specifier, 'The library path cannot be represented in an AutoHotkey include.', 'AHK1005')
       }
       const source = this.files.readFile(path)
-      if (source === undefined || /ts_runtime_|^\s*#include|\x00/im.test(source)) this.opaqueRuntime = true
+      if (needsOpaqueRuntime(source)) this.opaqueRuntime = true
       this.includes.set(identity, parts.join('\\'))
     }
 

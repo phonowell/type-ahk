@@ -573,3 +573,25 @@ test('TS145 host object operators are confined to opaque native boundaries', t =
       assert.match(output.match(new RegExp('^ts_runtime_' + name + '\\(.*?\\n}', 'ms'))?.[0] ?? '', /HTMLDDA/)
   }
 })
+
+test('TS145 native host trivia and literal data do not change the runtime closure', t => {
+  const root = workspace(t)
+  const entry = join(root, 'main.ts')
+  const host = join(root, 'host.ahk')
+  writeFileSync(entry, "import { ReadHost } from './host.ahk'; const value = !ReadHost()")
+  writeFileSync(join(root, 'host.d.ahk.ts'), 'export declare function ReadHost(): unknown')
+  const emit = source => {
+    writeFileSync(host, source)
+    return assertCode(entry)
+  }
+  const base = emit('ReadHost() => 1')
+  assert.doesNotMatch(base, /HTMLDDA/)
+  for (const prefix of ['; ts_runtime_ is a reserved prefix', ' /*\r\n#Include other.ahk\r\nts_runtime_null()\r\n */',
+    'label := "ts_runtime_null()"', "label := 'ts_runtime_'", 'label := "a`" ; ts_runtime_"',
+    'not_ts_runtime_null := 1', 'x := 1 ; TS_RUNTIME_null()']) {
+    assert.equal(emit(prefix + '\nReadHost() => 1') === base, true, prefix)
+  }
+  for (const source of ['ReadHost() => ";" . TS_RUNTIME_null()', 'ReadHost() => %name%()',
+    'ReadHost() => ts_runtime_null', '#IncludeAgain other.ahk', 'ReadHost() => "unterminated',
+    '/*\nmissing end', 'ReadHost() => 1\0']) assert.match(emit(source), /^ts_runtime_arraySize\(/m)
+})
