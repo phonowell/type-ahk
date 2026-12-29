@@ -32,29 +32,37 @@ export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.S
     ts.forEachChild(node, collect)
   }
 
-  function recordValues(node: ts.PropertyAccessExpression): ts.Expression[] {
-    if (!ts.isIdentifier(node.expression)) return []
+  function* recordValues(node: ts.PropertyAccessExpression): Iterable<ts.Expression> {
+    if (!ts.isIdentifier(node.expression)) return
     const parameter = checker.getSymbolAtLocation(node.expression)?.valueDeclaration
-    if (!parameter || !ts.isParameter(parameter)) return []
+    if (!parameter || !ts.isParameter(parameter)) return
     const callback = parameter.parent
-    if (!(ts.isArrowFunction(callback) || ts.isFunctionExpression(callback)) || callback.parameters[0] !== parameter) return []
+    if (!(ts.isArrowFunction(callback) || ts.isFunctionExpression(callback)) || callback.parameters[0] !== parameter) return
     const site = callback.parent
     if (!ts.isCallExpression(site) || site.arguments[0] !== callback || !ts.isPropertyAccessExpression(site.expression) ||
-        !['forEach', 'map', 'some', 'every', 'filter', 'find'].includes(site.expression.name.text)) return []
+        !['forEach', 'map', 'some', 'every', 'filter', 'find'].includes(site.expression.name.text)) return
     const receiver = site.expression.expression
     const source = ts.isIdentifier(receiver) ? checker.getSymbolAtLocation(receiver)?.valueDeclaration : receiver
     const array = source && ts.isVariableDeclaration(source) ? source.initializer : source
-    if (!array || !ts.isArrayLiteralExpression(array)) return []
-    const values: ts.Expression[] = []
+    if (!array || !ts.isArrayLiteralExpression(array)) return
     for (const item of array.elements) {
       if (!ts.isObjectLiteralExpression(item)) continue
       for (const field of item.properties) {
         if (ts.isPropertyAssignment(field) && (ts.isIdentifier(field.name) || ts.isStringLiteralLike(field.name)) &&
-            field.name.text === node.name.text) values.push(field.initializer)
+            field.name.text === node.name.text) yield field.initializer
       }
-      if (values.length >= limit) break
     }
-    return values
+  }
+
+  function choices(expressions: Iterable<ts.Expression>, active: Set<ts.Node>): string[] {
+    const values = new Set<string>()
+    for (const expression of expressions) {
+      for (const value of strings(expression, active)) {
+        values.add(value)
+        if (values.size === limit) return [...values]
+      }
+    }
+    return [...values]
   }
 
   function strings(node: ts.Expression, active = new Set<ts.Node>()): string[] {
@@ -80,13 +88,8 @@ export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.S
     active.add(node)
     try {
       if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node)) return strings(node.expression, active)
-      if (ts.isPropertyAccessExpression(node)) {
-        const values = recordValues(node).flatMap(value => strings(value, active))
-        return [...new Set(values)].slice(0, limit)
-      }
-      if (ts.isConditionalExpression(node)) {
-        return [...new Set([...strings(node.whenTrue, active), ...strings(node.whenFalse, active)])].slice(0, limit)
-      }
+      if (ts.isPropertyAccessExpression(node)) return choices(recordValues(node), active)
+      if (ts.isConditionalExpression(node)) return choices([node.whenTrue, node.whenFalse], active)
       if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
         return append(strings(node.left, active), strings(node.right, active))
       }
@@ -119,12 +122,7 @@ export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.S
       }
       if (ts.isParameter(declaration) && !declaration.dotDotDotToken && ts.isFunctionDeclaration(declaration.parent)) {
         const index = declaration.parent.parameters.indexOf(declaration)
-        const candidates = new Set<string>()
-        for (const expression of argumentsTo(declaration.parent, index)) {
-          for (const value of strings(expression, active)) candidates.add(value)
-          if (candidates.size >= limit) break
-        }
-        return [...candidates].slice(0, limit)
+        return choices(argumentsTo(declaration.parent, index), active)
       }
       const valueType = checker.getTypeAtLocation(node)
       const alternatives = valueType.isUnion() ? valueType.types : [valueType]
@@ -139,7 +137,7 @@ export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.S
     let candidates: string[][] = [[]]
     for (const expression of list) {
       const values = strings(expression)
-      candidates = candidates.flatMap(leading => values.map(value => [...leading, value])).slice(0, limit)
+      candidates = product(candidates, values, (leading, value) => [...leading, value])
       if (!candidates.length) break
     }
     return candidates
@@ -147,5 +145,18 @@ export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.S
 }
 
 function append(left: readonly string[], right: readonly string[]): string[] {
-  return [...new Set(left.flatMap(first => right.map(second => first + second)))].slice(0, limit)
+  return product(left, right, (first, second) => first + second)
+}
+
+// Each argument list is unique because its prefixes and final values are
+// distinct. Concatenated strings can collide, so deduplicate as we expand.
+function product<T>(left: readonly T[], right: readonly string[], combine: (a: T, b: string) => T): T[] {
+  const result = new Set<T>()
+  for (const a of left) {
+    for (const b of right) {
+      result.add(combine(a, b))
+      if (result.size === limit) return [...result]
+    }
+  }
+  return [...result]
 }

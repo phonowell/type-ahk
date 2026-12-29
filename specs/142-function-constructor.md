@@ -26,3 +26,5 @@ Empty direct subclasses of Function and special function constructors accept lit
 Unresolved names in literal function constructor bodies consult the live global object at invocation, including functions installed after compilation. Parenthesized assignment targets do not confer a function name.
 
 A callback iterating a literal array of records may supply source fragments from their fields. Compile up to 32 candidate argument lists and compare coerced values exactly. Mutating a record must never execute the stale candidate. Unknown runtime strings remain deferred.
+
+FC8. Count distinct source strings when collecting record field candidates. Duplicate fields across records do not consume the 32-candidate budget. Preserve encounter order, stop expanding products at the limit, and keep the exact runtime comparison.

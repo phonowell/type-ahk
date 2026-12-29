@@ -485,3 +485,13 @@ test('UR10 directional folds match Unicode 17 common and simple mappings', async
   assert.equal(legacyFolds.has(0xdf), false)
   assert.equal(legacyFolds.get(0x3c2), 0x3a3)
 })
+
+test('FC8 duplicate records do not crowd out distinct Function bodies', t => {
+  const entry = join(workspace(t), 'records.ts')
+  const records = [...Array(32).fill(0), ...Array.from({ length: 33 }, (_, i) => i + 1)]
+  writeFileSync(entry, `const rows = [${records.map(n => "{ body: 'return " + n + "' }")}]
+    rows.map(row => Function(row.body)())`)
+  const code = assertCode(entry)
+  const bodies = [...code.matchAll(/function anonymous\(`n\) \{`nreturn (\d+)`n\}/g)].map(match => Number(match[1]))
+  assert.deepEqual(bodies, Array.from({ length: 32 }, (_, i) => i))
+})
