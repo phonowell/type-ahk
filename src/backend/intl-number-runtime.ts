@@ -125,7 +125,7 @@ ts_runtime_IntlNumberFormat_Range(self, parts, first := unset, last := unset) {
         if !parts
             return ts_runtime_intlTranslateDigits(text, self.Digits)
         fields := ts_runtime_intlFormattedNumberFields(formatted, StrLen(text))
-        spans := ts_runtime_intlNumberRangeSpans(formatted, StrLen(text))
+        spans := ts_runtime_intlFormattedNumberFields(formatted, StrLen(text), 0x1002)
         return ts_runtime_intlDigitParts(ts_runtime_intlReadNumberParts(fields, text, first, self.Options["style"], spans, last), self.Digits)
     } finally {
         if result
@@ -403,18 +403,23 @@ ts_runtime_intlFormattedValueString(formatted, &status) {
     return length ? StrGet(address, length, "UTF-16") : ""
 }
 
-ts_runtime_intlFormattedNumberFields(formatted, length) {
+ts_runtime_intlFormattedNumberFields(formatted, length, category := 2) {
+    ; ICU category 2 identifies number fields and 0x1002 identifies range endpoints.
     fields := Buffer(length + 1, 0)
     status := 0
     iterator := DllCall("icu\ucfpos_open", "Int*", &status, "CDecl Ptr")
     try {
         ts_runtime_intlCheck(status, "allocate Intl field positions")
-        DllCall("icu\ucfpos_constrainCategory", "Ptr", iterator, "Int", 2, "Int*", &status, "CDecl")
+        DllCall("icu\ucfpos_constrainCategory", "Ptr", iterator, "Int", category, "Int*", &status, "CDecl")
         while DllCall("icu\ufmtval_nextPosition", "Ptr", formatted, "Ptr", iterator, "Int*", &status, "CDecl Char") {
             field := DllCall("icu\ucfpos_getField", "Ptr", iterator, "Int*", &status, "CDecl Int")
             DllCall("icu\ucfpos_getIndexes", "Ptr", iterator,
                 "Int*", &first := 0, "Int*", &last := 0, "Int*", &status, "CDecl")
-            ts_runtime_intlMarkNumberField(fields, field, first, last)
+            if category == 2
+                ts_runtime_intlMarkNumberField(fields, field, first, last)
+            else
+                Loop last - first
+                    NumPut("UChar", field + 1, fields, first + A_Index - 1)
         }
         ts_runtime_intlCheck(status, "read Intl field positions")
         return fields
@@ -443,28 +448,6 @@ ts_runtime_intlNumberSymbol(locale, section, key, fallback) {
     } finally {
         if bundle
             DllCall("icu\ures_close", "Ptr", bundle, "CDecl")
-    }
-}
-
-ts_runtime_intlNumberRangeSpans(formatted, length) {
-    spans := Buffer(length + 1, 0)
-    status := 0
-    iterator := DllCall("icu\ucfpos_open", "Int*", &status, "CDecl Ptr")
-    try {
-        ts_runtime_intlCheck(status, "allocate range field positions")
-        DllCall("icu\ucfpos_constrainCategory", "Ptr", iterator, "Int", 0x1002, "Int*", &status, "CDecl")
-        while DllCall("icu\ufmtval_nextPosition", "Ptr", formatted, "Ptr", iterator, "Int*", &status, "CDecl Char") {
-            field := DllCall("icu\ucfpos_getField", "Ptr", iterator, "Int*", &status, "CDecl Int")
-            DllCall("icu\ucfpos_getIndexes", "Ptr", iterator,
-                "Int*", &first := 0, "Int*", &last := 0, "Int*", &status, "CDecl")
-            Loop last - first
-                NumPut("UChar", field + 1, spans, first + A_Index - 1)
-        }
-        ts_runtime_intlCheck(status, "read number range spans")
-        return spans
-    } finally {
-        if iterator
-            DllCall("icu\ucfpos_close", "Ptr", iterator, "CDecl")
     }
 }
 

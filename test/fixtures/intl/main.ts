@@ -23,3 +23,8 @@ if (indiaParts.at(-1)?.type !== 'compact' || indiaParts.at(-1)?.value !== 'KCr' 
     indiaParts.map(part => part.value).join('') !== '1.2KCr') throw Error('Indian compact parts')
 const preciseIndia = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 2 })
 if (preciseIndia.format(1234500000) !== '123.45Cr') throw Error('Indian compact precision')
+
+const grouped = new Intl.NumberFormat('en-US').formatRangeToParts(1234, 5678)
+if (grouped.filter(part => part.type === 'group').map(part => part.source).join('/') !== 'startRange/endRange' ||
+    grouped.filter(part => part.type === 'integer').map(part => part.value).join('/') !== '1/234/5/678')
+  throw Error('grouped range parts')

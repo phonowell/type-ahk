@@ -72,3 +72,5 @@ Short en-IN decimal compact notation uses K, L, Cr, KCr and LCr at exponents
 rounding carry and expose the complete suffix in a single compact part.
 
 When the ICU relative-time result API is absent, preserve the localized prefix and suffix around the original numeric span. Use NumberFormat once for either text or parts. Idioms without digits remain a single literal. Windows acceptance exercises the default script and a copy with the result API lookup disabled.
+
+Number range parts retain the source of each grouping separator and integer segment. Relative time number parts retain grouping independently of range formatting.
