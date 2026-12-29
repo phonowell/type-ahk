@@ -2,7 +2,8 @@ import type { ModuleDeclaration, Statement } from 'acorn'
 
 type EvalStatement = Statement | ModuleDeclaration
 
-export function evalCompletion(source: string, statements: readonly EvalStatement[], completion: string): string | undefined {
+export function evalCompletion(source: string, statements: readonly EvalStatement[], completion: string,
+  sloppyIndirect: boolean): string | undefined {
   let savedCount = 0
   const reset = `${completion} = void 0;\n`
 
@@ -19,6 +20,14 @@ export function evalCompletion(source: string, statements: readonly EvalStatemen
   }
 
   function render(statement: EvalStatement, labels = ''): string | undefined {
+    // Only declarations in this evaluation need a shared global environment.
+    // This walk descends through blocks and control flow, never function bodies.
+    if (sloppyIndirect) {
+      const declaration = statement.type === 'ForStatement' ? statement.init
+        : statement.type === 'ForInStatement' || statement.type === 'ForOfStatement' ? statement.left : statement
+      if (declaration?.type === 'VariableDeclaration' && declaration.kind === 'var' ||
+          statement.type === 'FunctionDeclaration') return
+    }
     const { start, end } = statement
     switch (statement.type) {
       case 'ExpressionStatement':

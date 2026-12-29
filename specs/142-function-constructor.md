@@ -28,3 +28,5 @@ Unresolved names in literal function constructor bodies consult the live global 
 A callback iterating a literal array of records may supply source fragments from their fields. Compile up to 32 candidate argument lists and compare coerced values exactly. Mutating a record must never execute the stale candidate. Unknown runtime strings remain deferred.
 
 FC8. Count distinct source strings when collecting record field candidates. Duplicate fields across records do not consume the 32-candidate budget. Preserve encounter order, stop expanding products at the limit, and keep the exact runtime comparison.
+
+FC9. Apply the same distinct source budget to arguments passed to a source function across call sites. Repeated calls and arguments without known strings do not consume slots. Keep at most 32 distinct candidates in encounter order and verify the actual coerced arguments at runtime.

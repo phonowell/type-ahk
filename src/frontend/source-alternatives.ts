@@ -9,15 +9,18 @@ export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.S
   const counters = new Map<ts.VariableDeclaration, number>()
   let calls: Map<ts.Symbol, ts.CallExpression[]> | undefined
 
-  function argumentsTo(owner: ts.FunctionDeclaration, index: number): ts.Expression[] {
-    if (!owner.name) return []
+  function* argumentsTo(owner: ts.FunctionDeclaration, index: number): Iterable<ts.Expression> {
+    if (!owner.name) return
     const binding = checker.getSymbolAtLocation(owner.name)
-    if (!binding) return []
+    if (!binding) return
     if (!calls) {
       calls = new Map()
       for (const file of files) ts.forEachChild(file, collect)
     }
-    return (calls.get(binding) ?? []).flatMap(call => call.arguments[index] ? [call.arguments[index]] : [])
+    for (const call of calls.get(binding) ?? []) {
+      const argument = call.arguments[index]
+      if (argument) yield argument
+    }
   }
 
   function collect(node: ts.Node): void {
@@ -25,7 +28,7 @@ export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.S
       const binding = checker.getSymbolAtLocation(node.expression)
       if (binding?.valueDeclaration && ts.isFunctionDeclaration(binding.valueDeclaration)) {
         const sites = calls!.get(binding) ?? []
-        if (sites.length < limit) sites.push(node)
+        sites.push(node)
         calls!.set(binding, sites)
       }
     }
@@ -118,7 +121,8 @@ export function sourceAlternatives(checker: ts.TypeChecker, files: readonly ts.S
       if (!declaration) return []
       if (ts.isVariableDeclaration(declaration)) {
         if (declaration.initializer) return strings(declaration.initializer, active)
-        if (!declaration.getSourceFile().isDeclarationFile) return ['undefined']
+        if (!declaration.getSourceFile().isDeclarationFile &&
+            !(ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Ambient)) return ['undefined']
       }
       if (ts.isParameter(declaration) && !declaration.dotDotDotToken && ts.isFunctionDeclaration(declaration.parent)) {
         const index = declaration.parent.parameters.indexOf(declaration)

@@ -4,12 +4,12 @@ import { javaScriptGrammar, preserveSource } from './javascript-grammar.js'
 import { setGeneratedOrigin } from './diagnostic.js'
 import { evalCompletion } from './eval-completion.js'
 import { sourceAlternatives } from './source-alternatives.js'
-import { restoreClassMembers } from './unicode-identifiers.js'
+import { parseJavaScript } from './unicode-identifiers.js'
 import { classHeritage } from './classes.js'
 
 function generatedJavaScript(path: string, text: string): ts.SourceFile {
   const target = ts.ScriptTarget.Latest
-  return restoreClassMembers(ts.createSourceFile(path, text, target, true), target)
+  return parseJavaScript(ts.createSourceFile(path, text, target, true), target, 'script')
 }
 
 export type FunctionSource =
@@ -236,7 +236,8 @@ export function literalFunctions(
       sites.set(node, direct ? { syntaxError: error.message } : { syntaxError: error.message, indirect: true })
       return
     }
-    if (!direct && !hasUseStrict(statements)) {
+    const sloppyIndirect = !direct && !hasUseStrict(statements)
+    if (sloppyIndirect) {
       const outer = node.getSourceFile().statements
       const lexicals = new Set(outer.flatMap(statement => {
         if (ts.isClassDeclaration(statement) && statement.name) return [statement.name.text]
@@ -251,8 +252,6 @@ export function literalFunctions(
         }
       }
     }
-    // Sloppy indirect declarations require a shared global variable environment.
-    if (!direct && !hasUseStrict(statements) && /\b(?:var|function|with)\b/.test(source)) return
     const names = new Map<string, ts.Symbol>()
     for (const symbol of direct ? checker.getSymbolsInScope(node, ts.SymbolFlags.Value | ts.SymbolFlags.Alias) : []) {
       if (!/^[$_\p{ID_Start}][$\u200c\u200d_\p{ID_Continue}]*$/u.test(symbol.name) || symbol.name === 'arguments' ||
@@ -264,7 +263,7 @@ export function literalFunctions(
     while (source.includes(completion) || names.has(completion)) completion += '_'
     let evaluated: string | undefined
     try {
-      evaluated = evalCompletion(prefix + source, statements, completion)
+      evaluated = evalCompletion(prefix + source, statements, completion, sloppyIndirect)
     } catch (error) {
       if (!(error instanceof SyntaxError)) throw error
       sites.set(node, { syntaxError: error.message })

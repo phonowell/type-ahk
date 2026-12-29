@@ -67,3 +67,6 @@ if (new Roles(9).value !== 9 || Roles.constructor().next().value !== 42 ||
   throw Error('constructor roles')
 const generatedClass = Function('return class { static constructor() { return 43 } }')()
 if (generatedClass.constructor() !== 43) throw Error('generated static method')
+
+const mixed = Function('var x; for ([x="x" in {}] of [[]]) {} class C { static constructor() { return 17 } } return [x, C.constructor()]')()
+if (mixed[0] !== false || mixed[1] !== 17) throw Error('combined JS repairs')

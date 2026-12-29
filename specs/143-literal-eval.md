@@ -22,3 +22,5 @@ Direct eval can interpolate one UTF-16 unit into a static comment when it cannot
 close a block comment. A line terminator in a line comment runs the precompiled
 suffix. The argument is evaluated once and other lengths are rejected.
 Unbound names in indirect literal evaluations use the global environment, including sloppy assignments.
+
+LE8. For sloppy indirect literal eval, defer global var and function declarations, including those in nested statements and loop headers. Quoted text, comments, property names and function-local declarations do not declare global bindings. Strict indirect eval retains its local declarations.

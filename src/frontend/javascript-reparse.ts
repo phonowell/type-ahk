@@ -5,8 +5,8 @@ import type { JavaScriptSourceType } from './javascript-grammar.js'
 // Retry only rejected JS. Acorn identifies where the TS parser needs explicit
 // grouping. Restore offsets before binding so diagnostics and function source
 // continue to refer to the unmodified JavaScript.
-export function retryJavaScript(file: ts.SourceFile, options: ts.ScriptTarget | ts.CreateSourceFileOptions,
-  sourceType: JavaScriptSourceType): ts.SourceFile {
+export function retryJavaScript(file: ts.SourceFile, sourceType: JavaScriptSourceType,
+  reparse: (text: string) => ts.SourceFile): ts.SourceFile {
   const errors = (source: ts.SourceFile) =>
     (source as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] }).parseDiagnostics?.length
   if (!errors(file)) return file
@@ -65,7 +65,7 @@ export function retryJavaScript(file: ts.SourceFile, options: ts.ScriptTarget | 
     text += part
   }
   offsets.push(file.text.length)
-  const source = ts.createSourceFile(file.fileName, text, options, true)
+  const source = reparse(text)
   if (errors(source)) return file
   const restore = (range: ts.TextRange) => {
     range.pos = offsets[range.pos]!

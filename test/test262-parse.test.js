@@ -484,3 +484,26 @@ test('JS constructor names preserve instance, generator and accessor roles', asy
   writeFileSync(typed, 'class C { ' + escaped + '() {} }')
   assert.equal(compile({ entry: typed }).diagnostics[0].code, 'TS1260')
 })
+
+test('EE15 grouping and class repairs compose without changing method source or error positions', async t => {
+  const { compile } = await import('../dist/index.js')
+  const { writeFileSync } = await import('node:fs')
+  const entry = workspace(t) + '/mixed.js'
+  const method = String.raw`constr\u0075ctor() { return 17 }`
+  const cls = 'class C { static ' + method + ' }'
+  for (const [goal, text] of [
+    ['script', 'var x; for ([x="x" in {}] of [[]]) {}'],
+    ['script', 'async function await() {}\nawait instanceof Function'],
+    ['module', 'new import.meta()'],
+  ]) {
+    for (const source of [text + '\n' + cls, cls + '\n' + text]) {
+      writeFileSync(entry, source + '\nC.constructor.toString()')
+      const result = compile({ entry, javaScriptSourceType: goal })
+      assert.ok(result.ok, JSON.stringify(result.diagnostics))
+      assert.ok(result.code.includes(method))
+    }
+  }
+  writeFileSync(entry, cls + '\nvar x; for ([x="x" in {}] of [[]]) {}\nwith ({}) { x }')
+  const error = compile({ entry, javaScriptSourceType: 'script' }).diagnostics[0]
+  assert.deepEqual([error.line, error.column], [3, 1])
+})

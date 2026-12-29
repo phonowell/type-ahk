@@ -52,7 +52,7 @@ function retryIdentifiers(file: ts.SourceFile, options: ts.ScriptTarget | ts.Cre
 // TypeScript reserves identifier-shaped constructor names even on static
 // generators and accessors. Parse static names as ordinary string keys and
 // escaped instance names as keywords, retaining each original source span.
-export function restoreClassMembers(file: ts.SourceFile, options: ts.ScriptTarget | ts.CreateSourceFileOptions): ts.SourceFile {
+function restoreClassMembers(file: ts.SourceFile, options: ts.ScriptTarget | ts.CreateSourceFileOptions): ts.SourceFile {
   if (!file.text.includes('static') && !file.text.includes('\\u')) return file
   const keys = new Set<number>()
   let chars: string[] | undefined
@@ -90,6 +90,14 @@ export function restoreClassMembers(file: ts.SourceFile, options: ts.ScriptTarge
   return source
 }
 
+// Grouping changes offsets. Finish all length-preserving repairs on the
+// grouped text before retryJavaScript restores the original coordinates.
+export function parseJavaScript(file: ts.SourceFile, options: ts.ScriptTarget | ts.CreateSourceFileOptions,
+  goal: JavaScriptSourceType): ts.SourceFile {
+  const prepare = (input: ts.SourceFile) => restoreClassMembers(retryIdentifiers(input, options), options)
+  return retryJavaScript(prepare(file), goal, text => prepare(ts.createSourceFile(file.fileName, text, options, true)))
+}
+
 export interface SourceRepair {
   path: string
   original: string
@@ -103,9 +111,8 @@ export function withUnicodeIdentifiers(host: ts.CompilerHost, javascript?: JavaS
       const view = repair && resolve(args[0]) === repair.path ? repair : undefined
       const file = view ? ts.createSourceFile(args[0], view.parsed, args[1], true) : host.getSourceFile(...args)
       if (!file || file.isDeclarationFile) return file
-      const source = retryIdentifiers(file, args[1])
-      if (!javascript) return source
-      const result = restoreClassMembers(retryJavaScript(source, args[1], javascript), args[1])
+      if (!javascript) return retryIdentifiers(file, args[1])
+      const result = parseJavaScript(file, args[1], javascript)
       if (view) preserveSource(result, view.original)
       return result
     },

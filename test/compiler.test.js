@@ -486,14 +486,25 @@ test('UR10 directional folds match Unicode 17 common and simple mappings', async
   assert.equal(legacyFolds.get(0x3c2), 0x3a3)
 })
 
-test('FC8 duplicate records do not crowd out distinct Function bodies', t => {
-  const entry = join(workspace(t), 'records.ts')
-  const records = [...Array(32).fill(0), ...Array.from({ length: 33 }, (_, i) => i + 1)]
-  writeFileSync(entry, `const rows = [${records.map(n => "{ body: 'return " + n + "' }")}]
-    rows.map(row => Function(row.body)())`)
+function checkFunctionCandidates(t, source) {
+  const entry = join(workspace(t), 'candidates.ts')
+  const values = [...Array(40).fill(0), ...Array.from({ length: 33 }, (_, i) => i + 1)]
+  writeFileSync(entry, source(values))
   const code = assertCode(entry)
   const bodies = [...code.matchAll(/function anonymous\(`n\) \{`nreturn (\d+)`n\}/g)].map(match => Number(match[1]))
   assert.deepEqual(bodies, Array.from({ length: 32 }, (_, i) => i))
+  assert.match(code, /ts_runtime_matchFunctionArguments\(ts_function_source_arguments,/)
+}
+
+test('FC8 duplicate records do not crowd out distinct Function bodies', t => {
+  checkFunctionCandidates(t, values => `const rows = [${values.map(n => "{ body: 'return " + n + "' }")}]
+    rows.map(row => Function(row.body)())`)
+})
+
+test('FC9 unknown and repeated arguments do not crowd out distinct Function bodies', t => {
+  checkFunctionCandidates(t, values => 'function build(body: string) { return Function(body)() }\n' +
+    'declare const unknownBody: string; build(unknownBody)\n' +
+    values.map(n => 'build("return ' + n + '")').join('\n'))
 })
 
 test('UR paired classes accept both raw and escaped UTF-16 code units', async () => {
@@ -505,4 +516,18 @@ test('UR paired classes accept both raw and escaped UTF-16 code units', async ()
   }
   for (const pattern of ['[\\uD83D]([\\uDE00])', '[\\uD83D][\\uDE00]+'])
     assert.throws(() => prepareRegExpPattern(pattern, ''), /unpaired surrogate/)
+})
+
+test('LE8 indirect eval defers global declarations and ignores declaration-like data', t => {
+  const entry = join(workspace(t), 'literal.js')
+  function emit(text) {
+    writeFileSync(entry, 'const out = (0, eval)(' + JSON.stringify(text) + ')')
+    const result = compile({ entry, javaScriptSourceType: 'script' })
+    assert.ok(result.ok, JSON.stringify(result.diagnostics))
+    return result.code
+  }
+  for (const text of ['/* var */ 1+2', '"function"', '({with:1}).with', '(() => {var n=3;return n})()',
+    '"use strict"; var local=1; local']) assert.match(emit(text), /__typeAhkEvalCompletion/, text)
+  for (const text of ['if (true) { var x=1 }', 'for(var x=0;x<1;x++){}', 'function f(){}',
+    'for(var i of []){}', 'with({}){}']) assert.doesNotMatch(emit(text), /__typeAhkEvalCompletion/, text)
 })

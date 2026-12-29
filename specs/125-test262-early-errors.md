@@ -35,3 +35,5 @@ EE14. Function.prototype.toString returns the original source across parser repa
 In JavaScript script and module goals, a static method named constructor is an ordinary method whether its name is bare, escaped, quoted or computed. Preserve the original method source and the separate instance constructor.
 
 In JavaScript, classify noncomputed constructor names by their class member role. An escaped instance constructor initializes the instance. Static methods, generators and accessors are ordinary named members, including in generated Function bodies. Preserve source locations and reject invalid instance generators and accessors. The TypeScript goal keeps its own diagnostics.
+
+EE15. Expression grouping, script identifiers named await, Unicode names and class member repairs must compose in either source order. Preserve method text, positions and diagnostics after reparsing. Apply the same repairs to generated JavaScript bodies.
