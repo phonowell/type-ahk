@@ -152,3 +152,36 @@ test('TS149 demand tracing preserves code and mappings including ICU fallback', 
     }
   }
 })
+
+test('TS149 only actual global references open the runtime boundary', t => {
+  const emit = compiler(t)
+  const suffix = '; const x = new Date().getTime()'
+  const intl = /^(?:class )?ts_runtime_intl\w+/im
+  for (const name of ['Proxy', 'Reflect', 'eval', 'globalThis']) {
+    const quoted = emit('const o = { "' + name + '": 1 }' + suffix)
+    assert.doesNotMatch(quoted, intl)
+    assert.ok(emit('const o = { ' + name + ': 1 }' + suffix) === quoted, name)
+    assert.doesNotMatch(emit('const o = { "' + name + '": 1 }; o.' + name + suffix), intl)
+  }
+  for (const name of ['Proxy', 'Reflect', 'globalThis']) {
+    assert.doesNotMatch(emit('const ' + name + ' = 1; const o = { ' + name + ' }' + suffix), intl)
+    assert.match(emit('const o = { ' + name + ' }' + suffix), intl)
+  }
+})
+
+test('TS149 traces native includes separately from opaque hosts', async t => {
+  const { default: ts } = await import('typescript')
+  const { compileFromFiles } = await import('../dist/disk-compiler.js')
+  const root = workspace(t)
+  const entry = join(root, 'main.ts')
+  writeFileSync(entry, "import { ReadHost } from './host.ahk'; const x = !ReadHost()")
+  writeFileSync(join(root, 'host.d.ahk.ts'), 'export declare function ReadHost(): unknown')
+  for (const [source, reason] of [['ReadHost() => 1', 'include'], ['ReadHost() => %name%()', 'opaque runtime']]) {
+    writeFileSync(join(root, 'host.ahk'), source)
+    const traces = []
+    const result = compileFromFiles({ entry }, ts.sys, undefined, trace => traces.push(trace))
+    assert.ok(result.ok)
+    assert.deepEqual(traces, [{ reason }])
+    assert.deepEqual(result, compile({ entry }))
+  }
+})

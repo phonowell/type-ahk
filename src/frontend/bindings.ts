@@ -31,7 +31,7 @@ function expressionExport(symbol: ts.Symbol): ts.ExportAssignment | undefined {
     ts.isExportAssignment(declaration) && !declaration.isExportEquals)
 }
 
-function identifierSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts.Symbol | undefined {
+export function identifierSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts.Symbol | undefined {
   return ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node
     ? checker.getShorthandAssignmentValueSymbol(node.parent)
     : checker.getSymbolAtLocation(node)

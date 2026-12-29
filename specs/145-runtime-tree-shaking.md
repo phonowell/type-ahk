@@ -16,3 +16,5 @@
 Ordinary programs omit IsHTMLDDA handling even when using truthiness, typeof and loose equality. Preserve all four operator paths (including comparison to null) for opaque native libraries that can supply exotic host objects directly or through nested includes.
 
 外部 AHK 的行注释、独占行的块注释、普通字符串和无关标识符中的运行时名称不引入依赖。保留真实的运行时标识符引用、动态解引用、嵌套包含以及无法可靠分析的输入所需的保守回退。不得修改外部文件。
+
+链接验收通过生成器实际使用的链接入口检查函数值、传递依赖、类继承、大小写与无关字面量。测试数据不需要单独的生产链接入口。

@@ -64,7 +64,7 @@ export function compileProgram(
       }
       host = session.bundleWebView(lowering.webViewPages)
     }
-    const boundary = closed ? 'closed collections' : includes.length ? 'include' : checked.opaqueRuntime ? 'opaque runtime'
+    const boundary = closed ? 'closed collections' : checked.opaqueRuntime ? 'opaque runtime' : includes.length ? 'include'
       : javaScript.length ? 'JavaScript bridge' : host ? 'WebView' :
         session.javaScriptSourceType === 'script' || lowering.runtime.has('scriptGlobal') ? 'global script' :
         lowering.runtime.has('globalObject') || lowering.runtime.has('literalFunction') ? 'global environment' : undefined

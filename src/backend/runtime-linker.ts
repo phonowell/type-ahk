@@ -64,18 +64,6 @@ export function units(text: string): Unit[] {
   return result
 }
 
-export function linkRuntime(helpers: readonly string[], program: string, closed: CollectionPlan | false): string[] {
-  const definitions = new Map<string, Unit>()
-  for (const helper of helpers) {
-    if (!helper) continue
-    for (const unit of units(helper)) {
-      if (!unit.symbol || definitions.has(unit.symbol)) return [...helpers]
-      definitions.set(unit.symbol, unit)
-    }
-  }
-  return assemble(definitions, symbols(program), closed)
-}
-
 const local = new Set<RuntimeFunction>(['localRange', 'localSlice', 'localPush', 'localSize', 'localGet'])
 const catalogs = new Map<boolean, ReadonlyMap<string, Unit>>()
 

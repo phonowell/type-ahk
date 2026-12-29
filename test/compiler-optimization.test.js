@@ -474,19 +474,21 @@ for (let j = 0; j < 7; j++) {
 })
 
 test('TS145 follows bound functions and cycles without interpreting literals or property names as roots', async () => {
-  const { linkRuntime } = await import('../dist/backend/runtime-linker.js')
+  const { linkProgram, units } = await import('../dist/backend/runtime-linker.js')
+  const script = { runtime: new Set(), statements: [], includes: [] }
   const helpers = [
     'ts_runtime_A() => ts_runtime_B.Bind()\nts_runtime_B() => ts_runtime_A()',
     'ts_runtime_Dead() => 0',
     'class ts_runtime_Base {\n}\nclass ts_runtime_Child extends ts_runtime_Base {\n    Run() => ts_runtime_A()\n}',
   ]
-  const output = linkRuntime(helpers, 'f := TS_RUNTIME_CHILD()\nx := f.ts_runtime_Dead\ny := "ts_runtime_Dead()" ; ts_runtime_Dead', false).join('\n')
+  const link = program => linkProgram(script, helpers.join('\n'), program)
+  const output = link('f := TS_RUNTIME_CHILD()\nx := f.ts_runtime_Dead\ny := "ts_runtime_Dead()" ; ts_runtime_Dead').join('\n')
   assert.match(output, /class ts_runtime_Base/)
   assert.match(output, /ts_runtime_B\(\) => ts_runtime_A/)
   assert.doesNotMatch(output, /Dead/)
-  assert.deepEqual(linkRuntime(helpers, '', false), [])
-  const startup = ['ts_runtime_Load() => 1\nts_runtime_Load()']
-  assert.deepEqual(linkRuntime(startup, '', false), startup)
+  assert.deepEqual(link(''), [])
+  const startup = 'ts_runtime_Load() => 1\nts_runtime_Load()'
+  assert.deepEqual(units(startup), [{ symbol: '', text: startup, uses: [] }])
 })
 
 test('TS145 uses scalar leaves only for closed collection graphs', t => {

@@ -1,3 +1,4 @@
+import { identifierSymbol } from './bindings.js'
 import { intlConstructors } from '../intl-intrinsics.js'
 import ts from 'typescript'
 import { keyedConstructors } from '../keyed-collections.js'
@@ -68,9 +69,7 @@ export function receiverDemand(program: ts.Program) {
 
   function observe(node: ts.Node) {
     if (ts.isIdentifier(node) && families.has(node.text)) {
-      const symbol = ts.isShorthandPropertyAssignment(node.parent)
-        ? checker.getShorthandAssignmentValueSymbol(node.parent) : checker.getSymbolAtLocation(node)
-      const declaration = symbol?.valueDeclaration
+      const declaration = identifierSymbol(checker, node)?.valueDeclaration
       if (declaration && program.isSourceFileDefaultLibrary(declaration.getSourceFile())) constructors.add(node.text)
     }
   }

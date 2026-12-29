@@ -1,3 +1,4 @@
+import { identifierSymbol } from './bindings.js'
 import { receiverDemand } from './receiver-demand.js'
 import { wellKnownSymbols } from '../symbol-intrinsics.js'
 import ts from 'typescript'
@@ -97,11 +98,17 @@ export function intrinsicDemand(files: readonly ts.SourceFile[], program: ts.Pro
   function access(expr: ts.Expression, receiver?: ts.Expression) {
     return computed(expr, receiver) && !receivers.unknown(receiver)
   }
+  // Compare value bindings, including shorthand property values. The globalThis
+  // symbol is synthesized by TypeScript and has no library declaration.
+  function globalReference(node: ts.Identifier) {
+    const global = checker.resolveName(node.text, undefined, ts.SymbolFlags.Value, false)
+    return !!global && identifierSymbol(checker, node) === global
+  }
   function escapes(node: ts.Node): ts.Node | undefined {
     if (ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node)) return
     receivers.observe(node)
-    if (ts.isIdentifier(node) && ['Proxy', 'globalThis', 'eval'].includes(node.text)) return node
-    if (ts.isIdentifier(node) && node.text === 'Reflect') {
+    if (ts.isIdentifier(node) && ['Proxy', 'globalThis', 'eval'].includes(node.text) && globalReference(node)) return node
+    if (ts.isIdentifier(node) && node.text === 'Reflect' && globalReference(node)) {
       const member = node.parent
       if (!(ts.isPropertyAccessExpression(member) || ts.isElementAccessExpression(member)) || member.expression !== node) return node
       const method = ts.isPropertyAccessExpression(member) ? member.name.text :
