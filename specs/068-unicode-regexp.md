@@ -39,3 +39,5 @@ one UTF-16 unit without multi-unit expansions or non-ASCII mappings to ASCII.
 
 UR10 pins both tables to Unicode 17.0.0. Regenerate the offline compiler data
 with `node tools/generate-regexp-folds.js` after updating the Unicode version.
+
+In non-Unicode patterns, adjacent mandatory high and low surrogate classes have the same meaning for raw UTF-16 units and Unicode escapes. Never fuse across a capture or a quantified half.

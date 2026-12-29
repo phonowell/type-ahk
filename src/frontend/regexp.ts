@@ -178,8 +178,9 @@ function pairedClass(high: PatternNode, low: PatternNode): string | undefined {
 }
 
 function prepareCaptures(pattern: string, flags: string): { pattern: string; names: string[] } {
-  const pairs = !flags.includes('u') && /\\u[dD][89aAbB]/.test(pattern)
-  const legacy = !flags.includes('u') && /\\[A-Za-z0-9]/.test(pattern)
+  const unicode = flags.includes('u')
+  const legacy = !unicode && /\\[A-Za-z0-9]/.test(pattern)
+  const pairs = !unicode && /[\ud800-\udbff]|\\u[dD][89aAbB]/u.test(pattern)
   if (!legacy && !pairs && !/\\(?:[1-9]|k<)|\(\?</.test(pattern)) return { pattern, names: [] }
   const root = regjsparser.parse(pattern, flags, regexpParserFeatures)
   const names: string[] = []

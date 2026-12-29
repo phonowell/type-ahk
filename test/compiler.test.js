@@ -495,3 +495,14 @@ test('FC8 duplicate records do not crowd out distinct Function bodies', t => {
   const bodies = [...code.matchAll(/function anonymous\(`n\) \{`nreturn (\d+)`n\}/g)].map(match => Number(match[1]))
   assert.deepEqual(bodies, Array.from({ length: 32 }, (_, i) => i))
 })
+
+test('UR paired classes accept both raw and escaped UTF-16 code units', async () => {
+  const { prepareRegExpPattern } = await import('../dist/frontend/regexp.js')
+  for (const high of ['\ud83d', '\\uD83D']) for (const low of ['\ude00', '\\uDE00']) {
+    const pattern = '[' + high + '][' + low + ']'
+    assert.ok(new RegExp(pattern).test('😀'))
+    assert.equal(prepareRegExpPattern(pattern, '').chunks?.join(''), '[\\x{1f600}]')
+  }
+  for (const pattern of ['[\\uD83D]([\\uDE00])', '[\\uD83D][\\uDE00]+'])
+    assert.throws(() => prepareRegExpPattern(pattern, ''), /unpaired surrogate/)
+})
