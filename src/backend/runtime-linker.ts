@@ -16,6 +16,7 @@ import { dateIntrinsic } from './date-intrinsic-runtime.js'
 import { objectStatics } from './object-intrinsic-runtime.js'
 import { intlObject } from './intl-object-runtime.js'
 import { reachable, type RuntimeNode } from './runtime-graph.js'
+import { hostOperators } from './primitive-runtime.js'
 import { definitions as templates } from './runtime.js'
 import { functionMetadata } from './function-source-runtime.js'
 import { arrayPrototype } from './array-prototype-runtime.js'
@@ -105,6 +106,11 @@ export function linkProgram(script: Script, classKeys: string, program: string) 
   const base = catalog(!!demand)
   if (!base) throw Error('Invalid runtime template catalog')
   const index = new Map(base)
+  // Only an opaque AHK host can supply the exotic IsHTMLDDA object.
+  if (script.opaqueRuntime) {
+    for (const text of Object.values(hostOperators(true)))
+      for (const unit of units(text)) index.set(unit.symbol, unit)
+  }
   // The bridge imports a generated module and a DLL. Neither exists in
   // an AHK-only host, even when an opaque include needs public helpers.
   if (script.opaqueRuntime && !runtime.has('javascriptBridge')) {

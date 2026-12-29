@@ -39,7 +39,7 @@ import { binaryIntrinsicRuntime } from './binary-intrinsic-runtime.js'
 import { functionPrototypeRuntime, literalFunctionRuntime, specialFunctionRuntime } from './function-prototype-runtime.js'
 import { argumentsRuntime } from './arguments-runtime.js'
 import { primitiveRuntime } from './primitive-runtime.js'
-import { arithmeticRuntime, coercionRuntime, numericUpdateRuntime, relationalRuntime, utf16OrderRuntime } from './coercion-runtime.js'
+import { arithmeticRuntime, numericUpdateRuntime, relationalRuntime, utf16OrderRuntime } from './coercion-runtime.js'
 import { numberRuntime } from './number-runtime.js'
 import { classKeyRuntime, classRuntime, constructionRuntime, privateMemberRuntime } from './class-runtime.js'
 import { decoratorRuntime, receiverFunctionRuntime } from './decorator-runtime.js'
@@ -90,7 +90,6 @@ import { arrayFactoryRuntime, arrayFromRuntime, arrayMethodsRuntime, arrayReduce
 
 export const definitions: Readonly<Record<RuntimeFunction, string>> = {
   ...primitiveRuntime,
-  looseEqual: coercionRuntime,
   arithmetic: arithmeticRuntime,
   numericUpdate: numericUpdateRuntime,
   relational: relationalRuntime,
@@ -493,13 +492,6 @@ ts_runtime_tailLoop(step, args) {
 }`,
   immutableBinding: `ts_runtime_immutableBinding(identifier, *) {
     throw TypeError("Cannot assign to immutable binding " . identifier)
-}`,
-  isNullish: `ts_runtime_equalsNull(value) {
-    return Type(value) == "ts_runtime_HTMLDDA" || ts_runtime_isNullish(value)
-}
-
-ts_runtime_isNullish(value) {
-    return IsObject(value) && (value == ts_runtime_null() || value == ts_runtime_undefined())
 }`,
   strictEqual: `ts_runtime_strictEqual(left, right) {
     if Type(left) == "ts_runtime_BigInt"

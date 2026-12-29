@@ -551,3 +551,25 @@ test('TS145 preserves external AHK access to helpers and opaque includes', t => 
     assert.match(assertCode(entry), /^ts_runtime_arraySize\(/m)
   }
 })
+
+test('TS145 host object operators are confined to opaque native boundaries', t => {
+  const root = workspace(t)
+  const entry = join(root, 'main.ts')
+  const operators = 'function check(x: unknown, y: unknown) { return [!x, typeof x, x == null, x == y] }'
+  writeFileSync(entry, operators)
+  const code = assertCode(entry)
+  for (const name of ['truthy', 'typeOfOperator', 'equalsNull', 'looseEqual'])
+    assert.ok(code.includes('ts_runtime_' + name + '('), name)
+  assert.doesNotMatch(code, /HTMLDDA/)
+  writeFileSync(entry, "import { ReadHost } from './host.ahk'; check(ReadHost(), 1); " + operators)
+  writeFileSync(join(root, 'host.d.ahk.ts'), 'export declare function ReadHost(): unknown')
+  const host = join(root, 'host.ahk')
+  writeFileSync(host, 'ReadHost() => 1')
+  assert.doesNotMatch(assertCode(entry), /HTMLDDA/)
+  for (const source of ['ReadHost() => ts_runtime_HTMLDDA()', '#Include other.ahk\nReadHost() => Other()']) {
+    writeFileSync(host, source)
+    const output = assertCode(entry)
+    for (const name of ['truthy', 'typeOfOperator', 'equalsNull', 'looseEqual'])
+      assert.match(output.match(new RegExp('^ts_runtime_' + name + '\\(.*?\\n}', 'ms'))?.[0] ?? '', /HTMLDDA/)
+  }
+})

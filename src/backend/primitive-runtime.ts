@@ -1,8 +1,17 @@
-export const primitiveRuntime = {
+import { coercionRuntime } from './coercion-runtime.js'
+
+export const hostOperators = (htmlDda: boolean) => ({
+  looseEqual: coercionRuntime(htmlDda),
+  isNullish: `ts_runtime_equalsNull(value) {
+    return ${htmlDda ? 'Type(value) == "ts_runtime_HTMLDDA" || ' : ''}ts_runtime_isNullish(value)
+}
+
+ts_runtime_isNullish(value) {
+    return IsObject(value) && (value == ts_runtime_null() || value == ts_runtime_undefined())
+}`,
   truthy: `ts_runtime_truthy(value) {
     switch Type(value) {
-    case "ts_runtime_HTMLDDA": return false
-    case "Integer": return value != 0
+${htmlDda ? '    case "ts_runtime_HTMLDDA": return false\n' : ''}    case "Integer": return value != 0
     case "Float": return value != 0 && value == value
     case "String": return StrLen(value) != 0
     case "ts_runtime_BigInt": return value.Digits != "0"
@@ -10,7 +19,7 @@ export const primitiveRuntime = {
     }
 }`,
   typeOf: `ts_runtime_typeOfOperator(value) {
-    return Type(value) == "ts_runtime_HTMLDDA" ? "undefined" : ts_runtime_typeOf(value)
+    return ${htmlDda ? 'Type(value) == "ts_runtime_HTMLDDA" ? "undefined" : ' : ''}ts_runtime_typeOf(value)
 }
 
 ts_runtime_typeOf(value) {
@@ -35,6 +44,10 @@ ts_runtime_typeOf(value) {
         return value == ts_runtime_undefined() ? "undefined" : "object"
     }
 }`,
+})
+
+export const primitiveRuntime = {
+  ...hostOperators(false),
   toString: `ts_runtime_toString(value) {
     switch Type(value) {
     case "String":
